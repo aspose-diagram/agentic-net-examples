@@ -7,7 +7,7 @@ package: Aspose.Diagram
 version: 26.11.0
 examples: 30
 pass_rate: 100.0
-generated: 2026-11-24
+generated: 2026-11-30
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -23,7 +23,7 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 | Pass Rate | 100.0% |
 | Aspose.Diagram Version | 26.11.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-24 |
+| Last Updated | 2026-11-30 |
 
 ## Persona
 
@@ -63,7 +63,7 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 30 | Core diagram API |
 | `System` | 30 | Console, Math, DateTime, Exception |
 | `System.IO` | 30 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 14 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `Aspose.Diagram.Saving` | 15 | Save options (PDF, PNG, HTML, SVG, XPS) |
 | `Aspose.Diagram.Manipulation` | 2 | Supporting utilities |
 | `System.Text` | 1 | StringBuilder |
 | `Aspose.Diagram.Properties` | 1 | Supporting utilities |
@@ -276,4 +276,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-24 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-11-30 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

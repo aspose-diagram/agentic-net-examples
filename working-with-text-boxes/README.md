@@ -10,7 +10,7 @@
 | Pass Rate | 100.0% |
 | Aspose.Diagram Version | 26.11.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-24 |
+| Last Updated | 2026-11-30 |
 
 ## What This Category Covers
 
@@ -96,4 +96,4 @@ Aspose.Diagram uses its own `BOOL` enumeration type, not C# `bool`. Use `BOOL.Tr
 
 ---
 
-*35 compiler-validated C# examples | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/) 26.11.0 | Updated: 2026-11-24*
+*35 compiler-validated C# examples | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/) 26.11.0 | Updated: 2026-11-30*

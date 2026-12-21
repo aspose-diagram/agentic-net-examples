@@ -1,129 +1,114 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Process each page in the diagram.
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Locate the "Draft", "Review", and target "DraftReview" layers.
+                // Locate the 'Draft' and 'Review' layers on the current page
                 Layer draftLayer = null;
                 Layer reviewLayer = null;
-                Layer mergedLayer = null;
 
-                // Iterate over the page's layer collection (non‑generic legacy collection).
                 foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    string layerName = layer.Name.Value;
-                    if (layerName == "Draft")
+                    string layerName = layer.Name?.Value ?? string.Empty;
+                    if (layerName.Equals("Draft", StringComparison.OrdinalIgnoreCase))
                         draftLayer = layer;
-                    else if (layerName == "Review")
+                    else if (layerName.Equals("Review", StringComparison.OrdinalIgnoreCase))
                         reviewLayer = layer;
-                    else if (layerName == "DraftReview")
-                        mergedLayer = layer;
                 }
 
-                // If the merged layer does not exist, create it.
-                if (mergedLayer == null)
+                // If neither layer exists, continue to next page
+                if (draftLayer == null && reviewLayer == null)
+                    continue;
+
+                // Ensure a target layer exists (use existing Draft layer or create a new one)
+                Layer targetLayer = draftLayer;
+                if (targetLayer == null)
                 {
-                    mergedLayer = new Layer();
-                    mergedLayer.Name.Value = "DraftReview";
-                    mergedLayer.Visible.Value = BOOL.True;
-                    page.PageSheet.Layers.Add(mergedLayer);
+                    targetLayer = new Layer();
+                    targetLayer.Name.Value = "Draft";
+                    targetLayer.Visible.Value = BOOL.True;
+                    page.PageSheet.Layers.Add(targetLayer);
                 }
 
-                // Store the index strings for quick comparison.
-                string draftIndex = draftLayer != null ? draftLayer.IX.ToString() : null;
-                string reviewIndex = reviewLayer != null ? reviewLayer.IX.ToString() : null;
-                string mergedIndex = mergedLayer.IX.ToString();
+                int targetIx = targetLayer.IX;
 
-                // Iterate over all shapes on the current page preserving order.
-                foreach (Shape shape in page.Shapes)
+                // If Review layer exists, merge its shapes into the target layer
+                if (reviewLayer != null)
                 {
-                    // Retrieve current layer membership string.
-                    string membership = shape.LayerMem.LayerMember.Value ?? string.Empty;
+                    int reviewIx = reviewLayer.IX;
 
-                    // Split the membership into individual layer indices.
-                    string[] parts = membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-
-                    // Build a new membership list, removing Draft and Review indices.
-                    List<string> newMembers = new List<string>();
-                    bool belongsToOldLayer = false;
-
-                    foreach (string part in parts)
+                    // Process shapes in order to preserve shape order
+                    foreach (Shape shape in page.Shapes)
                     {
-                        string trimmed = part.Trim();
-                        if (draftIndex != null && trimmed == draftIndex)
-                        {
-                            belongsToOldLayer = true;
-                            continue; // Skip Draft layer.
-                        }
-                        if (reviewIndex != null && trimmed == reviewIndex)
-                        {
-                            belongsToOldLayer = true;
-                            continue; // Skip Review layer.
-                        }
-                        // Keep other layer indices.
-                        newMembers.Add(trimmed);
-                    }
+                        // Get current layer membership string
+                        string membership = shape.LayerMem?.LayerMember?.Value ?? string.Empty;
+                        string[] parts = membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
-                    // If the shape was originally on Draft or Review, add it to the merged layer.
-                    if (belongsToOldLayer)
-                    {
-                        // Ensure the merged layer index is not already present.
-                        bool alreadyHasMerged = false;
-                        foreach (string m in newMembers)
+                        bool belongsToReview = false;
+                        bool belongsToDraft = false;
+                        var newMembers = new System.Collections.Generic.List<string>();
+
+                        foreach (string part in parts)
                         {
-                            if (m == mergedIndex)
+                            if (int.TryParse(part.Trim(), out int ix))
                             {
-                                alreadyHasMerged = true;
-                                break;
+                                if (ix == reviewIx)
+                                    belongsToReview = true;
+                                else if (ix == targetIx)
+                                    belongsToDraft = true;
+                                else
+                                    newMembers.Add(ix.ToString());
                             }
                         }
-                        if (!alreadyHasMerged)
+
+                        // If shape is on Review layer, add it to target layer
+                        if (belongsToReview)
                         {
-                            newMembers.Add(mergedIndex);
+                            if (!belongsToDraft && !newMembers.Contains(targetIx.ToString()))
+                                newMembers.Add(targetIx.ToString());
                         }
+
+                        // Preserve existing Draft membership if already present
+                        if (belongsToDraft && !newMembers.Contains(targetIx.ToString()))
+                            newMembers.Add(targetIx.ToString());
+
+                        // Update the shape's layer membership
+                        shape.LayerMem.LayerMember.Value = string.Join(";", newMembers);
                     }
 
-                    // Re‑assign the updated membership string.
-                    shape.LayerMem.LayerMember.Value = string.Join(";", newMembers);
+                    // Optionally remove the Review layer after merging
+                    // Note: Removing a layer may affect indices; here we simply hide it
+                    reviewLayer.Visible.Value = BOOL.False;
                 }
             }
 
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -1,150 +1,101 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input folder and output CSV path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <InputFolderPath> <OutputCsvPath>");
-            return;
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for extracted OLE files
+        string outputFolder = "output";
+        // Path for the CSV summary report
+        string outputReportPath = "outputReport.csv";
 
-        string inputFolder = args[0];
-        string outputCsvPath = args[1];
-
-        // Guard for input folder existence
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure the directory for the CSV file exists
-        string csvDirectory = Path.GetDirectoryName(outputCsvPath);
-        if (!string.IsNullOrEmpty(csvDirectory) && !Directory.Exists(csvDirectory))
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Prepare CSV header
+        StringBuilder csvBuilder = new StringBuilder();
+        csvBuilder.AppendLine("DiagramFile,PageIndex,ShapeId,OLESource,ExtractedFile,SizeBytes");
+
+        // Get all Visio files in the input folder (common extensions)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string visioFilePath in visioFiles)
         {
+            string extension = Path.GetExtension(visioFilePath).ToLowerInvariant();
+            if (extension != ".vsdx" && extension != ".vsd" && extension != ".vdx")
+                continue; // Skip non-Visio files
+
             try
             {
-                Directory.CreateDirectory(csvDirectory);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create directory for CSV: {ex.Message}");
-                return;
-            }
-        }
+                // Load the Visio diagram
+                Diagram diagram = new Diagram(visioFilePath);
 
-        // Create a subfolder for extracted OLE files next to the CSV file
-        string oleExportFolder = Path.Combine(csvDirectory ?? "", "OleExports");
-        try
-        {
-            Directory.CreateDirectory(oleExportFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create OLE export folder: {ex.Message}");
-            return;
-        }
-
-        // Prepare CSV writer
-        using (var csvWriter = new StreamWriter(outputCsvPath, false))
-        {
-            // Write CSV header
-            csvWriter.WriteLine("DiagramFile,PageID,ShapeID,OleSource,ExportedFile,SizeBytes");
-
-            // Define Visio file extensions to process
-            string[] visioExtensions = new[] { ".vsdx", ".vsd", ".vsx", ".vtx", ".vdx", ".vssx", ".vstx", ".vss", ".vst", ".vsdm", ".vssm", ".vstm" };
-
-            // Iterate over all files in the input folder (recursive)
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories))
-            {
-                // Filter by supported Visio extensions (case-insensitive)
-                if (Array.IndexOf(visioExtensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                    continue;
-
-                // Guard for file existence (should always be true here)
-                if (!File.Exists(filePath))
+                // Iterate through pages
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    Console.Error.WriteLine($"File not found (skipped): {filePath}");
-                    continue;
-                }
+                    Aspose.Diagram.Page page = diagram.Pages[pageIndex];
 
-                try
-                {
-                    // Load the Visio diagram
-                    Diagram diagram = new Diagram(filePath);
-
-                    // Iterate through pages
-                    foreach (Page page in diagram.Pages)
+                    // Iterate through shapes on the page
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Iterate through shapes on the page
-                        foreach (Shape shape in page.Shapes)
+                        // Identify OLE objects via ForeignData
+                        if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Detect OLE (foreign) shapes via ForeignData
-                            if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
+                            try
                             {
+                                // Extract OLE binary data
                                 byte[] oleData = shape.ForeignData.ObjectData;
                                 string oleSource = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
 
-                                // Determine file extension for the OLE object (fallback to .bin)
-                                string fileExtension = ".bin";
-                                if (!string.IsNullOrEmpty(oleSource))
-                                {
-                                    string extFromSource = Path.GetExtension(oleSource);
-                                    if (!string.IsNullOrEmpty(extFromSource))
-                                        fileExtension = extFromSource;
-                                }
+                                // Determine file extension for the extracted OLE data
+                                string oleExtension = Path.GetExtension(oleSource);
+                                if (string.IsNullOrEmpty(oleExtension))
+                                    oleExtension = ".bin";
 
                                 // Build a unique file name for the extracted OLE object
-                                string diagramBaseName = Path.GetFileNameWithoutExtension(filePath);
-                                string exportFileName = $"{diagramBaseName}_Page{page.ID}_Shape{shape.ID}{fileExtension}";
-                                string exportFilePath = Path.Combine(oleExportFolder, exportFileName);
+                                string diagramBaseName = Path.GetFileNameWithoutExtension(visioFilePath);
+                                string extractedFileName = $"{diagramBaseName}_page{pageIndex}_shape{shape.ID}{oleExtension}";
+                                string extractedFilePath = Path.Combine(outputFolder, extractedFileName);
 
-                                // Write the OLE binary data to disk
-                                try
-                                {
-                                    File.WriteAllBytes(exportFilePath, oleData);
-                                }
-                                catch (Exception writeEx)
-                                {
-                                    Console.Error.WriteLine($"Failed to write OLE file '{exportFilePath}': {writeEx.Message}");
-                                    continue; // Skip CSV entry for this shape
-                                }
+                                // Save the OLE data to a file
+                                File.WriteAllBytes(extractedFilePath, oleData);
 
-                                // Write a line to the CSV report
-                                string csvLine = $"{EscapeCsv(filePath)},{page.ID},{shape.ID},{EscapeCsv(oleSource)},{EscapeCsv(exportFilePath)},{oleData.Length}";
-                                csvWriter.WriteLine(csvLine);
+                                // Append entry to CSV report
+                                csvBuilder.AppendLine($"{Path.GetFileName(visioFilePath)},{pageIndex},{shape.ID},\"{oleSource}\",{extractedFileName},{oleData.Length}");
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"Error extracting OLE from shape ID {shape.ID} in file {visioFilePath}: {ex.Message}");
                             }
                         }
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-                    // Continue with next file
-                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing file {visioFilePath}: {ex.Message}");
             }
         }
 
-        Console.WriteLine($"Processing completed. Summary CSV saved to: {outputCsvPath}");
-    }
-
-    // Helper method to escape CSV fields containing commas or quotes
-    private static string EscapeCsv(string field)
-    {
-        if (field == null)
-            return string.Empty;
-
-        if (field.Contains("\""))
-            field = field.Replace("\"", "\"\"");
-
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
-            return $"\"{field}\"";
-
-        return field;
+        try
+        {
+            // Write the CSV summary report
+            File.WriteAllText(outputReportPath, csvBuilder.ToString());
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error writing CSV report to {outputReportPath}: {ex.Message}");
+        }
     }
 }

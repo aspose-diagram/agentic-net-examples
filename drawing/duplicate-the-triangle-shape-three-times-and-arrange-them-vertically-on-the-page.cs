@@ -6,76 +6,81 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input diagram path and output diagram path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Work with the first page of the diagram.
+            // Assume the diagram has at least one page
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Work with the first page
             Page page = diagram.Pages[0];
 
-            // Locate the first triangle shape on the page (master name "Triangle").
-            Shape originalTriangle = null;
+            // Find the first shape whose name contains "Triangle"
+            Shape triangleShape = null;
             foreach (Shape shape in page.Shapes)
             {
-                if (shape.Master != null && shape.Master.Name == "Triangle")
+                if (!string.IsNullOrEmpty(shape.NameU) && shape.NameU.Contains("Triangle"))
                 {
-                    originalTriangle = shape;
+                    triangleShape = shape;
                     break;
                 }
             }
 
-            if (originalTriangle == null)
+            if (triangleShape == null)
             {
-                Console.Error.WriteLine("No triangle shape with master name 'Triangle' was found on the first page.");
+                Console.Error.WriteLine("No triangle shape found in the diagram.");
                 return;
             }
 
-            // Retrieve original position and size.
-            double origPinX = originalTriangle.XForm.PinX.Value;
-            double origPinY = originalTriangle.XForm.PinY.Value;
-            double shapeHeight = originalTriangle.XForm.Height.Value;
-            double verticalSpacing = 0.5; // inches between duplicated shapes.
+            // Retrieve master name to reuse for duplicates
+            string masterName = triangleShape.Master?.NameU ?? triangleShape.NameU;
 
-            // Duplicate the triangle three times and arrange them vertically below the original.
+            // Original position and size
+            double originalPinX = triangleShape.XForm.PinX.Value;
+            double originalPinY = triangleShape.XForm.PinY.Value;
+            double originalWidth = triangleShape.XForm.Width.Value;
+            double originalHeight = triangleShape.XForm.Height.Value;
+
+            // Define vertical spacing (original height + extra gap)
+            double verticalSpacing = originalHeight + 0.5; // 0.5 inches gap
+
+            // Duplicate the triangle three times, arranging vertically
             for (int i = 1; i <= 3; i++)
             {
-                double newPinX = origPinX;
-                double newPinY = origPinY - i * (shapeHeight + verticalSpacing);
+                // Calculate new Y position
+                double newPinY = originalPinY + i * verticalSpacing;
 
-                // Add a new shape using the same master name.
-                long newShapeId = page.AddShape(newPinX, newPinY, originalTriangle.Master.Name, false);
+                // Add a new shape based on the same master
+                long newShapeId = page.AddShape(originalPinX, newPinY, masterName, false);
 
-                // Retrieve the newly added shape (optional: further customization can be done here).
+                // Retrieve the newly added shape to copy size
                 Shape newShape = page.Shapes.GetShape(newShapeId);
-                // Example: ensure the shape is not hidden (no direct hide property, so we keep dimensions as is).
-                // Additional property copying can be performed here if needed.
+                newShape.XForm.Width.Value = originalWidth;
+                newShape.XForm.Height.Value = originalHeight;
             }
 
-            // Save the modified diagram to the specified output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

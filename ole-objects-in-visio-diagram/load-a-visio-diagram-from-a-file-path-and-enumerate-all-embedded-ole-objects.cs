@@ -6,58 +6,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(visioPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the diagram within a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.WriteLine($"Loaded diagram: {visioPath}");
-                Console.WriteLine("Enumerating embedded OLE objects...");
-
-                // Iterate through all pages.
-                foreach (Page page in diagram.Pages)
+                // Iterate over each page in the diagram
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate over each shape on the current page
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // An OLE object is represented by non‑null ForeignData with binary content.
+                        // Detect embedded OLE objects via ForeignData
                         if (shape.ForeignData != null &&
                             shape.ForeignData.ObjectData != null &&
                             shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Output basic information about the OLE object.
-                            Console.WriteLine("--------------------------------------------------");
-                            Console.WriteLine($"Page ID   : {page.ID}");
-                            Console.WriteLine($"Shape ID  : {shape.ID}");
-                            Console.WriteLine($"Shape Name: {shape.NameU}");
-                            Console.WriteLine($"OLE Source: {shape.ForeignData.ObjectSourceFullName}");
-                            Console.WriteLine($"OLE Size  : {shape.ForeignData.ObjectData.Length} bytes");
+                            // Output basic information about the OLE object
+                            Console.WriteLine($"Page: {page.NameU}, Shape ID: {shape.ID}, Name: {shape.NameU}");
+                            Console.WriteLine($"  Object Type: {shape.ForeignData.ObjectType}");
+                            Console.WriteLine($"  Source: {shape.ForeignData.ObjectSourceFullName}");
+                            Console.WriteLine($"  Data Size: {shape.ForeignData.ObjectData.Length} bytes");
                         }
                     }
                 }
-
-                Console.WriteLine("Enumeration completed.");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or processing.
+            // Report any errors encountered during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

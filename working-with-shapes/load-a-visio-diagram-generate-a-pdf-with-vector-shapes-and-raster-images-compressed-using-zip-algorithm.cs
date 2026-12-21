@@ -7,51 +7,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Output PDF file path
         string outputPath = "output.pdf";
 
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (ensures proper disposal)
+            // Load the Visio diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Explicitly set the format tracker
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-
-                // Compress textual elements using Flate (ZIP) compression
-                pdfOptions.TextCompression = PdfTextCompression.Flate;
-
-                // Set high resolution and maximum JPEG quality for raster images
+                // Set high resolution for raster images
                 pdfOptions.HorizontalResolution = 300;
                 pdfOptions.VerticalResolution = 300;
+
+                // Use maximum JPEG quality for any JPEG images embedded in the PDF
                 pdfOptions.JpegQuality = 100;
 
-                // Export the diagram to PDF with the configured options
-                diagram.Save(outputPath, pdfOptions);
+                // Apply ZIP (Flate) compression to text and underlying streams
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-                Console.WriteLine($"PDF successfully saved to: {outputPath}");
+                // Save the diagram as PDF with the configured options
+                diagram.Save(outputPath, pdfOptions);
             }
+
+            Console.WriteLine($"PDF successfully generated: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error during PDF generation: {ex.Message}");
         }
     }
 }

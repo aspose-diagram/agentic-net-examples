@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check if input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,7 +20,7 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages in the diagram
@@ -35,45 +29,46 @@ class Program
                     // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Determine if the shape is tagged as 'Review' via a user-defined field named "Tag"
-                        bool isReviewTagged = false;
-                        foreach (User userField in shape.Users)
+                        // Determine whether the shape has a custom property with value "Review"
+                        bool isReview = false;
+                        if (shape.Props != null)
                         {
-                            // Compare the user field name and its value
-                            if (string.Equals(userField.NameU, "Tag", StringComparison.OrdinalIgnoreCase) &&
-                                userField.Value != null &&
-                                string.Equals(userField.Value.Val, "Review", StringComparison.OrdinalIgnoreCase))
+                            foreach (Prop prop in shape.Props)
                             {
-                                isReviewTagged = true;
-                                break;
+                                if (prop.Value != null && prop.Value.Val == "Review")
+                                {
+                                    isReview = true;
+                                    break;
+                                }
                             }
                         }
 
-                        // If the shape is not tagged as 'Review', skip it
-                        if (!isReviewTagged)
-                        {
+                        // Skip shapes that are not tagged as "Review"
+                        if (!isReview)
                             continue;
-                        }
 
-                        // Replace occurrences of 'Confidential' with 'Public' in the shape's text runs
-                        foreach (FormatTxt fmtTxt in shape.Text.Value)
+                        // Replace occurrences of "Confidential" with "Public" in the shape's text runs
+                        if (shape.Text != null && shape.Text.Value != null)
                         {
-                            Txt txtRun = fmtTxt as Txt;
-                            if (txtRun != null && txtRun.Text != null && txtRun.Text.Contains("Confidential"))
+                            foreach (FormatTxt fmt in shape.Text.Value)
                             {
-                                txtRun.Text = txtRun.Text.Replace("Confidential", "Public");
+                                Txt txt = fmt as Txt;
+                                if (txt != null && txt.Text != null && txt.Text.Contains("Confidential"))
+                                {
+                                    txt.Text = txt.Text.Replace("Confidential", "Public");
+                                }
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

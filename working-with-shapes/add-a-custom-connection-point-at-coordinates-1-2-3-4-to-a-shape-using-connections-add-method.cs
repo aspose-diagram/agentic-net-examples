@@ -6,60 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify that the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Work with the first page
+                // Get the first page of the diagram
                 Page page = diagram.Pages[0];
 
-                // Verify that the page contains at least one shape
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The first page contains no shapes.");
-                    return;
-                }
+                // Add a rectangle shape to the page
+                long shapeId = page.AddShape(1.0, 1.0, "Rectangle", false);
 
-                // Retrieve the first shape on the page
-                Shape shape = page.Shapes[0];
+                // Retrieve the newly added shape
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Create a new connection point
-                Connection newConn = new Connection();
+                // Create a new connection point with the specified coordinates
+                Connection conn = new Connection();
+                conn.X.Ufe.F = "1.2";
+                conn.Y.Ufe.F = "3.4";
 
-                // Set the X and Y coordinates of the connection point
-                newConn.X.Value = 1.2;
-                newConn.Y.Value = 3.4;
+                // Add the connection point to the shape's Connections collection
+                shape.Connections.Add(conn);
 
-                // Add the custom connection point to the shape's Connections collection
-                shape.Connections.Add(newConn);
-
-                // Save the modified diagram to the output file
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)

@@ -7,78 +7,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
-                foreach (Page page in diagram.Pages)
+                // Iterate through all pages
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through all shapes on the page
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // ----- Attempt to modify Height -----
-                        // Check if the shape's height is locked.
-                        if (shape.Protection.LockHeight.Value == BOOL.True)
+                        // Check if the shape's width is locked
+                        bool isWidthLocked = false;
+                        if (shape.Protection != null && shape.Protection.LockWidth != null && shape.Protection.LockWidth.Value == BOOL.True)
                         {
-                            // Log the attempt to modify a locked height.
-                            Console.WriteLine($"[Locked] Attempted to modify Height of shape ID {shape.ID} on page '{page.Name}' but it is locked.");
-                        }
-                        else
-                        {
-                            // Perform the height modification.
-                            double currentHeight = shape.XForm.Height.Value;
-                            shape.XForm.Height.Value = currentHeight + 1.0;
-                            Console.WriteLine($"[Modified] Height of shape ID {shape.ID} increased to {shape.XForm.Height.Value}.");
+                            isWidthLocked = true;
                         }
 
-                        // ----- Attempt to modify Rotation -----
-                        // Check if the shape's rotation is locked.
-                        if (shape.Protection.LockRotate.Value == BOOL.True)
+                        if (isWidthLocked)
                         {
-                            // Log the attempt to modify a locked rotation.
-                            Console.WriteLine($"[Locked] Attempted to modify Rotation of shape ID {shape.ID} on page '{page.Name}' but it is locked.");
+                            // Log attempt to modify a locked element
+                            Console.Error.WriteLine($"Attempted to modify locked shape (ID: {shape.ID}) - width is locked.");
+                            continue;
                         }
-                        else
+
+                        try
                         {
-                            // Perform the rotation modification (set to 10 degrees for demonstration).
-                            shape.SetAngle(10.0);
-                            Console.WriteLine($"[Modified] Rotation of shape ID {shape.ID} set to 10 degrees.");
+                            // Modify the shape's width (example modification)
+                            shape.XForm.Width.Value = 2.0;
+                        }
+                        catch (Exception ex)
+                        {
+                            // Log any unexpected errors during modification
+                            Console.Error.WriteLine($"Error modifying shape ID {shape.ID}: {ex.Message}");
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Log any errors that occur while loading or saving the diagram
+            Console.Error.WriteLine($"Diagram processing failed: {ex.Message}");
         }
     }
 }

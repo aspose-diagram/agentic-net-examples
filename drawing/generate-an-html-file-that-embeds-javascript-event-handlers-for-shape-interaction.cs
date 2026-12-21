@@ -1,93 +1,85 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument) and output HTML file path (second argument)
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputHtmlPath = args.Length > 1 ? args[1] : "shape.html";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output HTML file
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
+        Diagram diagram;
+        try
+        {
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Ensure the diagram has at least one page and one shape
-            if (diagram.Pages.Count == 0)
+            // Create HTML file with basic structure and JavaScript
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
-                return;
+                // Write HTML header
+                writer.WriteLine("<!DOCTYPE html>");
+                writer.WriteLine("<html lang=\"en\">");
+                writer.WriteLine("<head>");
+                writer.WriteLine("    <meta charset=\"UTF-8\">");
+                writer.WriteLine("    <title>Visio Shapes Interaction</title>");
+                writer.WriteLine("    <style>");
+                writer.WriteLine("        .shape { cursor: pointer; display: inline-block; }");
+                writer.WriteLine("    </style>");
+                writer.WriteLine("    <script>");
+                writer.WriteLine("        function onShapeClick(id) {");
+                writer.WriteLine("            console.log('Shape clicked: ' + id);");
+                writer.WriteLine("            alert('Shape clicked: ' + id);");
+                writer.WriteLine("        }");
+                writer.WriteLine("    </script>");
+                writer.WriteLine("</head>");
+                writer.WriteLine("<body>");
+                writer.WriteLine("    <h1>Visio Shapes</h1>");
+
+                // Iterate through pages and shapes
+                foreach (Page page in diagram.Pages)
+                {
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.False)
+                        {
+                            string shapeId = shape.ID.ToString();
+                            string shapeName = shape.NameU ?? $"Shape_{shapeId}";
+                            // Write a div representing the shape with an onclick handler
+                            writer.WriteLine($"    <div id=\"shape_{shapeId}\" class=\"shape\" onclick=\"onShapeClick('{shapeId}')\" style=\"border:1px solid #000; padding:5px; margin:5px;\">{shapeName}</div>");
+                        }
+                    }
+                }
+
+                // Close HTML body
+                writer.WriteLine("</body>");
+                writer.WriteLine("</html>");
             }
 
-            Page page = diagram.Pages[0];
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("Error: The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the first page
-            Shape shape = page.Shapes[0];
-
-            // Export the shape to an HTML file using default HTMLSaveOptions
-            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            shape.ToHTML(outputHtmlPath, htmlOptions);
-
-            // Read the generated HTML content
-            string htmlContent = File.ReadAllText(outputHtmlPath);
-
-            // JavaScript to handle shape interaction (e.g., click event)
-            string script = @"
-<script type=""text/javascript"">
-    // Simple click handler that shows an alert
-    function onShapeClick() {
-        alert('Shape clicked!');
-    }
-
-    // Attach the click handler after the DOM is loaded
-    document.addEventListener('DOMContentLoaded', function () {
-        // Attempt to find the first <svg> element (Visio shapes are rendered as SVG)
-        var svg = document.querySelector('svg');
-        if (svg) {
-            svg.style.cursor = 'pointer';
-            svg.addEventListener('click', onShapeClick);
-        }
-    });
-</script>
-";
-
-            // Insert the script before the closing </body> tag if present, otherwise append at the end
-            string modifiedHtml;
-            int bodyCloseIndex = htmlContent.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-            if (bodyCloseIndex >= 0)
-            {
-                modifiedHtml = htmlContent.Insert(bodyCloseIndex, script);
-            }
-            else
-            {
-                modifiedHtml = htmlContent + script;
-            }
-
-            // Write the modified HTML back to the file
-            File.WriteAllText(outputHtmlPath, modifiedHtml);
-
-            Console.WriteLine($"HTML file with JavaScript handlers generated successfully at '{outputHtmlPath}'.");
+            Console.WriteLine($"HTML file generated successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to generate HTML: {ex.Message}");
         }
     }
 }

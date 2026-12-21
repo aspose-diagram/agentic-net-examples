@@ -8,17 +8,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,84 +21,73 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect distinct external data categories from data connections
+                // Collect distinct categories from shape comments
                 HashSet<string> categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < diagram.DataConnections.Count; i++)
+                foreach (Page page in diagram.Pages)
                 {
-                    var conn = diagram.DataConnections[i];
-                    if (!string.IsNullOrWhiteSpace(conn.ConnectionString))
+                    foreach (Shape shape in page.Shapes)
                     {
-                        categories.Add(conn.ConnectionString.Trim());
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True) continue;
+
+                        string comment = shape.Misc?.Comment?.Value;
+                        if (!string.IsNullOrWhiteSpace(comment))
+                        {
+                            categories.Add(comment.Trim());
+                        }
                     }
                 }
 
-                // If no categories found, inform the user and skip legend creation
+                // If no categories found, nothing to do
                 if (categories.Count == 0)
                 {
-                    Console.WriteLine("No external data connections found. Legend will not be created.");
+                    Console.WriteLine("No categories found in shape comments.");
                 }
                 else
                 {
-                    // Obtain a page to place the legend (use first page or create a new one)
-                    Page page = null;
-                    if (diagram.Pages.Count > 0)
+                    // Use the first page to place the legend
+                    Page legendPage = diagram.Pages[0];
+
+                    // Add a rectangle as the legend container
+                    double containerX = 0.5;
+                    double containerY = 0.5;
+                    double containerWidth = 3.0;
+                    double containerHeight = 0.5 + categories.Count * 0.4;
+                    long containerId = legendPage.AddShape(containerX, containerY, containerWidth, containerHeight, "Rectangle");
+                    Shape containerShape = legendPage.Shapes.GetShape(containerId);
+
+                    // Set container title text
+                    containerShape.Text.Value.Clear();
+                    containerShape.Text.Value.Add(new Txt("Legend"));
+
+                    // Position for the first entry inside the container
+                    double startX = containerX + 0.1;
+                    double startY = containerY + 0.3;
+                    double entryHeight = 0.35;
+                    double entryWidth = containerWidth - 0.2;
+
+                    int index = 0;
+                    foreach (string cat in categories)
                     {
-                        // Use the first existing page
-                        foreach (Page p in diagram.Pages)
-                        {
-                            page = p;
-                            break;
-                        }
+                        double yPos = startY + index * entryHeight;
+                        // Add a text shape for each category
+                        Shape textShape = legendPage.AddText(startX, yPos, entryWidth, entryHeight, cat);
+                        // Ensure the text shape has only the desired text
+                        textShape.Text.Value.Clear();
+                        textShape.Text.Value.Add(new Txt(cat));
+                        index++;
                     }
-                    else
-                    {
-                        // Create a new page with a unique ID
-                        int maxPageId = 0;
-                        foreach (Page p in diagram.Pages)
-                        {
-                            if (p.ID > maxPageId) maxPageId = p.ID;
-                        }
-                        Page newPage = new Page(maxPageId + 1);
-                        diagram.Pages.Add(newPage);
-                        page = newPage;
-                    }
-
-                    // Define legend positioning and size (in inches)
-                    double startX = 1.0;               // Left margin
-                    double startY = 1.0;               // Top margin
-                    double shapeWidth = 5.0;           // Width of legend box
-                    double lineHeight = 0.3;           // Approximate height per line
-                    double shapeHeight = lineHeight * categories.Count + 0.2; // Padding
-
-                    // Add a rectangle shape as the legend background using the built‑in "Rectangle" master
-                    long legendShapeId = page.AddShape(startX, startY, shapeWidth, shapeHeight, "Rectangle");
-                    Shape legendShape = page.Shapes.GetShape(legendShapeId);
-
-                    // Build legend text (each category on a new line)
-                    string legendText = string.Join("\n", categories);
-
-                    // Clear any existing text and add the new legend text
-                    legendShape.Text.Value.Clear();
-                    legendShape.Text.Value.Add(new Txt(legendText));
-
-                    // Set a light fill color for visibility (hex color string)
-                    legendShape.Fill.FillForegnd.Value = "#FFFFCC";
-
-                    // Set a thin line weight for the rectangle border
-                    legendShape.Line.LineWeight.Value = 0.5;
                 }
 
-                // Save the updated diagram to the specified output path using VSDX format
+                // Save the updated diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with legend to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

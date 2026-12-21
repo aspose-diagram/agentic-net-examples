@@ -1,80 +1,77 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 using Aspose.Drawing.Text;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the collection of installed system fonts using Aspose.Drawing.Text.
+                // Retrieve installed system fonts using Aspose.Drawing.Text
                 InstalledFontCollection installedFontCollection = new InstalledFontCollection();
 
-                // Build a hash set of installed font family names for fast lookup (case‑insensitive).
-                HashSet<string> installedFontNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var family in installedFontCollection.Families)
+                // Build a hash set of installed font names for fast lookup (case‑insensitive)
+                HashSet<string> installedFontNames = new HashSet<string>(
+                    installedFontCollection.Families.Select(f => f.Name),
+                    StringComparer.OrdinalIgnoreCase);
+
+                // Collect fonts used in the diagram that are missing on the system
+                List<string> missingFonts = new List<string>();
+
+                foreach (Font diagramFont in diagram.Fonts)
                 {
-                    // The family object exposes a Name property.
-                    installedFontNames.Add(family.Name);
+                    // Some Font objects may have empty or null names; skip those
+                    if (string.IsNullOrEmpty(diagramFont.Name))
+                        continue;
+
+                    if (!installedFontNames.Contains(diagramFont.Name))
+                        missingFonts.Add(diagramFont.Name);
                 }
 
-                // Flag to track whether all diagram fonts are available.
-                bool allFontsAvailable = true;
-
-                // Iterate over fonts used in the diagram.
-                foreach (Font font in diagram.Fonts)
+                // If any fonts are missing, report and abort rendering
+                if (missingFonts.Count > 0)
                 {
-                    // Font.Name holds the font name as stored in the Visio file.
-                    string fontName = font.Name;
-
-                    // Check if the font is installed on the system.
-                    if (!installedFontNames.Contains(fontName))
+                    Console.Error.WriteLine("The following fonts used in the diagram are not installed on the system:");
+                    foreach (string fontName in missingFonts)
                     {
-                        Console.WriteLine($"Missing font: {fontName}");
-                        allFontsAvailable = false;
+                        Console.Error.WriteLine($"- {fontName}");
                     }
+                    Console.Error.WriteLine("Rendering aborted due to missing fonts.");
+                    return;
                 }
 
-                if (allFontsAvailable)
-                {
-                    Console.WriteLine("All fonts used in the diagram are available on this system.");
-                }
-                else
-                {
-                    // Configure a fallback font to avoid rendering issues.
-                    FontConfigs.DefaultFontName = "Arial";
-                    Console.WriteLine("Fallback font set to Arial for missing fonts.");
-                }
+                // All fonts are available – proceed to render the diagram to PDF
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format
+                // Optionally set a fallback default font
+                // pdfOptions.DefaultFont = "Arial";
 
-                // At this point you could proceed with rendering/exporting the diagram,
-                // knowing that font availability has been validated.
+                diagram.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Diagram rendered successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any unexpected errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

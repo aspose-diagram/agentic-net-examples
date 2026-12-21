@@ -1,23 +1,17 @@
 using System;
 using System.IO;
-using System.Linq; // Required for Contains on string[]
+using System.Linq;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,92 +20,82 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the source Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page because layers are stored per page
+                // Flag to indicate whether the Draft layer was found
+                bool draftLayerFound = false;
+                // Store references to the Draft and Final layers
+                Layer draftLayer = null;
+                Layer finalLayer = null;
+
+                // Iterate through pages to locate the Draft layer (layers are stored in each page's PageSheet)
                 foreach (Page page in diagram.Pages)
                 {
-                    // Locate the source layer named "Draft"
-                    Layer sourceLayer = null;
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        if (layer.Name != null && layer.Name.Value == "Draft")
+                        if (layer.Name.Value == "Draft")
                         {
-                            sourceLayer = layer;
+                            draftLayer = layer;
+                            draftLayerFound = true;
+                            // Clone the Draft layer properties into a new layer named "Final"
+                            finalLayer = new Layer();
+                            finalLayer.Name.Value = "Final";
+                            finalLayer.Visible.Value = draftLayer.Visible.Value;
+                            finalLayer.Print.Value = draftLayer.Print.Value;
+                            finalLayer.Lock.Value = draftLayer.Lock.Value;
+                            finalLayer.IsColorChecked = draftLayer.IsColorChecked;
+                            finalLayer.Color.Value = draftLayer.Color.Value;
+
+                            // Add the new layer to the same page's layer collection
+                            page.PageSheet.Layers.Add(finalLayer);
+                            // No need to continue searching after the first match
                             break;
                         }
                     }
+                    if (draftLayerFound) break;
+                }
 
-                    if (sourceLayer == null)
-                    {
-                        // If the Draft layer does not exist on this page, skip to next page
-                        continue;
-                    }
+                if (!draftLayerFound || draftLayer == null || finalLayer == null)
+                {
+                    Console.Error.WriteLine("Layer 'Draft' not found in the diagram.");
+                    return;
+                }
 
-                    // Create a new layer and copy properties from the source layer
-                    Layer clonedLayer = new Layer();
-                    clonedLayer.Name.Value = "Final";                         // Rename the cloned layer
-                    clonedLayer.Visible.Value = sourceLayer.Visible.Value;   // Preserve visibility
-                    clonedLayer.Print.Value = sourceLayer.Print.Value;       // Preserve print flag
-                    clonedLayer.Lock.Value = sourceLayer.Lock.Value;         // Preserve lock flag
-                    clonedLayer.IsColorChecked = sourceLayer.IsColorChecked; // Preserve color‑check flag
-                    // clonedLayer.Color = sourceLayer.Color; // Removed: Color is read‑only
+                // Retrieve the indices of the original and cloned layers
+                int draftIndex = draftLayer.IX;
+                int finalIndex = finalLayer.IX;
 
-                    // Add the cloned layer to the page's layer collection
-                    page.PageSheet.Layers.Add(clonedLayer);
-
-                    // The new layer receives an index (IX) automatically
-                    int newLayerIndex = clonedLayer.IX;
-
-                    // Update shapes that belong to the source layer so they also belong to the cloned layer
+                // Update shape layer memberships: add the new layer to shapes that belong to Draft
+                foreach (Page page in diagram.Pages)
+                {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Ensure the shape has a layer membership object
-                        if (shape.LayerMem == null || shape.LayerMem.LayerMember == null)
-                            continue;
+                        // Get current layer membership string (semicolon-separated)
+                        string memberString = shape.LayerMem.LayerMember.Value;
+                        var members = memberString
+                            .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(p => p.Trim())
+                            .ToList();
 
-                        string membership = shape.LayerMem.LayerMember.Value ?? string.Empty;
-
-                        // Determine if the shape is currently assigned to the source layer
-                        bool belongsToSource = false;
-                        if (!string.IsNullOrEmpty(membership))
+                        // If shape belongs to Draft layer, add Final layer index
+                        if (members.Contains(draftIndex.ToString()))
                         {
-                            string[] parts = membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-                            foreach (string part in parts)
+                            if (!members.Contains(finalIndex.ToString()))
                             {
-                                if (int.TryParse(part, out int ix) && ix == sourceLayer.IX)
-                                {
-                                    belongsToSource = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        // If the shape is on the Draft layer, add the Final layer index
-                        if (belongsToSource)
-                        {
-                            // Append the new layer index if it's not already present
-                            if (!membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Contains(newLayerIndex.ToString()))
-                            {
-                                string newMembership = string.IsNullOrEmpty(membership)
-                                    ? newLayerIndex.ToString()
-                                    : membership + ";" + newLayerIndex.ToString();
-
-                                shape.LayerMem.LayerMember.Value = newMembership;
+                                members.Add(finalIndex.ToString());
+                                shape.LayerMem.LayerMember.Value = string.Join(";", members);
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,77 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Optional output path for the modified diagram
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "RenamedShapes.vsdx");
-
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Use the active page (first page) for demonstration
-            Page page = diagram.ActivePage;
-
-            // Store original shape IDs in an array for later verification
-            long[] originalIds = new long[page.Shapes.Count];
-            for (int i = 0; i < page.Shapes.Count; i++)
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                Shape shape = page.Shapes[i];
-                originalIds[i] = shape.ID;
-            }
-
-            // Rename each shape's universal name (NameU) while preserving its ID
-            for (int i = 0; i < page.Shapes.Count; i++)
-            {
-                Shape shape = page.Shapes[i];
-                // Assign a new name that includes the shape ID for clarity
-                shape.NameU = $"Renamed_{shape.ID}";
-            }
-
-            // Verify that shape IDs remain unchanged after renaming
-            bool allIdsConsistent = true;
-            for (int i = 0; i < page.Shapes.Count; i++)
-            {
-                Shape shape = page.Shapes[i];
-                if (shape.ID != originalIds[i])
+                // Iterate through each shape on the current page
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    allIdsConsistent = false;
-                    Console.Error.WriteLine($"Shape ID mismatch: expected {originalIds[i]}, found {shape.ID}");
+                    Shape shape = page.Shapes[i];
+
+                    // Skip logically deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Store original ID and name
+                    long originalId = shape.ID;
+                    string originalName = shape.NameU;
+
+                    // Rename the shape by appending a suffix
+                    string newName = originalName + "_Renamed";
+                    shape.NameU = newName;
+
+                    // Verify that the shape ID has not changed after renaming
+                    if (shape.ID != originalId)
+                    {
+                        throw new Exception($"Shape ID changed after renaming. Original ID: {originalId}, Current ID: {shape.ID}");
+                    }
                 }
             }
 
-            if (allIdsConsistent)
-            {
-                Console.WriteLine("All shape IDs remain consistent after renaming.");
-            }
-            else
-            {
-                Console.Error.WriteLine("One or more shape IDs changed after renaming.");
-            }
-
-            // Save the modified diagram to a new file
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

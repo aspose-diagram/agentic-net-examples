@@ -1,61 +1,19 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-
-class MyStreamProvider : IStreamProvider
-{
-    private readonly string _outputDirectory;
-
-    public MyStreamProvider(string outputDirectory)
-    {
-        _outputDirectory = outputDirectory;
-    }
-
-    // Initialize a stream for each resource (image, shape, etc.) during HTML export
-    public void InitStream(StreamProviderOptions options)
-    {
-        // Combine the base output directory with the default relative path provided by Aspose
-        string filePath = Path.Combine(_outputDirectory, options.DefaultPath);
-
-        // Ensure the target directory exists
-        string dir = Path.GetDirectoryName(filePath);
-        if (!Directory.Exists(dir))
-        {
-            Directory.CreateDirectory(dir);
-        }
-
-        // Assign a writable FileStream to the options
-        options.Stream = new FileStream(filePath, FileMode.Create, FileAccess.Write);
-    }
-
-    // Close and dispose the stream after the resource has been written
-    public void CloseStream(StreamProviderOptions options)
-    {
-        if (options.Stream != null)
-        {
-            options.Stream.Dispose();
-        }
-    }
-}
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input folder containing diagrams and output folder for HTML files
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
-            return;
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for generated HTML files
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Validate input folder existence
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
@@ -63,67 +21,73 @@ class Program
         }
 
         // Ensure output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
+        Directory.CreateDirectory(outputFolder);
 
-        // Gather supported diagram files from the input folder
-        string[] allFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ".vsdx", ".vsd", ".vdx", ".vssx", ".vstx", ".mmd"
-        };
+        // Collect diagram file paths (Visio VSDX files)
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        var diagramFiles = new List<string>();
-        foreach (string filePath in allFiles)
+        // Process each diagram in parallel
+        Parallel.ForEach(diagramFiles, filePath =>
         {
-            if (supportedExtensions.Contains(Path.GetExtension(filePath)))
-            {
-                diagramFiles.Add(filePath);
-            }
-        }
-
-        // Process each diagram file in parallel to improve throughput
-        Parallel.ForEach(diagramFiles, inputPath =>
-        {
-            // Guard against missing files (should not happen, but safe)
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"File not found: {inputPath}");
-                return;
-            }
-
             try
             {
-                // Determine output HTML file path
-                string baseName = Path.GetFileNameWithoutExtension(inputPath);
-                string htmlOutputPath = Path.Combine(outputFolder, baseName + ".html");
-
-                // Create a subdirectory for HTML resources (images, CSS, etc.)
-                string resourceDirectory = Path.Combine(outputFolder, baseName + "_files");
-                if (!Directory.Exists(resourceDirectory))
+                // Load diagram inside a using block
+                using (Diagram diagram = new Diagram(filePath))
                 {
-                    Directory.CreateDirectory(resourceDirectory);
-                }
+                    // Determine output HTML path
+                    string fileName = Path.GetFileNameWithoutExtension(filePath);
+                    string htmlOutputPath = Path.Combine(outputFolder, fileName + ".html");
 
-                // Configure HTML save options with a custom stream provider
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                htmlOptions.StreamProvider = new MyStreamProvider(resourceDirectory);
+                    // Configure HTML save options with a custom stream provider
+                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                    htmlOptions.StreamProvider = new CustomStreamProvider(outputFolder);
 
-                // Load the diagram inside a using block as required
-                using (Diagram diagram = new Diagram(inputPath))
-                {
-                    // Save the diagram to HTML using the configured options
+                    // Save diagram as HTML
                     diagram.Save(htmlOutputPath, htmlOptions);
                 }
-
-                Console.WriteLine($"Converted: {inputPath} -> {htmlOutputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing {inputPath}: {ex.Message}");
+                Console.Error.WriteLine($"Error processing '{filePath}': {ex.Message}");
             }
         });
+    }
+}
+
+// Custom stream provider to handle resource streams during HTML export
+class CustomStreamProvider : IStreamProvider
+{
+    private readonly string _baseFolder;
+
+    public CustomStreamProvider(string baseFolder)
+    {
+        _baseFolder = baseFolder;
+    }
+
+    // Called by Aspose.Diagram to obtain a stream for a specific resource
+    public void InitStream(StreamProviderOptions options)
+    {
+        // Use the default path supplied by Aspose as the relative file name
+        string fullPath = Path.Combine(_baseFolder, options.DefaultPath);
+        string directory = Path.GetDirectoryName(fullPath);
+
+        // Ensure the directory hierarchy exists
+        if (!Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // Assign a writable file stream to the options
+        options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+    }
+
+    // Called by Aspose.Diagram after the resource has been written
+    public void CloseStream(StreamProviderOptions options)
+    {
+        if (options.Stream != null)
+        {
+            options.Stream.Dispose();
+            options.Stream = null;
+        }
     }
 }

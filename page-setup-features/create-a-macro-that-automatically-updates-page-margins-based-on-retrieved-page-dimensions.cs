@@ -6,53 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2 ? args[1] : inputPath;
-
-        // Guard: ensure input file exists
+        // Verify the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages and update margins based on page dimensions
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block to ensure proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve page width and height (in inches)
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                // Iterate over each page in the diagram
+                foreach (Page page in diagram.Pages)
+                {
+                    // Retrieve the page width and height (in inches) from the PageSheet
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Calculate margins as 5% of respective dimensions
-                double leftRightMargin = pageWidth * 0.05;
-                double topBottomMargin = pageHeight * 0.05;
+                    // Calculate margins as 5% of the corresponding dimension
+                    double leftMargin = pageWidth * 0.05;
+                    double rightMargin = pageWidth * 0.05;
+                    double topMargin = pageHeight * 0.05;
+                    double bottomMargin = pageHeight * 0.05;
 
-                // Update print margins (values are in inches)
-                page.PageSheet.PrintProps.PageLeftMargin.Value = leftRightMargin;
-                page.PageSheet.PrintProps.PageRightMargin.Value = leftRightMargin;
-                page.PageSheet.PrintProps.PageTopMargin.Value = topBottomMargin;
-                page.PageSheet.PrintProps.PageBottomMargin.Value = topBottomMargin;
+                    // Apply the calculated margins to the page's print properties
+                    page.PageSheet.PrintProps.PageLeftMargin.Value = leftMargin;
+                    page.PageSheet.PrintProps.PageRightMargin.Value = rightMargin;
+                    page.PageSheet.PrintProps.PageTopMargin.Value = topMargin;
+                    page.PageSheet.PrintProps.PageBottomMargin.Value = bottomMargin;
+                }
+
+                // Save the updated diagram to the specified output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            // Save the updated diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Successfully updated page margins and saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -2,42 +2,54 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define output SVG file path
-        string outputPath = "diamond.svg";
+        // Output SVG file path
+        string outputPath = "output.svg";
 
         try
         {
-            // Create a new empty diagram
-            Diagram diagram = new Diagram();
+            // Create a new empty diagram inside a using block
+            using (Diagram diagram = new Diagram())
+            {
+                // Get the first page of the diagram
+                Page page = diagram.Pages[0];
 
-            // Ensure there is at least one page; the default constructor creates one
-            Page page = diagram.Pages[0];
+                // Define points for a diamond shape (closed polyline) using a flat double array
+                // The points form a diamond: (2,0) -> (4,2) -> (2,4) -> (0,2) -> (2,0)
+                double[] diamondPoints = new double[]
+                {
+                    2, 0,
+                    4, 2,
+                    2, 4,
+                    0, 2,
+                    2, 0 // close the shape
+                };
 
-            // Add a diamond shape to the page.
-            // Parameters: pinX, pinY (position), master name, isCalculate flag.
-            long shapeId = page.AddShape(5.0, 5.0, "Diamond", false);
+                // Draw the diamond polyline on the page; returns the shape ID
+                long shapeId = page.DrawPolyline(diamondPoints);
 
-            // Retrieve the created shape using its ID
-            Shape diamond = page.Shapes.GetShape(shapeId);
+                // Retrieve the shape object using the returned ID
+                Shape diamondShape = page.Shapes.GetShape(shapeId);
 
-            // Set a thick border (line weight). Value is in points.
-            diamond.Line.LineWeight.Value = 4.0;
+                // Set a thick border (line weight) for the diamond (value in inches)
+                diamondShape.Line.LineWeight.Value = 2.0;
 
-            // Optionally ensure the line pattern is solid
-            diamond.Line.LinePattern.Value = LinePatternValue.Solid;
+                // Prepare SVG save options (export hidden pages disabled)
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
+                svgOptions.ExportHiddenPage = false;
 
-            // Save the diagram as SVG
-            diagram.Save(outputPath, SaveFileFormat.Svg);
+                // Save the diagram as SVG using the save options
+                diagram.Save(outputPath, svgOptions);
+
+                Console.WriteLine($"Diagram saved to {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

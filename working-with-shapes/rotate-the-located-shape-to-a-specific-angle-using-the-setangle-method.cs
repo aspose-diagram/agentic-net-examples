@@ -6,67 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting four arguments: input diagram path, shape ID, rotation angle (degrees), output diagram path
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeId> <angleDegrees> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string angleArg = args[2];
-        string outputPath = args[3];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        // Parse rotation angle
-        if (!double.TryParse(angleArg, out double angleDegrees))
-        {
-            Console.Error.WriteLine($"Invalid angle value: {angleArg}");
-            return;
-        }
-
+        // Load the diagram inside a using block as required
         try
         {
-            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the first page (or active page) to locate the shape
-                Page page = diagram.Pages[0];
-
-                // Locate the shape by its ID
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Rotate the shape to the specified angle using SetAngle (degrees)
-                shape.SetAngle(angleDegrees);
+                // Work with the first page
+                Page page = diagram.Pages[0];
 
-                // Save the modified diagram to the output path in VSDX format
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The first page contains no shapes.");
+                    return;
+                }
+
+                // Retrieve the first shape on the page
+                Shape shape = page.Shapes[0];
+
+                // Rotate the shape to the desired angle (e.g., 45 degrees)
+                shape.SetAngle(45.0);
+
+                // Save the modified diagram to the output path
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Shape {shapeId} rotated to {angleDegrees} degrees and saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

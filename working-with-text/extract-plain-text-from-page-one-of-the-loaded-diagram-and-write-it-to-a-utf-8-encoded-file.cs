@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputTextPath>");
-            return;
-        }
+        // Input Visio file (page one will be processed)
+        string inputPath = "input.vsdx";
+        // Output text file (UTF-8 encoded)
+        string outputPath = "output.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input diagram file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,46 +22,51 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify the diagram contains at least one page.
+                // Ensure the diagram has at least one page
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Retrieve the first page (page index 0).
-                Aspose.Diagram.Page page = diagram.Pages[0];
+                // Retrieve the first page (index 0)
+                Page page = diagram.Pages[0];
 
-                // Accumulate plain text from all shapes on the page.
-                StringBuilder textBuilder = new StringBuilder();
+                // StringBuilder to accumulate extracted text
+                StringBuilder sb = new StringBuilder();
 
-                // Iterate over each shape on the page.
-                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                // Iterate over all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has a Text object and a non‑null Value.
-                    if (shape.Text != null && shape.Text.Value != null)
-                    {
-                        string rawText = shape.Text.Value.Text;
-                        if (!string.IsNullOrEmpty(rawText))
-                        {
-                            // Strip any HTML tags that may be present.
-                            string plainText = Regex.Replace(rawText, "<.*?>", string.Empty);
-                            textBuilder.AppendLine(plainText);
-                        }
-                    }
+                    // Guard against null Text objects
+                    if (shape.Text == null || shape.Text.Value == null)
+                        continue;
+
+                    // Get the plain text of the shape
+                    string rawText = shape.Text.Value.Text;
+
+                    // Skip empty strings
+                    if (string.IsNullOrEmpty(rawText))
+                        continue;
+
+                    // Remove any HTML tags that might be present
+                    string cleanText = Regex.Replace(rawText, "<.*?>", string.Empty);
+
+                    // Append the cleaned text to the result
+                    sb.AppendLine(cleanText);
                 }
 
-                // Write the collected text to the output file using UTF‑8 encoding.
-                File.WriteAllText(outputPath, textBuilder.ToString(), Encoding.UTF8);
+                // Write the accumulated text to the output file using UTF-8 encoding
+                File.WriteAllText(outputPath, sb.ToString(), Encoding.UTF8);
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,86 +1,63 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, zero‑based page index
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <outputPath> <pageIndex>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        if (!int.TryParse(args[2], out int pageIndex))
-        {
-            Console.Error.WriteLine("Invalid page index.");
-            return;
-        }
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Index of the page whose background will be changed (0‑based)
+        int pageIndex = 0;
+
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Validate page index range
+                // Ensure the requested page index is valid
                 if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
                 {
-                    Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} pages.");
+                    Console.Error.WriteLine($"Page index {pageIndex} is out of range.");
                     return;
                 }
 
-                // Retrieve the target foreground page
-                Page foregroundPage = diagram.Pages[pageIndex];
+                // Retrieve the target page
+                Page page = diagram.Pages[pageIndex];
 
-                // Create a new background page
-                // The Add method creates a new page; adjust if a different API is required.
-                Page backgroundPage = new Page();
-                diagram.Pages.Add(backgroundPage);
-                // Mark the new page as a background page
-                backgroundPage.Background = BOOL.True;
+                // Create a new style sheet for the background color
+                StyleSheet bgStyle = new StyleSheet();
 
-                // Retrieve page dimensions (in inches)
-                double pageWidth = foregroundPage.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = foregroundPage.PageSheet.PageProps.PageHeight.Value;
+                // Set a solid fill pattern
+                bgStyle.Fill.FillPattern.Value = 1; // Solid fill
 
-                // Add a rectangle shape that spans the entire page
-                // Use the built‑in "Rectangle" master; the last parameter indicates no calculation.
-                long rectShapeId = backgroundPage.AddShape(pageWidth / 2, pageHeight / 2, "Rectangle", false);
-                // Retrieve the shape object to modify its properties
-                Shape rectShape = backgroundPage.Shapes.GetShape(rectShapeId);
+                // Set the fill foreground color to light gray (#D3D3D3)
+                bgStyle.Fill.FillForegnd.Value = "#D3D3D3";
 
-                // Set the shape size to match the page dimensions
-                rectShape.XForm.Width.Value = pageWidth;
-                rectShape.XForm.Height.Value = pageHeight;
+                // Add the style sheet to the diagram's collection
+                diagram.StyleSheets.Add(bgStyle);
 
-                // Configure fill: solid pattern (value 1) and light gray color (#D3D3D3)
-                rectShape.Fill.FillPattern.Value = 1; // Solid fill
-                rectShape.Fill.FillForegnd.Value = "#D3D3D3";
+                // Apply the style sheet to the page (character, line, and fill)
+                page.ApplyStyle(bgStyle.ID, bgStyle.ID, bgStyle.ID);
 
-                // Link the foreground page to the newly created background page
-                foregroundPage.BackPage = backgroundPage;
-
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Background color applied and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

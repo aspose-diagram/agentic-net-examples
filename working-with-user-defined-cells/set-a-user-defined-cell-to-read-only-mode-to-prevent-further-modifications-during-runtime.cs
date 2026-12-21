@@ -6,70 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page.
+            // Ensure the diagram has at least one page.
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("The diagram does not contain any pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
             // Get the first page.
             Page page = diagram.Pages[0];
 
-            // Ensure the page contains at least one shape.
+            // Ensure the page has at least one shape.
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("The first page does not contain any shapes.");
+                Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            // Get the first shape on the page.
+            // Retrieve the first shape on the page.
             Shape shape = page.Shapes[0];
 
-            // Create a new user‑defined cell.
+            // Create a new user-defined cell.
             User userCell = new User();
-            userCell.Name = "ReadOnlyCell";          // Row name.
-            userCell.Value.Val = "800";              // Cell value as string.
-            userCell.Prompt.Value = "Read‑only value"; // Optional description.
+            userCell.Name = "MyUserCell";          // Row name.
+            userCell.Value.Val = "123";            // Cell value.
+            userCell.Prompt.Value = "Sample cell"; // Optional prompt/description.
 
-            // Add the user‑defined cell to the shape.
+            // Add the user-defined cell to the shape.
             shape.Users.Add(userCell);
 
-            // Set the shape's protection to lock custom properties (user‑defined cells).
-            // This makes the user‑defined cell read‑only at runtime.
+            // Set the shape's protection to lock custom properties (user-defined cells) as read‑only.
             shape.Protection.LockCustProp.Value = BOOL.True;
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

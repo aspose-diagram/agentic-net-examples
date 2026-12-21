@@ -7,87 +7,97 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputReportPath]");
-            return;
-        }
+        // Input Visio file containing the diagram to analyze.
+        string inputPath = "input.vsdx";
+        // Output text file that will contain the event summary.
+        string outputPath = "event_summary.txt";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : "EventSectionReport.txt";
-
-        // Guard against missing input file
+        // Verify that the input file exists before proceeding.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                var reportBuilder = new StringBuilder();
-                reportBuilder.AppendLine("=== EventSection Configuration Report ===");
-                reportBuilder.AppendLine($"Diagram: {Path.GetFileName(inputPath)}");
-                reportBuilder.AppendLine($"Generated on: {DateTime.Now}");
-                reportBuilder.AppendLine();
+                // StringBuilder to accumulate the documentation text.
+                StringBuilder sb = new StringBuilder();
 
-                // Iterate through all pages
+                sb.AppendLine("Custom EventSection Summary");
+                sb.AppendLine("==========================");
+                sb.AppendLine();
+
+                // Iterate through all pages in the diagram.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
+                    // Iterate through all shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
+                        // Skip deleted shapes.
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Collect event formulas
-                        var events = new StringBuilder();
+                        // Collect non‑empty event formulas for the current shape.
+                        var events = new System.Collections.Generic.List<(string EventName, string Formula)>();
 
                         // EventDrop
-                        string dropFormula = shape.Event?.EventDrop?.Ufe?.F;
-                        if (!string.IsNullOrWhiteSpace(dropFormula))
-                            events.AppendLine($"  EventDrop: {dropFormula}");
+                        if (shape.Event?.EventDrop?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.EventDrop.Ufe.F))
+                            events.Add(("EventDrop", shape.Event.EventDrop.Ufe.F));
 
                         // EventDblClick
-                        string dblClickFormula = shape.Event?.EventDblClick?.Ufe?.F;
-                        if (!string.IsNullOrWhiteSpace(dblClickFormula))
-                            events.AppendLine($"  EventDblClick: {dblClickFormula}");
+                        if (shape.Event?.EventDblClick?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.EventDblClick.Ufe.F))
+                            events.Add(("EventDblClick", shape.Event.EventDblClick.Ufe.F));
 
                         // EventXFMod
-                        string xfModFormula = shape.Event?.EventXFMod?.Ufe?.F;
-                        if (!string.IsNullOrWhiteSpace(xfModFormula))
-                            events.AppendLine($"  EventXFMod: {xfModFormula}");
+                        if (shape.Event?.EventXFMod?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.EventXFMod.Ufe.F))
+                            events.Add(("EventXFMod", shape.Event.EventXFMod.Ufe.F));
 
                         // EventMultiDrop
-                        string multiDropFormula = shape.Event?.EventMultiDrop?.Ufe?.F;
-                        if (!string.IsNullOrWhiteSpace(multiDropFormula))
-                            events.AppendLine($"  EventMultiDrop: {multiDropFormula}");
+                        if (shape.Event?.EventMultiDrop?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.EventMultiDrop.Ufe.F))
+                            events.Add(("EventMultiDrop", shape.Event.EventMultiDrop.Ufe.F));
 
-                        // If any custom event is defined, add shape info to the report
-                        if (events.Length > 0)
+                        // TheText
+                        if (shape.Event?.TheText?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.TheText.Ufe.F))
+                            events.Add(("TheText", shape.Event.TheText.Ufe.F));
+
+                        // TheData
+                        if (shape.Event?.TheData?.Ufe?.F != null && !string.IsNullOrWhiteSpace(shape.Event.TheData.Ufe.F))
+                            events.Add(("TheData", shape.Event.TheData.Ufe.F));
+
+                        // If the shape has any custom events, document them.
+                        if (events.Count > 0)
                         {
-                            reportBuilder.AppendLine($"Page: {page.NameU} (ID: {page.ID})");
-                            reportBuilder.AppendLine($"  Shape ID: {shape.ID}, NameU: {shape.NameU}");
-                            reportBuilder.Append(events.ToString());
-                            reportBuilder.AppendLine();
+                            sb.AppendLine($"Page: {page.NameU} (ID: {page.ID})");
+                            sb.AppendLine($"  Shape: {shape.NameU} (ID: {shape.ID})");
+                            foreach (var ev in events)
+                            {
+                                sb.AppendLine($"    {ev.EventName}: {ev.Formula}");
+                            }
+                            sb.AppendLine();
                         }
                     }
                 }
 
-                // Write the report to the specified output file
-                File.WriteAllText(outputPath, reportBuilder.ToString());
-                Console.WriteLine($"EventSection report generated successfully at: {outputPath}");
+                // Write the accumulated documentation to the output file.
+                try
+                {
+                    File.WriteAllText(outputPath, sb.ToString());
+                    Console.WriteLine($"Event summary written to: {outputPath}");
+                }
+                catch (Exception writeEx)
+                {
+                    Console.Error.WriteLine($"Failed to write output file: {writeEx.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Capture any Aspose.Diagram related errors.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

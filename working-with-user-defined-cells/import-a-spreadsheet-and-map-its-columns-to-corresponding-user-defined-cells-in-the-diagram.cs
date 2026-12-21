@@ -1,123 +1,97 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Cells;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: diagram file, spreadsheet (CSV) file, output diagram file
-        if (args.Length != 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Input spreadsheet path (Excel file)
+        string spreadsheetPath = "data.xlsx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagram.vsdx> <data.csv> <output.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string csvPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
+        // Verify spreadsheet exists
+        if (!File.Exists(spreadsheetPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-        if (!File.Exists(csvPath))
-        {
-            Console.Error.WriteLine($"CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"Input file does not exist: {spreadsheetPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Read all lines from the CSV file
-                string[] allLines = File.ReadAllLines(csvPath);
-                if (allLines.Length < 2)
-                {
-                    Console.Error.WriteLine("CSV file does not contain data rows.");
-                    return;
-                }
+                // Load the spreadsheet using Aspose.Cells
+                Workbook workbook = new Workbook(spreadsheetPath);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Parse header
-                string[] headers = SplitCsvLine(allLines[0]);
-                int shapeNameIndex = Array.IndexOf(headers, "ShapeName");
-                if (shapeNameIndex == -1)
-                {
-                    Console.Error.WriteLine("CSV must contain a 'ShapeName' column.");
-                    return;
-                }
+                // Determine the range of data (skip header row)
+                int firstDataRow = 1; // assuming row 0 contains headers
+                int maxRow = sheet.Cells.MaxDataRow;
 
-                // Build a lookup of shapes by their NameU for quick access
-                Dictionary<string, Shape> shapeLookup = new Dictionary<string, Shape>(StringComparer.OrdinalIgnoreCase);
-                foreach (Page page in diagram.Pages)
+                // Iterate through each data row
+                for (int row = firstDataRow; row <= maxRow; row++)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    // First column contains the shape name to map
+                    string shapeName = sheet.Cells[row, 0].StringValue;
+                    if (string.IsNullOrWhiteSpace(shapeName))
+                        continue; // skip rows without a shape identifier
+
+                    // Find the shape by its NameU property
+                    Shape targetShape = FindShapeByName(diagram, shapeName);
+                    if (targetShape == null)
                     {
-                        if (!string.IsNullOrEmpty(shape.NameU))
-                        {
-                            if (!shapeLookup.ContainsKey(shape.NameU))
-                                shapeLookup.Add(shape.NameU, shape);
-                        }
-                    }
-                }
-
-                // Process each data row
-                for (int i = 1; i < allLines.Length; i++)
-                {
-                    string[] fields = SplitCsvLine(allLines[i]);
-                    if (fields.Length != headers.Length)
-                    {
-                        Console.Error.WriteLine($"Row {i + 1} column count does not match header.");
+                        Console.Error.WriteLine($"Shape not found: {shapeName}");
                         continue;
                     }
 
-                    string shapeName = fields[shapeNameIndex];
-                    if (!shapeLookup.TryGetValue(shapeName, out Shape targetShape))
+                    // Iterate through remaining columns: header = user-defined cell name, value = cell value
+                    int maxCol = sheet.Cells.MaxDataColumn;
+                    for (int col = 1; col <= maxCol; col++)
                     {
-                        Console.Error.WriteLine($"Shape with NameU '{shapeName}' not found in diagram.");
-                        continue;
-                    }
+                        // Header cell (row 0) provides the user-defined cell name
+                        string userCellName = sheet.Cells[0, col].StringValue;
+                        if (string.IsNullOrWhiteSpace(userCellName))
+                            continue; // skip empty headers
 
-                    // Map each column (except ShapeName) to a user-defined cell with the same name
-                    for (int col = 0; col < headers.Length; col++)
-                    {
-                        if (col == shapeNameIndex) continue; // skip the key column
+                        // Value cell for this row/column
+                        string cellValue = sheet.Cells[row, col].StringValue ?? string.Empty;
 
-                        string userCellName = headers[col];
-                        string cellValue = fields[col];
-
-                        // Find the user-defined cell in the shape
-                        User matchingUser = null;
-                        foreach (User user in targetShape.Users)
+                        // Update or add the user-defined cell in the shape
+                        User existingUser = FindUserByName(targetShape, userCellName);
+                        if (existingUser != null)
                         {
-                            if (string.Equals(user.NameU, userCellName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                matchingUser = user;
-                                break;
-                            }
-                        }
-
-                        if (matchingUser != null)
-                        {
-                            // Assign the value to the user-defined cell
-                            matchingUser.Value.Val = cellValue;
+                            // Update existing user-defined cell value
+                            existingUser.Value.Val = cellValue;
                         }
                         else
                         {
-                            Console.Error.WriteLine($"User-defined cell '{userCellName}' not found in shape '{shapeName}'.");
+                            // Create a new user-defined cell
+                            User newUser = new User();
+                            newUser.Name = userCellName;
+                            newUser.NameU = userCellName;
+                            newUser.Value.Val = cellValue;
+                            newUser.Prompt.Value = string.Empty;
+                            targetShape.Users.Add(newUser);
                         }
                     }
                 }
 
-                // Save the updated diagram
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
@@ -126,9 +100,32 @@ class Program
         }
     }
 
-    // Simple CSV line splitter handling commas; does not handle quoted commas for brevity
-    private static string[] SplitCsvLine(string line)
+    // Helper method to locate a shape by its NameU across all pages
+    private static Shape FindShapeByName(Diagram diagram, string nameU)
     {
-        return line.Split(new char[] { ',' }, StringSplitOptions.None);
+        foreach (Page page in diagram.Pages)
+        {
+            foreach (Shape shape in page.Shapes)
+            {
+                if (string.Equals(shape.NameU, nameU, StringComparison.OrdinalIgnoreCase))
+                {
+                    return shape;
+                }
+            }
+        }
+        return null;
+    }
+
+    // Helper method to locate a user-defined cell by its NameU within a shape
+    private static User FindUserByName(Shape shape, string userNameU)
+    {
+        foreach (User user in shape.Users)
+        {
+            if (string.Equals(user.NameU, userNameU, StringComparison.OrdinalIgnoreCase))
+            {
+                return user;
+            }
+        }
+        return null;
     }
 }

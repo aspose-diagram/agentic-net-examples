@@ -6,89 +6,74 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <pageIndex> <outputCsvPath>");
-            return;
-        }
+        // Define input Visio file and output CSV file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string pageIndexArg = args[1];
-        string outputCsvPath = args[2];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the page index (zero‑based).
-        if (!int.TryParse(pageIndexArg, out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Error: Page index must be a non‑negative integer.");
-            return;
-        }
-
+        // Load the Visio diagram
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Validate the requested page index.
-            if (pageIndex >= diagram.Pages.Count)
-            {
-                Console.Error.WriteLine($"Error: Page index {pageIndex} is out of range. Document contains {diagram.Pages.Count} pages.");
-                return;
-            }
-
-            // Retrieve the specified page.
-            Page page = diagram.Pages[pageIndex];
-
-            // Open a StreamWriter for the CSV output.
-            using (StreamWriter writer = new StreamWriter(outputCsvPath, false))
-            {
-                // Write CSV header.
-                writer.WriteLine("ShapeName,PinX,PinY");
-
-                // Iterate through all shapes on the page.
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip shapes that are marked as deleted.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Retrieve shape name; fallback to empty string if null.
-                    string shapeName = shape.NameU ?? string.Empty;
-
-                    // Retrieve position coordinates.
-                    double pinX = shape.XForm.PinX.Value;
-                    double pinY = shape.XForm.PinY.Value;
-
-                    // Write a CSV line for the shape.
-                    writer.WriteLine($"{EscapeCsv(shapeName)},{pinX},{pinY}");
-                }
-            }
-
-            Console.WriteLine($"Shape data successfully written to \"{outputCsvPath}\".");
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            return;
         }
-    }
 
-    // Helper method to escape CSV fields that may contain commas or quotes.
-    private static string EscapeCsv(string field)
-    {
-        if (field.Contains("\""))
-            field = field.Replace("\"", "\"\"");
+        // Select the first page (index 0)
+        int pageIndex = 0;
+        Page page;
+        try
+        {
+            page = diagram.Pages[pageIndex];
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error accessing page {pageIndex}: {ex.Message}");
+            return;
+        }
 
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
-            return $"\"{field}\"";
+        // Open the CSV file for writing
+        try
+        {
+            using (StreamWriter writer = new StreamWriter(outputPath))
+            {
+                // Write CSV header
+                writer.WriteLine("Name,PinX,PinY");
 
-        return field;
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Retrieve shape name and position
+                    string name = shape.NameU;
+                    double pinX = shape.XForm.PinX.Value;
+                    double pinY = shape.XForm.PinY.Value;
+
+                    // Write a CSV line for the shape
+                    writer.WriteLine($"{name},{pinX},{pinY}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error writing CSV file: {ex.Message}");
+            return;
+        }
+
+        // Indicate successful completion
+        Console.WriteLine($"Shape information extracted to {outputPath}");
     }
 }

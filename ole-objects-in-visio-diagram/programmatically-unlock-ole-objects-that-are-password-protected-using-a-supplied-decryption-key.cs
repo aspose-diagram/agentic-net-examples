@@ -6,27 +6,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, decryption key
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <decryptionKey>");
-            return;
-        }
+        // Input Visio file containing password‑protected OLE objects
+        string inputPath = "input.vsdx";
+        // Output Visio file after attempted unlock
+        string outputPath = "output.vsdx";
+        // Decryption key supplied by the user
+        string password = "password";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string decryptionKey = args[2];
-
-        // Guard: verify input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Iterate through all pages and shapes to locate OLE (foreign) objects
@@ -35,28 +31,26 @@ class Program
                 foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
                     // Check if the shape contains foreign (OLE) data
-                    if (shape.ForeignData != null && shape.ForeignData.Value != null && shape.ForeignData.Value.Length > 0)
+                    if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
                     {
-                        // Retrieve the embedded OLE binary data
-                        byte[] oleData = shape.ForeignData.Value;
+                        // NOTE: Aspose.Diagram does not provide an API to decrypt password‑protected OLE objects.
+                        // The closest we can do is to read the existing ObjectData. Decryption would need to be
+                        // performed by an external library or custom implementation, which is outside the scope
+                        // of Aspose.Diagram. Here we simply retain the original data.
 
-                        // TODO: Use the appropriate Aspose product (e.g., Aspose.Words, Aspose.Cells, Aspose.Slides)
-                        // to open the OLE data with the provided decryptionKey, modify/unlock it,
-                        // and obtain the unlocked byte array. This step cannot be implemented
-                        // with Aspose.Diagram alone.
+                        byte[] oleData = shape.ForeignData.ObjectData;
 
-                        // Placeholder for unlocked data (replace with actual unlocked bytes)
-                        byte[] unlockedOleData = oleData; // <-- replace after decryption
+                        // Placeholder for decryption logic:
+                        // byte[] decryptedData = DecryptOleData(oleData, password);
+                        // shape.ForeignData.ObjectData = decryptedData;
 
-                        // Reassign the possibly unlocked data back to the shape
-                        shape.ForeignData.Value = unlockedOleData;
+                        // Since decryption is not supported, we leave the data unchanged.
                     }
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {

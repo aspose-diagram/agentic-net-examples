@@ -2,94 +2,79 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
-using System.Linq;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output JSON file
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // List to hold connector information
-                var connectors = new List<ConnectorInfo>();
+                // List to hold connector point information
+                var connectorData = new List<object>();
 
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the page
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through each connection on the page
+                    foreach (Connect connection in page.Connects)
                     {
-                        // Identify connector shapes (1-D shapes)
-                        if (shape.OneD)
+                        // Source and target shape IDs
+                        long fromShapeId = connection.FromSheet;
+                        long toShapeId = connection.ToSheet;
+
+                        // Retrieve the source and target shapes
+                        Shape fromShape = page.Shapes.GetShape(fromShapeId);
+                        Shape toShape = page.Shapes.GetShape(toShapeId);
+
+                        // Get center coordinates of the source shape
+                        double fromX = fromShape.XForm.PinX.Value;
+                        double fromY = fromShape.XForm.PinY.Value;
+
+                        // Get center coordinates of the target shape
+                        double toX = toShape.XForm.PinX.Value;
+                        double toY = toShape.XForm.PinY.Value;
+
+                        // Store the connector information
+                        connectorData.Add(new
                         {
-                            long connectorId = shape.ID;
-
-                            // Find connections where this connector is the target (ToSheet)
-                            var relatedConnections = page.Connects
-                                .Where(c => c.ToSheet == connectorId)
-                                .ToList();
-
-                            // Expect at least two connections (start and end)
-                            if (relatedConnections.Count >= 2)
-                            {
-                                long startShapeId = relatedConnections[0].FromSheet;
-                                long endShapeId = relatedConnections[1].FromSheet;
-
-                                connectors.Add(new ConnectorInfo
-                                {
-                                    PageId = page.ID,
-                                    ConnectorId = connectorId,
-                                    StartShapeId = startShapeId,
-                                    EndShapeId = endShapeId
-                                });
-                            }
-                        }
+                            PageId = page.ID,
+                            FromShapeId = fromShapeId,
+                            ToShapeId = toShapeId,
+                            FromX = fromX,
+                            FromY = fromY,
+                            ToX = toX,
+                            ToY = toY
+                        });
                     }
                 }
 
-                // Serialize the connector list to JSON with indentation
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(connectors, jsonOptions);
+                // Serialize the data to JSON with indentation
+                string json = JsonSerializer.Serialize(connectorData, new JsonSerializerOptions { WriteIndented = true });
 
                 // Write JSON to the output file
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Connector data exported to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-    }
-
-    // DTO for JSON output
-    private class ConnectorInfo
-    {
-        public int PageId { get; set; }
-        public long ConnectorId { get; set; }
-        public long StartShapeId { get; set; }
-        public long EndShapeId { get; set; }
     }
 }

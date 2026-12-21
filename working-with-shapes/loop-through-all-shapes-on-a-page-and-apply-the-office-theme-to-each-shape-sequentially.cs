@@ -6,59 +6,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page.
-            if (diagram.Pages.Count == 0)
+            // Process the first page (or all pages if needed)
+            // Here we iterate over all pages to ensure every shape gets the theme
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram does not contain any pages.");
-                return;
+                // Iterate through each shape on the current page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                {
+                    // Skip logically deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Apply the "Office" preset theme to the shape
+                    shape.PresetTheme = PresetThemeValue.Office;
+                }
             }
 
-            // Work with the first page (index 0).
-            Page page = diagram.Pages[0];
-
-            // Iterate over every shape on the page.
-            foreach (Shape shape in page.Shapes)
-            {
-                // Skip logically deleted shapes.
-                if (shape.Del == BOOL.True)
-                    continue;
-
-                // Apply the "Office" preset theme to the shape.
-                // PresetThemeValue.Office is the enum member representing the Office theme.
-                shape.PresetTheme = PresetThemeValue.Office;
-                // Optionally, you could set a variant or quick style here if needed.
-            }
-
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

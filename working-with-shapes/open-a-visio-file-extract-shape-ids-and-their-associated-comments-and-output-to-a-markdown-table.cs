@@ -6,19 +6,15 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output markdown file path
+        string outputPath = "output.md";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -27,37 +23,43 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare markdown table header
-            Console.WriteLine("| Shape ID | Comment |");
-            Console.WriteLine("|----------|---------|");
-
-            // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            // Open a StreamWriter for the markdown output
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                // Ensure the page has a PageSheet and Annotations collection
-                if (page.PageSheet == null || page.PageSheet.Annotations == null)
-                    continue;
+                // Write markdown table header
+                writer.WriteLine("| Shape ID | Comment |");
+                writer.WriteLine("|---|---|");
 
-                // Iterate through each annotation (comment) on the page
-                foreach (Annotation ann in page.PageSheet.Annotations)
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the associated shape ID (convert to long for consistency)
-                    long shapeId = ann.ShapeID;
+                    // Ensure the page has annotations (comments)
+                    if (page.PageSheet?.Annotations == null)
+                        continue;
 
-                    // Retrieve the comment text; handle possible nulls
-                    string comment = ann.Comment?.Value ?? string.Empty;
+                    // Iterate through each annotation on the page
+                    foreach (Annotation ann in page.PageSheet.Annotations)
+                    {
+                        // Retrieve the associated shape ID (cast to long for consistency)
+                        long shapeId = ann.ShapeID;
 
-                    // Escape pipe characters in comment to preserve markdown table format
-                    comment = comment.Replace("|", "\\|");
+                        // Retrieve the comment text, handling possible nulls
+                        string comment = ann.Comment?.Value ?? string.Empty;
 
-                    // Output the markdown row
-                    Console.WriteLine($"| {shapeId} | {comment} |");
+                        // Escape pipe characters in comment to preserve markdown table format
+                        comment = comment.Replace("|", "\\|");
+
+                        // Write a row to the markdown table
+                        writer.WriteLine($"| {shapeId} | {comment} |");
+                    }
                 }
             }
+
+            Console.WriteLine($"Comments extracted successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

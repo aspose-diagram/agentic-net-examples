@@ -6,46 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input diagram path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "Themes1.vsdx";
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define output path
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Themes1_Styled.vsdx");
-
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
+
+            // Ensure the diagram contains at least one page
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
 
             // Get the first page
             Page page = diagram.Pages[0];
 
-            // Get the first shape on the page
+            // Ensure the page contains at least one shape
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the page
             Shape shape = page.Shapes[0];
 
-            // Apply a preset theme to the shape
+            // Apply a preset theme and variant to the shape
             shape.PresetTheme = PresetThemeValue.Clouds;
             shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
 
-            // Apply a preset style matrix (advanced formatting) to the shape
+            // Assign a custom style matrix using SetPresetThemeStyleMatrics
             shape.SetPresetThemeStyleMatrics(PresetStyleMatricsValue.Style2, PresetColorMatricsValue.Color7);
 
-            // Save the modified diagram
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

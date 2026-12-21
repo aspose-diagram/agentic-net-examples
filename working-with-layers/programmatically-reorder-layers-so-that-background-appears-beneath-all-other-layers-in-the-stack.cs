@@ -6,43 +6,26 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [outputVisioPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path
-        string outputPath;
-        if (args.Length >= 2)
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            string dir = Path.GetDirectoryName(inputPath) ?? "";
-            string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            outputPath = Path.Combine(dir, $"{nameWithoutExt}_reordered.vsdx");
-        }
-
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page to reorder layers
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Access the layer collection via the page's PageSheet
+                    // Access the layer collection via PageSheet
                     LayerCollection layers = page.PageSheet.Layers;
 
                     // Find the layer named "Background"
@@ -56,45 +39,51 @@ class Program
                         }
                     }
 
-                    // If no background layer found, continue to next page
-                    if (backgroundLayer == null)
-                        continue;
-
-                    // Create a copy of the background layer with the same properties
-                    Layer newLayer = new Layer();
-                    newLayer.Name.Value = backgroundLayer.Name.Value;
-                    newLayer.Visible.Value = backgroundLayer.Visible.Value;
-                    newLayer.Print.Value = backgroundLayer.Print.Value;
-                    newLayer.Lock.Value = backgroundLayer.Lock.Value;
-                    newLayer.IsColorChecked = backgroundLayer.IsColorChecked;
-                    newLayer.Color.Value = backgroundLayer.Color.Value;
-
-                    // Add the new layer to the collection
-                    layers.Add(newLayer);
-
-                    // Attempt to set the new layer's index to 0 (bottom of stack)
-                    try
+                    if (backgroundLayer != null)
                     {
-                        newLayer.IX = 0;
-                    }
-                    catch (Exception ex)
-                    {
-                        // If setting IX fails, log but continue
-                        Console.Error.WriteLine($"Failed to set layer index for page '{page.Name}': {ex.Message}");
+                        // Create a new layer copying properties from the original background layer
+                        Layer newLayer = new Layer();
+                        newLayer.Name.Value = backgroundLayer.Name.Value;
+                        newLayer.Visible.Value = backgroundLayer.Visible.Value;
+                        newLayer.Print.Value = backgroundLayer.Print.Value;
+                        newLayer.Lock.Value = backgroundLayer.Lock.Value;
+                        newLayer.IsColorChecked = backgroundLayer.IsColorChecked;
+                        newLayer.Color.Value = backgroundLayer.Color.Value;
+
+                        // Add the new layer to the collection
+                        layers.Add(newLayer);
+
+                        // Attempt to set the new layer as the first (bottom) layer
+                        try
+                        {
+                            newLayer.IX = 0;
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.Error.WriteLine($"Failed to set layer index: {ex.Message}");
+                        }
+
+                        // Hide the original background layer
+                        backgroundLayer.Visible.Value = BOOL.False;
                     }
 
-                    // Hide the original background layer
-                    backgroundLayer.Visible.Value = BOOL.False;
+                    // Ensure every shape has a solid fill pattern
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Set fill pattern to solid (value 1)
+                        shape.Fill.FillPattern.Value = 1;
+                    }
                 }
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any Aspose or IO errors
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

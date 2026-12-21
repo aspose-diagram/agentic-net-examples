@@ -6,50 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "output_locked.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram
+                // Iterate through all pages to find the 'Architecture' layer
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all layers on the current page's sheet
+                    // Ensure the page has a PageSheet (safety check)
+                    if (page.PageSheet == null) continue;
+
+                    // Search for the layer by name
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // Check for the layer named "Architecture"
-                        if (layer.Name.Value == "Architecture")
+                        if (layer.Name != null && layer.Name.Value == "Architecture")
                         {
                             // Lock the layer to prevent edits
                             layer.Lock.Value = BOOL.True;
+
+                            // Optionally, also hide the layer from the UI (not required)
+                            // layer.Visible.Value = BOOL.False;
                         }
                     }
                 }
 
-                // Save the modified diagram with the locked layer
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -7,81 +8,79 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputHtmlFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output HTML file that will contain all SVGs
+        string outputPath = "output.html";
+        // Temporary folder to store individual SVG files
+        string tempFolder = "tempSvg";
 
-        string inputPath = args[0];
-        string outputHtmlPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Ensure temporary folder exists
+        Directory.CreateDirectory(tempFolder);
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare the HTML output file.
-            using (StreamWriter htmlWriter = new StreamWriter(outputHtmlPath, false))
+            // Prepare HTML content builder
+            StringBuilder htmlBuilder = new StringBuilder();
+            htmlBuilder.AppendLine("<!DOCTYPE html>");
+            htmlBuilder.AppendLine("<html>");
+            htmlBuilder.AppendLine("<head>");
+            htmlBuilder.AppendLine("<meta charset=\"UTF-8\">");
+            htmlBuilder.AppendLine("<title>Combined SVGs</title>");
+            htmlBuilder.AppendLine("</head>");
+            htmlBuilder.AppendLine("<body>");
+
+            // Iterate through all pages
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Write basic HTML header.
-                htmlWriter.WriteLine("<!DOCTYPE html>");
-                htmlWriter.WriteLine("<html lang=\"en\">");
-                htmlWriter.WriteLine("<head><meta charset=\"UTF-8\"><title>Shapes SVG Export</title></head>");
-                htmlWriter.WriteLine("<body>");
-
-                // Iterate through each page.
-                foreach (Aspose.Diagram.Page page in diagram.Pages)
+                // Iterate through all shapes on the current page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Iterate through each shape on the page.
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                    try
                     {
-                        try
-                        {
-                            // Create a temporary file path for the SVG output.
-                            string tempSvgPath = Path.Combine(Path.GetTempPath(),
-                                $"shape_{shape.ID}_{Guid.NewGuid()}.svg");
+                        // Define temporary SVG file path for the current shape
+                        string tempSvgPath = Path.Combine(tempFolder, $"shape_{shape.ID}.svg");
 
-                            // Export the shape to SVG using SVGSaveOptions.
-                            SVGSaveOptions svgOptions = new SVGSaveOptions();
-                            shape.ToSvg(tempSvgPath, svgOptions);
+                        // Export the shape to SVG using default options
+                        SVGSaveOptions svgOptions = new SVGSaveOptions();
+                        shape.ToSvg(tempSvgPath, svgOptions);
 
-                            // Read the generated SVG content.
-                            string svgContent = File.ReadAllText(tempSvgPath);
+                        // Read the generated SVG content
+                        string svgContent = File.ReadAllText(tempSvgPath);
 
-                            // Append the SVG markup to the HTML document.
-                            htmlWriter.WriteLine(svgContent);
+                        // Append SVG content to the HTML body
+                        htmlBuilder.AppendLine(svgContent);
 
-                            // Clean up the temporary SVG file.
-                            File.Delete(tempSvgPath);
-                        }
-                        catch (Exception exShape)
-                        {
-                            // Log shape-specific errors but continue processing other shapes.
-                            Console.Error.WriteLine($"Error exporting shape ID {shape.ID}: {exShape.Message}");
-                        }
+                        // Optionally delete the temporary SVG file
+                        File.Delete(tempSvgPath);
+                    }
+                    catch (Exception exShape)
+                    {
+                        Console.Error.WriteLine($"Error processing shape ID {shape.ID}: {exShape.Message}");
                     }
                 }
-
-                // Write HTML footer.
-                htmlWriter.WriteLine("</body>");
-                htmlWriter.WriteLine("</html>");
             }
 
-            Console.WriteLine($"SVG export completed. HTML file created at: {outputHtmlPath}");
+            // Close HTML tags
+            htmlBuilder.AppendLine("</body>");
+            htmlBuilder.AppendLine("</html>");
+
+            // Write the combined HTML to the output file
+            File.WriteAllText(outputPath, htmlBuilder.ToString());
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during diagram loading or overall processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

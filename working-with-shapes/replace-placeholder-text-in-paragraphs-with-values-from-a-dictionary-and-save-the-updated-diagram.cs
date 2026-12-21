@@ -8,55 +8,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define placeholder replacements.
-        // Keys are placeholders to search for; values are the replacement text.
-        Dictionary<string, string> replacements = new Dictionary<string, string>()
+        // Define placeholder replacements
+        var replacements = new Dictionary<string, string>
         {
-            { "{CompanyName}", "Contoso Ltd." },
-            { "{Date}", DateTime.Today.ToShortDateString() },
-            { "{Author}", "John Doe" }
+            { "{Name}", "John Doe" },
+            { "{Date}", DateTime.Today.ToShortDateString() }
         };
 
         try
         {
-            // Load the Visio diagram inside a using block to ensure proper disposal.
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Iterate over each page in the diagram.
-                foreach (Aspose.Diagram.Page page in diagram.Pages)
-                {
-                    // Iterate over each shape on the current page.
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
-                    {
-                        // Iterate over each text fragment (FormatTxt) within the shape's text collection.
-                        foreach (Aspose.Diagram.FormatTxt fmt in shape.Text.Value)
-                        {
-                            // Cast the fragment to Txt to access the actual text string.
-                            Aspose.Diagram.Txt txt = fmt as Aspose.Diagram.Txt;
-                            if (txt == null)
-                                continue; // Skip non‑text fragments.
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                            // Perform placeholder replacement for each dictionary entry.
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Iterate through each text run within the shape
+                    foreach (FormatTxt fmt in shape.Text.Value)
+                    {
+                        Txt txt = fmt as Txt;
+                        if (txt != null && txt.Text != null)
+                        {
+                            // Apply each replacement to the text run
                             foreach (KeyValuePair<string, string> kvp in replacements)
                             {
-                                if (txt.Text != null && txt.Text.Contains(kvp.Key))
+                                if (txt.Text.Contains(kvp.Key))
                                 {
                                     txt.Text = txt.Text.Replace(kvp.Key, kvp.Value);
                                 }
@@ -64,16 +53,15 @@ class Program
                         }
                     }
                 }
-
-                // Save the updated diagram to the specified output path in VSDX format.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
+
+            // Save the updated diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -1,66 +1,52 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string filePath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(filePath))
+        // Load the diagram inside a using block to ensure proper disposal.
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {filePath}");
-            return;
-        }
-
-        // Load the Visio diagram inside a using block to ensure proper disposal.
-        try
-        {
-            using (Diagram diagram = new Diagram(filePath))
+            try
             {
-                // Example geometry modification:
-                // Iterate pages and shapes, find the first non‑deleted shape,
-                // and shift its position by (1,1) units.
-                bool shapeModified = false;
+                // Example geometry modification: shift the first non-deleted shape on the first page.
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Apply a simple translation to the shape's PinX and PinY.
-                        shape.XForm.PinX.Value += 1.0;
-                        shape.XForm.PinY.Value += 1.0;
-
-                        shapeModified = true;
-                        break; // Modify only the first eligible shape.
+                        // Skip deleted shapes.
+                        if (shape.Del == BOOL.False)
+                        {
+                            // Move the shape by 0.5 units on both axes.
+                            shape.XForm.PinX.Value += 0.5;
+                            shape.XForm.PinY.Value += 0.5;
+                            // Modification done; exit loops.
+                            break;
+                        }
                     }
-
-                    if (shapeModified)
-                        break;
+                    // Only modify the first page.
+                    break;
                 }
 
-                // Save the modified diagram back to the original file path,
-                // persisting all geometry changes.
-                diagram.Save(filePath, SaveFileFormat.Vsdx);
+                // Save the modified diagram back to the original file path.
+                diagram.Save(inputPath, SaveFileFormat.Vsdx);
             }
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occur during loading, modification, or saving.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            }
         }
     }
 }

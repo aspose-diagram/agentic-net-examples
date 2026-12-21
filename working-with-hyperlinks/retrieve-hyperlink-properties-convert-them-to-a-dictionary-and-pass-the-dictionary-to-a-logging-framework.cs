@@ -7,75 +7,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the diagram file path (first argument or default).
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at path '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Ensure the shape has a Hyperlinks collection.
-                    if (shape.Hyperlinks == null)
-                        continue;
-
-                    // Iterate through each hyperlink attached to the shape.
-                    foreach (Hyperlink link in shape.Hyperlinks)
+                    // Ensure the shape has a hyperlink collection
+                    if (shape.Hyperlinks != null)
                     {
-                        // Convert hyperlink properties to a dictionary.
-                        var hyperlinkData = new Dictionary<string, string>();
+                        // Iterate through each hyperlink of the shape
+                        foreach (Hyperlink link in shape.Hyperlinks)
+                        {
+                            // Build a dictionary with hyperlink details
+                            var hyperlinkData = new Dictionary<string, string>
+                            {
+                                // Use page name as identifier (PageIndex property does not exist)
+                                { "PageName", page.NameU ?? string.Empty },
+                                { "ShapeId", shape.ID.ToString() },
+                                { "ShapeNameU", shape.NameU ?? string.Empty },
+                                { "HyperlinkName", link.Name ?? string.Empty },
+                                { "Address", link.Address?.Value ?? string.Empty },
+                                { "SubAddress", link.SubAddress?.Value ?? string.Empty },
+                                { "Description", link.Description?.Value ?? string.Empty },
+                                { "NewWindow", (link.NewWindow?.Value == BOOL.True).ToString() }
+                            };
 
-                        // Basic shape identification.
-                        hyperlinkData["ShapeId"] = shape.ID.ToString();
-
-                        // Hyperlink properties (using .Value where applicable).
-                        hyperlinkData["HyperlinkName"] = link.Name ?? string.Empty;
-                        hyperlinkData["Address"] = link.Address?.Value ?? string.Empty;
-                        hyperlinkData["SubAddress"] = link.SubAddress?.Value ?? string.Empty;
-                        hyperlinkData["Description"] = link.Description?.Value ?? string.Empty;
-
-                        // Pass the dictionary to the logging framework.
-                        Logger.Log(hyperlinkData);
+                            // Pass the dictionary to the logging framework (simulated here)
+                            LogDictionary(hyperlinkData);
+                        }
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
-}
 
-// Simple logging framework placeholder.
-static class Logger
-{
-    // Logs the provided dictionary to the console.
-    public static void Log(Dictionary<string, string> data)
+    // Simple logger that writes dictionary contents to the console
+    static void LogDictionary(Dictionary<string, string> data)
     {
-        Console.WriteLine("Hyperlink Information:");
-        foreach (KeyValuePair<string, string> kvp in data)
+        foreach (var kvp in data)
         {
             Console.WriteLine($"{kvp.Key}: {kvp.Value}");
         }
-        Console.WriteLine(); // Blank line for readability between entries.
+        Console.WriteLine("---");
     }
 }

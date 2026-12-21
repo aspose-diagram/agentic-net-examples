@@ -9,119 +9,100 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: diagram file path and shape identifier (name or ID)
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeNameOrId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output SVG file path for the selected shape
+        string outputSvgPath = "output.svg";
 
-        string diagramPath = args[0];
-        string shapeIdentifier = args[1];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Locate the target shape (search across all pages)
-            Shape targetShape = null;
-            bool identifierIsId = long.TryParse(shapeIdentifier, out long targetId);
-
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Find the first non-deleted shape on the page
+            Shape targetShape = null;
+            foreach (Shape shp in page.Shapes)
+            {
+                if (shp.Del == BOOL.False)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    if (identifierIsId && shape.ID == targetId)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                    else if (!identifierIsId && shape.NameU == shapeIdentifier)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-
-                if (targetShape != null)
+                    targetShape = shp;
                     break;
+                }
             }
 
             if (targetShape == null)
             {
-                Console.Error.WriteLine($"Error: Shape '{shapeIdentifier}' not found in the diagram.");
+                Console.Error.WriteLine("No visible shape found on the first page.");
                 return;
             }
 
-            // -----------------------------------------------------------------
-            // Collect distinct font names used by the shape's characters
-            // -----------------------------------------------------------------
+            // Export the selected shape to SVG
+            SVGSaveOptions svgOptions = new SVGSaveOptions();
+            targetShape.ToSvg(outputSvgPath, svgOptions);
+            Console.WriteLine($"Shape exported to SVG: {outputSvgPath}");
+
+            // Verify that the shape's text elements retain original fonts
+            // Collect distinct font names used in the shape's characters
             HashSet<string> usedFonts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Aspose.Diagram.Char ch in targetShape.Chars)
+            for (int i = 0; i < targetShape.Chars.Count; i++)
             {
-                string fontName = ch.FontName?.Value;
+                // Each character may have a FontName cell; ensure it is not null
+                string fontName = targetShape.Chars[i].FontName?.Value;
                 if (!string.IsNullOrEmpty(fontName))
                 {
                     usedFonts.Add(fontName);
                 }
             }
 
-            // -----------------------------------------------------------------
             // Enumerate installed system fonts using Aspose.Drawing.Text
-            // -----------------------------------------------------------------
-            InstalledFontCollection installedFontsCollection = new InstalledFontCollection();
+            InstalledFontCollection installedFonts = new InstalledFontCollection();
             HashSet<string> installedFontNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var family in installedFontsCollection.Families)
+            foreach (var family in installedFonts.Families)
             {
                 installedFontNames.Add(family.Name);
             }
 
-            // -----------------------------------------------------------------
-            // Verify that each font used by the shape is installed on the system
-            // -----------------------------------------------------------------
-            bool allFontsInstalled = true;
+            // Check each used font against installed fonts
+            bool allFontsAvailable = true;
             foreach (string font in usedFonts)
             {
                 if (!installedFontNames.Contains(font))
                 {
-                    Console.Error.WriteLine($"Warning: Font '{font}' used in the shape is NOT installed on this system.");
-                    allFontsInstalled = false;
+                    Console.Error.WriteLine($"Font used in shape not installed on system: {font}");
+                    allFontsAvailable = false;
                 }
             }
 
-            if (!allFontsInstalled)
+            if (allFontsAvailable)
             {
-                Console.Error.WriteLine("One or more fonts used by the shape are missing. The exported SVG may not retain original font appearance.");
+                Console.WriteLine("All fonts used in the shape are installed on the system.");
             }
-
-            // -----------------------------------------------------------------
-            // Export the shape to SVG
-            // -----------------------------------------------------------------
-            string outputDirectory = Path.GetDirectoryName(diagramPath) ?? Directory.GetCurrentDirectory();
-            string safeShapeName = string.IsNullOrEmpty(targetShape.NameU) ? "Shape" : targetShape.NameU;
-            string svgFileName = $"{safeShapeName}_{targetShape.ID}.svg";
-            string svgOutputPath = Path.Combine(outputDirectory, svgFileName);
-
-            SVGSaveOptions svgOptions = new SVGSaveOptions();
-            targetShape.ToSvg(svgOutputPath, svgOptions);
-
-            Console.WriteLine($"Shape exported successfully to SVG: {svgOutputPath}");
+            else
+            {
+                Console.Error.WriteLine("One or more fonts used in the shape are missing from the system.");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

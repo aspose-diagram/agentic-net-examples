@@ -8,92 +8,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file containing embedded OLE Excel worksheets
+        string inputPath = "input.vsdx";
+
+        // Output folder where extracted CSV files will be saved
+        string outputFolder = "output";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine("Usage: Program <VisioFilePath> <OutputDirectory>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string outputDir = args[1];
-
-        // Guard against missing Visio file.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
-            return;
-        }
-
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error creating output directory: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            int pageNumber = 0;
-            // Iterate through all pages.
-            foreach (Page page in diagram.Pages)
+            // Iterate through all pages
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                pageNumber++;
-
-                // Iterate through all shapes on the current page.
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all shapes on the page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Check if the shape contains foreign (OLE) data.
-                    if (shape.ForeignData != null &&
-                        shape.ForeignData.Value != null &&
-                        shape.ForeignData.Value.Length > 0)
+                    // Verify the shape is a foreign (OLE) shape and contains object data
+                    if (shape.Type == TypeValue.Foreign &&
+                        shape.ForeignData != null &&
+                        shape.ForeignData.ForeignType == ForeignType.Object &&
+                        shape.ForeignData.ObjectData != null &&
+                        shape.ForeignData.ObjectData.Length > 0)
                     {
-                        // Identify Excel OLE objects by their source file name extension.
+                        // Identify Excel OLE objects by file extension in the source name
                         string sourceName = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
                         if (sourceName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) ||
-                            sourceName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
-                            sourceName.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase))
+                            sourceName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Extract the OLE binary data.
-                            byte[] oleData = shape.ForeignData.Value;
-
-                            using (MemoryStream oleStream = new MemoryStream(oleData))
+                            // Load the embedded Excel workbook from the OLE binary data
+                            using (MemoryStream oleStream = new MemoryStream(shape.ForeignData.ObjectData))
                             {
-                                // Load the Excel workbook from the OLE stream.
                                 Workbook workbook = new Workbook(oleStream);
 
-                                // Export each worksheet to a separate CSV file.
-                                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                                // Export each worksheet to a separate CSV file
+                                for (int i = 0; i < workbook.Worksheets.Count; i++)
                                 {
-                                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                                    // Set the active worksheet index
+                                    workbook.Worksheets.ActiveSheetIndex = i;
 
-                                    // Build a safe file name for the CSV output.
-                                    string safeSheetName = MakeSafeFileName(sheet.Name);
-                                    string csvFileName = $"Page{pageNumber}_Shape{shape.ID}_Sheet_{safeSheetName}.csv";
-                                    string csvPath = Path.Combine(outputDir, csvFileName);
+                                    // Prepare a safe file name for the CSV output
+                                    string sheetName = workbook.Worksheets[i].Name;
+                                    if (string.IsNullOrWhiteSpace(sheetName))
+                                    {
+                                        sheetName = $"Sheet{i + 1}";
+                                    }
+                                    // Replace any invalid filename characters
+                                    foreach (char c in Path.GetInvalidFileNameChars())
+                                    {
+                                        sheetName = sheetName.Replace(c, '_');
+                                    }
 
-                                    // Configure CSV (Txt) save options.
-                                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv);
+                                    string csvFileName = $"shape_{shape.ID}_sheet_{sheetName}.csv";
+                                    string csvPath = Path.Combine(outputFolder, csvFileName);
+
+                                    // Configure CSV (Txt) save options
+                                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
                                     csvOptions.Separator = ',';
-                                    // Preserve cell formatting if the option exists.
-                                    // (If the property is not available in the referenced version, this line can be omitted.)
-                                    // csvOptions.IncludeCellFormatting = true;
+                                    // Note: Aspose.Cells does not provide an option to include cell formatting in CSV.
+                                    // The CSV will contain raw values only.
 
-                                    // Set the active sheet and save to CSV.
-                                    workbook.Worksheets.ActiveSheetIndex = wsIndex;
+                                    // Save the worksheet as CSV
                                     workbook.Save(csvPath, csvOptions);
-
-                                    Console.WriteLine($"Exported worksheet '{sheet.Name}' to '{csvPath}'.");
+                                    Console.WriteLine($"Exported OLE Excel worksheet to CSV: {csvPath}");
                                 }
                             }
                         }
@@ -103,17 +91,7 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    // Helper method to replace invalid filename characters.
-    private static string MakeSafeFileName(string name)
-    {
-        foreach (char c in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(c, '_');
-        }
-        return name;
     }
 }

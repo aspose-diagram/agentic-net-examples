@@ -6,58 +6,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <customPropertyValue>");
-            return;
-        }
+        // Input Visio file containing masters
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string targetValue = args[1];
+        // The custom property value to filter masters by
+        string targetValue = "TargetValue";
 
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all masters in the diagram.
+            // Iterate through all masters in the diagram
             foreach (Master master in diagram.Masters)
             {
-                bool containsTarget = false;
+                if (master == null)
+                    continue;
 
-                // Each master can contain one or more shapes that define its custom properties.
-                // Iterate through the shapes of the master.
+                bool matches = false;
+
+                // Masters may contain one or more shapes; inspect each shape's custom properties
                 foreach (Shape shape in master.Shapes)
                 {
-                    // Guard against null Props collection.
+                    if (shape == null)
+                        continue;
+
+                    // Ensure the shape has a Props collection before iterating
                     if (shape.Props == null)
                         continue;
 
-                    // Examine each custom property (Prop) of the shape.
                     foreach (Prop prop in shape.Props)
                     {
-                        // Ensure the property value object is not null before accessing Val.
-                        if (prop.Value != null && prop.Value.Val == targetValue)
+                        // Compare the property's value with the target value
+                        if (prop != null && prop.Value != null && prop.Value.Val == targetValue)
                         {
-                            containsTarget = true;
+                            matches = true;
                             break;
                         }
                     }
 
-                    if (containsTarget)
+                    if (matches)
                         break;
                 }
 
-                // If the master has a matching custom property, output its name.
-                if (containsTarget)
+                // If a matching property was found, output the master name
+                if (matches)
                 {
                     Console.WriteLine($"Master Name: {master.Name}");
                 }
@@ -65,7 +65,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

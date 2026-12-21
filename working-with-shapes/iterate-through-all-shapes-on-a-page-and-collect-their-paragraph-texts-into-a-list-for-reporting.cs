@@ -7,19 +7,13 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,47 +22,50 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    // Iterate through each shape on the current page
-                    foreach (Shape shape in page.Shapes)
+                    Console.Error.WriteLine("The diagram does not contain any pages.");
+                    return;
+                }
+
+                // Work with the first page (index 0)
+                Page page = diagram.Pages[0];
+
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip logically deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Iterate through the text fragments (FormatTxt collection) of the shape
+                    for (int i = 0; i < shape.Text.Value.Count; i++)
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Retrieve the plain text of the shape (concatenated paragraphs)
-                        string shapeText = shape.Text.Value.Text;
-
-                        // If the shape has text, add it to the collection
-                        if (!string.IsNullOrWhiteSpace(shapeText))
+                        FormatTxt fmt = shape.Text.Value[i];
+                        Txt txt = fmt as Txt;
+                        if (txt != null)
                         {
-                            // Split the text into paragraphs based on line breaks
-                            string[] paragraphs = shapeText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-                            foreach (string para in paragraphs)
-                            {
-                                if (!string.IsNullOrWhiteSpace(para))
-                                    paragraphTexts.Add(para);
-                            }
+                            // Add the text of the paragraph to the list
+                            paragraphTexts.Add(txt.Text);
                         }
                     }
                 }
             }
 
-            // Reporting: output collected paragraph texts
+            // Reporting: output the collected paragraph texts
             Console.WriteLine("Collected Paragraph Texts:");
-            foreach (string txt in paragraphTexts)
+            foreach (string text in paragraphTexts)
             {
-                Console.WriteLine(txt);
+                Console.WriteLine(text);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,42 +6,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input diagram path
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Set a default fallback font name (used by the theme and validation)
+        FontConfigs.DefaultFontName = "Arial";
 
         try
         {
-            // Set the global default font name (used by the theme)
-            // Adjust the font name as needed for your environment
-            FontConfigs.DefaultFontName = "Arial";
-
             // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Apply a preset theme to each page to simulate a global theme
-            // (Using Bubble theme as an example)
+            // Apply a preset theme to each page (global theme effect)
             foreach (Page page in diagram.Pages)
             {
-                // PresetThemeValue is part of Aspose.Diagram namespace
+                // Example theme – Bubble with Variant1
                 page.PresetTheme = PresetThemeValue.Bubble;
+                page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
             }
 
-            // Validate each shape's first paragraph uses the default font
-            bool allValid = true;
-
+            // Validate that each shape's first paragraph uses the default font
+            bool hasMismatch = false;
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
@@ -50,39 +42,31 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has at least one paragraph
-                    if (shape.Paras.Count == 0)
-                        continue; // No paragraph to validate
+                    // Ensure the shape has at least one paragraph and one character
+                    if (shape.Paras.Count == 0 || shape.Chars.Count == 0)
+                        continue;
 
-                    // Ensure the shape has at least one character (font info)
-                    if (shape.Chars.Count == 0)
-                        continue; // No character to validate
+                    // Get the font name of the first character (representing the first paragraph)
+                    string fontName = shape.Chars[0].FontName.Value;
 
-                    // Retrieve the font name of the first character in the shape
-                    // Char.FontName is a StringValue; its .Value holds the font name
-                    string firstCharFont = shape.Chars[0].FontName.Value;
-
-                    // Compare with the globally configured default font
-                    if (!string.Equals(firstCharFont, FontConfigs.DefaultFontName, StringComparison.OrdinalIgnoreCase))
+                    // Compare with the default font name
+                    if (!string.Equals(fontName, FontConfigs.DefaultFontName, StringComparison.OrdinalIgnoreCase))
                     {
-                        allValid = false;
-                        Console.Error.WriteLine($"Shape ID {shape.ID} on Page {page.ID} does not use the default font. Found: '{firstCharFont}', Expected: '{FontConfigs.DefaultFontName}'.");
+                        Console.WriteLine($"Font mismatch in shape ID {shape.ID}: '{fontName}' != default '{FontConfigs.DefaultFontName}'");
+                        hasMismatch = true;
                     }
                 }
             }
 
-            if (allValid)
-            {
-                Console.WriteLine("All shapes' first paragraphs use the default font after applying the global theme.");
-            }
+            // Report result
+            if (hasMismatch)
+                throw new Exception("One or more shapes do not use the default font in their first paragraph.");
             else
-            {
-                Console.Error.WriteLine("Validation completed: some shapes do not use the default font.");
-            }
+                Console.WriteLine("All shapes' first paragraphs use the default font.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

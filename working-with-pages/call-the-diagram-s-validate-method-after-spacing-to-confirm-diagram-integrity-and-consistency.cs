@@ -1,81 +1,82 @@
 using System;
 using System.IO;
-using System.Reflection; // Added for reflection-based Validate call
+using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // Perform automatic spacing/layout on each page using CompactTree.
-                // -----------------------------------------------------------------
+                // Configure auto‑spacing options (default distances)
+                AutoSpaceOptions spacingOptions = new AutoSpaceOptions();
+                spacingOptions.DistanceInHorizontal = 0.5;
+                spacingOptions.DistanceInVertical = 0.5;
+
+                // Apply auto‑spacing to each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Create layout options for compact tree layout.
-                    LayoutOptions layoutOptions = new LayoutOptions
-                    {
-                        LayoutStyle = LayoutStyle.CompactTree,
-                        Direction = LayoutDirection.DownThenRight,
-                        EnlargePage = false // Changed from BOOL.False to bool false
-                    };
-
-                    // Apply layout to the current page.
-                    page.Layout(layoutOptions);
+                    // Auto‑space all shapes on the current page
+                    page.AutoSpaceShapes(page.Shapes, spacingOptions);
                 }
 
                 // -----------------------------------------------------------------
-                // Validate the diagram after spacing if a Validate method is available.
-                // Uses reflection to call Validate only when it exists.
+                // Validation substitute:
+                // Aspose.Diagram does not provide a Diagram.Validate() method.
+                // Perform a simple integrity check by ensuring that shape IDs are
+                // unique across all pages. This approximates a consistency check.
                 // -----------------------------------------------------------------
-                MethodInfo validateMethod = typeof(Diagram).GetMethod("Validate", BindingFlags.Instance | BindingFlags.Public);
-                if (validateMethod != null)
+                bool validationPassed = true;
+                var shapeIdSet = new HashSet<long>();
+                var duplicateIds = new List<long>();
+
+                foreach (Page page in diagram.Pages)
                 {
-                    validateMethod.Invoke(diagram, null);
-                    Console.WriteLine("Diagram validation completed.");
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        if (!shapeIdSet.Add(shape.ID))
+                        {
+                            // Duplicate ID found
+                            duplicateIds.Add(shape.ID);
+                            validationPassed = false;
+                        }
+                    }
+                }
+
+                // Output validation outcome
+                if (validationPassed)
+                {
+                    Console.WriteLine("Diagram validation passed: no duplicate shape IDs detected.");
                 }
                 else
                 {
-                    Console.WriteLine("Validate method not available; skipping validation.");
+                    Console.WriteLine("Diagram validation failed: duplicate shape IDs detected.");
+                    foreach (long dupId in duplicateIds)
+                    {
+                        Console.WriteLine($"- Duplicate Shape ID: {dupId}");
+                    }
                 }
-
-                Console.WriteLine("Diagram layout completed.");
-
-                // -----------------------------------------------------------------
-                // Save the processed diagram to the specified output path.
-                // -----------------------------------------------------------------
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any unexpected errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

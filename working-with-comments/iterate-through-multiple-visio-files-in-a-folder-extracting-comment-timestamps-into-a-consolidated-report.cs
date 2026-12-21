@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Collections.Generic;
 using Aspose.Diagram;
 
@@ -7,91 +8,83 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output report file path
+        string outputReportPath = "report.txt";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide the folder path containing Visio files as the first argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Prepare a StringBuilder for the consolidated report
+        StringBuilder reportBuilder = new StringBuilder();
+        // Write CSV header
+        reportBuilder.AppendLine("FileName,PageName,CommentID,ReviewerID,ReviewerName,CommentDateUTC,CommentText");
 
-        // Guard: ensure the folder exists
-        if (!Directory.Exists(folderPath))
-        {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Prepare a list to hold report rows
-        var reportRows = new List<string>();
-        // Add CSV header
-        reportRows.Add("FilePath,PageName,CommentID,ReviewerID,CommentText,CommentDate");
-
-        // Get Visio files (common extensions)
-        string[] visioFiles = Directory.GetFiles(folderPath, "*.vsdx");
-        // You can extend the pattern list if needed (e.g., *.vsd, *.vdx)
+        // Get all Visio files in the folder (common extension)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
         foreach (string filePath in visioFiles)
         {
-            // Guard: ensure the file exists (redundant after GetFiles but kept per rules)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
                 // Load the Visio diagram
                 Diagram diagram = new Diagram(filePath);
 
+                // Build a map of reviewer IDs to reviewer names for the current diagram
+                var reviewerMap = new Dictionary<int, string>();
+                foreach (Reviewer reviewer in diagram.DocumentSheet.Reviewers)
+                {
+                    // Reviewer.IX holds the reviewer index (int)
+                    int reviewerId = reviewer.IX;
+                    // Reviewer.Name.Value holds the name
+                    string reviewerName = reviewer.Name.Value ?? "Unknown";
+                    reviewerMap[reviewerId] = reviewerName;
+                }
+
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Page name may be null; use a fallback
-                    string pageName = page.Name ?? "Unnamed";
-
-                    // Iterate through annotations (comments) on the page sheet
+                    // Iterate through each annotation (comment) on the page
                     foreach (Annotation annotation in page.PageSheet.Annotations)
                     {
                         // Retrieve comment details
                         int commentId = annotation.MarkerIndex.Value;
                         int reviewerId = annotation.ReviewerID.Value;
-                        string commentText = annotation.Comment.Value ?? string.Empty;
-                        DateTime commentDate = annotation.Date?.Value ?? DateTime.MinValue;
+                        string reviewerName = reviewerMap.ContainsKey(reviewerId) ? reviewerMap[reviewerId] : "Unknown";
 
-                        // Format date as ISO 8601 for CSV
-                        string dateString = commentDate == DateTime.MinValue ? "" : commentDate.ToString("o");
+                        // Annotation.Date.Value returns DateTime (stored as UTC or local)
+                        DateTime commentDate = annotation.Date.Value;
+                        // Ensure UTC representation
+                        string commentDateUtc = commentDate.ToUniversalTime().ToString("u");
 
-                        // Escape commas in text fields
-                        string escapedText = commentText.Replace("\"", "\"\"");
-                        if (escapedText.Contains(",") || escapedText.Contains("\""))
-                        {
-                            escapedText = $"\"{escapedText}\"";
-                        }
+                        // Retrieve comment text, replace line breaks with spaces
+                        string commentText = annotation.Comment.Value?.Replace("\r", " ").Replace("\n", " ") ?? string.Empty;
 
-                        // Build CSV row
-                        string row = $"{filePath},{pageName},{commentId},{reviewerId},{escapedText},{dateString}";
-                        reportRows.Add(row);
+                        // Page name is a plain string
+                        string pageName = page.Name ?? "Unnamed";
+
+                        // Append a line to the report (CSV format)
+                        reportBuilder.AppendLine($"{Path.GetFileName(filePath)},{pageName},{commentId},{reviewerId},\"{reviewerName}\",{commentDateUtc},\"{commentText}\"");
                     }
                 }
             }
             catch (Exception ex)
             {
-                // Log any errors encountered while processing the file
+                // Log any errors encountered while processing a file
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
 
-        // Define output report path
-        string reportPath = Path.Combine(folderPath, "CommentReport.csv");
-
         try
         {
-            // Write all rows to the CSV file
-            File.WriteAllLines(reportPath, reportRows);
-            Console.WriteLine($"Comment report generated successfully at: {reportPath}");
+            // Write the consolidated report to the output file
+            File.WriteAllText(outputReportPath, reportBuilder.ToString());
+            Console.WriteLine($"Report generated successfully at: {outputReportPath}");
         }
         catch (Exception ex)
         {

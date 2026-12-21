@@ -7,94 +7,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDirectory>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputDir = args[1];
-
-        // Guard against missing input file.
+        // Input Visio file
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
+        // Output folder for generated files
+        string outputFolder = "output";
+        Directory.CreateDirectory(outputFolder);
 
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // ---------- Export to HTML with hidden pages ----------
-            {
-                // Configure HTML save options to include hidden pages.
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                {
-                    ExportHiddenPage = true
-                };
-
-                // Build output file path.
-                string htmlPath = Path.Combine(outputDir, "output.html");
-
-                // Save the diagram as HTML.
-                diagram.Save(htmlPath, htmlOptions);
-                Console.WriteLine($"HTML exported to: {htmlPath}");
-            }
-
-            // ---------- Export to PNG with hidden pages ----------
-            {
-                // Configure image save options for PNG format.
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                {
-                    ExportHiddenPage = true
-                };
-
-                // Build output file path.
-                string pngPath = Path.Combine(outputDir, "output.png");
-
-                // Save the diagram as PNG.
-                diagram.Save(pngPath, pngOptions);
-                Console.WriteLine($"PNG exported to: {pngPath}");
-            }
-
-            // ---------- Export to SVG with hidden pages ----------
-            {
-                // Configure SVG save options.
-                SVGSaveOptions svgOptions = new SVGSaveOptions
-                {
-                    ExportHiddenPage = true
-                };
-
-                // Build output file path.
-                string svgPath = Path.Combine(outputDir, "output.svg");
-
-                // Save the diagram as SVG.
-                diagram.Save(svgPath, svgOptions);
-                Console.WriteLine($"SVG exported to: {svgPath}");
-            }
+            // Load the diagram from the input file
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Loop over the required export formats
+        string[] formats = { "HTML", "PNG", "SVG" };
+        foreach (string fmt in formats)
+        {
+            try
+            {
+                switch (fmt)
+                {
+                    case "HTML":
+                        // Configure HTML save options to export hidden pages
+                        HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                        htmlOptions.ExportHiddenPage = true;
+                        string htmlPath = Path.Combine(outputFolder, "output.html");
+                        diagram.Save(htmlPath, htmlOptions);
+                        break;
+
+                    case "PNG":
+                        // Configure image save options for PNG with hidden pages exported
+                        ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                        pngOptions.ExportHiddenPage = true;
+                        string pngPath = Path.Combine(outputFolder, "output.png");
+                        diagram.Save(pngPath, pngOptions);
+                        break;
+
+                    case "SVG":
+                        // Configure SVG save options to export hidden pages
+                        SVGSaveOptions svgOptions = new SVGSaveOptions();
+                        svgOptions.ExportHiddenPage = true;
+                        string svgPath = Path.Combine(outputFolder, "output.svg");
+                        diagram.Save(svgPath, svgOptions);
+                        break;
+
+                    default:
+                        // This block should never be reached
+                        Console.Error.WriteLine($"Unsupported format: {fmt}");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error exporting {fmt}: {ex.Message}");
+            }
         }
     }
 }

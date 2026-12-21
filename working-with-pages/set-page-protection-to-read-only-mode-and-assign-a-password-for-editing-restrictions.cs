@@ -6,51 +6,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths from command‑line arguments or use defaults.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output_protected.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the source Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // -----------------------------------------------------------------
-            // Apply read‑only protection to the entire document.
-            // The following protection cells prevent editing of backgrounds,
-            // masters, shapes, and styles. Setting them to BOOL.True makes the
-            // document effectively read‑only.
-            // -----------------------------------------------------------------
+            // Apply read‑only protection at the document level
             diagram.DocumentSettings.ProtectBkgnds = BOOL.True;
             diagram.DocumentSettings.ProtectMasters = BOOL.True;
             diagram.DocumentSettings.ProtectShapes = BOOL.True;
             diagram.DocumentSettings.ProtectStyles = BOOL.True;
 
-            // -----------------------------------------------------------------
-            // Assign a password for editing restrictions.
-            // Aspose.Diagram does not expose a password property for document
-            // protection (see API limitation). Therefore, password protection
-            // cannot be applied directly via the current API. The code below
-            // documents this limitation.
-            // -----------------------------------------------------------------
-            // Note: Password protection is not supported in the current
-            // Aspose.Diagram version; only protection flags can be set.
+            // Password protection for editing is not supported by Aspose.Diagram
+            Console.WriteLine("Note: Password protection for editing restrictions is not supported for Visio files.");
 
-            // Save the protected diagram to the specified output file.
+            // Save the protected diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with read‑only protection to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

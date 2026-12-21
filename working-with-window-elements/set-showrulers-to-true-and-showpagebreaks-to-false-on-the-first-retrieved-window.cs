@@ -6,49 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the first Window object from the collection.
-                if (diagram.Windows.Count == 0)
+                // Ensure there is at least one window
+                if (diagram.Windows.Count > 0)
                 {
-                    Console.Error.WriteLine("Error: No windows found in the diagram.");
-                    return;
+                    // Retrieve the first window
+                    Window window = diagram.Windows[0];
+
+                    // Set ShowRulers to true
+                    window.ShowRulers = BOOL.True;
+
+                    // Set ShowPageBreaks to false
+                    window.ShowPageBreaks = BOOL.False;
+                }
+                else
+                {
+                    Console.Error.WriteLine("No windows found in the diagram.");
                 }
 
-                Window firstWindow = diagram.Windows[0];
-
-                // Set ShowRulers to true and ShowPageBreaks to false using BOOL enum.
-                firstWindow.ShowRulers = BOOL.True;
-                firstWindow.ShowPageBreaks = BOOL.False;
-
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

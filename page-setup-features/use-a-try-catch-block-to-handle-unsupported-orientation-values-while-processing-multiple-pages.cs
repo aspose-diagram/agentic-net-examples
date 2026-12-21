@@ -7,67 +7,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path
-        string outputPath = args.Length >= 2
-            ? args[1]
-            : Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-
         try
         {
-            // Load the Visio diagram inside a using block
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
+                // Example orientation values for each page (some may be unsupported).
+                string[] orientations = { "Portrait", "Landscape", "InvalidOrientation" };
+
+                // Process each page in the diagram.
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
+                    // Retrieve the current page.
                     Page page = diagram.Pages[i];
+
+                    // Determine the orientation to apply (cycle through the array).
+                    string orientationToSet = orientations[i % orientations.Length];
+
                     try
                     {
-                        // Even-indexed pages -> Portrait, odd-indexed pages -> Landscape
-                        if (i % 2 == 0)
+                        // Map the string value to the corresponding enum.
+                        if (orientationToSet.Equals("Portrait", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Set portrait orientation via print properties
                             page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Portrait;
+                        }
+                        else if (orientationToSet.Equals("Landscape", StringComparison.OrdinalIgnoreCase))
+                        {
+                            page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                         }
                         else
                         {
-                            // Set landscape orientation via print properties
-                            page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+                            // Throw an exception for unsupported orientation values.
+                            throw new ArgumentException($"Orientation '{orientationToSet}' is not supported.");
                         }
+
+                        Console.WriteLine($"Page {i + 1}: Orientation set to '{orientationToSet}'.");
                     }
                     catch (Exception ex)
                     {
-                        // Handle any errors that occur while setting orientation
-                        Console.Error.WriteLine($"Warning: Unable to set orientation for page {i + 1}. {ex.Message}");
+                        // Handle unsupported orientation values.
+                        Console.Error.WriteLine($"Page {i + 1}: Failed to set orientation '{orientationToSet}'. Error: {ex.Message}");
                     }
                 }
 
-                // Save the modified diagram to the specified output file
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine($"Diagram saved to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // General error handling for loading or saving the diagram
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Handle any errors that occur while loading or saving the diagram.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

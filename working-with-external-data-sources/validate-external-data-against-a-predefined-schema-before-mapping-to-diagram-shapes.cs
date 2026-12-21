@@ -1,124 +1,130 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: diagramPath, dataFilePath, outputDiagramPath
-        if (args.Length < 3)
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // External CSV data file
+        string csvPath = "data.csv";
+        // Output Visio diagram file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <dataFilePath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(csvPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {csvPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string dataFilePath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard: check diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard: check data file exists
-        if (!File.Exists(dataFilePath))
-        {
-            Console.Error.WriteLine($"Data file not found: {dataFilePath}");
-            return;
-        }
-
+        // Read CSV lines
+        string[] csvLines;
         try
         {
-            // Load the diagram inside a using block as required
-            using (Diagram diagram = new Diagram(diagramPath))
+            csvLines = File.ReadAllLines(csvPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to read CSV file: {ex.Message}");
+            return;
+        }
+
+        // Ensure there is at least a header and one data row
+        if (csvLines.Length < 2)
+        {
+            Console.Error.WriteLine("CSV file does not contain data rows.");
+            return;
+        }
+
+        // Validate header matches expected schema: ShapeId,Text,FillColor
+        string[] headerColumns = csvLines[0].Split(',');
+        if (headerColumns.Length != 3 ||
+            !headerColumns[0].Trim().Equals("ShapeId", StringComparison.OrdinalIgnoreCase) ||
+            !headerColumns[1].Trim().Equals("Text", StringComparison.OrdinalIgnoreCase) ||
+            !headerColumns[2].Trim().Equals("FillColor", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("CSV header does not match required schema: ShapeId, Text, FillColor");
+            return;
+        }
+
+        // Parse and validate each data row
+        var dataRows = new System.Collections.Generic.List<(long ShapeId, string Text, string FillColor)>();
+        for (int i = 1; i < csvLines.Length; i++)
+        {
+            string line = csvLines[i];
+            if (string.IsNullOrWhiteSpace(line))
+                continue; // skip empty lines
+
+            string[] fields = line.Split(',');
+            if (fields.Length != 3)
             {
-                // Read all lines from the CSV data file
-                string[] allLines = File.ReadAllLines(dataFilePath);
-                if (allLines.Length == 0)
-                {
-                    Console.Error.WriteLine("Data file is empty.");
-                    return;
-                }
+                Console.Error.WriteLine($"CSV line {i + 1} does not have exactly 3 fields.");
+                return;
+            }
 
-                // Define expected schema: Header must be "Id,Name,Value"
-                string header = allLines[0];
-                string[] headerParts = header.Split(',');
-                if (headerParts.Length != 3 ||
-                    headerParts[0].Trim() != "Id" ||
-                    headerParts[1].Trim() != "Name" ||
-                    headerParts[2].Trim() != "Value")
-                {
-                    Console.Error.WriteLine("Data file header does not match expected schema 'Id,Name,Value'.");
-                    return;
-                }
+            // Validate ShapeId as long
+            if (!long.TryParse(fields[0].Trim(), out long shapeId))
+            {
+                Console.Error.WriteLine($"CSV line {i + 1}: ShapeId is not a valid integer.");
+                return;
+            }
 
-                // Process each data row
-                for (int i = 1; i < allLines.Length; i++)
+            string text = fields[1].Trim();
+            string fillColor = fields[2].Trim();
+
+            if (string.IsNullOrEmpty(fillColor))
+            {
+                Console.Error.WriteLine($"CSV line {i + 1}: FillColor is empty.");
+                return;
+            }
+
+            dataRows.Add((shapeId, text, fillColor));
+        }
+
+        // Load diagram and apply data to shapes
+        try
+        {
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Process each validated row
+                foreach (var row in dataRows)
                 {
-                    string line = allLines[i];
-                    if (string.IsNullOrWhiteSpace(line))
+                    // Locate shape on the first page (adjust if needed)
+                    Page page = diagram.Pages[0];
+                    Shape shape = page.Shapes.GetShape(row.ShapeId);
+                    if (shape == null)
                     {
-                        // Skip empty lines
+                        Console.Error.WriteLine($"Shape with ID {row.ShapeId} not found on page 0.");
                         continue;
                     }
 
-                    string[] parts = line.Split(',');
-                    if (parts.Length != 3)
-                    {
-                        Console.Error.WriteLine($"Row {i + 1} does not have exactly 3 columns.");
-                        return;
-                    }
+                    // Update shape text
+                    shape.Text.Value.Clear();
+                    shape.Text.Value.Add(new Txt(row.Text));
 
-                    // Validate Id (integer)
-                    if (!int.TryParse(parts[0].Trim(), out int id))
-                    {
-                        Console.Error.WriteLine($"Row {i + 1}: Id '{parts[0]}' is not a valid integer.");
-                        return;
-                    }
+                    // Update shape fill foreground color
+                    shape.Fill.FillForegnd.Value = row.FillColor;
 
-                    // Name is a string, just trim
-                    string name = parts[1].Trim();
-
-                    // Validate Value (double)
-                    if (!double.TryParse(parts[2].Trim(), out double value))
-                    {
-                        Console.Error.WriteLine($"Row {i + 1}: Value '{parts[2]}' is not a valid number.");
-                        return;
-                    }
-
-                    // Map data to a new rectangle shape on the first page
-                    // Simple horizontal grid layout
-                    double pinX = 1.0 + (i - 1) * 2.0; // offset each shape horizontally
-                    double pinY = 1.0; // constant Y
-
-                    // AddShape returns a long shape ID; fourth parameter is a plain bool
-                    long shapeId = diagram.Pages[0].AddShape(pinX, pinY, "Rectangle", false);
-
-                    // Retrieve the shape instance
-                    Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
-
-                    // Store external data in shape's Data fields
-                    shape.Data1 = name;
-                    shape.Data2 = value.ToString();
-
-                    // Update shape's displayed text
-                    shape.Text.Value.Clear();                     // clear existing text runs
-                    shape.Text.Value.Add(new Txt(name));          // add new text run
-                    shape.RefreshData();                          // refresh shape to apply changes
+                    // Refresh shape to apply changes
+                    shape.RefreshData();
                 }
 
-                // Save the modified diagram to the output path using the correct overload
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputDiagramPath}");
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
         }
     }
 }

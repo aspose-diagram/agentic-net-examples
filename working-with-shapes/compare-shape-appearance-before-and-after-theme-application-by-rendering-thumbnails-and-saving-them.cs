@@ -7,79 +7,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output thumbnail paths
+        string beforeThumbPath = "before.png";
+        string afterThumbPath = "after.png";
+        // Output diagram path after theme application
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Please provide the path to the source Visio file as the first argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string sourcePath = args[0];
-        // Guard: ensure the source file exists
-        if (!File.Exists(sourcePath))
-        {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
-        // Define output thumbnail paths
-        string beforeThumbnail = "shape_before.png";
-        string afterThumbnail = "shape_after.png";
 
         try
         {
             // Load the diagram
-            Diagram diagram = new Diagram(sourcePath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
+                Console.Error.WriteLine("Diagram contains no pages.");
                 return;
             }
 
             // Get the first page
             Page page = diagram.Pages[0];
 
-            // Retrieve the first non-deleted shape on the page
-            Shape targetShape = null;
-            foreach (Shape shp in page.Shapes)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
-                if (shp.Del == BOOL.False) // ignore logically deleted shapes
+                Console.Error.WriteLine("First page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape (skip logically deleted shapes)
+            Shape shape = null;
+            foreach (Shape s in page.Shapes)
+            {
+                if (s.Del == BOOL.False)
                 {
-                    targetShape = shp;
+                    shape = s;
                     break;
                 }
             }
 
-            if (targetShape == null)
+            if (shape == null)
             {
-                Console.Error.WriteLine("No suitable shape found on the first page.");
+                Console.Error.WriteLine("No non-deleted shape found on the first page.");
                 return;
             }
 
-            // ---------- Render thumbnail BEFORE applying theme ----------
-            ImageSaveOptions imgOptionsBefore = new ImageSaveOptions(SaveFileFormat.Png);
-            // Export the shape as an image (thumbnail)
-            targetShape.ToImage(beforeThumbnail, imgOptionsBefore);
-            Console.WriteLine($"Saved before‑theme thumbnail to: {beforeThumbnail}");
+            // Render thumbnail before applying theme
+            shape.ToImage(beforeThumbPath, new ImageSaveOptions(SaveFileFormat.Png));
 
-            // ---------- Apply a preset theme to the shape ----------
-            // PresetTheme is write‑only; we assign a value (e.g., Clouds)
-            targetShape.PresetTheme = PresetThemeValue.Clouds;
-            // Optionally, also set a quick style or variant if desired
-            // targetShape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-            // targetShape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
+            // Apply a preset theme to the shape
+            shape.PresetTheme = PresetThemeValue.Clouds;
+            shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+            shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
 
-            // ---------- Render thumbnail AFTER applying theme ----------
-            ImageSaveOptions imgOptionsAfter = new ImageSaveOptions(SaveFileFormat.Png);
-            targetShape.ToImage(afterThumbnail, imgOptionsAfter);
-            Console.WriteLine($"Saved after‑theme thumbnail to: {afterThumbnail}");
+            // Render thumbnail after applying theme
+            shape.ToImage(afterThumbPath, new ImageSaveOptions(SaveFileFormat.Png));
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

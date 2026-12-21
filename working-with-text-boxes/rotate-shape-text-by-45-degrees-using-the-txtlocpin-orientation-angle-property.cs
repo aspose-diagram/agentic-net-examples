@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -29,49 +22,45 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Use the first page
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Ensure the page has at least one shape
-            if (page.Shapes.Count == 0)
+            // Find the first non-deleted shape on the page
+            Shape? targetShape = null;
+            foreach (Shape shape in page.Shapes)
             {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
+                if (shape.Del == BOOL.False)
+                {
+                    targetShape = shape;
+                    break;
+                }
             }
 
-            // Retrieve the first shape (you can modify selection logic as needed)
-            Shape shape = page.Shapes.GetShape(1);
-
-            // Guard: skip deleted shapes
-            if (shape.Del == BOOL.True)
+            if (targetShape == null)
             {
-                Console.Error.WriteLine("The target shape is marked as deleted.");
+                Console.Error.WriteLine("No visible shape found on the first page.");
                 return;
             }
 
             // Rotate the shape's text by 45 degrees.
-            // TxtAngle expects radians, so convert from degrees.
-            double angleDeg = 45.0;
-            double angleRad = (Math.PI / 180.0) * angleDeg;
-            shape.TextXForm.TxtAngle.Value = angleRad;
+            // TxtAngle expects radians, so convert degrees to radians.
+            double angleDegrees = 45.0;
+            double angleRadians = (Math.PI / 180.0) * angleDegrees;
+            targetShape.TextXForm.TxtAngle.Value = angleRadians;
 
-            // Optionally, you can adjust the text pivot point (TxtLocPin) if needed.
-            // Here we keep the existing pivot; no changes are made.
-
-            // Save the modified diagram to the specified output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

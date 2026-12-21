@@ -8,44 +8,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file (adjust as needed)
-        string filePath = "Drawing1.vsdx";
-        if (!System.IO.File.Exists(filePath))
-        {
-            Console.Error.WriteLine($"File not found: {filePath}");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(filePath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Access the collection of custom document properties
-            var customProps = diagram.DocumentProps.CustomProps;
+            // Retrieve custom document properties whose names start with "Dept"
+            var deptProperties = diagram.DocumentProps.CustomProps
+                .Where(p => p.Name != null && p.Name.StartsWith("Dept", StringComparison.OrdinalIgnoreCase));
 
-            // LINQ query: filter properties whose names start with "Dept"
-            var deptProperties = customProps
-                .Where(p => !string.IsNullOrEmpty(p.Name) && p.Name.StartsWith("Dept", StringComparison.OrdinalIgnoreCase));
-
-            // List the filtered property names and their values
+            // List the name and value of each matching property
             foreach (var prop in deptProperties)
             {
-                // Use CustomValue.ValueString to retrieve the property's value
-                Console.WriteLine($"{prop.Name}: {prop.CustomValue.ValueString}");
+                string value = GetCustomPropValueAsString(prop);
+                Console.WriteLine($"{prop.Name}: {value}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+        }
+    }
+
+    // Helper method to extract the string representation of a CustomProp value
+    private static string GetCustomPropValueAsString(CustomProp prop)
+    {
+        if (prop == null) return string.Empty;
+
+        // Determine the value based on the property type
+        switch (prop.PropType)
+        {
+            case PropType.String:
+                return prop.CustomValue.ValueString ?? string.Empty;
+            case PropType.Bool:
+                return prop.CustomValue.ValueBool ? "True" : "False";
+            case PropType.Date:
+                return prop.CustomValue.ValueDate.ToString("o");
+            case PropType.Number:
+                return prop.CustomValue.ValueNumber.ToString();
+            default:
+                return string.Empty;
         }
     }
 }

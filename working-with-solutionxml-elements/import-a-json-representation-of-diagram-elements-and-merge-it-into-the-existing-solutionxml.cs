@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.Diagram;
 
@@ -7,88 +8,79 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, JSON file path, output diagram path
-        if (args.Length != 3)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // JSON file containing diagram elements to merge
+        string jsonPath = "elements.json";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+
+        // Verify input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <jsonFilePath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputDiagramPath = args[0];
-        string jsonFilePath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard: verify input diagram exists
-        if (!File.Exists(inputDiagramPath))
+        // Verify JSON file exists
+        if (!File.Exists(jsonPath))
         {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {jsonPath}");
             return;
         }
 
-        // Guard: verify JSON file exists
-        if (!File.Exists(jsonFilePath))
-        {
-            Console.Error.WriteLine($"JSON file not found: {jsonFilePath}");
-            return;
-        }
-
-        // Read JSON content and validate it is well‑formed
-        string jsonContent;
+        // Load the diagram inside a using block
         try
         {
-            jsonContent = File.ReadAllText(jsonFilePath);
-            // Validate JSON structure (throws if invalid)
-            using (JsonDocument.Parse(jsonContent)) { }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to read or parse JSON file: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Load the existing Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputDiagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define a name for the SolutionXML element that will hold the imported JSON
-                const string solutionXmlName = "ImportedJson";
+                // Read and deserialize JSON content
+                string jsonContent = File.ReadAllText(jsonPath);
+                List<SolutionXmlItem> items = JsonSerializer.Deserialize<List<SolutionXmlItem>>(jsonContent);
 
-                // Search for an existing SolutionXML with the same name
-                SolutionXML existing = null;
-                foreach (SolutionXML solXml in diagram.SolutionXMLs)
+                if (items != null)
                 {
-                    if (solXml.Name == solutionXmlName)
+                    // Iterate over each JSON item and merge into SolutionXML collection
+                    foreach (SolutionXmlItem item in items)
                     {
-                        existing = solXml;
-                        break;
+                        bool found = false;
+                        // Search for existing SolutionXML with the same Name
+                        foreach (SolutionXML existing in diagram.SolutionXMLs)
+                        {
+                            if (existing.Name == item.Name)
+                            {
+                                // Update existing XML value
+                                existing.XmlValue = item.XmlValue;
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        // If not found, add a new SolutionXML element
+                        if (!found)
+                        {
+                            SolutionXML newSol = new SolutionXML();
+                            newSol.Name = item.Name;
+                            newSol.XmlValue = item.XmlValue;
+                            diagram.SolutionXMLs.Add(newSol);
+                        }
                     }
                 }
 
-                if (existing != null)
-                {
-                    // Update the existing element's XML value with the new JSON content
-                    existing.XmlValue = jsonContent;
-                }
-                else
-                {
-                    // Create a new SolutionXML element and add it to the diagram
-                    SolutionXML newSolXml = new SolutionXML();
-                    newSolXml.Name = solutionXmlName;
-                    newSolXml.XmlValue = jsonContent;
-                    diagram.SolutionXMLs.Add(newSolXml);
-                }
-
-                // Save the modified diagram to the specified output path in VSDX format
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Diagram updated and saved successfully.");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
+    }
+
+    // Helper class matching the expected JSON structure
+    private class SolutionXmlItem
+    {
+        public string Name { get; set; }
+        public string XmlValue { get; set; }
     }
 }

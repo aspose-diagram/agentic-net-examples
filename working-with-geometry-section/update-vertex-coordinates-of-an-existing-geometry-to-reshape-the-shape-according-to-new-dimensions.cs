@@ -6,113 +6,94 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, shape ID, scale factor
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> <shapeId> <scaleFactor>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-        string scaleFactorArg = args[3];
-
-        // Guard: check input file existence
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        // Parse scale factor
-        if (!double.TryParse(scaleFactorArg, out double scaleFactor) || scaleFactor <= 0)
-        {
-            Console.Error.WriteLine($"Invalid scale factor: {scaleFactorArg}");
-            return;
-        }
-
+        // Load the diagram inside a using block
         try
         {
-            // Load diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Find the first shape that contains at least one geometry
                 Shape targetShape = null;
-
-                // Locate the shape by ID across all pages
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        if (shape.ID == targetShapeId)
+                        if (shape.Geoms != null && shape.Geoms.Count > 0)
                         {
                             targetShape = shape;
                             break;
                         }
                     }
-                    if (targetShape != null) break;
+                    if (targetShape != null)
+                        break;
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with ID {targetShapeId} not found.");
+                    Console.Error.WriteLine("No shape with geometry found in the diagram.");
                     return;
                 }
 
-                // Ensure the shape has at least one geometry
-                if (targetShape.Geoms == null || targetShape.Geoms.Count == 0)
-                {
-                    Console.Error.WriteLine("Target shape does not contain any geometry.");
-                    return;
-                }
+                // Define new dimensions for the shape (in inches)
+                double newWidth = 4.0;
+                double newHeight = 2.0;
 
-                // Iterate over each geometry (most shapes have one)
-                for (int g = 0; g < targetShape.Geoms.Count; g++)
-                {
-                    var geometry = targetShape.Geoms[g];
+                // Update the shape's width and height cells
+                targetShape.XForm.Width.Value = newWidth;
+                targetShape.XForm.Height.Value = newHeight;
 
-                    // Iterate over each vertex segment in the geometry
-                    for (int i = 0; i < geometry.CoordinateCol.Count; i++)
-                    {
-                        var segment = geometry.CoordinateCol[i];
+                // Update the vertex coordinates of the first geometry to match the new dimensions
+                var geometry = targetShape.Geoms[0];
 
-                        // Update MoveTo vertices
-                        if (segment is MoveTo moveTo)
-                        {
-                            moveTo.X.Value *= scaleFactor;
-                            moveTo.Y.Value *= scaleFactor;
-                        }
-                        // Update LineTo vertices
-                        else if (segment is LineTo lineTo)
-                        {
-                            lineTo.X.Value *= scaleFactor;
-                            lineTo.Y.Value *= scaleFactor;
-                        }
-                        // Update ArcTo vertices (if present)
-                        else if (segment is ArcTo arcTo)
-                        {
-                            arcTo.X.Value *= scaleFactor;
-                            arcTo.Y.Value *= scaleFactor;
-                        }
-                        // Other segment types can be handled similarly if needed
-                    }
-                }
+                // Clear existing vertices
+                geometry.CoordinateCol.Clear();
 
-                // Save the modified diagram to the output path using VSDX format
+                // Move to the origin (0,0)
+                var moveTo = new MoveTo();
+                moveTo.X.Value = 0.0;
+                moveTo.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(moveTo);
+
+                // Line to (newWidth, 0)
+                var lineTo1 = new LineTo();
+                lineTo1.X.Value = newWidth;
+                lineTo1.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(lineTo1);
+
+                // Line to (newWidth, newHeight)
+                var lineTo2 = new LineTo();
+                lineTo2.X.Value = newWidth;
+                lineTo2.Y.Value = newHeight;
+                geometry.CoordinateCol.Add(lineTo2);
+
+                // Line to (0, newHeight)
+                var lineTo3 = new LineTo();
+                lineTo3.X.Value = 0.0;
+                lineTo3.Y.Value = newHeight;
+                geometry.CoordinateCol.Add(lineTo3);
+
+                // Close the shape by returning to the origin
+                var lineTo4 = new LineTo();
+                lineTo4.X.Value = 0.0;
+                lineTo4.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(lineTo4);
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or IO exceptions and report them
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

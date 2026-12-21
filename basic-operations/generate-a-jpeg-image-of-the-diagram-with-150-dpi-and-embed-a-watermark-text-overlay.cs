@@ -7,70 +7,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJpegPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output JPEG file
+        string outputPath = "output.jpg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
-                if (diagram.Pages.Count == 0)
+                // Add a watermark text shape to each page
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Retrieve page dimensions (in inches)
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                    // Position the watermark at the top‑left corner (0,0)
+                    double pinX = 0;
+                    double pinY = 0;
+
+                    // Add the watermark text shape covering the whole page
+                    // Font size is specified in inches (e.g., 0.5 inches ≈ 36 points)
+                    page.AddText(pinX, pinY, pageWidth, pageHeight,
+                                 "Sample Watermark", "Arial", "#CCCCCC", 0.5);
                 }
 
-                // Work with the first page.
-                Page page = diagram.Pages[0];
-
-                // Retrieve page dimensions (in inches).
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                // Add a full‑page watermark text.
-                // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize (in inches).
-                // Position at lower‑left corner (0,0) and cover the whole page.
-                page.AddText(
-                    0,                     // pinX
-                    0,                     // pinY
-                    pageWidth,             // width
-                    pageHeight,            // height
-                    "Watermark",           // text
-                    "Arial",               // font name
-                    "#A5A5A5",             // font color (hex)
-                    0.5);                  // font size in inches (36 pt)
-
-                // Configure image save options for JPEG at 150 DPI.
+                // Configure image save options for JPEG with 150 DPI
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Jpeg);
-                saveOptions.Resolution = 150f;          // DPI
-                saveOptions.JpegQuality = 90;          // Quality (0‑100)
-                saveOptions.ExportHiddenPage = false; // Do not export hidden pages
+                saveOptions.Resolution = 150f;          // Set DPI
+                saveOptions.JpegQuality = 90;           // Quality (0‑100)
+                saveOptions.ExportHiddenPage = false;   // Do not export hidden pages
 
-                // Save the diagram as a JPEG image.
+                // Save the diagram as a JPEG image
                 diagram.Save(outputPath, saveOptions);
             }
 
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,29 +7,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists
-        if (!File.Exists(filePath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Dictionary to hold shape ID -> set of font IDs used in that shape
-            Dictionary<long, HashSet<int>> shapeFontIds = new Dictionary<long, HashSet<int>>();
+            // Dictionary to hold shape ID -> list of font names
+            Dictionary<long, List<string>> shapeFontMap = new Dictionary<long, List<string>>();
 
             // Iterate through all pages
             foreach (Page page in diagram.Pages)
@@ -37,48 +31,48 @@ class Program
                 // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has character runs
-                    if (shape.Chars == null || shape.Chars.Count == 0)
-                        continue;
+                    // Use a HashSet to avoid duplicate font names per shape
+                    HashSet<string> fonts = new HashSet<string>();
 
-                    // Initialize set for this shape if not already present
-                    if (!shapeFontIds.ContainsKey(shape.ID))
-                        shapeFontIds[shape.ID] = new HashSet<int>();
-
-                    // Iterate over each character run to collect font IDs
+                    // Iterate through all character runs in the shape
                     for (int i = 0; i < shape.Chars.Count; i++)
                     {
-                        // Font property holds a reference to a font defined in the document
-                        // The Value is an integer font ID
-                        int fontId = (int)shape.Chars[i].Font.Value;
-                        shapeFontIds[shape.ID].Add(fontId);
+                        // Font index for the character run
+                        int fontId = shape.Chars[i].Font.Value;
+
+                        try
+                        {
+                            // Attempt to resolve the font name from the diagram's font table
+                            string fontName = diagram.Fonts[fontId].Name;
+                            fonts.Add(fontName);
+                        }
+                        catch
+                        {
+                            // Fallback: use the numeric font ID as a string if resolution fails
+                            fonts.Add(fontId.ToString());
+                        }
                     }
+
+                    // Store the collected font names for the current shape
+                    shapeFontMap[shape.ID] = new List<string>(fonts);
                 }
             }
 
-            // Convert the collected font IDs to a readable dictionary (shape ID -> comma‑separated font IDs)
-            Dictionary<long, string> shapeFontNames = new Dictionary<long, string>();
-            foreach (var kvp in shapeFontIds)
-            {
-                string fontsCsv = string.Join(",", kvp.Value);
-                shapeFontNames[kvp.Key] = fontsCsv;
-            }
-
             // Output the results
-            Console.WriteLine("ShapeID -> FontIDs");
-            foreach (var kvp in shapeFontNames)
+            Console.WriteLine("Extracted font names per shape:");
+            foreach (var kvp in shapeFontMap)
             {
-                Console.WriteLine($"{kvp.Key} -> {kvp.Value}");
+                Console.WriteLine($"Shape ID {kvp.Key}: {string.Join(", ", kvp.Value)}");
             }
         }
         catch (Exception ex)
         {
             // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

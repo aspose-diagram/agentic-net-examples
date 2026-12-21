@@ -1,172 +1,126 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: first diagram path, second diagram path, page index (0‑based)
-        if (args.Length != 3)
+        // Input diagram files and output report path
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        string outputReportPath = "diff_report.txt";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagram1.vsdx> <diagram2.vsdx> <pageIndex>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath1 = args[0];
-        string diagramPath2 = args[1];
-        string pageIndexArg = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath1))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath1}");
-            return;
-        }
-        if (!File.Exists(diagramPath2))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath2}");
-            return;
-        }
-
-        if (!int.TryParse(pageIndexArg, out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Invalid page index. It must be a non‑negative integer.");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load both diagrams inside using blocks as required by the API
-            using (Diagram diagram1 = new Diagram(diagramPath1))
-            using (Diagram diagram2 = new Diagram(diagramPath2))
+            // Load both diagrams inside using blocks
+            using (Diagram diagram1 = new Diagram(inputPath))
+            using (Diagram diagram2 = new Diagram(secondPath))
             {
-                // Validate page index range for both diagrams
-                if (pageIndex >= diagram1.Pages.Count || pageIndex >= diagram2.Pages.Count)
+                // Ensure both diagrams contain at least one page
+                if (diagram1.Pages.Count == 0 || diagram2.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("Page index out of range for one of the diagrams.");
+                    Console.Error.WriteLine("One of the diagrams does not contain any pages.");
                     return;
                 }
 
-                // Retrieve the pages to compare
-                Page page1 = diagram1.Pages[pageIndex];
-                Page page2 = diagram2.Pages[pageIndex];
+                // Compare the first page of each diagram
+                Page page1 = diagram1.Pages[0];
+                Page page2 = diagram2.Pages[0];
 
-                // Build dictionaries of shapes keyed by their unique IDs
-                var shapes1 = new Dictionary<long, Shape>();
-                foreach (Shape shape in page1.Shapes)
+                // Prepare the diff report writer
+                using (StreamWriter writer = new StreamWriter(outputReportPath, false))
                 {
-                    shapes1[shape.ID] = shape;
-                }
+                    writer.WriteLine("=== Diagram Pages Visual Diff Report ===");
+                    writer.WriteLine($"Page 1: {page1.Name ?? "Unnamed"}");
+                    writer.WriteLine($"Page 2: {page2.Name ?? "Unnamed"}");
+                    writer.WriteLine();
 
-                var shapes2 = new Dictionary<long, Shape>();
-                foreach (Shape shape in page2.Shapes)
-                {
-                    shapes2[shape.ID] = shape;
-                }
-
-                var reportLines = new List<string>();
-                const double tolerance = 0.001; // tolerance for numeric comparisons
-
-                // Detect removed or modified shapes
-                foreach (var kvp in shapes1)
-                {
-                    long shapeId = kvp.Key;
-                    Shape shape1 = kvp.Value;
-
-                    if (!shapes2.TryGetValue(shapeId, out Shape shape2))
+                    // Compare shape counts
+                    int shapeCount1 = page1.Shapes.Count;
+                    int shapeCount2 = page2.Shapes.Count;
+                    if (shapeCount1 != shapeCount2)
                     {
-                        // Shape exists in diagram1 but not in diagram2 → removed
-                        reportLines.Add($"Removed Shape ID {shapeId}");
-                        continue;
+                        writer.WriteLine($"Shape count differs: Page1 has {shapeCount1}, Page2 has {shapeCount2}");
                     }
 
-                    // Compare relevant visual properties
-                    var changes = new List<string>();
-
-                    // Position X (PinX)
-                    double pinX1 = shape1.XForm.PinX.Value;
-                    double pinX2 = shape2.XForm.PinX.Value;
-                    if (Math.Abs(pinX1 - pinX2) > tolerance)
-                        changes.Add($"PinX: {pinX1} → {pinX2}");
-
-                    // Position Y (PinY)
-                    double pinY1 = shape1.XForm.PinY.Value;
-                    double pinY2 = shape2.XForm.PinY.Value;
-                    if (Math.Abs(pinY1 - pinY2) > tolerance)
-                        changes.Add($"PinY: {pinY1} → {pinY2}");
-
-                    // Width
-                    double width1 = shape1.XForm.Width.Value;
-                    double width2 = shape2.XForm.Width.Value;
-                    if (Math.Abs(width1 - width2) > tolerance)
-                        changes.Add($"Width: {width1} → {width2}");
-
-                    // Height
-                    double height1 = shape1.XForm.Height.Value;
-                    double height2 = shape2.XForm.Height.Value;
-                    if (Math.Abs(height1 - height2) > tolerance)
-                        changes.Add($"Height: {height1} → {height2}");
-
-                    // Text content
-                    string text1 = shape1.Text?.Value?.Text ?? string.Empty;
-                    string text2 = shape2.Text?.Value?.Text ?? string.Empty;
-                    if (!string.Equals(text1, text2, StringComparison.Ordinal))
-                        changes.Add($"Text: \"{text1}\" → \"{text2}\"");
-
-                    // If any visual property changed, record it
-                    if (changes.Count > 0)
+                    // Compare shapes up to the smaller count
+                    int minCount = Math.Min(shapeCount1, shapeCount2);
+                    for (int i = 0; i < minCount; i++)
                     {
-                        reportLines.Add($"Modified Shape ID {shapeId}:");
-                        foreach (string change in changes)
+                        // Retrieve shapes by index (indexer works for sequential access)
+                        Shape shape1 = page1.Shapes[i];
+                        Shape shape2 = page2.Shapes[i];
+
+                        // Skip shapes that are marked as deleted in both diagrams
+                        if (shape1.Del == BOOL.True && shape2.Del == BOOL.True)
+                            continue;
+
+                        // Compare master (shape type) names
+                        string master1 = shape1.Master?.Name ?? "None";
+                        string master2 = shape2.Master?.Name ?? "None";
+                        if (!master1.Equals(master2, StringComparison.Ordinal))
                         {
-                            reportLines.Add($"  - {change}");
+                            writer.WriteLine($"Shape {i + 1} master changed: '{master1}' -> '{master2}'");
+                        }
+
+                        // Compare plain text content
+                        string text1 = shape1.Text?.Value?.Text ?? string.Empty;
+                        string text2 = shape2.Text?.Value?.Text ?? string.Empty;
+                        if (!text1.Equals(text2, StringComparison.Ordinal))
+                        {
+                            writer.WriteLine($"Shape {i + 1} text changed: \"{text1}\" -> \"{text2}\"");
+                        }
+
+                        // Compare position (PinX, PinY)
+                        double pinX1 = shape1.XForm?.PinX?.Value ?? 0.0;
+                        double pinY1 = shape1.XForm?.PinY?.Value ?? 0.0;
+                        double pinX2 = shape2.XForm?.PinX?.Value ?? 0.0;
+                        double pinY2 = shape2.XForm?.PinY?.Value ?? 0.0;
+                        if (Math.Abs(pinX1 - pinX2) > 0.001 || Math.Abs(pinY1 - pinY2) > 0.001)
+                        {
+                            writer.WriteLine($"Shape {i + 1} position changed: ({pinX1}, {pinY1}) -> ({pinX2}, {pinY2})");
+                        }
+
+                        // Compare size (Width, Height)
+                        double width1 = shape1.XForm?.Width?.Value ?? 0.0;
+                        double height1 = shape1.XForm?.Height?.Value ?? 0.0;
+                        double width2 = shape2.XForm?.Width?.Value ?? 0.0;
+                        double height2 = shape2.XForm?.Height?.Value ?? 0.0;
+                        if (Math.Abs(width1 - width2) > 0.001 || Math.Abs(height1 - height2) > 0.001)
+                        {
+                            writer.WriteLine($"Shape {i + 1} size changed: ({width1} x {height1}) -> ({width2} x {height2})");
+                        }
+
+                        // Compare connector flag (OneD) – this is a native bool
+                        if (shape1.OneD != shape2.OneD)
+                        {
+                            writer.WriteLine($"Shape {i + 1} connector flag changed: {shape1.OneD} -> {shape2.OneD}");
                         }
                     }
+
+                    writer.WriteLine();
+                    writer.WriteLine("=== End of Report ===");
                 }
 
-                // Detect added shapes (present only in diagram2)
-                foreach (var kvp in shapes2)
-                {
-                    long shapeId = kvp.Key;
-                    if (!shapes1.ContainsKey(shapeId))
-                    {
-                        reportLines.Add($"Added Shape ID {shapeId}");
-                    }
-                }
-
-                // Output the diff report to console
-                Console.WriteLine("=== Visual Diff Report ===");
-                if (reportLines.Count == 0)
-                {
-                    Console.WriteLine("No visual differences detected between the pages.");
-                }
-                else
-                {
-                    foreach (string line in reportLines)
-                    {
-                        Console.WriteLine(line);
-                    }
-                }
-
-                // Optionally write the report to a text file
-                string reportPath = "diff_report.txt";
-                try
-                {
-                    File.WriteAllLines(reportPath, reportLines);
-                    Console.WriteLine($"Diff report written to: {Path.GetFullPath(reportPath)}");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to write diff report file: {ex.Message}");
-                }
+                Console.WriteLine($"Diff report generated at: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Catch any Aspose.Diagram or I/O exceptions and report them
-            Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

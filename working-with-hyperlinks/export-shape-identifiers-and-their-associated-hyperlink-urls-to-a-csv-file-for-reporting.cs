@@ -1,77 +1,71 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV report path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare the CSV writer.
-            using (StreamWriter writer = new StreamWriter(outputPath, false))
+            // Prepare CSV writer
+            using (StreamWriter writer = new StreamWriter(outputPath, false, Encoding.UTF8))
             {
-                // Write CSV header.
-                writer.WriteLine("ShapeId,HyperlinkAddress");
+                // Write CSV header
+                writer.WriteLine("ShapeID,HyperlinkAddress");
 
-                // Iterate through all pages.
+                // Iterate through all pages
                 for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
                     Page page = diagram.Pages[pageIndex];
 
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                     {
                         Shape shape = page.Shapes[shapeIndex];
 
-                        // Retrieve the shape identifier.
-                        long shapeId = shape.ID;
-
-                        // Ensure the Hyperlinks collection is not null.
-                        if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
+                        // Ensure the shape has a Hyperlinks collection
+                        if (shape.Hyperlinks != null)
                         {
-                            // Enumerate each hyperlink associated with the shape.
-                            for (int linkIndex = 0; linkIndex < shape.Hyperlinks.Count; linkIndex++)
+                            // Iterate through each hyperlink of the shape
+                            foreach (Hyperlink link in shape.Hyperlinks)
                             {
-                                Hyperlink link = shape.Hyperlinks[linkIndex];
+                                // Retrieve shape identifier and hyperlink address
+                                long shapeId = shape.ID;
+                                string address = link.Address?.Value ?? string.Empty;
 
-                                // Extract the address (URL) of the hyperlink.
-                                string address = link.Address != null ? link.Address.Value : string.Empty;
-
-                                // Write a CSV line for this shape‑hyperlink pair.
-                                writer.WriteLine($"{shapeId},{address}");
+                                // Write a CSV line
+                                // Escape commas in address if necessary
+                                string escapedAddress = address.Contains(",") ? $"\"{address.Replace("\"", "\"\"")}\"" : address;
+                                writer.WriteLine($"{shapeId},{escapedAddress}");
                             }
                         }
                     }
                 }
             }
 
-            Console.WriteLine($"Export completed successfully. CSV saved to: {outputPath}");
+            Console.WriteLine($"Hyperlink report generated: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

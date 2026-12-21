@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,107 +7,86 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF report
+        string outputPdfPath = "output.pdf";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> [output.pdf]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string outputPdfPath = args.Length > 1 ? args[1] : "ShapesReport.pdf";
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {diagramPath}");
-            return;
-        }
-
-        // Temporary folder for shape images.
-        string tempImageFolder = Path.Combine(Path.GetTempPath(), "ShapeImages_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempImageFolder);
-
-        // List to keep image streams open until PDF is saved.
-        List<FileStream> openImageStreams = new List<FileStream>();
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Create a new PDF document (fully qualified to avoid namespace clash).
+            // Create a new PDF document (Aspose.Pdf types are fully qualified)
             Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document();
 
-            // Iterate through each page and each shape.
-            foreach (Page page in diagram.Pages)
+            // Iterate through each page in the diagram
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Iterate through each shape on the page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Prepare metadata.
-                    string shapeId = shape.ID.ToString();
-                    string shapeName = shape.Name ?? "N/A";
-                    string masterName = shape.Master != null ? shape.Master.Name : "N/A";
-
-                    // Export the shape to a PNG image.
-                    string imagePath = Path.Combine(tempImageFolder, $"shape_{shapeId}.png");
+                    // Prepare image save options for PNG format
                     ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                    shape.ToImage(imagePath, imgOptions);
 
-                    // Open the image file stream.
-                    FileStream imgStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read);
-                    openImageStreams.Add(imgStream);
+                    // Generate a temporary file path for the shape image
+                    string tempImagePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.png");
 
-                    // Add a new page to the PDF for this shape.
-                    Aspose.Pdf.Page pdfPage = pdfDoc.Pages.Add();
+                    // Render the shape to a PNG file
+                    shape.ToImage(tempImagePath, imgOptions);
 
-                    // Insert the image into the PDF page.
-                    Aspose.Pdf.Image pdfImage = new Aspose.Pdf.Image();
-                    pdfImage.ImageStream = imgStream;
-                    // Position the image at the top‑left corner.
-                    pdfImage.FixHeight = 400; // Adjust as needed.
-                    pdfImage.FixWidth = 400;
-                    pdfPage.Paragraphs.Add(pdfImage);
+                    // Open the rendered image as a stream
+                    using (FileStream imgStream = new FileStream(tempImagePath, FileMode.Open, FileAccess.Read))
+                    {
+                        // Add a new page to the PDF for this shape
+                        Aspose.Pdf.Page pdfPage = pdfDoc.Pages.Add();
 
-                    // Add metadata text below the image.
-                    string metaText = $"Shape ID: {shapeId}\nName: {shapeName}\nMaster: {masterName}";
-                    Aspose.Pdf.Text.TextFragment tf = new Aspose.Pdf.Text.TextFragment(metaText);
-                    // Position the text fragment just below the image.
-                    tf.Position = new Aspose.Pdf.Text.Position(0, pdfImage.FixHeight + 10);
-                    pdfPage.Paragraphs.Add(tf);
+                        // Insert the shape image into the PDF page
+                        Aspose.Pdf.Image pdfImage = new Aspose.Pdf.Image();
+                        pdfImage.ImageStream = imgStream;
+                        pdfImage.FixWidth = 400; // Scale width as needed
+                        pdfPage.Paragraphs.Add(pdfImage);
+
+                        // Build metadata text for the shape
+                        string shapeText = shape.Text?.Value?.Text ?? string.Empty;
+                        string masterName = shape.Master != null ? shape.Master.Name : "N/A";
+                        string metadata = $"Shape ID: {shape.ID}\n" +
+                                          $"Name: {shape.Name}\n" +
+                                          $"Master: {masterName}\n" +
+                                          $"Text: {shapeText}";
+
+                        // Add metadata text below the image
+                        Aspose.Pdf.Text.TextFragment tf = new Aspose.Pdf.Text.TextFragment(metadata);
+                        tf.Margin.Top = 10;
+                        pdfPage.Paragraphs.Add(tf);
+                    }
+
+                    // Delete the temporary image file
+                    try
+                    {
+                        File.Delete(tempImagePath);
+                    }
+                    catch
+                    {
+                        // Ignore any errors during cleanup
+                    }
                 }
             }
 
-            // Save the assembled PDF report.
+            // Save the assembled PDF report
             pdfDoc.Save(outputPdfPath);
-            Console.WriteLine($"PDF report generated successfully: {outputPdfPath}");
+            Console.WriteLine($"PDF report generated: {outputPdfPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("An error occurred during processing:");
-            Console.Error.WriteLine(ex.Message);
-        }
-        finally
-        {
-            // Ensure all opened image streams are closed.
-            foreach (var stream in openImageStreams)
-            {
-                try { stream.Close(); } catch { /* ignore */ }
-            }
-
-            // Clean up temporary images.
-            try
-            {
-                if (Directory.Exists(tempImageFolder))
-                {
-                    Directory.Delete(tempImageFolder, true);
-                }
-            }
-            catch (Exception cleanupEx)
-            {
-                Console.Error.WriteLine("Failed to clean up temporary files:");
-                Console.Error.WriteLine(cleanupEx.Message);
-            }
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

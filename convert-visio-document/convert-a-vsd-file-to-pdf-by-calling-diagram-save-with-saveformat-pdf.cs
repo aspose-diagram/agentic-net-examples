@@ -6,34 +6,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input VSD file path and output PDF file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: <program> <input.vsd> <output.pdf>");
-            return;
-        }
+        // Input Visio file (VSD) and output PDF file paths
+        string inputPath = "input.vsd";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists before proceeding
+        // Ensure the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified VSD file
+            // Load the diagram from the VSD file
             Diagram diagram = new Diagram(inputPath);
 
-            // Save the diagram as PDF using the SaveFileFormat.Pdf enum value
+            // Save the diagram as a PDF using the appropriate SaveFileFormat
             diagram.Save(outputPath, SaveFileFormat.Pdf);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or saving to the error stream
+            // Output any errors that occur during loading or saving
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }

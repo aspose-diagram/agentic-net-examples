@@ -1,48 +1,44 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the source Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // Place for any modifications to the diagram.
-                // The original master shape definitions are automatically preserved
-                // when the diagram is saved, so no extra handling is needed here.
-                // -----------------------------------------------------------------
+                // Example modification: change the text of the first shape on the first page, if any
+                if (diagram.Pages.Count > 0 && diagram.Pages[0].Shapes.Count > 0)
+                {
+                    Aspose.Diagram.Shape firstShape = diagram.Pages[0].Shapes[0];
+                    // Clear existing text
+                    firstShape.Text.Value.Clear();
+                    // Add new text
+                    firstShape.Text.Value.Add(new Txt("Modified"));
+                }
 
-                // Save the modified diagram to a new file while preserving masters.
+                // Save the modified diagram to a new file, preserving master definitions
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

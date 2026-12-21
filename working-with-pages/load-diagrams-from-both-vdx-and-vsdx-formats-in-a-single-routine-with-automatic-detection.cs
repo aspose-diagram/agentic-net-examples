@@ -6,55 +6,85 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
+        // Input files – one VDX and one VSDX diagram.
+        string inputVdxPath = "input.vdx";
+        string inputVsdxPath = "input.vsdx";
+
+        // Output files – both diagrams will be saved as VSDX.
+        string outputFromVdxPath = "output_from_vdx.vsdx";
+        string outputFromVsdxPath = "output_from_vsdx.vsdx";
+
+        // Verify input files exist.
+        if (!File.Exists(inputVdxPath))
         {
-            Console.Error.WriteLine("Please provide the path to a Visio file (VDX or VSDX).");
+            Console.Error.WriteLine($"Input file does not exist: {inputVdxPath}");
+            return;
+        }
+        if (!File.Exists(inputVsdxPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputVsdxPath}");
             return;
         }
 
-        string inputPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-
-        // Attempt to load the diagram with automatic format detection.
-        Diagram diagram = null;
+        // Load and process the VDX diagram.
         try
         {
-            // Detect format based on file extension (case‑insensitive).
-            string ext = Path.GetExtension(inputPath).ToLowerInvariant();
-            LoadFileFormat format;
-
-            if (ext == ".vdx")
-                format = LoadFileFormat.Vdx;
-            else if (ext == ".vsdx")
-                format = LoadFileFormat.Vsdx;
-            else
+            using (Diagram diagramVdx = LoadDiagramWithAutoDetection(inputVdxPath))
             {
-                Console.Error.WriteLine("Unsupported file extension. Only .vdx and .vsdx are supported.");
-                return;
+                // Save the loaded diagram as VSDX.
+                diagramVdx.Save(outputFromVdxPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"VDX diagram saved as VSDX to: {outputFromVdxPath}");
             }
-
-            // Load the diagram using the detected format.
-            diagram = new Diagram(inputPath, format);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error processing VDX file: {ex.Message}");
         }
 
-        // Use a using block to ensure proper disposal of the Diagram object.
-        using (diagram)
+        // Load and process the VSDX diagram.
+        try
         {
-            // Simple verification output.
-            Console.WriteLine($"Diagram loaded successfully from '{inputPath}'.");
-            Console.WriteLine($"Number of pages: {diagram.Pages.Count}");
+            using (Diagram diagramVsdx = LoadDiagramWithAutoDetection(inputVsdxPath))
+            {
+                // Save the loaded diagram as VSDX (could be a different format if needed).
+                diagramVsdx.Save(outputFromVsdxPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"VSDX diagram saved as VSDX to: {outputFromVsdxPath}");
+            }
         }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing VSDX file: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Loads a Visio diagram from the specified path, automatically detecting VDX or VSDX format.
+    /// </summary>
+    /// <param name="path">Path to the Visio file.</param>
+    /// <returns>Diagram instance wrapped in a using block.</returns>
+    private static Diagram LoadDiagramWithAutoDetection(string path)
+    {
+        // Determine file extension for format detection.
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+
+        // Prepare load options based on detected format.
+        LoadOptions loadOptions = new LoadOptions();
+
+        if (extension == ".vdx")
+        {
+            loadOptions.LoadFormat = LoadFileFormat.Vdx;
+        }
+        else if (extension == ".vsdx")
+        {
+            loadOptions.LoadFormat = LoadFileFormat.Vsdx;
+        }
+        else
+        {
+            // If format is unknown, rely on default auto-detection.
+            return new Diagram(path);
+        }
+
+        // Load the diagram with the specified options.
+        return new Diagram(path, loadOptions);
     }
 }

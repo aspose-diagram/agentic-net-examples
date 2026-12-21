@@ -6,64 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
-
-        // Parse the shape ID (expected to be a long integer).
-        if (!long.TryParse(args[1], out long shapeId))
-        {
-            Console.Error.WriteLine("Invalid shape ID. It must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Use the active page (first page) for shape lookup.
+            // Get the first page (or active page) of the diagram
             Page page = diagram.ActivePage;
 
-            // Retrieve the sub‑shape by its ID.
-            Shape subShape = page.Shapes.GetShape(shapeId);
-            if (subShape == null)
+            // Flag to indicate whether a sub‑shape with a parent was found
+            bool found = false;
+
+            // Iterate through all shapes on the page
+            foreach (Shape shape in page.Shapes)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found on the active page.");
-                return;
+                // Skip deleted shapes
+                if (shape.Del == BOOL.True)
+                    continue;
+
+                // Check if the shape has a parent shape (i.e., it is a sub‑shape)
+                if (shape.ParentShape != null)
+                {
+                    Shape parent = shape.ParentShape;
+
+                    // Display sub‑shape information
+                    Console.WriteLine($"Sub‑shape ID: {shape.ID}, NameU: {shape.NameU}");
+
+                    // Display parent shape information
+                    Console.WriteLine($"Parent shape ID: {parent.ID}, NameU: {parent.NameU}");
+
+                    found = true;
+                    break; // Stop after the first match
+                }
             }
 
-            // Obtain the parent shape of the sub‑shape.
-            Shape parentShape = subShape.ParentShape;
-
-            // Display parent information or indicate absence of a parent.
-            if (parentShape == null)
+            if (!found)
             {
-                Console.WriteLine($"Shape ID {shapeId} has no parent shape.");
-            }
-            else
-            {
-                Console.WriteLine($"Parent Shape ID: {parentShape.ID}");
-                // Prefer the universal name (NameU) if available; otherwise fall back to Name.
-                string parentName = !string.IsNullOrEmpty(parentShape.NameU) ? parentShape.NameU : parentShape.Name;
-                Console.WriteLine($"Parent Shape Name: {parentName}");
+                Console.WriteLine("No sub‑shape with a parent was found in the diagram.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

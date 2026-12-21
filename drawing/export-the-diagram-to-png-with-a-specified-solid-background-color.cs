@@ -7,18 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, background color (hex, e.g., "#FF0000")
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisioFile> <outputPngFile> <backgroundColorHex>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PNG file path
+        string outputPath = "output.png";
+        // Desired solid background color in hex format (e.g., "#FF0000" for red)
+        string backgroundColor = "#FF0000";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string backgroundColor = args[2];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,52 +23,59 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (assumes at least one page exists)
-                Page page = diagram.Pages[0];
+                // Create a new background page and add it to the diagram
+                Page backgroundPage = new Page();
+                diagram.Pages.Add(backgroundPage);
 
-                // Retrieve page dimensions (width and height) from the page sheet
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                // Mark the page as a background page
+                backgroundPage.Background = BOOL.True;
 
-                // Calculate shape position to cover the entire page
-                double pinX = pageWidth / 2.0;
-                double pinY = pageHeight / 2.0;
-                double shapeWidth = pageWidth;
-                double shapeHeight = pageHeight;
+                // Retrieve page dimensions (in inches) from the first foreground page
+                // (Assuming at least one existing page)
+                Page firstPage = diagram.Pages[0];
+                double pageWidth = firstPage.PageSheet.PageProps.PageWidth.Value;
+                double pageHeight = firstPage.PageSheet.PageProps.PageHeight.Value;
 
-                // Add a rectangle shape that will serve as the background.
-                // The overload uses a master name ("Rectangle") to create a standard shape.
-                long shapeId = page.AddShape(pinX, pinY, shapeWidth, shapeHeight, "Rectangle");
+                // Add a rectangle shape that covers the entire page on the background page
+                // Use the built‑in "Rectangle" master to avoid ambiguity
+                long shapeId = backgroundPage.AddShape(0, 0, pageWidth, pageHeight, "Rectangle");
+                Shape bgShape = backgroundPage.Shapes.GetShape(shapeId);
 
-                // Retrieve the newly added shape object
-                Shape backgroundShape = page.Shapes.GetShape(shapeId);
+                // Set the shape fill to a solid pattern and apply the specified color
+                bgShape.Fill.FillPattern.Value = 1; // 1 = solid fill
+                bgShape.Fill.FillForegnd.Value = backgroundColor;
 
-                // Set the fill pattern to solid (value = 1) and apply the desired background color
-                backgroundShape.Fill.FillPattern.Value = 1;
-                backgroundShape.Fill.FillForegnd.Value = backgroundColor;
+                // Remove any outline by setting line pattern to none
+                bgShape.Line.LinePattern.Value = LinePatternValue.None;
 
-                // Send the background shape to the back so other content appears on top
-                backgroundShape.SendToBack();
+                // Send the shape to back so it appears behind other content
+                bgShape.SendToBack();
+
+                // Link each existing foreground page to the new background page
+                foreach (Page page in diagram.Pages)
+                {
+                    // Skip the background page itself
+                    if (page == backgroundPage) continue;
+                    page.BackPage = backgroundPage;
+                }
 
                 // Configure PNG export options
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                // Export only the first page (optional, can be omitted to export all pages)
-                saveOptions.PageIndex = 0;
-                saveOptions.PageCount = 1;
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
+                {
+                    PageIndex = 0,   // Export the first page
+                    PageCount = 1    // Export only one page
+                };
 
-                // Save the diagram as a PNG image with the configured options
+                // Save the diagram as PNG with the specified background
                 diagram.Save(outputPath, saveOptions);
             }
-
-            Console.WriteLine($"Diagram exported successfully to PNG: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
     }
 }

@@ -9,59 +9,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect pages into a typed list to enable Parallel.ForEach (type inference issue).
+                // Collect pages into a list for parallel processing
                 List<Page> pages = new List<Page>();
                 foreach (Page p in diagram.Pages)
                 {
                     pages.Add(p);
                 }
 
-                // Apply a preset theme to each page in parallel.
+                // Apply a preset theme to each page in parallel
                 Parallel.ForEach(pages, page =>
                 {
-                    try
-                    {
-                        // Set the preset theme for the current page.
-                        page.PresetTheme = PresetThemeValue.Bubble;
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log any errors that occur while processing an individual page.
-                        Console.Error.WriteLine($"Error applying theme to page ID {page.ID}: {ex.Message}");
-                    }
+                    // Set the preset theme (using a valid enum value)
+                    page.PresetTheme = PresetThemeValue.Bubble;
                 });
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during loading, processing, or saving.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

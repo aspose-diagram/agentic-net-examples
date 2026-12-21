@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,52 +19,39 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Define header appearance
+                string dateText = DateTime.Now.ToString("d"); // current date
+                double headerWidth = 2.0;   // inches
+                double headerHeight = 0.5; // inches
+                double margin = 0.2;       // inches from top edge
+
+                // Iterate over all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve page dimensions (in inches).
+                    // Retrieve page dimensions
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Define header position: centered horizontally, near the top edge.
-                    double headerPinX = pageWidth / 2.0;          // Center X
-                    double headerPinY = pageHeight - 0.5;        // 0.5 inches from top
+                    // Calculate position: centered horizontally, near top margin
+                    double pinX = pageWidth / 2.0;
+                    double pinY = pageHeight - margin - (headerHeight / 2.0);
 
-                    // Add a rectangle shape to serve as the header.
-                    // The fourth argument (isCalculate) is a plain bool.
-                    long shapeId = page.AddShape(headerPinX, headerPinY, "Rectangle", false);
+                    // Add a text shape as the header
+                    Shape headerShape = page.AddText(pinX, pinY, headerWidth, headerHeight, dateText);
 
-                    // Retrieve the newly added shape by its ID.
-                    Shape headerShape = page.Shapes.GetShape(shapeId);
-
-                    // Set a reasonable size for the header shape.
-                    headerShape.XForm.Width.Value = 3.0;   // 3 inches wide
-                    headerShape.XForm.Height.Value = 0.5; // 0.5 inches tall
-
-                    // Clear any existing text and add the current date.
-                    headerShape.Text.Value.Clear();
-                    string currentDate = DateTime.Now.ToString("d"); // Short date pattern
-                    headerShape.Text.Value.Add(new Txt(currentDate));
-
-                    // Optional: ensure the shape is not hidden.
-                    // The Del property is of type BOOL; set to FALSE to keep the shape.
-                    if (headerShape.Del == BOOL.True)
-                    {
-                        // No direct setter; Del is read‑only BOOL cell.
-                        // If needed, you could delete the shape, but we keep it visible.
-                    }
+                    // Optional: set the text alignment to center (horizontal)
+                    // Alignment is controlled via the shape's text style; using default alignment here
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

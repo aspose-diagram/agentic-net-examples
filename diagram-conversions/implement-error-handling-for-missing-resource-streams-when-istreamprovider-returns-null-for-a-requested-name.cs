@@ -3,43 +3,40 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class FileStreamProvider : IStreamProvider
+class CustomStreamProvider : IStreamProvider
 {
-    private readonly string _resourceBasePath;
-
-    public FileStreamProvider(string resourceBasePath)
-    {
-        _resourceBasePath = resourceBasePath;
-    }
-
-    // Called by Aspose when a resource stream is required during HTML export.
+    // Initialize the stream for a requested resource.
     public void InitStream(StreamProviderOptions options)
     {
-        // The requested resource name is provided via DefaultPath (read‑only).
-        string requestedName = options.DefaultPath ?? string.Empty;
-        string fullPath = Path.Combine(_resourceBasePath, requestedName);
+        // Use the default path supplied by Aspose to locate the resource.
+        string resourcePath = options.DefaultPath;
 
-        if (File.Exists(fullPath))
+        // If the resource exists, open a read stream; otherwise handle the missing case.
+        if (!string.IsNullOrEmpty(resourcePath) && File.Exists(resourcePath))
         {
-            // Resource exists – open a read‑only stream.
-            options.Stream = File.OpenRead(fullPath);
+            options.Stream = File.OpenRead(resourcePath);
         }
         else
         {
-            // Resource missing – log the error and supply an empty stream to avoid null reference.
-            Console.Error.WriteLine($"[Error] Missing resource for HTML export: '{requestedName}'. Expected at '{fullPath}'.");
-            // Provide an empty stream so the export can continue without throwing.
+            // Log the missing resource and supply an empty stream to prevent null references.
+            Console.Error.WriteLine($"Missing resource stream: {resourcePath}");
             options.Stream = new MemoryStream();
         }
     }
 
-    // Called by Aspose after the stream is no longer needed.
+    // Close the stream after the resource has been processed.
     public void CloseStream(StreamProviderOptions options)
     {
         if (options.Stream != null)
         {
-            options.Stream.Dispose();
-            options.Stream = null;
+            try
+            {
+                options.Stream.Close();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error closing stream: {ex.Message}");
+            }
         }
     }
 }
@@ -48,46 +45,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path.
+        // Input Visio file.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Output HTML file.
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Output HTML file path.
-        string outputPath = "output.html";
 
         try
         {
-            // Load the diagram.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare HTML save options.
+            // Configure HTML save options with the custom stream provider.
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+            htmlOptions.StreamProvider = new CustomStreamProvider();
 
-            // Set up the stream provider to handle external resources (images, shapes, etc.).
-            // The base folder for resources is the directory containing the input file.
-            string resourceBaseFolder = Path.GetDirectoryName(Path.GetFullPath(inputPath));
-            htmlOptions.StreamProvider = new FileStreamProvider(resourceBaseFolder);
-
-            // Perform the HTML export.
+            // Save the diagram as HTML using the custom stream provider.
             diagram.Save(outputPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully exported to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

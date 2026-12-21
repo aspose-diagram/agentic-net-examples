@@ -4,90 +4,90 @@ using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class MemoryStreamProvider : IStreamProvider
+class MemoryImageStreamProvider : IStreamProvider
 {
-    // Stores the generated image streams keyed by their default path.
-    public Dictionary<string, MemoryStream> Resources { get; } = new Dictionary<string, MemoryStream>();
+    // Stores the image resources written during HTML export.
+    private readonly List<(string Path, byte[] Data)> _resources = new List<(string, byte[])>();
 
-    // Called by Aspose when a new resource stream is required.
+    // Exposes the captured resources for later processing.
+    public IReadOnlyList<(string Path, byte[] Data)> Resources => _resources.AsReadOnly();
+
+    // Called by Aspose.Diagram before writing a resource.
     public void InitStream(StreamProviderOptions options)
     {
         // Create a fresh memory stream for the resource.
-        var memoryStream = new MemoryStream();
-
-        // Assign the stream to the options so Aspose can write into it.
-        options.Stream = memoryStream;
-
-        // Store the stream using the default path as the key for later processing.
-        // DefaultPath is read‑only; we only read its value.
-        Resources[options.DefaultPath] = memoryStream;
+        var ms = new MemoryStream();
+        options.Stream = ms;
+        // Use the default path as the identifier for this resource.
+        options.CustomPath = options.DefaultPath;
     }
 
-    // Called by Aspose after the resource has been written.
+    // Called by Aspose.Diagram after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
-        // No additional action required; the stream remains in the dictionary.
-        // Aspose will handle flushing/closing as needed.
+        // Retrieve the memory stream that was used.
+        if (options.Stream is MemoryStream ms)
+        {
+            // Ensure the stream is ready for reading.
+            ms.Position = 0;
+            byte[] data = ms.ToArray();
+            // Store the data together with its path.
+            _resources.Add((options.DefaultPath, data));
+        }
     }
-
-    // Helper to get the number of collected resources.
-    public int ResourceCount => Resources.Count;
 }
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path.
+        // Input Visio file.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-
-        // Output HTML file path.
+        // Output HTML file.
         string outputPath = "output.html";
 
-        // Guard against missing input file.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Create the custom stream provider.
+        var streamProvider = new MemoryImageStreamProvider();
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create HTML save options.
+                // Configure HTML save options with the custom provider.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.StreamProvider = streamProvider;
 
-                // Instantiate and assign the custom stream provider.
-                MemoryStreamProvider provider = new MemoryStreamProvider();
-                htmlOptions.StreamProvider = provider;
-
-                // Save the diagram to HTML; the provider will capture image resources.
+                // Save the diagram to HTML.
                 diagram.Save(outputPath, htmlOptions);
+            }
 
-                // After saving, report collected image resources.
-                Console.WriteLine($"HTML saved to: {outputPath}");
-                Console.WriteLine($"Collected {provider.ResourceCount} image resource(s) via MemoryStreamProvider.");
+            // After saving, process the captured image resources.
+            Console.WriteLine($"HTML export completed: {outputPath}");
+            Console.WriteLine($"Captured {streamProvider.Resources.Count} image resource(s).");
 
-                // Example processing: display each resource's size.
-                foreach (var kvp in provider.Resources)
-                {
-                    string resourcePath = kvp.Key;
-                    long size = kvp.Value.Length;
-                    Console.WriteLine($"Resource: {resourcePath}, Size: {size} bytes");
-                }
+            // Example processing: write each image to a separate file.
+            int index = 1;
+            foreach (var resource in streamProvider.Resources)
+            {
+                // Derive a file name based on the resource path or index.
+                string imageFileName = $"image_{index}{Path.GetExtension(resource.Path)}";
+                File.WriteAllBytes(imageFileName, resource.Data);
+                Console.WriteLine($"Saved image resource to: {imageFileName}");
+                index++;
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

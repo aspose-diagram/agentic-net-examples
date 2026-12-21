@@ -8,16 +8,10 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,60 +20,53 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a list to hold image streams for each page
+                // Get the total number of pages in the source diagram
+                int pageCount = diagram.Pages.Count;
+
+                // List to hold image streams generated for each page
                 List<MemoryStream> imageStreams = new List<MemoryStream>();
 
-                // Iterate over each page in the diagram
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Generate an image stream for each page
+                for (int i = 0; i < pageCount; i++)
                 {
-                    // Create a new memory stream for the current page image
-                    MemoryStream pageStream = new MemoryStream();
+                    // Configure image save options for a single page
+                    ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
+                    options.PageIndex = i;   // zero‑based page index
+                    options.PageCount = 1;   // export only the current page
 
-                    // Configure image save options for PNG format, exporting a single page
-                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                    {
-                        // Export only the current page
-                        PageIndex = i,
-                        PageCount = 1
-                    };
+                    // Create a memory stream to hold the image data
+                    MemoryStream ms = new MemoryStream();
 
-                    // Save the current page to the memory stream
-                    diagram.Save(pageStream, saveOptions);
+                    // Save the specified page to the memory stream
+                    diagram.Save(ms, options);
 
-                    // Reset stream position for potential downstream use
-                    pageStream.Position = 0;
+                    // Reset stream position for potential further use
+                    ms.Position = 0;
 
-                    // Add the stream to the collection
-                    imageStreams.Add(pageStream);
+                    // Store the stream in the collection
+                    imageStreams.Add(ms);
                 }
 
                 // Validate that the number of generated streams matches the page count
-                if (imageStreams.Count != diagram.Pages.Count)
+                if (imageStreams.Count == pageCount)
                 {
-                    // Mismatch detected – report and throw an exception
-                    Console.Error.WriteLine($"Mismatch: Generated {imageStreams.Count} image streams but diagram contains {diagram.Pages.Count} pages.");
-                    throw new Exception("Image stream count does not match page count.");
+                    Console.WriteLine($"Validation succeeded: {imageStreams.Count} image streams generated for {pageCount} pages.");
                 }
                 else
                 {
-                    // Success – report the validation result
-                    Console.WriteLine($"Validation successful: {imageStreams.Count} image streams generated for {diagram.Pages.Count} pages.");
+                    throw new Exception($"Validation failed: generated {imageStreams.Count} streams but diagram has {pageCount} pages.");
                 }
 
-                // Optional: Dispose all memory streams (handled by using block exit if needed)
-                foreach (var ms in imageStreams)
-                {
-                    ms.Dispose();
-                }
+                // Optional: clean up streams (handled by the runtime when the program exits)
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

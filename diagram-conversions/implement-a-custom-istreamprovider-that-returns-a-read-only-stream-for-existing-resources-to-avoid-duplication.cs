@@ -5,39 +5,31 @@ using Aspose.Diagram.Saving;
 
 class ReadOnlyStreamProvider : IStreamProvider
 {
-    // Initializes a read‑only stream for the resource identified by options.DefaultPath.
+    // Initialize a read‑only stream for the resource identified by DefaultPath.
     public void InitStream(StreamProviderOptions options)
     {
-        // Ensure the default path is provided.
-        if (string.IsNullOrEmpty(options.DefaultPath))
-        {
-            // No path supplied; assign a null stream to avoid errors.
-            options.Stream = Stream.Null;
-            return;
-        }
+        // Use the default path provided by the options; CustomPath is write‑only.
+        string path = options.DefaultPath;
 
-        // If the resource file exists, open it as a read‑only stream.
-        if (File.Exists(options.DefaultPath))
+        // If the file exists, open it as a read‑only stream.
+        if (File.Exists(path))
         {
-            options.Stream = new FileStream(
-                options.DefaultPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read);
+            options.Stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
         else
         {
-            // Resource does not exist; use an empty stream.
-            options.Stream = Stream.Null;
+            // Provide an empty stream when the resource is missing.
+            options.Stream = new MemoryStream();
         }
     }
 
-    // Closes and disposes the stream created in InitStream.
+    // Close and dispose the stream after the HTML save operation.
     public void CloseStream(StreamProviderOptions options)
     {
-        if (options.Stream != null && options.Stream != Stream.Null)
+        if (options.Stream != null)
         {
             options.Stream.Dispose();
+            options.Stream = null;
         }
     }
 }
@@ -46,20 +38,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (change as needed).
+        // Input Visio diagram and output HTML file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output HTML file path.
         string outputPath = "output.html";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -68,22 +54,17 @@ class Program
             // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure HTML save options with the custom stream provider.
-            HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-            {
-                // Assign the custom provider to avoid duplicating existing resources.
-                StreamProvider = new ReadOnlyStreamProvider()
-            };
+            // Configure HTML save options with the custom read‑only stream provider.
+            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+            htmlOptions.StreamProvider = new ReadOnlyStreamProvider();
 
-            // Save the diagram as HTML using the configured options.
+            // Save the diagram as HTML using the custom provider.
             diagram.Save(outputPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully saved to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors encountered during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

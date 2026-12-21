@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -7,52 +8,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load the diagram inside a using block
         try
         {
-            // Load the diagram inside a using block (mandatory pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure HTML export options
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                {
-                    // ExportHiddenPage expects a plain bool, not BOOL
-                    ExportHiddenPage = false
-                };
+                // Configure HTML save options
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.ExportHiddenPage = false; // do not export hidden pages
+                htmlOptions.StreamProvider = new MemoryStreamProvider(); // handle resource streams
 
-                // Assign a custom stream provider to handle embedded resources in memory
-                htmlOptions.StreamProvider = new MemoryStreamProvider();
-
-                // Save the diagram to a memory stream as HTML
+                // Prepare a memory stream to receive the HTML output
                 using (MemoryStream outputStream = new MemoryStream())
                 {
                     try
                     {
-                        // Save using the overload that accepts a stream and save options
+                        // Save diagram as HTML into the memory stream
                         diagram.Save(outputStream, htmlOptions);
+
+                        // Convert the stream content to a UTF-8 string
+                        string htmlContent = Encoding.UTF8.GetString(outputStream.ToArray());
+
+                        // Output the generated HTML to the console
+                        Console.WriteLine(htmlContent);
                     }
                     catch (Exception ex)
                     {
-                        Console.Error.WriteLine($"Error during diagram save: {ex.Message}");
-                        return;
-                    }
-
-                    // Reset stream position to read the generated HTML
-                    outputStream.Position = 0;
-                    using (StreamReader reader = new StreamReader(outputStream))
-                    {
-                        string htmlContent = reader.ReadToEnd();
-                        // Output the HTML content to the console (or further processing)
-                        Console.WriteLine(htmlContent);
+                        Console.Error.WriteLine($"Error during HTML save: {ex.Message}");
                     }
                 }
             }
@@ -64,23 +56,24 @@ class Program
     }
 }
 
-// Custom IStreamProvider implementation that supplies in‑memory streams for resources
+// Implementation of IStreamProvider for HTML export
 class MemoryStreamProvider : IStreamProvider
 {
-    // Called by Aspose.Diagram when a new resource stream is needed
+    // Called when a new resource stream is required
     public void InitStream(StreamProviderOptions options)
     {
-        // Provide a fresh MemoryStream for the resource
+        // Provide an empty memory stream for the requested resource
         options.Stream = new MemoryStream();
     }
 
-    // Called when the resource stream is no longer needed
+    // Called after the resource stream has been written
     public void CloseStream(StreamProviderOptions options)
     {
         // Dispose the stream if it was created
         if (options.Stream != null)
         {
             options.Stream.Dispose();
+            options.Stream = null;
         }
     }
 }

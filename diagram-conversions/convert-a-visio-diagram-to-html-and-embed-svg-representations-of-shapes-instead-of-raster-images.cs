@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,118 +7,103 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputFolder]");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for generated SVG files
+        string outputFolder = "output";
+        // Output HTML file that will embed the SVGs
+        string outputHtmlPath = "output.html";
 
-        string inputPath = args[0];
-        string outputFolder = args.Length >= 2 ? args[1] : "output";
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        try
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory \"{outputFolder}\": {ex.Message}");
-            return;
-        }
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Load the Visio diagram inside a using block as required.
         try
         {
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // StringBuilder to accumulate the final HTML content.
-                StringBuilder htmlBuilder = new StringBuilder();
-
-                // Basic HTML header.
+                // Prepare HTML content builder
+                var htmlBuilder = new System.Text.StringBuilder();
                 htmlBuilder.AppendLine("<!DOCTYPE html>");
                 htmlBuilder.AppendLine("<html>");
                 htmlBuilder.AppendLine("<head>");
-                htmlBuilder.AppendLine("<meta charset=\"utf-8\" />");
-                htmlBuilder.AppendLine("<title>Visio Diagram Export</title>");
+                htmlBuilder.AppendLine("<meta charset=\"utf-8\"/>");
+                htmlBuilder.AppendLine("<title>Visio Diagram with SVG Shapes</title>");
                 htmlBuilder.AppendLine("</head>");
                 htmlBuilder.AppendLine("<body>");
 
-                // Iterate through each page in the diagram.
+                // Iterate through each page
                 for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
                     Page page = diagram.Pages[pageIndex];
                     htmlBuilder.AppendLine($"<h2>Page {pageIndex + 1}</h2>");
 
-                    // Iterate through each shape on the current page.
-                    for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
+                    // Iterate through each shape on the page
+                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                     {
-                        Shape shape = page.Shapes[shapeIdx];
+                        Shape shape = page.Shapes[shapeIndex];
 
-                        // Build a unique file name for the SVG of this shape.
-                        string svgFileName = $"page{pageIndex + 1}_shape{shape.ID}.svg";
-                        string svgFilePath = Path.Combine(outputFolder, svgFileName);
+                        // Define a unique SVG file name for the shape
+                        string svgFileName = $"page{pageIndex}_shape{shapeIndex}.svg";
+                        string svgPath = Path.Combine(outputFolder, svgFileName);
 
-                        // Export the shape to SVG.
+                        // Export the shape to SVG
                         try
                         {
                             SVGSaveOptions svgOptions = new SVGSaveOptions();
-                            // Use default options; no additional properties are required.
-                            shape.ToSvg(svgFilePath, svgOptions);
+                            shape.ToSvg(svgPath, svgOptions);
                         }
                         catch (Exception ex)
                         {
-                            Console.Error.WriteLine($"Error exporting shape ID {shape.ID} to SVG: {ex.Message}");
-                            continue; // Skip this shape but continue processing others.
-                        }
-
-                        // Read the generated SVG content.
-                        string svgContent;
-                        try
-                        {
-                            svgContent = File.ReadAllText(svgFilePath);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.Error.WriteLine($"Error reading SVG file \"{svgFilePath}\": {ex.Message}");
+                            Console.Error.WriteLine($"Failed to export shape {shape.ID} on page {pageIndex}: {ex.Message}");
                             continue;
                         }
 
-                        // Embed the SVG inline within a div.
-                        htmlBuilder.AppendLine("<div style=\"margin:10px; display:inline-block; border:1px solid #ccc;\">");
+                        // Read the generated SVG content
+                        string svgContent;
+                        try
+                        {
+                            svgContent = File.ReadAllText(svgPath);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.Error.WriteLine($"Failed to read SVG file {svgPath}: {ex.Message}");
+                            continue;
+                        }
+
+                        // Embed the SVG directly into the HTML
+                        htmlBuilder.AppendLine("<div style=\"display:inline-block;margin:5px;\">");
                         htmlBuilder.AppendLine(svgContent);
                         htmlBuilder.AppendLine("</div>");
                     }
                 }
 
-                // Close HTML tags.
+                // Close HTML tags
                 htmlBuilder.AppendLine("</body>");
                 htmlBuilder.AppendLine("</html>");
 
-                // Write the final HTML file.
-                string htmlOutputPath = Path.Combine(outputFolder, "diagram.html");
+                // Write the final HTML file
                 try
                 {
-                    File.WriteAllText(htmlOutputPath, htmlBuilder.ToString(), Encoding.UTF8);
-                    Console.WriteLine($"HTML export completed successfully: {htmlOutputPath}");
+                    File.WriteAllText(outputHtmlPath, htmlBuilder.ToString());
+                    Console.WriteLine($"HTML file with embedded SVGs created at: {outputHtmlPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Error writing HTML file \"{htmlOutputPath}\": {ex.Message}");
+                    Console.Error.WriteLine($"Failed to write HTML file: {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Visio file \"{inputPath}\": {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

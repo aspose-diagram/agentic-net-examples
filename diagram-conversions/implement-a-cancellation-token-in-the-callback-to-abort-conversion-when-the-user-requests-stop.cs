@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Threading;
-using System.Threading.Tasks;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -9,73 +8,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
-            return;
-        }
+        // Input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a cancellation token source that can be triggered by the user.
+        // Load the diagram.
+        Diagram diagram;
+        try
+        {
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Set up a cancellation token that can be triggered by the user.
         var cts = new CancellationTokenSource();
 
-        // Start a background task that listens for a "stop" command from the console.
-        Task.Run(() =>
+        // Start a background thread that waits for the user to press 'c' to cancel.
+        var cancelThread = new Thread(() =>
         {
-            Console.WriteLine("Type 'stop' and press Enter to abort the conversion...");
-            while (!cts.IsCancellationRequested)
+            Console.WriteLine("Press 'c' to cancel the conversion...");
+            while (true)
             {
-                string line = Console.ReadLine();
-                if (line != null && line.Trim().Equals("stop", StringComparison.OrdinalIgnoreCase))
+                var keyInfo = Console.ReadKey(true);
+                if (keyInfo.KeyChar == 'c' || keyInfo.KeyChar == 'C')
                 {
                     cts.Cancel();
-                    Console.WriteLine("Cancellation requested. The conversion will stop after the current page.");
+                    Console.WriteLine("Cancellation requested.");
                     break;
                 }
             }
         });
+        cancelThread.IsBackground = true;
+        cancelThread.Start();
 
+        // Configure PDF save options with the custom page-saving callback.
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+        pdfOptions.PageSavingCallback = new CustomPageSavingCallback(cts.Token);
+
+        // Perform the conversion inside a try/catch block.
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Configure PDF save options and assign the custom page‑saving callback.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new CancelablePageSavingCallback(cts.Token);
-
-            // Save the diagram to PDF using the configured options.
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram successfully saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }
 
-/// <summary>
-/// Implements IPageSavingCallback to allow cancellation of the PDF conversion
-/// based on a CancellationToken supplied by the user.
-/// </summary>
-class CancelablePageSavingCallback : IPageSavingCallback
+// Custom callback that checks the cancellation token and aborts further page processing.
+class CustomPageSavingCallback : IPageSavingCallback
 {
     private readonly CancellationToken _token;
 
-    public CancelablePageSavingCallback(CancellationToken token)
+    public CustomPageSavingCallback(CancellationToken token)
     {
         _token = token;
     }
@@ -83,19 +82,16 @@ class CancelablePageSavingCallback : IPageSavingCallback
     // Called before a page starts saving.
     public void PageStartSaving(PageStartSavingArgs args)
     {
-        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
+        // No special action needed at start; could log if desired.
     }
 
     // Called after a page has been saved.
     public void PageEndSaving(PageEndSavingArgs args)
     {
-        Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-
         // If cancellation was requested, stop further page processing.
         if (_token.IsCancellationRequested)
         {
-            args.HasMorePages = false; // Abort remaining pages.
-            Console.WriteLine("Conversion aborted by user request.");
+            args.HasMorePages = false;
         }
     }
 }

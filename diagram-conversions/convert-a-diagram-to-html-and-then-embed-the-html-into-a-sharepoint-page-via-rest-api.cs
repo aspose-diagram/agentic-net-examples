@@ -10,104 +10,107 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting arguments: [0]=Visio file path, [1]=SharePoint site URL, [2]=Page endpoint (REST URL), [3]=OAuth access token
-        if (args.Length < 4)
+        // Input Visio file path.
+        string inputPath = "input.vsdx";
+        // Output HTML file path.
+        string outputHtmlPath = "output.html";
+        // SharePoint site URL.
+        string sharepointSiteUrl = "https://example.sharepoint.com/sites/mysite";
+        // Server‑relative URL of the SharePoint page to update.
+        string pageServerRelativeUrl = "/sites/mysite/SitePages/Page.aspx";
+        // OAuth access token for SharePoint REST API.
+        string accessToken = "YOUR_ACCESS_TOKEN";
+
+        // Verify that the input Visio file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <visioFilePath> <sharepointSiteUrl> <sharepointPageRestUrl> <accessToken>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string siteUrl = args[1];
-        string pageRestUrl = args[2];
-        string accessToken = args[3];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
-            return;
-        }
-
-        // Load the Visio diagram inside a using block as required
+        // Convert the Visio diagram to a single HTML file.
         try
         {
-            using (Diagram diagram = new Diagram(visioPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a temporary folder for HTML files
-                string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeDiagramHtmlExport");
-                Directory.CreateDirectory(tempFolder);
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                // Save as a single HTML file with toolbar disabled.
+                htmlOptions.SaveAsSingleFile = true;
+                htmlOptions.SaveToolBar = false;
+                diagram.Save(outputHtmlPath, htmlOptions);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error converting diagram to HTML: {ex.Message}");
+            return;
+        }
 
-                // Export each page to a separate HTML file and collect the HTML content
-                StringBuilder combinedHtml = new StringBuilder();
+        // Verify that the HTML file was created.
+        if (!File.Exists(outputHtmlPath))
+        {
+            Console.Error.WriteLine($"Failed to create HTML output: {outputHtmlPath}");
+            return;
+        }
 
-                for (int i = 0; i < diagram.Pages.Count; i++)
+        // Read the generated HTML content.
+        string htmlContent;
+        try
+        {
+            htmlContent = File.ReadAllText(outputHtmlPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error reading HTML file: {ex.Message}");
+            return;
+        }
+
+        // Prepare JSON payload for SharePoint REST API.
+        string jsonPayload = $"{{\"CanvasContent1\":\"{EscapeJson(htmlContent)}\"}}";
+
+        // Build the request URL for updating the page content.
+        string requestUrl = $"{sharepointSiteUrl}/_api/web/GetFileByServerRelativeUrl('{pageServerRelativeUrl}')/ListItemAllFields";
+
+        // Send the PATCH request to SharePoint.
+        try
+        {
+            using (HttpClient client = new HttpClient())
+            {
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                HttpRequestMessage request = new HttpRequestMessage(new HttpMethod("PATCH"), requestUrl);
+                request.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json;odata=verbose");
+                request.Headers.Add("IF-MATCH", "*");
+                request.Headers.Add("X-HTTP-Method", "MERGE");
+
+                HttpResponseMessage response = client.SendAsync(request).GetAwaiter().GetResult();
+
+                if (response.IsSuccessStatusCode)
                 {
-                    // Configure HTML export options for a single page
-                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                    {
-                        PageIndex = i,
-                        PageCount = 1
-                    };
-
-                    string htmlFilePath = Path.Combine(tempFolder, $"page_{i + 1}.html");
-
-                    // Save the page as HTML
-                    diagram.Save(htmlFilePath, htmlOptions);
-
-                    // Read the generated HTML and append to the combined result
-                    if (File.Exists(htmlFilePath))
-                    {
-                        string pageHtml = File.ReadAllText(htmlFilePath);
-                        combinedHtml.AppendLine(pageHtml);
-                    }
-                    else
-                    {
-                        Console.Error.WriteLine($"Failed to generate HTML for page {i + 1}");
-                    }
+                    Console.WriteLine("HTML content successfully embedded into SharePoint page.");
                 }
-
-                // Prepare the HTTP client for SharePoint REST call
-                using (HttpClient httpClient = new HttpClient())
+                else
                 {
-                    // Set the Authorization header with the provided access token
-                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                    httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-                    // Build the JSON payload expected by SharePoint (CanvasContent1 holds the HTML)
-                    var payload = new
-                    {
-                        CanvasContent1 = combinedHtml.ToString()
-                    };
-                    string jsonPayload = System.Text.Json.JsonSerializer.Serialize(payload);
-                    HttpContent content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-                    // SharePoint uses PATCH to update page content
-                    HttpRequestMessage request = new HttpRequestMessage(new HttpMethod("PATCH"), pageRestUrl)
-                    {
-                        Content = content
-                    };
-
-                    // Send the request synchronously
-                    HttpResponseMessage response = httpClient.SendAsync(request).Result;
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        Console.WriteLine("HTML content successfully embedded into SharePoint page.");
-                    }
-                    else
-                    {
-                        Console.Error.WriteLine($"Failed to embed HTML. Status: {response.StatusCode}, Reason: {response.ReasonPhrase}");
-                        string responseBody = response.Content.ReadAsStringAsync().Result;
-                        Console.Error.WriteLine($"Response body: {responseBody}");
-                    }
+                    Console.Error.WriteLine($"Failed to embed HTML into SharePoint. Status: {response.StatusCode}");
+                    string responseBody = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    Console.Error.WriteLine($"Response: {responseBody}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error communicating with SharePoint REST API: {ex.Message}");
         }
+    }
+
+    // Simple JSON string escaper for embedding HTML content.
+    static string EscapeJson(string s)
+    {
+        if (string.IsNullOrEmpty(s))
+            return string.Empty;
+
+        return s.Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\r", "")
+                .Replace("\n", "\\n");
     }
 }

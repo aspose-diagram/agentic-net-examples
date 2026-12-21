@@ -5,47 +5,31 @@ using Aspose.Diagram.Saving;
 
 class AuditingStreamProvider : IStreamProvider
 {
-    // Called by Aspose.Diagram before writing a resource stream.
+    // Initialize the stream for a given resource.
     public void InitStream(StreamProviderOptions options)
     {
-        try
+        // Ensure the directory for the default path exists.
+        string directory = Path.GetDirectoryName(options.DefaultPath);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
         {
-            // Ensure the directory for the resource exists.
-            string directory = Path.GetDirectoryName(options.DefaultPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
+            Directory.CreateDirectory(directory);
+        }
 
-            // Create a file stream for the resource.
-            FileStream fs = new FileStream(options.DefaultPath, FileMode.Create, FileAccess.Write);
-            options.Stream = fs;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error initializing stream for '{options.DefaultPath}': {ex.Message}");
-            throw;
-        }
+        // Create a file stream to write the resource.
+        options.Stream = new FileStream(options.DefaultPath, FileMode.Create, FileAccess.Write);
     }
 
-    // Called by Aspose.Diagram after the resource stream has been written.
+    // Called after the resource stream has been written and closed.
     public void CloseStream(StreamProviderOptions options)
     {
-        try
+        if (options.Stream != null)
         {
-            if (options.Stream != null)
-            {
-                long size = options.Stream.Length;
-                // Log the size of the resource for auditing.
-                Console.WriteLine($"Resource saved: {options.DefaultPath}, Size: {size} bytes");
-                options.Stream.Close();
-                options.Stream = null;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error closing stream for '{options.DefaultPath}': {ex.Message}");
-            throw;
+            // Log the size of the saved resource.
+            long size = options.Stream.Length;
+            Console.WriteLine($"Resource saved: {options.DefaultPath}, Size: {size} bytes");
+
+            // Dispose the stream if it hasn't been disposed yet.
+            options.Stream.Dispose();
         }
     }
 }
@@ -54,40 +38,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file and output HTML file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output HTML file.
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-        string outputHtmlPath = args[1];
-
-        // Guard: verify input file exists.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure HTML export options with the custom stream provider.
+                // Configure HTML save options with the custom stream provider.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
                 htmlOptions.StreamProvider = new AuditingStreamProvider();
 
-                // Save the diagram as HTML. The second argument must be a SaveOptions instance.
-                diagram.Save(outputHtmlPath, htmlOptions);
-                Console.WriteLine($"Diagram successfully exported to HTML: {outputHtmlPath}");
+                // Save the diagram to HTML, resources will be handled by the provider.
+                diagram.Save(outputPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during processing: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

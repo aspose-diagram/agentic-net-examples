@@ -2,96 +2,89 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
+using AsposeImage = Aspose.Drawing.Image;
+using AsposeImageFormat = Aspose.Drawing.Imaging.ImageFormat;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output folder for HTML and compressed images.
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Ensure the output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Configure HTML export options.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                // Assign a custom stream provider to handle embedded resources.
-                // Currently the provider writes the original data without compression.
-                // TODO: Implement JPEG compression of image data when an appropriate encoder is available.
-                htmlOptions.StreamProvider = new JpegCompressStreamProvider(outputDir);
+                // Assign a custom stream provider that compresses images to JPEG.
+                htmlOptions.StreamProvider = new JpegStreamProvider(outputFolder);
 
-                // Save the diagram as HTML using the configured options.
-                diagram.Save(outputPath, htmlOptions);
+                // Save the diagram as HTML. Images will be written as JPEG by the provider.
+                string htmlPath = Path.Combine(outputFolder, "output.html");
+                diagram.Save(htmlPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }
 
-// Custom stream provider that writes embedded resources (e.g., images) to the output directory.
-// Image compression using a JPEG encoder is not implemented due to missing API support.
-class JpegCompressStreamProvider : IStreamProvider
+// Custom stream provider that converts generated images to JPEG.
+class JpegStreamProvider : IStreamProvider
 {
-    private readonly string _outputDirectory;
+    private readonly string _outputFolder;
 
-    public JpegCompressStreamProvider(string outputDirectory)
+    public JpegStreamProvider(string outputFolder)
     {
-        _outputDirectory = outputDirectory;
+        _outputFolder = outputFolder;
     }
 
-    // Called by Aspose.Diagram before writing each resource.
+    // Called before Aspose writes image data; provide a memory stream to capture it.
     public void InitStream(StreamProviderOptions options)
     {
-        // Use a memory stream to capture the original resource data.
         options.Stream = new MemoryStream();
     }
 
-    // Called after the resource has been written to the stream.
+    // Called after Aspose finishes writing; convert the captured image to JPEG.
     public void CloseStream(StreamProviderOptions options)
     {
-        // Ensure the captured stream is a MemoryStream.
-        if (options.Stream is MemoryStream memoryStream)
+        if (options.Stream is MemoryStream ms)
         {
-            memoryStream.Position = 0;
+            ms.Position = 0;
 
-            // Determine the target file path.
-            string targetPath = Path.Combine(_outputDirectory, options.DefaultPath);
-
-            // Write the captured data to the target file.
-            using (FileStream fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write))
+            // Load the image (originally PNG) from the memory stream.
+            using (AsposeImage img = AsposeImage.FromStream(ms))
             {
-                memoryStream.CopyTo(fileStream);
-            }
+                // Determine JPEG file name based on the original resource name.
+                string baseName = Path.GetFileNameWithoutExtension(options.DefaultPath ?? Guid.NewGuid().ToString());
+                string jpegPath = Path.Combine(_outputFolder, baseName + ".jpg");
 
-            // Note: JPEG compression is not performed here.
+                // Ensure the directory for the image exists.
+                Directory.CreateDirectory(Path.GetDirectoryName(jpegPath) ?? _outputFolder);
+
+                // Save the image as JPEG.
+                img.Save(jpegPath, AsposeImageFormat.Jpeg);
+            }
         }
     }
 }

@@ -8,56 +8,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output JSON path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prepare a list to hold shape IDs
-        List<long> shapeIds = new List<long>();
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Collect all shape IDs from every page
+                List<long> shapeIds = new List<long>();
+
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the page
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Add the shape's ID to the collection
+                        // Add the shape's ID to the list
                         shapeIds.Add(shape.ID);
                     }
                 }
+
+                // Serialize the list of IDs to JSON
+                string json = JsonSerializer.Serialize(shapeIds, new JsonSerializerOptions { WriteIndented = true });
+
+                // Write the JSON content to the output file
+                File.WriteAllText(outputPath, json);
             }
-
-            // Serialize the list of IDs to JSON
-            string json = JsonSerializer.Serialize(shapeIds, new JsonSerializerOptions { WriteIndented = true });
-
-            // Write JSON to the output file (overwrite if exists)
-            File.WriteAllText(outputPath, json);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

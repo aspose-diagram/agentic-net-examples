@@ -6,67 +6,67 @@ using Aspose.Diagram.Saving;
 
 class RetryStreamProvider : IStreamProvider
 {
-    // Base directory where resource files (images, etc.) will be written.
-    private readonly string _basePath;
-    // Maximum number of retry attempts for transient I/O errors.
-    private const int MaxRetries = 3;
-    // Delay between retries in milliseconds.
-    private const int DelayMs = 500;
+    private readonly string _outputFolder;
+    private const int MaxRetryAttempts = 3;
+    private const int RetryDelayMilliseconds = 500;
 
-    public RetryStreamProvider(string basePath)
+    public RetryStreamProvider(string outputFolder)
     {
-        _basePath = basePath ?? throw new ArgumentNullException(nameof(basePath));
+        _outputFolder = outputFolder;
     }
 
-    // Called by Aspose.Diagram when a resource stream needs to be created.
+    // Initialize the stream with retry logic for transient I/O errors
     public void InitStream(StreamProviderOptions options)
     {
-        // Combine the base path with the default file name provided by Aspose.
-        string fileName = options.DefaultPath;
-        string fullPath = Path.Combine(_basePath, fileName);
+        // Determine the full path for the resource file
+        string targetPath = Path.Combine(_outputFolder, options.DefaultPath);
 
-        // Ensure the target directory exists.
-        string directory = Path.GetDirectoryName(fullPath);
-        if (!Directory.Exists(directory))
+        // Ensure the directory exists
+        string? directory = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
         }
 
-        // Attempt to open the file stream with retry logic.
         int attempt = 0;
         while (true)
         {
             try
             {
-                // Create a new file stream for writing the resource.
-                options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                break; // Success, exit the retry loop.
+                // Create a file stream for writing the resource
+                options.Stream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                break; // Success
             }
-            catch (IOException ex) when (attempt < MaxRetries)
+            catch (IOException ex) when (IsTransient(ex) && attempt < MaxRetryAttempts)
             {
-                // Transient I/O error – wait and retry.
+                // Transient error encountered – wait and retry
                 attempt++;
-                Console.Error.WriteLine($"I/O error while creating stream for '{fullPath}'. Retry {attempt}/{MaxRetries}. Error: {ex.Message}");
-                Thread.Sleep(DelayMs);
+                Thread.Sleep(RetryDelayMilliseconds);
             }
         }
     }
 
-    // Called by Aspose.Diagram after the resource stream is no longer needed.
+    // Close the stream after writing is complete
     public void CloseStream(StreamProviderOptions options)
     {
-        // Safely close the stream if it was created.
         if (options.Stream != null)
         {
             try
             {
-                options.Stream.Close();
+                options.Stream.Dispose();
             }
-            catch (Exception ex)
+            catch (IOException)
             {
-                Console.Error.WriteLine($"Error closing stream: {ex.Message}");
+                // Swallow exceptions during cleanup
             }
         }
+    }
+
+    // Simple heuristic to identify transient I/O errors
+    private bool IsTransient(IOException ex)
+    {
+        // For demonstration, treat all IOExceptions as transient
+        return true;
     }
 }
 
@@ -74,49 +74,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputDirectory]");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for HTML files and resources
+        string outputFolder = "output";
+        // Main HTML file path
+        string outputPath = Path.Combine(outputFolder, "output.html");
 
-        string inputPath = args[0];
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output directory (default to \"output\" if not supplied).
-        string outputDir = args.Length > 1 ? args[1] : "output";
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Define the HTML output file path.
-        string htmlOutputPath = Path.Combine(outputDir, "diagram.html");
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure HTML save options with the custom retry stream provider.
+            // Configure HTML save options with the custom stream provider
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = new RetryStreamProvider(outputDir);
+            htmlOptions.StreamProvider = new RetryStreamProvider(outputFolder);
 
-            // Save the diagram as HTML, resources will be written via the stream provider.
-            diagram.Save(htmlOutputPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully saved to HTML at: {htmlOutputPath}");
+            // Save the diagram as HTML, resources will be written via the provider
+            diagram.Save(outputPath, htmlOptions);
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O exceptions and report them.
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

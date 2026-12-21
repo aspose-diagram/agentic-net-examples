@@ -7,59 +7,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output HTML file path (pre‑created file will be overwritten)
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Guard: ensure the directory for the output file exists.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the input file.
+            // Load the diagram from the input file
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure HTML export options.
+                // Configure HTML save options
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions
                 {
-                    // Do not export hidden pages.
-                    ExportHiddenPage = false,
-                    // Do not export comments.
-                    IsExportComments = false
+                    ExportHiddenPage = false,   // Do not export hidden pages
+                    SaveToolBar = false,        // Exclude toolbar from HTML
+                    SaveTitle = true,           // Include title in HTML
+                    IsExportComments = false    // Do not export comments
                 };
 
-                // Create (or overwrite) the output HTML file.
+                // Assign a simple stream provider (optional, can be omitted if not needed)
+                htmlOptions.StreamProvider = new SimpleStreamProvider();
+
+                // Create a file stream for the output HTML file
                 using (FileStream outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
                 {
-                    // Save the diagram as HTML directly into the provided stream.
+                    // Save the diagram as HTML directly to the file stream
                     diagram.Save(outputStream, htmlOptions);
                 }
-
-                Console.WriteLine($"Diagram successfully saved as HTML to: {outputPath}");
             }
+
+            Console.WriteLine("Diagram successfully saved as HTML.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console.
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
+    }
+}
+
+// Simple implementation of IStreamProvider required by HTMLSaveOptions
+class SimpleStreamProvider : IStreamProvider
+{
+    // Called when Aspose.Diagram needs to initialize a stream for a resource
+    public void InitStream(StreamProviderOptions options)
+    {
+        // No custom stream handling is required for this example
+        // The default behavior will be used
+    }
+
+    // Called when Aspose.Diagram finishes using a resource stream
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // No custom cleanup is required for this example
     }
 }

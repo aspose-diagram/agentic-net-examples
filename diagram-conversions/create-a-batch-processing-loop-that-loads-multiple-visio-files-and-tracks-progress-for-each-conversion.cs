@@ -3,120 +3,88 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class PageSavingCallback : IPageSavingCallback
-{
-    // Called before a page starts saving.
-    public void PageStartSaving(PageStartSavingArgs args)
-    {
-        Console.WriteLine($"[Info] Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
-    }
-
-    // Called after a page has been saved.
-    public void PageEndSaving(PageEndSavingArgs args)
-    {
-        Console.WriteLine($"[Info] Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-
-        // Example: stop processing further pages if needed.
-        // args.HasMorePages = false;
-    }
-}
-
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input folder containing Visio files.
-        string inputFolder;
-        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
-        {
-            inputFolder = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the folder containing Visio files: ");
-            inputFolder = Console.ReadLine()?.Trim() ?? string.Empty;
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for converted PDFs
+        string outputFolder = "output";
 
-        // Validate input folder existence.
+        // Verify the input folder exists
         if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine($"[Error] Input folder does not exist: {inputFolder}");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Determine (or create) the output folder for converted PDFs.
-        string outputFolder = Path.Combine(inputFolder, "ConvertedPdf");
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"[Error] Failed to create output folder: {outputFolder}. Exception: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Gather Visio files (common extensions) from the input folder.
-        string[] visioFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        string[] supportedExtensions = new[] { ".vsdx", ".vsd", ".vsd", ".vsx", ".vtx", ".vssx", ".vstx", ".vss", ".vst", ".vdx", ".vsx", ".vtx", ".mmd" };
-        var filesToProcess = new System.Collections.Generic.List<string>();
-        foreach (var file in visioFiles)
+        // Retrieve all .vsdx files from the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        int totalFiles = visioFiles.Length;
+        if (totalFiles == 0)
         {
-            if (Array.Exists(supportedExtensions, ext => ext.Equals(Path.GetExtension(file), StringComparison.OrdinalIgnoreCase)))
-            {
-                filesToProcess.Add(file);
-            }
-        }
-
-        if (filesToProcess.Count == 0)
-        {
-            Console.WriteLine("[Info] No Visio files found in the specified folder.");
+            Console.WriteLine("No Visio files found to process.");
             return;
         }
 
-        Console.WriteLine($"[Info] Found {filesToProcess.Count} Visio file(s) to process.");
-
-        // Process each Visio file.
-        int fileIndex = 0;
-        foreach (var inputPath in filesToProcess)
+        // Process each Visio file sequentially
+        for (int i = 0; i < totalFiles; i++)
         {
-            fileIndex++;
-            Console.WriteLine($"[Info] Processing file {fileIndex}/{filesToProcess.Count}: {Path.GetFileName(inputPath)}");
-
-            // Guard against missing file (should not happen as we enumerated them).
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"[Error] File not found: {inputPath}");
-                continue;
-            }
-
-            // Prepare output PDF path.
-            string outputFileName = Path.GetFileNameWithoutExtension(inputPath) + ".pdf";
-            string outputPath = Path.Combine(outputFolder, outputFileName);
+            string inputPath = visioFiles[i];
+            string fileName = Path.GetFileName(inputPath);
+            Console.WriteLine($"Processing ({i + 1}/{totalFiles}): {fileName}");
 
             try
             {
-                // Load the Visio diagram.
+                // Load the Visio diagram
                 Diagram diagram = new Diagram(inputPath);
 
-                // Configure PDF save options with a page-saving callback for progress tracking.
+                // Configure PDF save options with a page‑saving callback for progress tracking
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.PageSavingCallback = new PageSavingCallback();
+                pdfOptions.PageSavingCallback = new ProgressCallback(fileName);
 
-                // Save the diagram as PDF.
+                // Determine the output PDF path
+                string outputPath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(fileName) + ".pdf");
+
+                // Save the diagram as PDF using the configured options
                 diagram.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"[Success] Converted to PDF: {outputFileName}");
+                Console.WriteLine($"Saved PDF: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"[Error] Failed to convert '{inputPath}'. Exception: {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{fileName}': {ex.Message}");
             }
         }
 
-        Console.WriteLine("[Info] Batch conversion completed.");
+        Console.WriteLine("Batch processing completed.");
+    }
+}
+
+// Implements IPageSavingCallback to report per‑page progress during PDF conversion
+class ProgressCallback : IPageSavingCallback
+{
+    private readonly string _fileName;
+
+    public ProgressCallback(string fileName)
+    {
+        _fileName = fileName;
+    }
+
+    // Called before a page starts saving
+    public void PageStartSaving(PageStartSavingArgs args)
+    {
+        Console.WriteLine($"[{_fileName}] Starting page {args.PageIndex + 1} of {args.PageCount}...");
+    }
+
+    // Called after a page has finished saving
+    public void PageEndSaving(PageEndSavingArgs args)
+    {
+        Console.WriteLine($"[{_fileName}] Finished page {args.PageIndex + 1}.");
+        // Continue processing remaining pages
+        args.HasMorePages = true; // Property expects a bool, not Aspose BOOL
     }
 }

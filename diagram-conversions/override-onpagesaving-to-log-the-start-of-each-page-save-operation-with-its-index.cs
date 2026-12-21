@@ -3,63 +3,54 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class MyPageSavingCallback : IPageSavingCallback
-{
-    // Called before a page starts saving.
-    public void PageStartSaving(PageStartSavingArgs args)
-    {
-        // Log the start of the page save operation with its index.
-        Console.WriteLine($"Start saving page index {args.PageIndex} of pages {args.PageCount}");
-    }
-
-    // Called after a page has finished saving.
-    public void PageEndSaving(PageEndSavingArgs args)
-    {
-        // Optional: log the end of the page save operation.
-        Console.WriteLine($"End saving page index {args.PageIndex} of pages {args.PageCount}");
-    }
-}
-
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default).
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output file path (same folder, .pdf extension).
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
-            Path.GetFileNameWithoutExtension(inputPath) + ".pdf");
-
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure PDF save options.
+            // Configure PDF save options and assign the page saving callback
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Explicitly set the format tracker.
             pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-            // Assign the custom page saving callback.
-            pdfOptions.PageSavingCallback = new MyPageSavingCallback();
+            pdfOptions.PageSavingCallback = new CustomPageSavingCallback();
 
-            // Save the diagram to PDF using the configured options.
+            // Save the diagram as PDF with the configured options
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
+    }
+}
+
+// Custom callback to log page saving progress
+class CustomPageSavingCallback : IPageSavingCallback
+{
+    // Called before a page starts saving
+    public void PageStartSaving(PageStartSavingArgs args)
+    {
+        Console.WriteLine($"Start saving page index {args.PageIndex} of pages {args.PageCount}");
+    }
+
+    // Called after a page has finished saving
+    public void PageEndSaving(PageEndSavingArgs args)
+    {
+        // Optional: log end of page saving if needed
+        // Console.WriteLine($"End saving page index {args.PageIndex} of pages {args.PageCount}");
     }
 }

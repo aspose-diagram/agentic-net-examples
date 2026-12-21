@@ -2,108 +2,70 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Object used for synchronizing console output
-    private static readonly object _consoleLock = new object();
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
-            return;
-        }
+        // Define input and output folders.
+        string inputFolder = "input";
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Verify input folder exists
+        // Verify the input folder exists.
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists (create if necessary)
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-                return;
-            }
-        }
+        // Ensure the output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
-        // Gather Visio files (common extensions)
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vsx", ".vtx", ".vssx", ".vss", ".vstx", ".vst" };
-        var files = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
-        var visioFiles = new System.Collections.Generic.List<string>();
-        foreach (var file in files)
-        {
-            if (Array.Exists(extensions, ext => ext.Equals(Path.GetExtension(file), StringComparison.OrdinalIgnoreCase)))
-            {
-                visioFiles.Add(file);
-            }
-        }
+        // Get all Visio files in the input folder.
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        if (visioFiles.Count == 0)
-        {
-            Console.Error.WriteLine("No Visio files found in the input folder.");
-            return;
-        }
+        // Object used for thread‑safe console logging.
+        object consoleLock = new object();
 
-        // Process files in parallel
+        // Convert each file in parallel.
         Parallel.ForEach(visioFiles, filePath =>
         {
-            // Guard: ensure the file still exists
-            if (!File.Exists(filePath))
-            {
-                lock (_consoleLock)
-                {
-                    Console.Error.WriteLine($"File not found (skipped): {filePath}");
-                }
-                return;
-            }
+            string fileName = Path.GetFileNameWithoutExtension(filePath);
+            string outputPath = Path.Combine(outputFolder, fileName + ".pdf");
 
             try
             {
-                // Load the Visio diagram
+                // Log start of conversion.
+                lock (consoleLock)
+                {
+                    Console.WriteLine($"Starting conversion: {fileName}");
+                }
+
+                // Load the Visio diagram.
                 Diagram diagram = new Diagram(filePath);
 
-                // Determine output file path (convert to PDF)
-                string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
-                string outputPath = Path.Combine(outputFolder, outputFileName);
+                // Prepare PDF save options (example: include hidden pages).
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.ExportHiddenPage = true;
 
-                // Save the diagram as PDF
-                diagram.Save(outputPath, SaveFileFormat.Pdf);
+                // Save the diagram as PDF.
+                diagram.Save(outputPath, pdfOptions);
 
-                // Thread‑safe progress logging
-                lock (_consoleLock)
+                // Log successful conversion.
+                lock (consoleLock)
                 {
-                    Console.WriteLine($"Successfully converted: {filePath} -> {outputPath}");
+                    Console.WriteLine($"Successfully converted: {fileName} -> {outputPath}");
                 }
             }
             catch (Exception ex)
             {
-                // Thread‑safe error logging
-                lock (_consoleLock)
+                // Log any errors that occur during conversion.
+                lock (consoleLock)
                 {
-                    Console.Error.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                    Console.Error.WriteLine($"Error converting file '{filePath}': {ex.Message}");
                 }
             }
         });
-
-        // Final completion message
-        lock (_consoleLock)
-        {
-            Console.WriteLine("Conversion process completed.");
-        }
     }
 }

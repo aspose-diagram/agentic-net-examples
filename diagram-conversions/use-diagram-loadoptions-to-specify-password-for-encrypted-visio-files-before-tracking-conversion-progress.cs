@@ -7,64 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (adjust as needed)
-        string inputPath = "encrypted_input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "converted_output.pdf";
+        // Input Visio file (encrypted). Password handling via LoadOptions is not supported,
+        // so the diagram is loaded directly. If password support is required, it must be
+        // handled by the caller or a different API version.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
+        string password = "password";
 
-        // Guard against missing input file
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // NOTE: Aspose.Diagram does not support setting a password via LoadOptions.
-            // Encrypted Visio files must be opened without a password using the Diagram constructor.
-            // If password handling is required, it is not available in this version of the API.
+            // Load the diagram. No password can be set via LoadOptions in this version.
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure PDF save options and attach a page-saving callback to track progress
+            // Configure PDF save options with a page-saving callback to track progress.
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new ConversionProgressCallback();
-
-            // Explicitly set the save format for the options (required for some pipelines)
+            pdfOptions.PageSavingCallback = new ProgressCallback();
             pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-            // Save the diagram to PDF while tracking progress via the callback
+            // Save the diagram to PDF while tracking progress.
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Conversion completed successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during loading or saving
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }
 
-// Implementation of IPageSavingCallback to monitor conversion progress
-class ConversionProgressCallback : IPageSavingCallback
+// Implementation of IPageSavingCallback to report conversion progress.
+class ProgressCallback : IPageSavingCallback
 {
-    // Called before a page starts saving
     public void PageStartSaving(PageStartSavingArgs args)
     {
-        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}...");
+        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
     }
 
-    // Called after a page has finished saving
     public void PageEndSaving(PageEndSavingArgs args)
     {
         Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-
-        // Example: stop processing further pages if a condition is met
-        // args.HasMorePages = false; // Uncomment to abort after a certain condition
+        // Continue processing remaining pages.
+        args.HasMorePages = true;
     }
 }

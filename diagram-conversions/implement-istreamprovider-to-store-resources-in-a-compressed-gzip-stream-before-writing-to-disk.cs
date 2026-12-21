@@ -6,34 +6,44 @@ using Aspose.Diagram.Saving;
 
 class GzipStreamProvider : IStreamProvider
 {
-    // Initialize the stream for a resource, compressing it with GZip before writing to disk.
+    // Initialize a GZIP-compressed stream for the resource being saved.
     public void InitStream(StreamProviderOptions options)
     {
-        // The DefaultPath property provides the intended file name for the resource.
-        string resourcePath = options.DefaultPath;
-
-        // Ensure the directory for the resource exists.
-        string directory = Path.GetDirectoryName(resourcePath);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        try
         {
-            Directory.CreateDirectory(directory);
+            // Use the default path provided by Aspose as the target file name.
+            string targetPath = options.DefaultPath;
+
+            // Ensure the directory for the target path exists.
+            string? directory = Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Create a file stream and wrap it with GZip compression.
+            FileStream fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
+            GZipStream gzipStream = new GZipStream(fileStream, CompressionMode.Compress);
+            options.Stream = gzipStream;
         }
-
-        // Create a file stream for the resource and wrap it with GZip compression.
-        FileStream fileStream = new FileStream(resourcePath, FileMode.Create, FileAccess.Write);
-        GZipStream gzipStream = new GZipStream(fileStream, CompressionMode.Compress);
-
-        // Assign the compressed stream back to the options so Aspose can write into it.
-        options.Stream = gzipStream;
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error initializing GZIP stream for resource '{options.DefaultPath}': {ex.Message}");
+            throw;
+        }
     }
 
     // Close and dispose the stream after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
-        if (options.Stream != null)
+        try
         {
-            options.Stream.Dispose();
-            options.Stream = null;
+            options.Stream?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error closing GZIP stream for resource '{options.DefaultPath}': {ex.Message}");
+            throw;
         }
     }
 }
@@ -42,48 +52,33 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output HTML file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output HTML file.
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify the input Visio file exists.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
             // Configure HTML save options with the custom GZIP stream provider.
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
             htmlOptions.StreamProvider = new GzipStreamProvider();
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the diagram to HTML; resources will be written via the GZIP provider.
+            // Save the diagram to HTML; resources (images, etc.) will be written via the GZIP stream provider.
             diagram.Save(outputPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully saved to HTML with compressed resources at: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred during processing: {ex.Message}");
         }
     }
 }

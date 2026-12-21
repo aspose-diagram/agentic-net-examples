@@ -6,87 +6,58 @@ using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Custom callback to monitor page saving events and log memory usage.
-    class MyPageSavingCallback : IPageSavingCallback
-    {
-        // Called before a page starts saving.
-        public void PageStartSaving(PageStartSavingArgs args)
-        {
-            Console.WriteLine($"[Callback] Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
-            LogMemoryUsage("Start");
-        }
-
-        // Called after a page has been saved.
-        public void PageEndSaving(PageEndSavingArgs args)
-        {
-            Console.WriteLine($"[Callback] Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-            LogMemoryUsage("End");
-        }
-
-        // Helper method to log current process memory usage.
-        private void LogMemoryUsage(string stage)
-        {
-            Process proc = Process.GetCurrentProcess();
-            long privateBytes = proc.PrivateMemorySize64;
-            long gcBytes = GC.GetTotalMemory(false);
-            Console.WriteLine($"[Memory] {stage} - PrivateMemory: {privateBytes / 1024 / 1024} MB, GC.GetTotalMemory: {gcBytes / 1024 / 1024} MB");
-        }
-    }
-
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output PDF path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare PDF save options with the custom page-saving callback.
+            // Create PDF save options and assign the custom page-saving callback.
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new MyPageSavingCallback();
-            // Set a default font to avoid missing font warnings.
-            pdfOptions.DefaultFont = "Arial";
+            pdfOptions.PageSavingCallback = new MemoryProfilingCallback();
 
-            // Log memory usage before conversion.
-            Console.WriteLine("[Info] Starting conversion...");
-            LogMemory("Before conversion");
-
-            // Perform the conversion to PDF.
+            // Save the diagram to PDF using the options.
             diagram.Save(outputPath, pdfOptions);
-
-            // Log memory usage after conversion.
-            LogMemory("After conversion");
-            Console.WriteLine("[Info] Conversion completed successfully.");
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram operations.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
+}
 
-    // Helper method to log current memory usage.
-    private static void LogMemory(string label)
+// Custom callback to profile memory usage for each page during PDF conversion.
+class MemoryProfilingCallback : IPageSavingCallback
+{
+    private long _pageStartMemory;
+
+    // Called before a page starts saving.
+    public void PageStartSaving(PageStartSavingArgs args)
     {
-        Process proc = Process.GetCurrentProcess();
-        long privateBytes = proc.PrivateMemorySize64;
-        long gcBytes = GC.GetTotalMemory(false);
-        Console.WriteLine($"[Memory] {label} - PrivateMemory: {privateBytes / 1024 / 1024} MB, GC.GetTotalMemory: {gcBytes / 1024 / 1024} MB");
+        // Capture memory usage at the start of the page.
+        _pageStartMemory = Process.GetCurrentProcess().PrivateMemorySize64;
+        Console.WriteLine($"Starting page {args.PageIndex + 1}/{args.PageCount}. Memory: {_pageStartMemory} bytes.");
+    }
+
+    // Called after a page has finished saving.
+    public void PageEndSaving(PageEndSavingArgs args)
+    {
+        // Capture memory usage at the end of the page.
+        long endMemory = Process.GetCurrentProcess().PrivateMemorySize64;
+        long diff = endMemory - _pageStartMemory;
+        Console.WriteLine($"Finished page {args.PageIndex + 1}/{args.PageCount}. Memory: {endMemory} bytes. Diff: {diff} bytes.");
     }
 }

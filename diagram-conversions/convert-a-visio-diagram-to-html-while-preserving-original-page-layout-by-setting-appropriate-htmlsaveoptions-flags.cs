@@ -7,63 +7,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputDirectory>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for HTML files
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputDir = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page to export it individually, preserving layout.
-                int pageCount = diagram.Pages.Count;
-                for (int i = 0; i < pageCount; i++)
+                // Iterate over each page to export it as a separate HTML file
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Configure HTML save options for the current page.
+                    // Configure HTML save options for the current page
                     HTMLSaveOptions htmlOptions = new HTMLSaveOptions
                     {
-                        // Export only this page.
+                        // Do not export hidden pages
+                        ExportHiddenPage = false,
+                        // Do not export comments
+                        IsExportComments = false,
+                        // Export a single page at a time
                         PageIndex = i,
                         PageCount = 1,
-                        // Preserve original layout by not exporting hidden pages.
-                        ExportHiddenPage = false, // BOOL replaced with native bool
-                        // Do not export comments.
-                        IsExportComments = false // BOOL replaced with native bool
+                        // Keep toolbar and title (optional, can be adjusted)
+                        SaveToolBar = true,
+                        SaveTitle = true,
+                        // Export each page as a separate file
+                        SaveAsSingleFile = false
                     };
 
-                    // Build the output HTML file path.
-                    string outputPath = Path.Combine(outputDir, $"Page_{i + 1}.html");
+                    // Build output file name for the current page
+                    string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.html");
 
-                    // Save the current page as HTML.
+                    // Save the current page to HTML using the configured options
                     diagram.Save(outputPath, htmlOptions);
                 }
             }
         }
         catch (Exception ex)
         {
-            // Output any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }

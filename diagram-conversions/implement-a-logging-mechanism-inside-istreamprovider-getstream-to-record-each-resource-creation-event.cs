@@ -3,46 +3,42 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class MyStreamProvider : IStreamProvider
+class LoggingStreamProvider : IStreamProvider
 {
-    // Called before a resource stream is created.
+    // Called when Aspose.Diagram needs a stream for a resource (e.g., image) during HTML export.
     public void InitStream(StreamProviderOptions options)
     {
-        // Log the resource path that will be used for the stream.
-        Console.WriteLine($"[StreamProvider] InitStream called for resource: {options.DefaultPath}");
-
-        // Create the file stream for the resource.
         try
         {
-            // Ensure the directory exists.
-            string directory = Path.GetDirectoryName(options.DefaultPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
+            // Log the creation event using the default path provided by Aspose.
+            Console.WriteLine($"[IStreamProvider] InitStream called for resource: {options.DefaultPath}");
 
-            options.Stream = new FileStream(options.DefaultPath, FileMode.Create, FileAccess.Write);
+            // Provide a memory stream for the resource. Aspose will write the resource data into this stream.
+            options.Stream = new MemoryStream();
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[StreamProvider] Failed to create stream for {options.DefaultPath}: {ex.Message}");
+            Console.Error.WriteLine($"[IStreamProvider] Error in InitStream: {ex.Message}");
             throw;
         }
     }
 
-    // Called after the resource stream has been written.
+    // Called after Aspose.Diagram has finished writing to the stream.
     public void CloseStream(StreamProviderOptions options)
     {
-        // Log the closing of the stream.
-        Console.WriteLine($"[StreamProvider] CloseStream called for resource: {options.DefaultPath}");
-
         try
         {
-            options.Stream?.Close();
+            // Log the closing event using the default path.
+            Console.WriteLine($"[IStreamProvider] CloseStream called for resource: {options.DefaultPath}");
+
+            // Dispose the stream if it was created.
+            options.Stream?.Dispose();
+            options.Stream = null;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[StreamProvider] Failed to close stream for {options.DefaultPath}: {ex.Message}");
+            Console.Error.WriteLine($"[IStreamProvider] Error in CloseStream: {ex.Message}");
+            throw;
         }
     }
 }
@@ -51,80 +47,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Aspose.Diagram license file (if you have one).
-        string licensePath = "Aspose.Diagram.lic";
-        if (!File.Exists(licensePath))
-        {
-            Console.Error.WriteLine($"License file not found: {licensePath}");
-            // Continue without a license; Aspose will work in evaluation mode.
-        }
-        else
-        {
-            try
-            {
-                License license = new License();
-                license.SetLicense(licensePath);
-                Console.WriteLine("License loaded successfully.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to load license: {ex.Message}");
-                return;
-            }
-        }
-
-        // Input Visio diagram file.
+        // Input Visio diagram.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+
+        // Output HTML file.
+        string outputPath = "output.html";
+
+        // Verify input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output directory for HTML files and resources.
-        string outputDir = "output_html";
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Load the diagram.
-        Diagram diagram;
         try
         {
-            diagram = new Diagram(inputPath);
-            Console.WriteLine("Diagram loaded successfully.");
+            // Load the diagram.
+            Diagram diagram = new Diagram(inputPath);
+
+            // Configure HTML save options with the custom stream provider.
+            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+            htmlOptions.StreamProvider = new LoggingStreamProvider();
+
+            // Save the diagram as HTML. Resources (images, etc.) will be handled via the stream provider.
+            diagram.Save(outputPath, htmlOptions);
+
+            Console.WriteLine($"Diagram successfully saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
-
-        // Configure HTML save options with the custom stream provider.
-        HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-        {
-            // Assign the custom provider that logs each resource creation.
-            StreamProvider = new MyStreamProvider()
-        };
-
-        // Define the main HTML output file path.
-        string htmlOutputPath = Path.Combine(outputDir, "diagram.html");
-
-        // Save the diagram as HTML.
-        try
-        {
-            diagram.Save(htmlOutputPath, htmlOptions);
-            Console.WriteLine($"Diagram exported to HTML successfully: {htmlOutputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to save diagram as HTML: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

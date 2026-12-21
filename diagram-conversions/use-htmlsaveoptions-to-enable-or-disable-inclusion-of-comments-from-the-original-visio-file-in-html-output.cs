@@ -7,53 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisioPath> <outputHtmlPath> <includeComments:true|false>");
-            return;
-        }
+        // Input Visio file path.
+        string inputPath = "input.vsdx";
+        // Output HTML file path.
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string includeCommentsArg = args[2];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the include‑comments flag.
-        bool includeComments;
-        if (!bool.TryParse(includeCommentsArg, out includeComments))
-        {
-            Console.Error.WriteLine("Error: The includeComments argument must be 'true' or 'false'.");
-            return;
-        }
+        // Set whether comments should be exported to HTML.
+        bool includeComments = true; // Change to false to exclude comments.
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Configure HTML save options.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                // Control whether comments (annotations) are exported.
-                // HTMLSaveOptions.IsExportComments is a native bool, so assign the parsed value directly.
+                // Enable or disable comment export.
                 htmlOptions.IsExportComments = includeComments;
 
-                // Save the diagram to HTML using the configured options.
+                // Save the diagram as HTML with the specified options.
                 diagram.Save(outputPath, htmlOptions);
             }
 
-            Console.WriteLine($"HTML export completed successfully. Output: {outputPath}");
+            Console.WriteLine($"Diagram saved to HTML successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
     }

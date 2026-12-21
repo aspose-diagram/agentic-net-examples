@@ -7,64 +7,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect at least the input Visio file path.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: DiagramConverter <inputVisioPath> [outputPdfPath]");
-            return;
-        }
-
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Input Visio file path (must exist)
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path; default to same folder with .pdf extension.
-        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare PDF save options and attach the page‑saving callback.
+            // Configure PDF save options with a page‑saving callback to report progress
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
             pdfOptions.PageSavingCallback = new ProgressCallback();
 
-            // Save the diagram to PDF while progress is reported via the callback.
+            // Save the diagram as PDF while progress messages are written to the console
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Conversion completed successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
+}
 
-    // Implementation of IPageSavingCallback to report progress.
-    private class ProgressCallback : IPageSavingCallback
+// Implements IPageSavingCallback to track and display conversion progress
+class ProgressCallback : IPageSavingCallback
+{
+    // Called before a page starts saving
+    public void PageStartSaving(PageStartSavingArgs args)
     {
-        // Called before a page starts saving.
-        public void PageStartSaving(PageStartSavingArgs args)
-        {
-            Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}...");
-        }
+        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}...");
+    }
 
-        // Called after a page has been saved.
-        public void PageEndSaving(PageEndSavingArgs args)
-        {
-            Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
+    // Called after a page has been saved
+    public void PageEndSaving(PageEndSavingArgs args)
+    {
+        Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
 
-            // Example: stop after the first page (uncomment to use).
-            // if (args.PageIndex == 0)
-            // {
-            //     args.HasMorePages = false;
-            // }
-        }
+        // Example: stop processing after the first page (optional)
+        // args.HasMorePages = false;
     }
 }

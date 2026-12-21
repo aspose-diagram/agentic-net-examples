@@ -4,10 +4,10 @@ display_name: Page Setup Features
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 82
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 82 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,17 +63,17 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 82 | Core diagram API |
 | `System` | 82 | Console, Math, DateTime, Exception |
 | `System.IO` | 82 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Printing` | 28 | Supporting utilities |
-| `Aspose.Diagram.Saving` | 19 | Save options (PDF, PNG, HTML, SVG, XPS) |
-| `System.Collections.Generic` | 11 | List, Dictionary, HashSet |
+| `Aspose.Diagram.Printing` | 25 | Supporting utilities |
+| `Aspose.Diagram.Saving` | 14 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `System.Collections.Generic` | 10 | List, Dictionary, HashSet |
 | `System.Text.Json` | 4 | JSON serialization |
+| `System.Text` | 3 | StringBuilder |
 | `Aspose.Diagram.AutoLayout` | 1 | Supporting utilities |
 | `Aspose.Diagram.Properties` | 1 | Supporting utilities |
-| `System.Text.Json.Serialization` | 1 | Supporting utilities |
-| `Aspose.Drawing` | 1 | Supporting utilities |
 | `System.Globalization` | 1 | Supporting utilities |
 | `System.Data` | 1 | Supporting utilities |
 | `System.Linq` | 1 | LINQ queries on collections |
+| `System.Reflection` | 1 | Supporting utilities |
 
 ## Common Code Pattern
 
@@ -115,7 +115,7 @@ class Program
 | [apply-portrait-orientation-and-a-scalex-of-1-2-to-improve-readability-of-detailed-diagrams.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/apply-portrait-orientation-and-a-scalex-of-1-2-to-improve-readability-of-detailed-diagrams.cs) | `Diagram`, `Pages`, `Save` | Apply portrait orientation and a scalex of 1 2 to improve readability of detailed diagrams |
 | [apply-the-calculated-scaling-factor-to-all-shape-coordinates-on-the-selected-page.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/apply-the-calculated-scaling-factor-to-all-shape-coordinates-on-the-selected-page.cs) | `Diagram`, `Pages`, `Save` | Apply the calculated scaling factor to all shape coordinates on the selected page |
 | [batch-process-all-pages-collecting-their-widths-into-a-list-for-subsequent-analysis.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/batch-process-all-pages-collecting-their-widths-into-a-list-for-subsequent-analysis.cs) | `Diagram`, `Pages`, `diagram` | Batch process all pages collecting their widths into a list for subsequent analysis |
-| [calculate-a-scaling-factor-based-on-page-width-to-fit-diagram-content-within-an-800-pixel-canvas.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/calculate-a-scaling-factor-based-on-page-width-to-fit-diagram-content-within-an-800-pixel-canvas.cs) | `Diagram`, `Pages`, `diagram` | Calculate a scaling factor based on page width to fit diagram content within an 800 pixel canvas |
+| [calculate-a-scaling-factor-based-on-page-width-to-fit-diagram-content-within-an-800-pixel-canvas.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/calculate-a-scaling-factor-based-on-page-width-to-fit-diagram-content-within-an-800-pixel-canvas.cs) | `Diagram`, `Pages`, `Save` | Calculate a scaling factor based on page width to fit diagram content within an 800 pixel canvas |
 | [catch-argumentexception-when-assigning-an-undefined-value-to-printpageorientation-and-log-the-error.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/catch-argumentexception-when-assigning-an-undefined-value-to-printpageorientation-and-log-the-error.cs) | `Diagram`, `Pages`, `Save` | Catch argumentexception when assigning an undefined value to printpageorientation and log the error |
 | [change-printprops-printpageorientation-to-portrait-on-all-pages-to-enforce-vertical-orientation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/change-printprops-printpageorientation-to-portrait-on-all-pages-to-enforce-vertical-orientation.cs) | `Diagram`, `Pages`, `Save` | Change printprops printpageorientation to portrait on all pages to enforce vertical orientation |
 | [combine-landscape-orientation-with-a-scalex-of-0-9-to-create-a-custom-print-layout.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/combine-landscape-orientation-with-a-scalex-of-0-9-to-create-a-custom-print-layout.cs) | `Diagram`, `Pages`, `Save` | Combine landscape orientation with a scalex of 0 9 to create a custom print layout |
@@ -124,7 +124,7 @@ class Program
 | [compare-the-page-height-against-a-predefined-maximum-and-raise-an-exception-if-exceeded.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/compare-the-page-height-against-a-predefined-maximum-and-raise-an-exception-if-exceeded.cs) | `Diagram`, `Pages`, `diagram` | Compare the page height against a predefined maximum and raise an exception if exceeded |
 | [convert-retrieved-page-dimensions-from-inches-to-millimeters-before-storing-them-in-metadata.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/convert-retrieved-page-dimensions-from-inches-to-millimeters-before-storing-them-in-metadata.cs) | `Diagram`, `Pages`, `Save` | Convert retrieved page dimensions from inches to millimeters before storing them in metadata |
 | [create-a-batch-job-that-processes-visio-files-nightly-applying-standardized-print-settings-for-corporate-reports.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-batch-job-that-processes-visio-files-nightly-applying-standardized-print-settings-for-corporate-reports.cs) | `Diagram`, `Pages`, `Save` | Create a batch job that processes visio files nightly applying standardized print settings for corporate reports |
-| [create-a-configuration-file-that-maps-page-indices-to-specific-orientation-and-scaling-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-configuration-file-that-maps-page-indices-to-specific-orientation-and-scaling-values.cs) | `Diagram`, `Pages`, `Save` | Create a configuration file that maps page indices to specific orientation and scaling values |
+| [create-a-configuration-file-that-maps-page-indices-to-specific-orientation-and-scaling-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-configuration-file-that-maps-page-indices-to-specific-orientation-and-scaling-values.cs) |  | Create a configuration file that maps page indices to specific orientation and scaling values |
 | [create-a-custom-export-function-that-embeds-page-dimension-metadata-into-the-output-file-header.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-custom-export-function-that-embeds-page-dimension-metadata-into-the-output-file-header.cs) | `Diagram`, `Pages`, `PdfSaveOptions` | Create a custom export function that embeds page dimension metadata into the output file header |
 | [create-a-diagnostic-routine-that-checks-whether-printprops-printpageorientation-matches-the-expected-enumeration-value.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-diagnostic-routine-that-checks-whether-printprops-printpageorientation-matches-the-expected-enumeration-value.cs) | `Diagram`, `Pages`, `diagram` | Create a diagnostic routine that checks whether printprops printpageorientation matches the expected enumeration value |
 | [create-a-dictionary-mapping-page-names-to-their-corresponding-dimensions-for-quick-lookup.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-dictionary-mapping-page-names-to-their-corresponding-dimensions-for-quick-lookup.cs) | `Diagram`, `Pages`, `diagram` | Create a dictionary mapping page names to their corresponding dimensions for quick lookup |
@@ -133,13 +133,13 @@ class Program
 | [create-a-scheduled-task-that-reprocesses-diagrams-weekly-ensuring-print-settings-comply-with-new-corporate-standards.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-scheduled-task-that-reprocesses-diagrams-weekly-ensuring-print-settings-comply-with-new-corporate-standards.cs) | `Diagram`, `Pages`, `Save` | Create a scheduled task that reprocesses diagrams weekly ensuring print settings comply with new corporate standards |
 | [create-a-utility-method-that-sets-orientation-and-scaling-based-on-user-provided-parameters.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/create-a-utility-method-that-sets-orientation-and-scaling-based-on-user-provided-parameters.cs) | `Diagram`, `Pages`, `Save` | Create a utility method that sets orientation and scaling based on user provided parameters |
 | [deserialize-previously-saved-json-page-dimensions-and-compare-them-with-current-diagram-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/deserialize-previously-saved-json-page-dimensions-and-compare-them-with-current-diagram-values.cs) | `Diagram`, `Pages`, `diagram` | Deserialize previously saved json page dimensions and compare them with current diagram values |
-| [document-best-practices-for-configuring-page-orientation-and-scaling-to-achieve-optimal-print-quality-across-printers.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/document-best-practices-for-configuring-page-orientation-and-scaling-to-achieve-optimal-print-quality-across-printers.cs) | `Diagram`, `Pages`, `Save` | Document best practices for configuring page orientation and scaling to achieve optimal print quality across printers |
+| [document-best-practices-for-configuring-page-orientation-and-scaling-to-achieve-optimal-print-quality-across-printers.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/document-best-practices-for-configuring-page-orientation-and-scaling-to-achieve-optimal-print-quality-across-printers.cs) | `Diagram`, `Pages`, `PdfSaveOptions` | Document best practices for configuring page orientation and scaling to achieve optimal print quality across printers |
 | [export-the-diagram-to-pdf-while-preserving-the-original-page-dimensions-retrieved-earlier.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/export-the-diagram-to-pdf-while-preserving-the-original-page-dimensions-retrieved-earlier.cs) | `Diagram`, `Pages`, `PdfSaveOptions` | Export the diagram to pdf while preserving the original page dimensions retrieved earlier |
 | [generate-a-csv-file-summarizing-page-indices-orientation-and-scaling-factors-for-audit-purposes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/generate-a-csv-file-summarizing-page-indices-orientation-and-scaling-factors-for-audit-purposes.cs) | `Diagram`, `Pages`, `diagram` | Generate a csv file summarizing page indices orientation and scaling factors for audit purposes |
 | [generate-a-report-listing-each-page-s-current-printprops-orientation-and-scalex-values-after-modification.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/generate-a-report-listing-each-page-s-current-printprops-orientation-and-scalex-values-after-modification.cs) | `Diagram`, `Pages`, `Save` | Generate a report listing each page s current printprops orientation and scalex values after modification |
 | [generate-a-report-summarizing-page-dimensions-and-total-diagram-area-in-square-centimeters.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/generate-a-report-summarizing-page-dimensions-and-total-diagram-area-in-square-centimeters.cs) | `Diagram`, `Pages`, `diagram` | Generate a report summarizing page dimensions and total diagram area in square centimeters |
 | [generate-a-thumbnail-image-for-each-page-using-its-width-and-height-to-define-canvas-size.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/generate-a-thumbnail-image-for-each-page-using-its-width-and-height-to-define-canvas-size.cs) | `Diagram`, `ImageSaveOptions`, `Pages` | Generate a thumbnail image for each page using its width and height to define canvas size |
-| [implement-a-caching-mechanism-that-stores-page-size-values-to-avoid-repeated-property-accesses.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-a-caching-mechanism-that-stores-page-size-values-to-avoid-repeated-property-accesses.cs) | `Diagram`, `Pages`, `diagram` | Implement a caching mechanism that stores page size values to avoid repeated property accesses |
+| [implement-a-caching-mechanism-that-stores-page-size-values-to-avoid-repeated-property-accesses.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-a-caching-mechanism-that-stores-page-size-values-to-avoid-repeated-property-accesses.cs) | `Diagram`, `Pages`, `Save` | Implement a caching mechanism that stores page size values to avoid repeated property accesses |
 | [implement-a-fallback-to-portrait-orientation-if-landscape-assignment-fails-due-to-file-corruption.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-a-fallback-to-portrait-orientation-if-landscape-assignment-fails-due-to-file-corruption.cs) | `Diagram`, `Pages`, `Save` | Implement a fallback to portrait orientation if landscape assignment fails due to file corruption |
 | [implement-a-feature-that-logs-the-previous-orientation-before-changing-it-enabling-audit-trails.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-a-feature-that-logs-the-previous-orientation-before-changing-it-enabling-audit-trails.cs) | `Diagram`, `Pages`, `Save` | Implement a feature that logs the previous orientation before changing it enabling audit trails |
 | [implement-a-feature-that-resets-all-pages-to-default-portrait-orientation-and-scalex-of-1-0.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-a-feature-that-resets-all-pages-to-default-portrait-orientation-and-scalex-of-1-0.cs) | `Diagram`, `Pages`, `Save` | Implement a feature that resets all pages to default portrait orientation and scalex of 1 0 |
@@ -149,7 +149,7 @@ class Program
 | [implement-error-handling-to-skip-pages-lacking-a-pagesheet-when-applying-print-settings.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/implement-error-handling-to-skip-pages-lacking-a-pagesheet-when-applying-print-settings.cs) | `Diagram`, `Pages`, `Save` | Implement error handling to skip pages lacking a pagesheet when applying print settings |
 | [increase-printprops-scalex-to-1-5-for-a-diagram-page-to-enlarge-its-printed-output.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/increase-printprops-scalex-to-1-5-for-a-diagram-page-to-enlarge-its-printed-output.cs) | `Diagram`, `Pages`, `Save` | Increase printprops scalex to 1 5 for a diagram page to enlarge its printed output |
 | [instantiate-the-diagram-object-with-a-visio-file-and-select-the-first-page.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/instantiate-the-diagram-object-with-a-visio-file-and-select-the-first-page.cs) | `Diagram`, `Pages`, `diagram` | Instantiate the diagram object with a visio file and select the first page |
-| [integrate-page-size-data-into-a-printing-routine-that-sets-printer-margins-dynamically.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/integrate-page-size-data-into-a-printing-routine-that-sets-printer-margins-dynamically.cs) | `Diagram`, `Pages`, `PdfSaveOptions` | Integrate page size data into a printing routine that sets printer margins dynamically |
+| [integrate-page-size-data-into-a-printing-routine-that-sets-printer-margins-dynamically.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/integrate-page-size-data-into-a-printing-routine-that-sets-printer-margins-dynamically.cs) | `Diagram`, `Pages`, `Save` | Integrate page size data into a printing routine that sets printer margins dynamically |
 | [iterate-through-diagram-pages-and-log-each-page-s-width-and-height-to-a-csv-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/iterate-through-diagram-pages-and-log-each-page-s-width-and-height-to-a-csv-file.cs) | `Diagram`, `Pages`, `diagram` | Iterate through diagram pages and log each page s width and height to a csv file |
 | [iterate-through-each-page-in-the-diagram-and-retrieve-its-associated-pagesheet-for-configuration.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/iterate-through-each-page-in-the-diagram-and-retrieve-its-associated-pagesheet-for-configuration.cs) | `Diagram`, `Pages`, `diagram` | Iterate through each page in the diagram and retrieve its associated pagesheet for configuration |
 | [load-a-visio-file-into-a-diagram-object-and-access-its-pages-collection.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/load-a-visio-file-into-a-diagram-object-and-access-its-pages-collection.cs) | `Diagram`, `Pages`, `diagram` | Load a visio file into a diagram object and access its pages collection |
@@ -175,8 +175,8 @@ class Program
 | [use-the-page-height-to-determine-vertical-offset-when-adding-a-custom-footer-to-each-page.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/use-the-page-height-to-determine-vertical-offset-when-adding-a-custom-footer-to-each-page.cs) | `Diagram`, `Pages`, `Save` | Use the page height to determine vertical offset when adding a custom footer to each page |
 | [validate-each-page-s-printprops-settings-match-expected-orientation-and-scaling-before-printing.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-each-page-s-printprops-settings-match-expected-orientation-and-scaling-before-printing.cs) | `Diagram`, `Pages`, `diagram` | Validate each page s printprops settings match expected orientation and scaling before printing |
 | [validate-that-after-saving-the-visio-file-retains-the-modified-printprops-when-reopened.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-after-saving-the-visio-file-retains-the-modified-printprops-when-reopened.cs) | `Diagram`, `Pages`, `Save` | Validate that after saving the visio file retains the modified printprops when reopened |
-| [validate-that-page-dimensions-conform-to-iso-216-standards-before-proceeding-with-batch-export.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-page-dimensions-conform-to-iso-216-standards-before-proceeding-with-batch-export.cs) | `Diagram`, `Pages`, `PdfSaveOptions` | Validate that page dimensions conform to iso 216 standards before proceeding with batch export |
-| [validate-that-setting-scalex-to-1-0-after-previous-scaling-resets-the-page-to-its-original-size.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-setting-scalex-to-1-0-after-previous-scaling-resets-the-page-to-its-original-size.cs) | `Diagram`, `Pages`, `diagram` | Validate that setting scalex to 1 0 after previous scaling resets the page to its original size |
+| [validate-that-page-dimensions-conform-to-iso-216-standards-before-proceeding-with-batch-export.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-page-dimensions-conform-to-iso-216-standards-before-proceeding-with-batch-export.cs) | `Diagram`, `Pages`, `Save` | Validate that page dimensions conform to iso 216 standards before proceeding with batch export |
+| [validate-that-setting-scalex-to-1-0-after-previous-scaling-resets-the-page-to-its-original-size.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-setting-scalex-to-1-0-after-previous-scaling-resets-the-page-to-its-original-size.cs) | `Diagram`, `Pages`, `Save` | Validate that setting scalex to 1 0 after previous scaling resets the page to its original size |
 | [validate-that-the-retrieved-page-width-matches-the-expected-a4-size-in-inches.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/validate-that-the-retrieved-page-width-matches-the-expected-a4-size-in-inches.cs) | `Diagram`, `Pages`, `diagram` | Validate that the retrieved page width matches the expected a4 size in inches |
 | [verify-that-saving-the-diagram-after-print-option-changes-does-not-alter-other-page-content.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/verify-that-saving-the-diagram-after-print-option-changes-does-not-alter-other-page-content.cs) | `Diagram`, `Pages`, `Save` | Verify that saving the diagram after print option changes does not alter other page content |
 | [write-a-console-output-that-lists-pages-where-scalex-is-not-equal-to-1-0-after-processing.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/page-setup-features/write-a-console-output-that-lists-pages-where-scalex-is-not-equal-to-1-0-after-processing.cs) | `Diagram`, `Pages`, `diagram` | Write a console output that lists pages where scalex is not equal to 1 0 after processing |
@@ -280,10 +280,7 @@ Only examples that pass both `dotnet build` and `dotnet run` are committed.
 - `Pages`
 - `PdfSaveOptions`
 - `Save`
-- `Shape`
 - `Shapes`
-- `Window`
-- `Windows`
 - `diagram`
 - `page`
 
@@ -301,7 +298,7 @@ Frequently asked questions about **Page Setup Features** in **Aspose.Diagram for
 
 **Q: How do I get started with Page Setup Features in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -333,4 +330,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 82 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 82 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

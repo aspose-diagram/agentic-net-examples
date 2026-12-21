@@ -7,60 +7,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, VBA project file path, output diagram path
-        if (args.Length < 3)
+        // Input Visio diagram path (macro-enabled or regular)
+        string inputPath = "input.vsdx";
+        // Exported VBA project file path
+        string vbaPath = "project.vba";
+        // Output diagram path (must be macro-enabled to retain VBA)
+        string outputPath = "output.vsdm";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <vbaProjectPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string inputDiagramPath = args[0];
-        string vbaProjectPath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard: verify input diagram file exists
-        if (!File.Exists(inputDiagramPath))
+        if (!File.Exists(vbaPath))
         {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
-
-        // Guard: verify VBA project file exists
-        if (!File.Exists(vbaProjectPath))
-        {
-            Console.Error.WriteLine($"VBA project file not found: {vbaProjectPath}");
+            Console.Error.WriteLine($"VBA project file does not exist: {vbaPath}");
             return;
         }
 
         try
         {
-            // Load the existing diagram (macro-enabled formats such as .vsdm are supported)
-            using (Diagram diagram = new Diagram(inputDiagramPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has a VBA project (required for macro-enabled files)
-                if (diagram.VbaProject == null)
-                {
-                    Console.Error.WriteLine("The loaded diagram does not contain a VBA project.");
-                    return;
-                }
+                // Read the exported VBA project content
+                string vbaCode = File.ReadAllText(vbaPath);
 
-                // Read the exported VBA project file (assumed to be plain text containing VBA code)
-                string vbaCode = File.ReadAllText(vbaProjectPath);
-
-                // Add a new VBA module to the diagram and set its code
-                // VbaModuleType.Procedural indicates a standard code module
+                // Add a new procedural VBA module and set its code
                 int moduleIndex = diagram.VbaProject.Modules.Add(VbaModuleType.Procedural, "ImportedModule");
-                VbaModule module = diagram.VbaProject.Modules[moduleIndex];
-                module.Codes = vbaCode;
+                var vbaModule = diagram.VbaProject.Modules[moduleIndex];
+                vbaModule.Codes = vbaCode;
 
-                // Save the diagram in a macro-enabled format to preserve the imported macros
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdm);
-                Console.WriteLine($"Diagram saved with imported VBA macros to: {outputDiagramPath}");
+                // Save the diagram in a macro-enabled format to preserve the VBA project
+                diagram.Save(outputPath, SaveFileFormat.Vsdm);
             }
+
+            Console.WriteLine("VBA project imported and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

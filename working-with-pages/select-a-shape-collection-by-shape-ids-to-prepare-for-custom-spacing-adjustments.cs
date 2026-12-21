@@ -2,41 +2,21 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, and at least one shape ID
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputDiagramPath> <shapeId1> [<shapeId2> ...]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input diagram file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Parse shape IDs from remaining arguments
-        List<long> shapeIds = new List<long>();
-        for (int i = 2; i < args.Length; i++)
-        {
-            if (long.TryParse(args[i], out long id))
-            {
-                shapeIds.Add(id);
-            }
-            else
-            {
-                Console.Error.WriteLine($"Invalid shape ID: {args[i]}");
-                return;
-            }
         }
 
         try
@@ -44,47 +24,27 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Use the first page for demonstration (could be changed to a specific page)
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
+            // Define the shape IDs to select
+            long[] shapeIds = new long[] { 15, 16, 20 };
 
+            // Get the first page (adjust if a specific page is required)
             Page page = diagram.Pages[0];
 
-            // Collect the shapes matching the provided IDs, ignoring deleted shapes
+            // Collect the selected shapes, ignoring deleted ones
             List<Shape> selectedShapes = new List<Shape>();
-            foreach (long shapeId in shapeIds)
+            foreach (long id in shapeIds)
             {
-                // Retrieve shape by ID
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
+                Shape shape = page.Shapes.GetShape(id);
+                if (shape != null && shape.Del == BOOL.False)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page '{page.Name}'.");
-                    continue;
+                    selectedShapes.Add(shape);
                 }
-
-                // Skip logically deleted shapes
-                if (shape.Del == BOOL.True)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} is marked as deleted; skipping.");
-                    continue;
-                }
-
-                selectedShapes.Add(shape);
             }
 
-            if (selectedShapes.Count == 0)
-            {
-                Console.Error.WriteLine("No valid shapes were selected for spacing adjustments.");
-                return;
-            }
-
-            // Example custom spacing adjustment: set line spacing for each paragraph in each selected shape
+            // Apply custom line spacing adjustments to each selected shape
             foreach (Shape shape in selectedShapes)
             {
-                // Iterate through paragraphs using indexer (no LINQ)
+                // Iterate over all paragraphs in the shape
                 for (int i = 0; i < shape.Paras.Count; i++)
                 {
                     // Set line spacing to 1.5 lines (example value)
@@ -92,14 +52,18 @@ class Program
                 }
             }
 
-            // Save the modified diagram to the specified output path
+            // Optional: perform auto-spacing on the whole page after adjustments
+            AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+            autoSpaceOptions.DistanceInHorizontal = 0.5; // inches
+            autoSpaceOptions.DistanceInVertical = 0.5;   // inches
+            page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

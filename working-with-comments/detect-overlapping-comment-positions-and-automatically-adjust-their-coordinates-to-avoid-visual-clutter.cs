@@ -7,80 +7,77 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_adjusted.vsdx");
-
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define a small distance threshold (in inches) to consider comments overlapping
-                const double epsilon = 0.01; // Adjust as needed
-                const double offsetStep = 0.2; // Shift overlapping comments by this amount
+                // Define a tolerance for detecting overlapping positions (in inches)
+                const double tolerance = 0.01;
+                // Define the vertical offset to apply for each overlapping comment
+                const double offsetStep = 0.2;
 
-                // Process each page in the diagram
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Collect annotations (comments) from the page
+                    // Collect all annotations (comments) on the current page
                     List<Annotation> annotations = new List<Annotation>(page.PageSheet.Annotations);
 
-                    // Iterate through annotations to detect and resolve overlaps
-                    for (int i = 0; i < annotations.Count; i++)
+                    // Dictionary to track how many times a rounded position has been seen
+                    Dictionary<(double, double), int> positionCounts = new Dictionary<(double, double), int>();
+
+                    // Process each annotation
+                    foreach (Annotation ann in annotations)
                     {
-                        Annotation annA = annotations[i];
-                        double xA = annA.X?.Value ?? 0;
-                        double yA = annA.Y?.Value ?? 0;
+                        // Attempt to read the X and Y coordinates of the annotation.
+                        // The X and Y properties are assumed to be of type DoubleValue.
+                        double x = ann.X?.Value ?? 0.0;
+                        double y = ann.Y?.Value ?? 0.0;
 
-                        // Compare with subsequent annotations
-                        for (int j = i + 1; j < annotations.Count; j++)
+                        // Round coordinates to reduce floating‑point noise
+                        double roundedX = Math.Round(x / tolerance) * tolerance;
+                        double roundedY = Math.Round(y / tolerance) * tolerance;
+                        var key = (roundedX, roundedY);
+
+                        if (positionCounts.TryGetValue(key, out int existingCount))
                         {
-                            Annotation annB = annotations[j];
-                            double xB = annB.X?.Value ?? 0;
-                            double yB = annB.Y?.Value ?? 0;
-
-                            // Check if positions are within the overlap threshold
-                            if (Math.Abs(xA - xB) < epsilon && Math.Abs(yA - yB) < epsilon)
+                            // Overlap detected – calculate a new Y position by applying an offset
+                            double newY = y + offsetStep * (existingCount + 1);
+                            // Update the annotation's Y coordinate
+                            if (ann.Y != null)
                             {
-                                // Adjust the second annotation's position to avoid overlap
-                                double newX = xB + offsetStep;
-                                double newY = yB + offsetStep;
-
-                                // Update annotation coordinates
-                                if (annB.X != null) annB.X.Value = newX;
-                                if (annB.Y != null) annB.Y.Value = newY;
-
-                                // Update local variables for further comparisons
-                                xB = newX;
-                                yB = newY;
+                                ann.Y.Value = newY;
                             }
+
+                            // Increment the count for this position
+                            positionCounts[key] = existingCount + 1;
+                        }
+                        else
+                        {
+                            // First time this position is seen
+                            positionCounts[key] = 0;
                         }
                     }
                 }
 
-                // Save the adjusted diagram
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with adjusted comments to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

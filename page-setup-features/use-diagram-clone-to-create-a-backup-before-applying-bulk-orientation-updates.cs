@@ -1,73 +1,54 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Printing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file after orientation updates
+        string outputPath = "output.vsdx";
+        // Backup file path
+        string backupPath = "backup.vsdx";
+        if (!System.IO.File.Exists(backupPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [Landscape|Portrait]");
+            Console.Error.WriteLine($"File not found: {backupPath}");
             return;
         }
 
-        string inputPath = args[0];
-
-        // Guard: ensure the source file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine desired orientation; default to Landscape if not specified or invalid
-        string orientationArg = args.Length > 1 ? args[1] : "Landscape";
-        PrintPageOrientationValue desiredOrientation = PrintPageOrientationValue.Landscape;
-        if (string.Equals(orientationArg, "Portrait", StringComparison.OrdinalIgnoreCase))
-        {
-            desiredOrientation = PrintPageOrientationValue.Portrait;
-        }
-        else if (!string.Equals(orientationArg, "Landscape", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.WriteLine($"Warning: Unrecognized orientation '{orientationArg}'. Defaulting to Landscape.");
         }
 
         try
         {
-            // Load the original diagram inside a using block (mandatory disposal pattern)
+            // Load the diagram inside a using block (ensures proper disposal)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Build backup file name (original name + "_backup")
-                string dir = Path.GetDirectoryName(inputPath);
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                string backupPath = Path.Combine(dir, $"{fileNameWithoutExt}_backup.vsdx");
-
-                // Save the backup before any modifications
+                // TODO: If a Diagram.Clone method becomes available, use it here to create a deep copy.
+                // Currently, save a backup copy of the original diagram.
                 diagram.Save(backupPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Backup saved to: {backupPath}");
 
-                // Apply bulk orientation update to all pages in the diagram
+                // Apply bulk orientation update: set all pages to Landscape
                 foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the page has a PageSheet and PrintProps before accessing
-                    if (page.PageSheet != null && page.PageSheet.PrintProps != null)
-                    {
-                        page.PageSheet.PrintProps.PrintPageOrientation.Value = desiredOrientation;
-                    }
+                    // Set page orientation to Landscape
+                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                 }
 
-                // Save the modified diagram (original file is left untouched; a new file is created)
-                string outputPath = Path.Combine(dir, $"{fileNameWithoutExt}_updated.vsdx");
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Updated diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or IO exceptions and report them
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

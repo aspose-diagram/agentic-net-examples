@@ -6,66 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting four arguments: input diagram path, output diagram path, page width (in inches), page height (in inches)
-        if (args.Length != 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <outputPath> <pageWidth> <pageHeight>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string widthArg = args[2];
-        string heightArg = args[3];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse width and height
-        if (!double.TryParse(widthArg, out double pageWidth) || !double.TryParse(heightArg, out double pageHeight))
-        {
-            Console.Error.WriteLine("Invalid page width or height. Please provide numeric values.");
-            return;
-        }
+        // Desired page dimensions (in inches). Adjust as needed.
+        double newPageWidth = 11.0;
+        double newPageHeight = 8.5;
 
-        // Validate page dimensions (must be positive numbers)
-        if (pageWidth <= 0 || pageHeight <= 0)
+        // Validate page size values before applying them.
+        if (newPageWidth <= 0 || newPageHeight <= 0)
         {
-            Console.Error.WriteLine("Page width and height must be greater than zero.");
+            Console.Error.WriteLine("Invalid page size values. Width and height must be positive numbers.");
             return;
         }
 
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure there is at least one page to modify.
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
+                Console.Error.WriteLine("The diagram contains no pages to modify.");
                 return;
             }
 
-            // Work with the first page (index 0)
+            // Modify the size of the first page.
             Page page = diagram.Pages[0];
+            page.PageSheet.PageProps.PageWidth.Value = newPageWidth;
+            page.PageSheet.PageProps.PageHeight.Value = newPageHeight;
 
-            // Assign validated page size values to PageProps
-            page.PageSheet.PageProps.PageWidth.Value = pageWidth;
-            page.PageSheet.PageProps.PageHeight.Value = pageHeight;
-
-            // Save the modified diagram
+            // Save the updated diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any unexpected errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

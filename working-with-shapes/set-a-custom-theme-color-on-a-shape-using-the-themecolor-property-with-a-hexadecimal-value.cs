@@ -1,67 +1,67 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths
+        // Input and output file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram using a using block as required
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page
+                // Ensure the diagram contains at least one page.
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Get the first page
+                // Get the first page.
                 Page page = diagram.Pages[0];
 
-                // Ensure the page contains at least one shape
+                // Ensure the page contains at least one shape.
                 if (page.Shapes.Count == 0)
                 {
                     Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Get the first shape on the page
+                // Retrieve the first shape.
                 Shape shape = page.Shapes[0];
 
-                // TODO: Set a custom theme color on the shape.
-                // The Aspose.Diagram API version used here does not expose a ThemeColor property on Shape.
-                // Use the appropriate method or property provided by the library to apply a theme color,
-                // such as setting fill or line colors, or applying a preset theme style if available.
-                // Example (if ThemeColor were available):
-                // shape.ThemeColor = "#FF5733";
+                // Skip the shape if it is marked as deleted.
+                if (shape.Del == BOOL.True)
+                {
+                    Console.Error.WriteLine("The selected shape is marked as deleted.");
+                    return;
+                }
 
-                // Save the modified diagram to the output path in VSDX format
+                // NOTE: Aspose.Diagram does not expose a ThemeColor property on Shape.
+                // As a practical alternative, we set the fill foreground color, which
+                // visually applies the desired color to the shape.
+                // TODO: Replace with shape.ThemeColor = "#FF5733" if the API becomes available.
+                shape.Fill.FillForegnd.Value = "#FF5733";
+
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

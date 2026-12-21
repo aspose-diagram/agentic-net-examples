@@ -6,60 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: verify the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Manual page counter because Page does not expose an Index property.
-                int pageNumber = 0;
-
-                // Iterate through each page in the diagram.
-                foreach (Page page in diagram.Pages)
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    pageNumber++;
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                    // Iterate through each shape on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    // Check if the shape contains text
+                    if (shape.Text != null && !string.IsNullOrWhiteSpace(shape.Text.Value.Text))
                     {
-                        // Skip shapes that are marked as deleted.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Ensure the shape contains non‑empty text.
-                        if (shape.Text == null || string.IsNullOrWhiteSpace(shape.Text.Value.Text))
-                            continue;
-
-                        // Log basic shape identification.
-                        Console.WriteLine($"Page: {pageNumber}, Shape ID: {shape.ID}");
-
-                        // Iterate over each character run to retrieve font size.
+                        // Iterate over each character run to retrieve font size
                         for (int i = 0; i < shape.Chars.Count; i++)
                         {
-                            // Use fully qualified type to avoid ambiguity with System.Char.
-                            Aspose.Diagram.Char ch = shape.Chars[i];
+                            Aspose.Diagram.Char character = shape.Chars[i];
+                            double fontSize = character.Size.Value; // Font size in points
 
-                            // Retrieve the font size (in points) from the character run.
-                            double fontSize = ch.Size.Value;
-
-                            // Log the character index and its font size.
-                            Console.WriteLine($"  Char Index: {i}, Font Size: {fontSize} pt");
+                            // Log the font size information
+                            Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID}, Shape Name: \"{shape.Name}\", Char Index: {i}, Font Size: {fontSize} pt");
                         }
                     }
                 }
@@ -67,7 +49,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
+            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

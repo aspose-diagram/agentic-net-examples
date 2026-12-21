@@ -8,70 +8,79 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (provided via command line or defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Collect all connector (1‑D) shapes that are not deleted
+                    // Collect all connector shapes (1‑D shapes) that are not deleted
                     List<Shape> connectorShapes = new List<Shape>();
                     foreach (Shape shape in page.Shapes)
                     {
-                        // shape.OneD is a native bool, shape.Del is BOOL
+                        // shape.OneD is a native bool indicating a connector
                         if (shape.OneD && shape.Del == BOOL.False)
                         {
                             connectorShapes.Add(shape);
                         }
                     }
 
-                    // If any connectors were found, group them together
+                    // Group the connector shapes together if any were found
                     if (connectorShapes.Count > 0)
                     {
-                        Shape[] connectorArray = connectorShapes.ToArray();
-                        Shape groupShape = page.Shapes.Group(connectorArray);
-                        // Optionally give the group a recognizable name
-                        groupShape.Name = "AllConnectorsGroup";
-                        Console.WriteLine($"Created group on page '{page.Name}' containing {connectorArray.Length} connectors.");
+                        page.Shapes.Group(connectorShapes.ToArray());
                     }
                 }
 
-                // Save the modified diagram to the output path
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
 
-            // Reload the saved diagram to confirm connections
+            // Reload the saved diagram to confirm that connections are preserved
             using (Diagram savedDiagram = new Diagram(outputPath))
             {
-                Console.WriteLine("Verifying connections in the saved diagram:");
                 foreach (Page page in savedDiagram.Pages)
                 {
-                    // Iterate through all connections on the page
+                    // Build a set of shape IDs that participate in at least one connection
+                    HashSet<long> connectedShapeIds = new HashSet<long>();
                     foreach (Connect connect in page.Connects)
                     {
-                        Console.WriteLine($"Page '{page.Name}': Connector from shape ID {connect.FromSheet} to shape ID {connect.ToSheet}");
+                        connectedShapeIds.Add(connect.FromSheet);
+                        connectedShapeIds.Add(connect.ToSheet);
+                    }
+
+                    // Verify each connector shape is present in the connection set
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        if (shape.OneD && shape.Del == BOOL.False)
+                        {
+                            if (!connectedShapeIds.Contains(shape.ID))
+                            {
+                                throw new Exception($"Connector shape ID {shape.ID} has no connections after saving.");
+                            }
+                        }
                     }
                 }
+
+                Console.WriteLine("All connector shapes are grouped and connections are preserved after saving.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

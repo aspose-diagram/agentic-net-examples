@@ -1,70 +1,44 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, log file path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <logFilePath>");
-            return;
-        }
+        // Input Visio file containing shapes to which the theme will be applied
+        string inputPath = "Themes1.vsdx";
+        // Output Visio file after theme application
+        string outputPath = "output.vsdx";
+        // Log file to record each theme application event
+        string logPath = "theme_log.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string logPath = args[2];
-
-        // Guard: verify input diagram exists
+        // Verify that the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the directory for the output file exists
         try
         {
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to prepare output directory: {ex.Message}");
-            return;
-        }
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-        // Ensure the directory for the log file exists
-        try
-        {
-            string logDir = Path.GetDirectoryName(logPath);
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-                Directory.CreateDirectory(logDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to prepare log directory: {ex.Message}");
-            return;
-        }
-
-        // Open the log file for appending
-        using (StreamWriter logWriter = new StreamWriter(logPath, append: true))
-        {
-            try
+            // Open a StreamWriter for logging; append if the file already exists
+            using (StreamWriter logWriter = new StreamWriter(logPath, true))
             {
-                // Load the diagram
-                Diagram diagram = new Diagram(inputPath);
-
-                // Iterate through each page and each shape to apply a preset theme
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
+                    // Apply a preset theme to the page (optional, can be omitted if only shapes are targeted)
+                    page.PresetTheme = PresetThemeValue.Bubble;
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
@@ -72,20 +46,20 @@ class Program
                         shape.PresetTheme = PresetThemeValue.Bubble;
                         shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
 
-                        // Log the theme application event with timestamp and shape ID
-                        string logEntry = $"{DateTime.Now:O}\tShapeID:{shape.ID}";
-                        logWriter.WriteLine(logEntry);
+                        // Log the theme application event with timestamp and shape identifier
+                        string timestamp = DateTime.Now.ToString("o");
+                        logWriter.WriteLine($"{timestamp}\tShapeID:{shape.ID}");
                     }
                 }
+            }
 
-                // Save the modified diagram
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            }
-            catch (Exception ex)
-            {
-                // Write any Aspose or IO errors to the error console
-                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            }
+            // Save the modified diagram to the output file
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

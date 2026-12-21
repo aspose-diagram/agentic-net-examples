@@ -6,23 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Output diagram path (second argument or default)
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
-        // Custom property name to evaluate
-        string targetPropName = args.Length > 2 ? args[2] : "MyProp";
-        // Expected value of the custom property
-        string targetPropValue = args.Length > 3 ? args[3] : "AddLink";
-        // Hyperlink URL to add when condition is met
-        string hyperlinkUrl = args.Length > 4 ? args[4] : "https://example.com";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Define the custom property name and value to filter shapes
+        string targetPropName = "Status";
+        string targetPropValue = "Active";
 
         try
         {
@@ -39,23 +36,27 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Determine whether the shape has the target custom property with the required value
-                    bool matchesCondition = false;
+                    // Check if the shape has the target custom property with the required value
+                    bool hasTargetProperty = false;
                     foreach (Prop prop in shape.Props)
                     {
                         if (prop.Name == targetPropName && prop.Value != null && prop.Value.Val == targetPropValue)
                         {
-                            matchesCondition = true;
+                            hasTargetProperty = true;
                             break;
                         }
                     }
 
-                    // If condition is satisfied, add a hyperlink to the shape
-                    if (matchesCondition)
+                    // If the condition is met, add a hyperlink to the shape
+                    if (hasTargetProperty)
                     {
+                        // Create a new hyperlink instance
                         Hyperlink link = new Hyperlink();
-                        link.Name = "Link";
-                        link.Address.Value = hyperlinkUrl;
+                        link.Name = "ExampleLink";
+                        link.Address.Value = "https://example.com";
+                        // Open the link in a new window
+                        link.NewWindow.Value = BOOL.True;
+
                         // Add the hyperlink to the shape's collection
                         shape.Hyperlinks.Add(link);
                     }
@@ -64,12 +65,11 @@ class Program
 
             // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

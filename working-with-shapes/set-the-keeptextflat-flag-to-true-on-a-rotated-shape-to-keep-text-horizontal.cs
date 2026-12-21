@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output Visio file path
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,47 +22,51 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate whether a shape was modified
-            bool shapeModified = false;
+            bool flagSet = false;
 
-            // Iterate through pages and shapes to find a non-deleted shape
+            // Iterate through pages and shapes to find a rotated shape
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through each shape on the page
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Example: rotate the shape 45 degrees (optional)
-                    shape.XForm.Angle.Value = 45.0;
-
-                    // Set KeepTextFlat to true to keep text horizontal despite rotation
-                    shape.ThreeDFormat.KeepTextFlat.Value = BOOL.True;
-
-                    shapeModified = true;
-                    // Break after first shape modification; remove if you want to modify all shapes
-                    break;
+                    // Check if the shape has a non‑zero rotation angle
+                    if (shape.XForm.Angle.Value != 0)
+                    {
+                        // Ensure the ThreeDFormat object is available
+                        if (shape.ThreeDFormat != null)
+                        {
+                            // Set KeepTextFlat to true to keep text horizontal
+                            shape.ThreeDFormat.KeepTextFlat.Value = BOOL.True;
+                            Console.WriteLine($"KeepTextFlat set to true on shape ID {shape.ID} (Page ID {page.ID}).");
+                            flagSet = true;
+                        }
+                        // Exit after setting the flag on the first rotated shape
+                        break;
+                    }
                 }
 
-                if (shapeModified)
+                if (flagSet)
                     break;
             }
 
-            if (!shapeModified)
+            if (!flagSet)
             {
-                Console.Error.WriteLine("No suitable shape found to modify.");
-                return;
+                Console.WriteLine("No rotated shape found in the diagram.");
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,89 +7,94 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
-        string outputPath = "ConnectedGroups.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
 
         try
         {
-            // Create a new empty diagram inside a using block
-            using (Diagram diagram = new Diagram())
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page (Visio diagrams always have at least one page)
+                // Work with the first page
                 Page page = diagram.Pages[0];
 
-                // -------------------------------------------------
-                // Create sub‑shapes for three groups (each group has two rectangles)
-                // -------------------------------------------------
-
-                // Group 1
-                long rect1Id = page.AddShape(1.0, 5.0, 2.0, 1.0, "Rectangle", false);
-                long rect2Id = page.AddShape(3.0, 5.0, 2.0, 1.0, "Rectangle", false);
-                Shape rect1 = page.Shapes.GetShape(rect1Id);
-                Shape rect2 = page.Shapes.GetShape(rect2Id);
-                Shape group1 = page.Shapes.Group(new Shape[] { rect1, rect2 });
-
-                // Group 2
-                long rect3Id = page.AddShape(1.0, 2.0, 2.0, 1.0, "Rectangle", false);
-                long rect4Id = page.AddShape(3.0, 2.0, 2.0, 1.0, "Rectangle", false);
-                Shape rect3 = page.Shapes.GetShape(rect3Id);
-                Shape rect4 = page.Shapes.GetShape(rect4Id);
-                Shape group2 = page.Shapes.Group(new Shape[] { rect3, rect4 });
-
-                // Group 3
-                long rect5Id = page.AddShape(1.0, -1.0, 2.0, 1.0, "Rectangle", false);
-                long rect6Id = page.AddShape(3.0, -1.0, 2.0, 1.0, "Rectangle", false);
-                Shape rect5 = page.Shapes.GetShape(rect5Id);
-                Shape rect6 = page.Shapes.GetShape(rect6Id);
-                Shape group3 = page.Shapes.Group(new Shape[] { rect5, rect6 });
-
-                // -------------------------------------------------
-                // Create three separate dynamic connectors
-                // -------------------------------------------------
-                long conn1Id = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
-                long conn2Id = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
-                long conn3Id = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
-                Shape conn1 = page.Shapes.GetShape(conn1Id);
-                Shape conn2 = page.Shapes.GetShape(conn2Id);
-                Shape conn3 = page.Shapes.GetShape(conn3Id);
-
-                // Set connector style to straight lines (optional)
-                conn1.SetConnectorsType(ConnectorsTypeValue.StraightLines);
-                conn2.SetConnectorsType(ConnectorsTypeValue.StraightLines);
-                conn3.SetConnectorsType(ConnectorsTypeValue.StraightLines);
-
-                // -------------------------------------------------
-                // Connect sub‑shapes from different groups using the connectors
-                // -------------------------------------------------
-                // Connect rect2 (Group1) to rect3 (Group2) using conn1
-                page.ConnectShapesViaConnector(rect2Id, ConnectionPointPlace.Right, rect3Id, ConnectionPointPlace.Left, conn1Id);
-
-                // Connect rect4 (Group2) to rect5 (Group3) using conn2
-                page.ConnectShapesViaConnector(rect4Id, ConnectionPointPlace.Right, rect5Id, ConnectionPointPlace.Left, conn2Id);
-
-                // Connect rect6 (Group3) to rect1 (Group1) using conn3
-                page.ConnectShapesViaConnector(rect6Id, ConnectionPointPlace.Right, rect1Id, ConnectionPointPlace.Left, conn3Id);
-
-                // -------------------------------------------------
-                // List resulting connection IDs (FromSheet -> ToSheet)
-                // -------------------------------------------------
-                Console.WriteLine("Connections created:");
-                foreach (Connect connection in page.Connects)
+                // Collect group shapes (need at least three)
+                var groupShapes = new System.Collections.Generic.List<Shape>();
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.WriteLine($"Connector from Shape ID {connection.FromSheet} to Shape ID {connection.ToSheet}");
+                    // Identify group shapes by TypeValue.Group
+                    if (shape.Type == TypeValue.Group)
+                    {
+                        groupShapes.Add(shape);
+                    }
                 }
 
-                // -------------------------------------------------
-                // Save the diagram to a VSDX file
-                // -------------------------------------------------
+                if (groupShapes.Count < 3)
+                {
+                    Console.Error.WriteLine("The diagram must contain at least three groups.");
+                    return;
+                }
+
+                // Retrieve the first sub‑shape from each of the first three groups
+                long[] subShapeIds = new long[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    Shape group = groupShapes[i];
+                    if (group.Shapes.Count == 0)
+                    {
+                        Console.Error.WriteLine($"Group {i + 1} does not contain any sub‑shapes.");
+                        return;
+                    }
+                    // Get the first child shape inside the group
+                    Shape child = group.Shapes[0];
+                    subShapeIds[i] = child.ID;
+                }
+
+                // Create three separate dynamic connectors and connect the sub‑shapes
+                // Connection pattern: 1→2, 2→3, 3→1
+                for (int i = 0; i < 3; i++)
+                {
+                    // Add a dynamic connector shape (isCalculate = false)
+                    long connectorId = page.AddShape(0, 0, "Dynamic connector", false);
+                    Shape connector = page.Shapes.GetShape(connectorId);
+                    // Set a straight line routing for the connector
+                    connector.SetConnectorsType(ConnectorsTypeValue.StraightLines);
+
+                    // Determine source and target shape IDs
+                    long fromId = subShapeIds[i];
+                    long toId = subShapeIds[(i + 1) % 3];
+
+                    // Connect using bottom of source to top of target (arbitrary choice)
+                    page.ConnectShapesViaConnector(
+                        fromId,
+                        ConnectionPointPlace.Bottom,
+                        toId,
+                        ConnectionPointPlace.Top,
+                        connectorId);
+                }
+
+                // List resulting connection IDs (FromSheet → ToSheet)
+                Console.WriteLine("Resulting connections:");
+                foreach (Connect conn in page.Connects)
+                {
+                    Console.WriteLine($"FromSheet: {conn.FromSheet}, ToSheet: {conn.ToSheet}");
+                }
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

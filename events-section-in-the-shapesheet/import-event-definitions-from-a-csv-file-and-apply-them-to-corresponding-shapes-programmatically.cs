@@ -1,63 +1,55 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, CSV path, output diagram path
-        if (args.Length < 3)
+        // Input diagram file
+        string inputPath = "input.vsdx";
+        // CSV file containing event definitions
+        string csvPath = "events.csv";
+        // Output diagram file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagram> <eventsCsv> <outputDiagram>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string csvPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"CSV file does not exist: {csvPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram (assuming VSDX format; adjust LoadFileFormat if needed)
-            Diagram diagram = new Diagram(diagramPath, LoadFileFormat.Vsdx);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Read all lines from the CSV file
+            // Read all lines from the CSV (skip empty lines)
             string[] lines = File.ReadAllLines(csvPath);
-
-            // Process each line (skip empty lines and optional header)
             foreach (string rawLine in lines)
             {
                 if (string.IsNullOrWhiteSpace(rawLine))
                     continue;
 
-                // Simple CSV split – assumes no commas inside fields
+                // Expected CSV format: ShapeId,EventName,Formula
                 string[] parts = rawLine.Split(',');
-
-                // Expect at least 3 columns: ShapeId, EventName, Formula
                 if (parts.Length < 3)
                 {
-                    Console.Error.WriteLine($"Invalid CSV line (expected 3 columns): {rawLine}");
+                    Console.WriteLine($"Invalid CSV line (expected 3 columns): {rawLine}");
                     continue;
                 }
 
                 // Parse shape ID
                 if (!long.TryParse(parts[0].Trim(), out long shapeId))
                 {
-                    Console.Error.WriteLine($"Invalid ShapeId in line: {rawLine}");
+                    Console.WriteLine($"Invalid ShapeId in line: {rawLine}");
                     continue;
                 }
 
@@ -70,62 +62,50 @@ class Program
                 {
                     try
                     {
-                        // GetShape throws if not found; catch and continue
-                        Shape s = page.Shapes.GetShape(shapeId);
-                        if (s != null)
-                        {
-                            targetShape = s;
+                        targetShape = page.Shapes.GetShape(shapeId);
+                        if (targetShape != null)
                             break;
-                        }
                     }
                     catch
                     {
-                        // Shape not on this page; continue searching
+                        // GetShape throws if ID not found; ignore and continue
                     }
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in diagram.");
+                    Console.WriteLine($"Shape with ID {shapeId} not found.");
                     continue;
                 }
 
                 // Apply the formula to the appropriate event cell
-                // Map common event names to the corresponding Event properties
-                // Supported events: EventDrop, EventDblClick, EventXFMod, EventMultiDrop, TheText, TheData
                 switch (eventName.ToLowerInvariant())
                 {
-                    case "eventdrop":
-                        targetShape.Event.EventDrop.Ufe.F = formula;
-                        break;
                     case "eventdblclick":
                         targetShape.Event.EventDblClick.Ufe.F = formula;
                         break;
                     case "eventxfmod":
                         targetShape.Event.EventXFMod.Ufe.F = formula;
                         break;
+                    case "eventdrop":
+                        targetShape.Event.EventDrop.Ufe.F = formula;
+                        break;
                     case "eventmultidrop":
                         targetShape.Event.EventMultiDrop.Ufe.F = formula;
                         break;
-                    case "thetext":
-                        targetShape.Event.TheText.Ufe.F = formula;
-                        break;
-                    case "thedata":
-                        targetShape.Event.TheData.Ufe.F = formula;
-                        break;
                     default:
-                        Console.Error.WriteLine($"Unsupported event name '{eventName}' for shape ID {shapeId}.");
+                        Console.WriteLine($"Unsupported event name '{eventName}' for shape ID {shapeId}.");
                         break;
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,16 +21,15 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Check if the shape's height is greater than 200 points
+                    // Check if the shape height is greater than 200 points
                     if (shape.XForm.Height.Value > 200)
                     {
                         // Apply a 5-degree rotation around the X axis
@@ -44,16 +38,16 @@ class Program
                 }
             }
 
-            // Configure PDF save options (default options are sufficient for this task)
+            // Prepare PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the modified diagram as a PDF
-            diagram.Save(outputPath, pdfOptions);
+            // Save the modified diagram as PDF
+            diagram.Save(outputPdfPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -9,74 +9,71 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: diagram file, XSLT file, output report file
-        if (args.Length != 3)
+        // Input Visio file containing SolutionXML elements
+        string inputPath = "input.vsdx";
+        // XSLT file that defines the transformation
+        string xsltPath = "transform.xslt";
+        // Output report generated after applying the XSLT
+        string outputReportPath = "report.xml";
+
+        // Verify that the input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <xsltPath> <outputReportPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string xsltPath = args[1];
-        string outputReportPath = args[2];
-
-        // Guard input files existence
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
+        // Verify that the XSLT file exists
         if (!File.Exists(xsltPath))
         {
-            Console.Error.WriteLine($"XSLT file not found: {xsltPath}");
+            Console.Error.WriteLine($"XSLT file does not exist: {xsltPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required by the API
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare XSLT transformation
+                // Collect all SolutionXML XML fragments into a single XML string
+                StringBuilder xmlBuilder = new StringBuilder();
+                foreach (SolutionXML sol in diagram.SolutionXMLs)
+                {
+                    xmlBuilder.Append(sol.XmlValue);
+                }
+
+                // If no SolutionXML elements were found, exit gracefully
+                if (xmlBuilder.Length == 0)
+                {
+                    Console.Error.WriteLine("No SolutionXML elements found in the diagram.");
+                    return;
+                }
+
+                // Wrap fragments in a root element to form well‑formed XML
+                string combinedXml = $"<Root>{xmlBuilder}</Root>";
+
+                // Load the combined XML into an XmlDocument
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.LoadXml(combinedXml);
+
+                // Load the XSLT transformation
                 XslCompiledTransform xslt = new XslCompiledTransform();
                 xslt.Load(xsltPath);
 
-                // StringBuilder to accumulate transformed results
-                StringBuilder reportBuilder = new StringBuilder();
-
-                // Iterate over all SolutionXML elements stored at the document level
-                foreach (SolutionXML solXml in diagram.SolutionXMLs)
+                // Perform the transformation and write the result to the output file
+                using (MemoryStream ms = new MemoryStream())
                 {
-                    // Skip if the XML content is null or whitespace
-                    if (string.IsNullOrWhiteSpace(solXml.XmlValue))
-                    {
-                        continue;
-                    }
-
-                    // Perform XSLT transformation on the XML string
-                    using (StringReader sr = new StringReader(solXml.XmlValue))
-                    using (XmlReader xmlReader = XmlReader.Create(sr))
-                    using (StringWriter sw = new StringWriter())
-                    using (XmlWriter xmlWriter = XmlWriter.Create(sw, xslt.OutputSettings))
-                    {
-                        xslt.Transform(xmlReader, xmlWriter);
-                        // Append a header and the transformed result to the report
-                        reportBuilder.AppendLine($"--- Transformation for SolutionXML: {solXml.Name} ---");
-                        reportBuilder.AppendLine(sw.ToString());
-                        reportBuilder.AppendLine(); // extra line for readability
-                    }
+                    xslt.Transform(xmlDoc, null, ms);
+                    File.WriteAllBytes(outputReportPath, ms.ToArray());
                 }
 
-                // Write the accumulated report to the output file
-                File.WriteAllText(outputReportPath, reportBuilder.ToString());
-                Console.WriteLine($"Report generated successfully at: {outputReportPath}");
+                Console.WriteLine($"Report generated successfully: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram or XSLT processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

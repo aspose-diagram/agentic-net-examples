@@ -7,78 +7,83 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (adjust as needed)
+        // Input Visio file
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "output.pdf";
+        // Output folder for per‑page PDFs
+        string outputFolder = "output";
 
-        // Guard against missing input file
+        // Guard for input file existence
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            // Load the diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
 
-            // Configure PDF save options and assign the page-saving callback
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new RetryPageSavingCallback();
-
-            // Retry mechanism parameters
-            const int maxRetries = 3;
+        // Iterate over each page and save with retry logic
+        for (int i = 0; i < diagram.Pages.Count; i++)
+        {
+            string pageOutputPath = Path.Combine(outputFolder, $"page_{i + 1}.pdf");
+            int maxRetries = 3;
             int attempt = 0;
             bool saved = false;
 
-            // Attempt to save the diagram with retries
             while (attempt < maxRetries && !saved)
             {
+                attempt++;
                 try
                 {
-                    attempt++;
-                    diagram.Save(outputPath, pdfOptions);
+                    // Configure PDF save options for a single page
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        PageIndex = i,
+                        PageCount = 1,
+                        // Assign a simple callback to log progress
+                        PageSavingCallback = new SimplePageSavingCallback()
+                    };
+
+                    // Save the current page to PDF
+                    diagram.Save(pageOutputPath, pdfOptions);
                     saved = true;
-                    Console.WriteLine($"Diagram saved successfully on attempt {attempt}.");
+                    Console.WriteLine($"Page {i} saved successfully on attempt {attempt}.");
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Save attempt {attempt} failed: {ex.Message}");
+                    Console.Error.WriteLine($"Attempt {attempt} failed for page {i}: {ex.Message}");
                     if (attempt >= maxRetries)
                     {
-                        Console.Error.WriteLine("All retry attempts have been exhausted.");
+                        Console.Error.WriteLine($"Giving up on page {i} after {maxRetries} attempts.");
                     }
                 }
             }
         }
-        catch (Exception ex)
+    }
+
+    // Simple implementation of IPageSavingCallback to log start/end of each page save
+    private class SimplePageSavingCallback : IPageSavingCallback
+    {
+        public void PageStartSaving(PageStartSavingArgs args)
         {
-            // Handle any errors during loading or processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Start saving page index {args.PageIndex} of {args.PageCount}");
         }
-    }
-}
 
-// Custom callback to track page saving progress
-class RetryPageSavingCallback : IPageSavingCallback
-{
-    // Called before a page starts saving
-    public void PageStartSaving(PageStartSavingArgs args)
-    {
-        Console.WriteLine($"Start saving page index {args.PageIndex} of {args.PageCount}");
-    }
-
-    // Called after a page has been saved
-    public void PageEndSaving(PageEndSavingArgs args)
-    {
-        Console.WriteLine($"End saving page index {args.PageIndex} of {args.PageCount}");
-        // No explicit failure flag is provided by the API.
-        // If needed, additional logic could be added here to set args.HasMorePages = BOOL.False;
+        public void PageEndSaving(PageEndSavingArgs args)
+        {
+            Console.WriteLine($"End saving page index {args.PageIndex} of {args.PageCount}");
+        }
     }
 }

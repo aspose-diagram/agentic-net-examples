@@ -7,45 +7,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
+        // Output report file path
+        string outputReportPath = "outputReport.txt";
 
-        // Guard: check if the file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
+
+            // Prepare a list to hold per‑page font statistics
+            List<Dictionary<string, int>> pageFontStats = new List<Dictionary<string, int>>();
 
             // Iterate over each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Dictionary to hold font usage counts for the current page
+                // Dictionary to count fonts on the current page
                 Dictionary<string, int> fontCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-                // Iterate over all shapes on the page
+                // Iterate over each shape on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Iterate over character runs within the shape
+                    // Iterate over each character in the shape
                     for (int i = 0; i < shape.Chars.Count; i++)
                     {
-                        // Use fully qualified type to avoid ambiguity with System.Char
                         Aspose.Diagram.Char ch = shape.Chars[i];
-
-                        // Retrieve the font name from the character's FontName cell
+                        // Retrieve the font name; FontName is a Cell, its value holds the name
                         string fontName = ch.FontName?.Value;
-
                         if (!string.IsNullOrEmpty(fontName))
                         {
                             if (fontCounts.ContainsKey(fontName))
@@ -56,27 +53,38 @@ class Program
                     }
                 }
 
-                // Output the report for the current page
-                Console.WriteLine($"Page ID: {page.ID}, Name: {page.Name}");
-                if (fontCounts.Count == 0)
-                {
-                    Console.WriteLine("  No fonts found on this page.");
-                }
-                else
-                {
-                    foreach (KeyValuePair<string, int> kvp in fontCounts)
-                    {
-                        Console.WriteLine($"  Font: {kvp.Key}, Occurrences: {kvp.Value}");
-                    }
-                }
-
-                Console.WriteLine(); // Blank line between pages
+                // Store the font count dictionary for this page
+                pageFontStats.Add(fontCounts);
             }
+
+            // Write the report to the output file
+            using (StreamWriter writer = new StreamWriter(outputReportPath, false))
+            {
+                for (int pageIndex = 0; pageIndex < pageFontStats.Count; pageIndex++)
+                {
+                    writer.WriteLine($"Page {pageIndex + 1}:");
+                    Dictionary<string, int> fontCounts = pageFontStats[pageIndex];
+                    if (fontCounts.Count == 0)
+                    {
+                        writer.WriteLine("  (No fonts found)");
+                    }
+                    else
+                    {
+                        foreach (KeyValuePair<string, int> kvp in fontCounts)
+                        {
+                            writer.WriteLine($"  {kvp.Key}: {kvp.Value}");
+                        }
+                    }
+                    writer.WriteLine(); // Blank line between pages
+                }
+            }
+
+            Console.WriteLine($"Font usage report generated: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

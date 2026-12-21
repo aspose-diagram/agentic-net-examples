@@ -6,46 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that at least one file path is provided.
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder where modified files will be saved
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath1> [<VisioFilePath2> ...]");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Process each file path supplied via command line arguments.
-        foreach (string filePath in args)
-        {
-            // Guard: ensure the file exists before attempting to load.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
+        // Get all Visio files (VSDX) from the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in visioFiles)
+        {
             try
             {
-                // Load the Visio diagram inside a using block for proper disposal.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the diagram
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Iterate over all pages in the diagram.
+                    // Set each page's orientation to Landscape
                     foreach (Page page in diagram.Pages)
                     {
-                        // Set the page orientation to Landscape.
                         page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                     }
 
-                    // Save the modified diagram, overwriting the original file.
-                    // Using VSDX format for consistency.
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
-                }
+                    // Determine output file path
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
-                Console.WriteLine($"Successfully updated orientation to Landscape for: {filePath}");
+                    // Save the modified diagram in the same format
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

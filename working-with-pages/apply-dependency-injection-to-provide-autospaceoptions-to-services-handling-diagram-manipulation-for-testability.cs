@@ -1,103 +1,74 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
+using Aspose.Diagram.AutoLayout;
 
-namespace DiagramAutoSpaceApp
+class Program
 {
-    // Interface defining diagram manipulation operations
-    public interface IDiagramService
+    static void Main(string[] args)
     {
-        void AutoSpace(string inputPath, string outputPath);
-    }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-    // Service that applies auto-spacing to shapes using injected AutoSpaceOptions
-    public class DiagramAutoSpaceService : IDiagramService
-    {
-        private readonly AutoSpaceOptions _options;
-
-        // AutoSpaceOptions are provided via constructor injection for testability
-        public DiagramAutoSpaceService(AutoSpaceOptions options)
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            _options = options ?? throw new ArgumentNullException(nameof(options));
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
         }
 
-        public void AutoSpace(string inputPath, string outputPath)
-        {
-            // Guard: ensure the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+        // Configure auto-space options (could be injected from elsewhere).
+        AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+        autoSpaceOptions.DistanceInHorizontal = 0.5;
+        autoSpaceOptions.DistanceInVertical = 0.5;
 
-            try
+        // Instantiate the diagram service with DI.
+        IDiagramService diagramService = new DiagramService(autoSpaceOptions);
+
+        // Process the diagram.
+        diagramService.ProcessDiagram(inputPath, outputPath);
+    }
+}
+
+// Service interface for diagram manipulation.
+interface IDiagramService
+{
+    void ProcessDiagram(string inputPath, string outputPath);
+}
+
+// Concrete implementation that uses injected AutoSpaceOptions.
+class DiagramService : IDiagramService
+{
+    private readonly AutoSpaceOptions _options;
+
+    // Constructor injection of AutoSpaceOptions.
+    public DiagramService(AutoSpaceOptions options)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+    }
+
+    public void ProcessDiagram(string inputPath, string outputPath)
+    {
+        try
+        {
+            // Load the diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Load the diagram inside a using block (ensures proper disposal)
-                using (Diagram diagram = new Diagram(inputPath))
+                // Apply auto-spacing to each page.
+                foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the diagram has at least one page
-                    if (diagram.Pages.Count == 0)
-                    {
-                        Console.Error.WriteLine("The diagram contains no pages.");
-                        return;
-                    }
-
-                    // Work with the first page (can be extended to handle multiple pages)
-                    Page page = diagram.Pages[0];
-
-                    // Apply auto-spacing using the injected options
                     page.AutoSpaceShapes(page.Shapes, _options);
-
-                    // Save the modified diagram to the specified output path
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
-            }
-            catch (Exception ex)
-            {
-                // Report any errors that occur during processing
-                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+
+                // Save the modified diagram.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
-    }
-
-    public class Program
-    {
-        static void Main(string[] args)
+        catch (Exception ex)
         {
-            // Expected arguments: inputPath outputPath horizontalSpacing verticalSpacing
-            if (args.Length < 4)
-            {
-                Console.Error.WriteLine("Usage: DiagramAutoSpaceApp <inputPath> <outputPath> <horizontalSpacing> <verticalSpacing>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            // Parse spacing values; report errors if parsing fails
-            if (!double.TryParse(args[2], out double horizontalSpacing))
-            {
-                Console.Error.WriteLine("Invalid horizontal spacing value.");
-                return;
-            }
-
-            if (!double.TryParse(args[3], out double verticalSpacing))
-            {
-                Console.Error.WriteLine("Invalid vertical spacing value.");
-                return;
-            }
-
-            // Configure AutoSpaceOptions (injected into the service)
-            AutoSpaceOptions options = new AutoSpaceOptions
-            {
-                DistanceInHorizontal = horizontalSpacing,
-                DistanceInVertical = verticalSpacing
-            };
-
-            // Instantiate the service with DI and execute the auto-spacing operation
-            IDiagramService diagramService = new DiagramAutoSpaceService(options);
-            diagramService.AutoSpace(inputPath, outputPath);
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

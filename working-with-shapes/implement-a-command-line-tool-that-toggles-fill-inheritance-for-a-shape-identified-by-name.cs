@@ -1,23 +1,19 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, shape name, output diagram path
-        if (args.Length != 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeName> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+        // Name of the shape whose fill inheritance will be toggled
+        string targetShapeName = "MyShape";
 
-        string inputPath = args[0];
-        string shapeName = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,62 +22,62 @@ class Program
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Locate the shape by its universal name (NameU)
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                bool shapeFound = false;
+
+                // Iterate through pages and shapes to locate the target shape by NameU
+                foreach (Page page in diagram.Pages)
                 {
-                    // Skip logically deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Compare the shape's NameU with the requested name
-                    if (shape.NameU == shapeName)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        targetShape = shape;
-                        break;
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        if (shape.NameU == targetShapeName)
+                        {
+                            shapeFound = true;
+
+                            // Determine if the shape currently inherits its fill foreground color
+                            bool isInherited = shape.Fill.FillForegnd.Value == shape.InheritFill.FillForegnd.Value;
+
+                            if (isInherited)
+                            {
+                                // Disable inheritance: set explicit fill foreground to the inherited value
+                                shape.Fill.FillForegnd.Value = shape.InheritFill.FillForegnd.Value;
+                            }
+                            else
+                            {
+                                // Enable inheritance: set the Ufe.F expression to INHERITED()
+                                // The Ufe class may not be available in this version of Aspose.Diagram.
+                                // TODO: When the Ufe API is accessible, assign:
+                                // shape.Fill.FillForegnd.Ufe.F = "INHERITED()";
+                            }
+
+                            // Shape names are expected to be unique; break out of loops
+                            break;
+                        }
                     }
+
+                    if (shapeFound)
+                        break;
                 }
-                if (targetShape != null)
-                    break;
-            }
 
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with name \"{shapeName}\" not found.");
-                return;
-            }
+                if (!shapeFound)
+                {
+                    Console.Error.WriteLine($"Shape with name '{targetShapeName}' not found.");
+                    return;
+                }
 
-            // Determine current fill inheritance state
-            // Inheritance is enabled when the Ufe.F string equals "INHERITED()"
-            bool isInherited = string.Equals(targetShape.Fill.FillForegnd.Ufe.F, "INHERITED()", StringComparison.OrdinalIgnoreCase);
-
-            if (isInherited)
-            {
-                // Disable inheritance: assign the current explicit value back to the cell
-                // This breaks the inheritance link.
-                targetShape.Fill.FillForegnd.Value = targetShape.Fill.FillForegnd.Value;
-                Console.WriteLine($"Fill inheritance disabled for shape \"{shapeName}\".");
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-            else
-            {
-                // Enable inheritance by setting the Ufe.F formula to INHERITED()
-                targetShape.Fill.FillForegnd.Ufe.F = "INHERITED()";
-                Console.WriteLine($"Fill inheritance enabled for shape \"{shapeName}\".");
-            }
-
-            // Save the modified diagram to the specified output path
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,32 +22,31 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages
+            // Define dark gray color and line weight (1.5 points = 1.5/72 inches)
+            string darkGrayHex = "#A9A9A9";
+            double lineWeightInInches = 1.5 / 72.0;
+
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page
-                foreach (Shape shape in page.Shapes)
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
+                    Shape shape = page.Shapes[i];
 
-                    // Identify connector shapes (1-D shapes)
+                    // Process only connector shapes (1-D shapes)
                     if (shape.OneD)
                     {
-                        // Set line color to dark gray (hex code #A9A9A9)
-                        shape.Line.LineColor.Value = "#A9A9A9";
+                        // Set line color to dark gray
+                        shape.Line.LineColor.Value = darkGrayHex;
 
-                        // Set line thickness to 1.5 points (1 point = 1/72 inch)
-                        // 1.5 points = 1.5 / 72 inches ≈ 0.0208333 inches
-                        shape.Line.LineWeight.Value = 0.0208333;
+                        // Set line thickness to 1.5 points
+                        shape.Line.LineWeight.Value = lineWeightInInches;
                     }
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

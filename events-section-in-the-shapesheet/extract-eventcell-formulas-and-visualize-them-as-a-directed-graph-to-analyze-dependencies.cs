@@ -8,20 +8,15 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDotFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output DOT file path for graph visualization
+        string outputPath = "output.dot";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -30,13 +25,12 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare DOT graph content
-            StringBuilder dotBuilder = new StringBuilder();
-            dotBuilder.AppendLine("digraph VisioEvents {");
-            dotBuilder.AppendLine("    node [shape=box];");
+            // StringBuilder to construct DOT graph content
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("digraph EventDependencies {");
 
-            // Regex to find shape IDs referenced in formulas (simple heuristic)
-            Regex shapeIdRegex = new Regex(@"\bShape\.(\d+)\b", RegexOptions.Compiled);
+            // Regular expression to find shape references like Sheet.1, Sheet.42 etc.
+            Regex sheetRefRegex = new Regex(@"Sheet\.(\d+)", RegexOptions.Compiled);
 
             // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
@@ -44,54 +38,78 @@ class Program
                 foreach (Shape shape in page.Shapes)
                 {
                     long shapeId = shape.ID;
-                    string shapeNodeName = $"Shape_{shapeId}";
-                    // Collect all event formulas for this shape
-                    var eventFormulas = new System.Collections.Generic.List<string>();
 
-                    // Helper to add formula if not empty
-                    void AddFormula(string formula)
+                    // Define a node for the current shape
+                    sb.AppendLine($"  \"{shapeId}\" [label=\"Shape {shapeId}\"];");
+
+                    // Helper local function to process a formula string
+                    void ProcessFormula(string formula)
                     {
-                        if (!string.IsNullOrEmpty(formula))
+                        if (string.IsNullOrEmpty(formula))
+                            return;
+
+                        // Find all referenced shape IDs in the formula
+                        MatchCollection matches = sheetRefRegex.Matches(formula);
+                        foreach (Match match in matches)
                         {
-                            eventFormulas.Add(formula);
-                        }
-                    }
-
-                    // Access each supported event cell
-                    AddFormula(shape.Event.EventXFMod?.Ufe?.F);
-                    AddFormula(shape.Event.EventDblClick?.Ufe?.F);
-                    AddFormula(shape.Event.EventDrop?.Ufe?.F);
-                    AddFormula(shape.Event.EventMultiDrop?.Ufe?.F);
-                    AddFormula(shape.Event.TheText?.Ufe?.F);
-                    AddFormula(shape.Event.TheData?.Ufe?.F);
-
-                    // If there are no event formulas, skip node creation
-                    if (eventFormulas.Count == 0)
-                        continue;
-
-                    // Create node with label containing shape ID and its formulas
-                    dotBuilder.AppendLine($"    {shapeNodeName} [label=\"Shape {shapeId}\\n{string.Join("\\n", eventFormulas)}\"];");
-
-                    // Parse formulas for referenced shape IDs and create edges
-                    foreach (string formula in eventFormulas)
-                    {
-                        foreach (Match match in shapeIdRegex.Matches(formula))
-                        {
-                            if (long.TryParse(match.Groups[1].Value, out long targetId))
+                            if (match.Groups.Count > 1 && long.TryParse(match.Groups[1].Value, out long targetId))
                             {
-                                string targetNodeName = $"Shape_{targetId}";
-                                dotBuilder.AppendLine($"    {shapeNodeName} -> {targetNodeName};");
+                                // Add an edge from current shape to the referenced shape
+                                sb.AppendLine($"  \"{shapeId}\" -> \"{targetId}\";");
                             }
                         }
                     }
+
+                    // Extract formulas from supported event cells
+                    try
+                    {
+                        string dblClickFormula = shape.Event.EventDblClick.Ufe.F;
+                        ProcessFormula(dblClickFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
+
+                    try
+                    {
+                        string dropFormula = shape.Event.EventDrop.Ufe.F;
+                        ProcessFormula(dropFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
+
+                    try
+                    {
+                        string xfModFormula = shape.Event.EventXFMod.Ufe.F;
+                        ProcessFormula(xfModFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
+
+                    try
+                    {
+                        string multiDropFormula = shape.Event.EventMultiDrop.Ufe.F;
+                        ProcessFormula(multiDropFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
+
+                    try
+                    {
+                        string theTextFormula = shape.Event.TheText.Ufe.F;
+                        ProcessFormula(theTextFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
+
+                    try
+                    {
+                        string theDataFormula = shape.Event.TheData.Ufe.F;
+                        ProcessFormula(theDataFormula);
+                    }
+                    catch { /* ignore missing event cell */ }
                 }
             }
 
-            dotBuilder.AppendLine("}");
+            sb.AppendLine("}");
 
-            // Write DOT content to output file
-            File.WriteAllText(outputPath, dotBuilder.ToString());
-            Console.WriteLine($"Dependency graph saved to: {outputPath}");
+            // Write the DOT graph to the output file
+            File.WriteAllText(outputPath, sb.ToString());
+            Console.WriteLine($"Event dependency graph saved to: {outputPath}");
         }
         catch (Exception ex)
         {

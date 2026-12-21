@@ -7,58 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (change as needed)
-        string inputPath = "sample.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists
+        // Verify that the input Visio file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output HTML file path
-        string outputHtmlPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "shape.html");
 
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram does not contain any pages.");
-                return;
-            }
-
-            // Get the first page
-            Page page = diagram.Pages[0];
+            // Get the first page of the diagram (or use ActivePage)
+            Page page = diagram.ActivePage;
 
             // Ensure the page contains at least one shape
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("The selected page does not contain any shapes.");
+                Console.Error.WriteLine("No shapes found on the diagram page.");
                 return;
             }
 
-            // Get the first shape on the page
+            // Retrieve the first shape on the page
             Shape shape = page.Shapes[0];
 
-            // Convert the shape to HTML preserving visual styling
+            // Convert the shape to HTML while preserving visual styling
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            shape.ToHTML(outputHtmlPath, htmlOptions);
+            shape.ToHTML(outputPath, htmlOptions);
 
-            Console.WriteLine($"Shape successfully exported to HTML: {outputHtmlPath}");
+            Console.WriteLine($"Shape exported to HTML successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -7,82 +7,77 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // In-memory representation of the relational database (simulated)
-        DataTable commentTable = new DataTable("ShapeComments");
-        commentTable.Columns.Add("ShapeID", typeof(int));
-        commentTable.Columns.Add("Comment", typeof(string));
+        // Create a DataTable to simulate a relational database table for comments
+        DataTable commentsTable = new DataTable("ShapeComments");
+        commentsTable.Columns.Add("PageIndex", typeof(int));
+        commentsTable.Columns.Add("ShapeID", typeof(long));
+        commentsTable.Columns.Add("ShapeNameU", typeof(string));
+        commentsTable.Columns.Add("CommentText", typeof(string));
 
         try
         {
-            // Load the Visio document
-            Diagram diagram = new Diagram(visioPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
             // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
             {
-                // Access page-level annotations (comments)
-                if (page.PageSheet != null && page.PageSheet.Annotations != null)
-                {
-                    foreach (Annotation ann in page.PageSheet.Annotations)
-                    {
-                        // Retrieve the associated shape ID and comment text
-                        int shapeId = ann.ShapeID; // ShapeID is an int
-                        string commentText = ann.Comment?.Value ?? string.Empty;
+                Page page = diagram.Pages[pageIdx];
 
-                        // Add a row to the simulated database table
-                        DataRow row = commentTable.NewRow();
-                        row["ShapeID"] = shapeId;
-                        row["Comment"] = commentText;
-                        commentTable.Rows.Add(row);
+                // Access page-level annotations (comments)
+                foreach (Annotation ann in page.PageSheet.Annotations)
+                {
+                    // Retrieve the shape associated with the annotation using its ShapeID
+                    Shape shape = null;
+                    try
+                    {
+                        shape = page.Shapes.GetShape((long)ann.ShapeID);
                     }
+                    catch
+                    {
+                        // If the shape cannot be found, skip this annotation
+                        continue;
+                    }
+
+                    // Extract comment text; handle possible nulls
+                    string commentText = ann.Comment?.Value ?? string.Empty;
+
+                    // Extract shape identifier (using Shape.ID and NameU)
+                    long shapeId = shape.ID;
+                    string shapeNameU = shape.NameU ?? string.Empty;
+
+                    // Add a row to the simulated database table
+                    DataRow row = commentsTable.NewRow();
+                    row["PageIndex"] = pageIdx;
+                    row["ShapeID"] = shapeId;
+                    row["ShapeNameU"] = shapeNameU;
+                    row["CommentText"] = commentText;
+                    commentsTable.Rows.Add(row);
                 }
             }
 
-            // Example: display extracted comments
-            Console.WriteLine("Extracted Shape Comments:");
-            foreach (DataRow row in commentTable.Rows)
+            // Simulated database insertion: In a real scenario, replace the following block
+            // with ADO.NET code that inserts rows into an actual relational database.
+            Console.WriteLine("Extracted shape comments:");
+            foreach (DataRow row in commentsTable.Rows)
             {
-                Console.WriteLine($"ShapeID: {row["ShapeID"]}, Comment: {row["Comment"]}");
+                Console.WriteLine($"Page {row["PageIndex"]}, ShapeID {row["ShapeID"]}, NameU '{row["ShapeNameU"]}', Comment: {row["CommentText"]}");
             }
-
-            // -----------------------------------------------------------------
-            // Real database insertion example (commented out):
-            // -----------------------------------------------------------------
-            // using (var connection = new System.Data.SqlClient.SqlConnection(connectionString))
-            // {
-            //     connection.Open();
-            //     foreach (DataRow row in commentTable.Rows)
-            //     {
-            //         using (var command = new System.Data.SqlClient.SqlCommand(
-            //             "INSERT INTO ShapeComments (ShapeID, Comment) VALUES (@ShapeID, @Comment)", connection))
-            //         {
-            //             command.Parameters.AddWithValue("@ShapeID", (int)row["ShapeID"]);
-            //             command.Parameters.AddWithValue("@Comment", (string)row["Comment"]);
-            //             command.ExecuteNonQuery();
-            //         }
-            //     }
-            // }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram or runtime errors to the error stream
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
+            // Write any Aspose.Diagram errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

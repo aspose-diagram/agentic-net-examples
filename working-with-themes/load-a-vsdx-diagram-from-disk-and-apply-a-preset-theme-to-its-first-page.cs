@@ -1,64 +1,52 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVsdxPath> [outputVsdxPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path.
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_themed.vsdx");
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
-                if (diagram.Pages.Count == 0)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count > 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Access the first page
+                    Page page = diagram.Pages[0];
+
+                    // Apply a preset theme to the page
+                    page.PresetTheme = PresetThemeValue.Bubble;
+
+                    // Optionally set a theme variant
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+
+                    // Save the modified diagram
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
-
-                // Access the first page (index 0).
-                Page firstPage = diagram.Pages[0];
-
-                // Apply a preset theme to the page.
-                // Valid preset theme value: PresetThemeValue.Bubble
-                firstPage.PresetTheme = PresetThemeValue.Bubble;
-
-                // Optionally, a variant can be set (e.g., Variant1). Uncomment if needed.
-                // firstPage.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-
-                // Save the modified diagram to the output file in VSDX format.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                else
+                {
+                    Console.Error.WriteLine("The diagram contains no pages to apply a theme.");
+                }
             }
-
-            Console.WriteLine($"Theme applied successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

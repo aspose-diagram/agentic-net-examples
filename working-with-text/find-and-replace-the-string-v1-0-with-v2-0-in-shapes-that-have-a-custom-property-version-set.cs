@@ -6,73 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path (same folder with "_updated" suffix).
-        string directory = Path.GetDirectoryName(inputPath) ?? string.Empty;
-        string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-        string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_updated.vsdx");
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page.
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Iterate through custom properties (Props) of the shape.
+                    // Examine each custom property of the shape
                     foreach (Prop prop in shape.Props)
                     {
-                        // Look for a property named "Version".
-                        if (string.Equals(prop.Name, "Version", StringComparison.OrdinalIgnoreCase))
+                        // Look for the custom property named "Version"
+                        if (prop.Name == "Version")
                         {
-                            // Ensure the property has a value.
-                            if (prop.Value != null && prop.Value.Val != null)
+                            // Ensure the property has a value and perform replacement
+                            if (prop.Value != null && prop.Value.Val != null && prop.Value.Val.Contains("v1.0"))
                             {
-                                string currentValue = prop.Value.Val;
-                                // Replace 'v1.0' with 'v2.0' if present.
-                                if (currentValue.Contains("v1.0"))
-                                {
-                                    string newValue = currentValue.Replace("v1.0", "v2.0");
-                                    prop.Value.Val = newValue;
-                                    Console.WriteLine($"Updated shape ID {shape.ID} on page {page.ID}: Version = \"{newValue}\"");
-                                }
+                                prop.Value.Val = prop.Value.Val.Replace("v1.0", "v2.0");
                             }
                         }
                     }
                 }
             }
 
-            // Save the modified diagram to the output file.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

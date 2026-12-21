@@ -6,35 +6,29 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure a file path argument is provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a VDX file as a command-line argument.");
-            return;
-        }
+        // Input Visio file (VDX format)
+        string inputPath = "input.vdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the file exists before attempting to load
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram using the Diagram constructor inside a using block
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Retrieve the number of pages in the diagram
                 int pageCount = diagram.Pages.Count;
 
-                // Output the page count to the console
+                // Output the page count
                 Console.WriteLine($"Page count: {pageCount}");
 
-                // Validate that the diagram contains at least one page
-                if (pageCount <= 0)
+                // Simple validation: ensure there is at least one page
+                if (pageCount == 0)
                 {
                     throw new Exception("The diagram contains no pages.");
                 }
@@ -42,7 +36,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors encountered during loading or validation to standard error
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

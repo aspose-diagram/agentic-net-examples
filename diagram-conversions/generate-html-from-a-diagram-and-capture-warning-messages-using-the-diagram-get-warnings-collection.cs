@@ -10,71 +10,66 @@ class Program
     {
         // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         // Output HTML file path
         string outputPath = "output.html";
 
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Create a warning collector to capture warnings during save
+        var warningCollector = new WarningCollector();
+
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create a warning collector implementing IWarningCallback
-                WarningCollector collector = new WarningCollector();
-
                 // Configure HTML save options and assign the warning callback
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                htmlOptions.WarningCallback = collector;
+                htmlOptions.WarningCallback = warningCollector;
 
-                // Save the diagram to HTML using the configured options
+                // Save the diagram as HTML
                 diagram.Save(outputPath, htmlOptions);
+            }
 
-                // Output captured warnings, if any
-                if (collector.Warnings.Count > 0)
+            // After saving, output any captured warnings
+            if (warningCollector.Warnings.Count > 0)
+            {
+                Console.WriteLine("Warnings captured during HTML export:");
+                foreach (string warning in warningCollector.Warnings)
                 {
-                    Console.WriteLine("Warnings captured during save:");
-                    foreach (string warning in collector.Warnings)
-                    {
-                        Console.WriteLine(warning);
-                    }
+                    Console.WriteLine($"- {warning}");
                 }
-                else
-                {
-                    Console.WriteLine("No warnings captured during save.");
-                }
+            }
+            else
+            {
+                Console.WriteLine("HTML export completed without warnings.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any exceptions to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }
 
-// Implementation of IWarningCallback to collect warnings
+// Implementation of IWarningCallback to collect warning messages
 class WarningCollector : IWarningCallback
 {
-    public List<string> Warnings { get; } = new List<string>();
+    private readonly List<string> _warnings = new List<string>();
 
-    // This method is called by Aspose.Diagram for each warning
+    // Expose collected warnings as a read‑only list
+    public IReadOnlyList<string> Warnings => _warnings;
+
+    // Called by Aspose.Diagram when a warning occurs
     public void Warning(WarningInfo warning)
     {
-        if (warning != null)
-        {
-            // Capture the warning description
-            Warnings.Add(warning.Description);
-        }
+        // Store the warning description
+        _warnings.Add(warning.Description);
     }
 }

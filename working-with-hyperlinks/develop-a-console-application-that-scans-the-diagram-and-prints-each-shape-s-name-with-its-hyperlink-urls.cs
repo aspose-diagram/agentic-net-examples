@@ -6,63 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioDiagramPath>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
-            foreach (Page page in diagram.Pages)
+            // Iterate through all pages
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all shapes on the current page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Retrieve the shape's name (use NameU; fallback if null).
-                    string shapeName = shape.NameU ?? "(no name)";
+                    // Print the shape's name (fallback to NameU if Name is empty)
+                    string shapeName = !string.IsNullOrEmpty(shape.Name) ? shape.Name : shape.NameU;
+                    Console.WriteLine($"Shape: {shapeName}");
 
-                    // Ensure the Hyperlinks collection exists.
-                    if (shape.Hyperlinks != null)
+                    // Check if the shape has any hyperlinks
+                    if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
                     {
-                        bool hasAny = false;
-
-                        // Iterate through each hyperlink attached to the shape.
-                        foreach (Hyperlink link in shape.Hyperlinks)
+                        // Iterate through each hyperlink and print its URL
+                        foreach (Aspose.Diagram.Hyperlink link in shape.Hyperlinks)
                         {
-                            // Retrieve the hyperlink address (URL). Guard against null.
-                            string url = link.Address?.Value ?? "(no address)";
-
-                            // Print shape name once, then each hyperlink.
-                            if (!hasAny)
-                            {
-                                Console.WriteLine($"Shape: {shapeName}");
-                                hasAny = true;
-                            }
-
+                            // The address is stored in the Address property (Value holds the URL string)
+                            string url = link.Address?.Value ?? string.Empty;
                             Console.WriteLine($"  Hyperlink: {url}");
                         }
+                    }
+                    else
+                    {
+                        Console.WriteLine("  No hyperlinks.");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,55 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
+
+            // Configure AutoSpaceOptions with negative spacing to overlap shapes
+            AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+            autoSpaceOptions.DistanceInHorizontal = -0.5; // negative horizontal spacing
+            autoSpaceOptions.DistanceInVertical = -0.5;   // negative vertical spacing
+
+            // Apply auto-spacing to each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Verify that the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Get the first page of the diagram
-                Page page = diagram.Pages[0];
-
-                // Configure AutoSpaceOptions with negative distances to force overlap
-                AutoSpaceOptions options = new AutoSpaceOptions();
-                // Negative horizontal distance (in inches)
-                options.DistanceInHorizontal = -0.5;
-                // Negative vertical distance (in inches)
-                options.DistanceInVertical = -0.5;
-
-                // Apply auto-spacing to all shapes on the page using the configured options
-                page.AutoSpaceShapes(page.Shapes, options);
-
-                // Save the modified diagram to the output path in VSDX format
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
+                // Auto-space all shapes on the page using the negative spacing options
+                page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
             }
+
+            // Save the modified diagram to the output file
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

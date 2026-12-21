@@ -6,54 +6,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting arguments: inputFilePath outputFilePath newPageWidth newPageHeight
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <inputFilePath> <outputFilePath> <newPageWidth> <newPageHeight>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string widthArg = args[2];
-        string heightArg = args[3];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse new page dimensions
-        if (!double.TryParse(widthArg, out double newWidth) || !double.TryParse(heightArg, out double newHeight))
-        {
-            Console.Error.WriteLine("Invalid page width or height. Please provide numeric values.");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Change size of the first page (index 0)
-                if (diagram.Pages.Count > 0)
+                // Iterate over each page to change its size
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[0];
-
-                    // Set new width and height via PageProps
-                    page.PageSheet.PageProps.PageWidth.Value = newWidth;
-                    page.PageSheet.PageProps.PageHeight.Value = newHeight;
-
-                    // TODO: Refresh page thumbnails after changing page size.
-                    // The appropriate API method to refresh thumbnails is not identified in the current documentation.
-                    // Insert the correct call here once the method is known, e.g., page.RefreshThumbnails() or diagram.RefreshThumbnails().
+                    // Set new page width and height (example values)
+                    page.PageSheet.PageProps.PageWidth.Value = 20.0;   // width in inches
+                    page.PageSheet.PageProps.PageHeight.Value = 15.0; // height in inches
                 }
+
+                // TODO: Refresh the diagram’s page thumbnails to reflect the new dimensions.
+                // The appropriate API method for refreshing thumbnails is not identified in the current documentation.
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)

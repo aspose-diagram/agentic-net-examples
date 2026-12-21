@@ -6,23 +6,17 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputCsvPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output CSV path (use provided or a temporary file)
-        string outputCsvPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetTempPath(), $"output_{Guid.NewGuid()}.csv");
 
         try
         {
@@ -30,65 +24,62 @@ class Program
             Diagram diagram = new Diagram(inputPath);
 
             // Export the diagram to CSV format
-            diagram.Save(outputCsvPath, SaveFileFormat.Csv);
+            diagram.Save(outputPath, SaveFileFormat.Csv);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during diagram processing or CSV export: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
             return;
         }
 
         // Verify that the CSV file was created
-        if (!File.Exists(outputCsvPath))
+        if (!File.Exists(outputPath))
         {
-            Console.Error.WriteLine($"CSV file was not created: {outputCsvPath}");
+            Console.Error.WriteLine($"Failed to create CSV file: {outputPath}");
             return;
         }
 
         try
         {
             // Read all lines from the generated CSV
-            string[] lines = File.ReadAllLines(outputCsvPath);
+            string[] lines = File.ReadAllLines(outputPath);
 
-            // Find the line that contains the Application field
-            string applicationValue = null;
+            // Find the line that starts with "Application"
+            string? applicationLine = null;
             foreach (string line in lines)
             {
-                // Trim possible whitespace
-                string trimmed = line.Trim();
-
-                // CSV may use quotes; handle both quoted and unquoted formats
-                if (trimmed.StartsWith("Application", StringComparison.OrdinalIgnoreCase) ||
-                    trimmed.StartsWith("\"Application\"", StringComparison.OrdinalIgnoreCase))
+                if (line.StartsWith("Application", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Split by comma (first comma separates field name and value)
-                    string[] parts = trimmed.Split(new[] { ',' }, 2);
-                    if (parts.Length == 2)
-                    {
-                        // Remove surrounding quotes from the value if present
-                        applicationValue = parts[1].Trim().Trim('\"');
-                    }
+                    applicationLine = line;
                     break;
                 }
             }
 
-            // Expected default value as documented
-            const string expectedValue = "Aspose.Diagram";
-
-            if (applicationValue == null)
+            if (applicationLine == null)
             {
-                Console.Error.WriteLine("Application field not found in the CSV output.");
-                return;
+                throw new Exception("Application field not found in CSV.");
             }
 
-            // Compare the actual value with the expected default
-            if (applicationValue == expectedValue)
+            // Split the line by comma to get the value
+            string[] parts = applicationLine.Split(new[] { ',' }, 2);
+            if (parts.Length < 2)
             {
-                Console.WriteLine("Success: Application field matches the default value.");
+                throw new Exception("Application field format is invalid.");
+            }
+
+            string actualValue = parts[1].Trim();
+
+            // Expected default value set by Aspose.Diagram
+            const string expectedValue = "Aspose.Diagram";
+
+            // Compare the actual value with the expected default
+            if (actualValue == expectedValue)
+            {
+                Console.WriteLine("Application field matches the default value.");
             }
             else
             {
-                throw new Exception($"Application field mismatch. Expected '{expectedValue}', but found '{applicationValue}'.");
+                throw new Exception($"Application field mismatch. Expected: '{expectedValue}', Actual: '{actualValue}'.");
             }
         }
         catch (Exception ex)

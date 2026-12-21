@@ -1,97 +1,73 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Get the first page (index 0). Adjust as needed.
+            // Get the first page (index 0)
             Page page = diagram.Pages[0];
 
-            // Retrieve a shape by its ID. Here we use shape ID 1 as an example.
+            // Get the shape with ID 1 on the page
             Shape shape = page.Shapes.GetShape(1);
-            if (shape == null)
-            {
-                Console.Error.WriteLine("Shape with ID 1 not found on the first page.");
-                return;
-            }
 
-            // Enable gradient fill on the shape.
-            shape.Fill.FillPattern.Value = 25;                     // Gradient fill pattern.
+            // Ensure the shape uses a gradient fill
+            shape.Fill.FillPattern.Value = 25; // Gradient fill pattern
             shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
 
-            // Access the gradient stops collection.
-            GradientStopCollection stops = shape.Fill.GradientFill.GradientStops;
-            if (stops.Count == 0)
+            // Access the gradient fill object
+            GradientFill gradientFill = shape.Fill.GradientFill;
+
+            // Collect existing gradient stops, modifying the stop at index 1 to pure green
+            List<Tuple<DoubleValue, ColorValue>> updatedStops = new List<Tuple<DoubleValue, ColorValue>>();
+            int stopIndex = 0;
+            foreach (GradientStop stop in gradientFill.GradientStops)
             {
-                Console.Error.WriteLine("The shape does not contain any gradient stops.");
-                return;
+                // Preserve the position value
+                DoubleValue position = new DoubleValue(stop.Position.Value, MeasureConst.NUM);
+
+                // Determine the color value (replace with green at index 1)
+                string colorHex = stop.Color.Value;
+                if (stopIndex == 1)
+                {
+                    colorHex = "#00FF00"; // Pure green
+                }
+                ColorValue color = new ColorValue(colorHex, MeasureConst.Undefined);
+
+                updatedStops.Add(new Tuple<DoubleValue, ColorValue>(position, color));
+                stopIndex++;
             }
 
-            // Copy existing stops to a temporary list for modification.
-            var stopList = new System.Collections.Generic.List<GradientStop>();
-            foreach (GradientStop stop in stops)
+            // Clear existing stops and re-add the updated collection
+            gradientFill.GradientStops.Clear();
+            foreach (Tuple<DoubleValue, ColorValue> pair in updatedStops)
             {
-                stopList.Add(stop);
+                gradientFill.GradientStops.Add(pair.Item1, pair.Item2);
             }
 
-            // Modify the color of the stop at index 1 (second stop) to pure green.
-            if (stopList.Count > 1)
-            {
-                GradientStop targetStop = stopList[1];
-                // Assign a new ColorValue representing pure green.
-                targetStop.Color = new ColorValue("#00FF00", MeasureConst.Undefined);
-            }
-            else
-            {
-                Console.Error.WriteLine("The shape has fewer than two gradient stops; cannot modify index 1.");
-                return;
-            }
-
-            // Clear existing stops and re‑add them with the updated color.
-            shape.Fill.GradientFill.GradientStops.Clear();
-            foreach (GradientStop stop in stopList)
-            {
-                shape.Fill.GradientFill.GradientStops.Add(stop.Position, stop.Color);
-            }
-
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

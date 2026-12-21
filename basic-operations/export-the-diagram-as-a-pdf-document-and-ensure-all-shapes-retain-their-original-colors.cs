@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path and output PDF file path as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,26 +21,22 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Explicitly set the format tracker.
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // No additional color settings are required; Aspose.Diagram preserves original shape colors by default.
-
-                // Save the diagram as PDF.
+                // Save the diagram as PDF, preserving original colors
                 diagram.Save(outputPath, pdfOptions);
-            }
 
-            Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
+                Console.WriteLine($"Diagram exported to PDF successfully: {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
         }
     }

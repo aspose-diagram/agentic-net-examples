@@ -6,92 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the input Visio file.
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-
-        // Verify that the input file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Path to the output Visio file (optional).
         string outputPath = "output.vsdx";
 
-        // Load the diagram inside a using block as required.
-        using (Diagram diagram = new Diagram(inputPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
+        try
+        {
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page and one shape.
+                // Ensure the diagram has at least one page and one shape
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Access the first page.
-                Page page = diagram.Pages[0];
-
+                var page = diagram.Pages[0];
                 if (page.Shapes.Count == 0)
                 {
-                    Console.Error.WriteLine("The page contains no shapes.");
+                    Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Access the first shape on the page.
+                // Access the first shape on the first page
                 Shape shape = page.Shapes[0];
 
-                // -----------------------------------------------------------------
-                // Set custom width and height for the shape's text block.
-                // Width and height are in inches.
-                // -----------------------------------------------------------------
-                double customTextWidth = 2.0;   // example width
-                double customTextHeight = 1.0;  // example height
+                // Set custom width and height for the shape's text block (in inches)
+                shape.TextXForm.TxtWidth.Value = 2.5;   // custom width
+                shape.TextXForm.TxtHeight.Value = 1.0;  // custom height
 
-                shape.TextXForm.TxtWidth.Value = customTextWidth;
-                shape.TextXForm.TxtHeight.Value = customTextHeight;
+                // Retrieve the text block's bounding box information
+                double txtWidth = shape.TextXForm.TxtWidth.Value;
+                double txtHeight = shape.TextXForm.TxtHeight.Value;
+                double txtPinX = shape.TextXForm.TxtPinX.Value;
+                double txtPinY = shape.TextXForm.TxtPinY.Value;
 
-                // -----------------------------------------------------------------
-                // Retrieve the text block's pin position (center of the text block).
-                // -----------------------------------------------------------------
-                double pinX = shape.TextXForm.TxtPinX.Value;
-                double pinY = shape.TextXForm.TxtPinY.Value;
+                // Output the calculated bounding box details
+                Console.WriteLine($"Text Block Bounding Box:");
+                Console.WriteLine($"  Width : {txtWidth}");
+                Console.WriteLine($"  Height: {txtHeight}");
+                Console.WriteLine($"  PinX  : {txtPinX}");
+                Console.WriteLine($"  PinY  : {txtPinY}");
 
-                // -----------------------------------------------------------------
-                // Calculate the bounding box of the text block.
-                // Left = PinX - Width/2, Right = PinX + Width/2
-                // Bottom = PinY - Height/2, Top = PinY + Height/2
-                // -----------------------------------------------------------------
-                double left   = pinX - customTextWidth / 2.0;
-                double right  = pinX + customTextWidth / 2.0;
-                double bottom = pinY - customTextHeight / 2.0;
-                double top    = pinY + customTextHeight / 2.0;
-
-                // Output the calculated bounding box.
-                Console.WriteLine("Text block bounding box (in inches):");
-                Console.WriteLine($"Left   : {left}");
-                Console.WriteLine($"Right  : {right}");
-                Console.WriteLine($"Bottom : {bottom}");
-                Console.WriteLine($"Top    : {top}");
-
-                // -----------------------------------------------------------------
-                // Optionally save the modified diagram to a new file.
-                // -----------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
-            catch (Exception ex)
-            {
-                // Write any errors to the error stream.
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

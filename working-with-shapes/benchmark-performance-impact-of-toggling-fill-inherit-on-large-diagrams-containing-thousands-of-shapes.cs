@@ -1,23 +1,19 @@
 using System;
 using System.IO;
 using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputTruePath = "outputTrue.vsdx";
+        string outputFalsePath = "outputFalse.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : "output_modified.vsdx";
-
-        // Guard against missing input file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,40 +22,86 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // NOTE: The Aspose.Diagram API does not expose a Fill.Inherit property.
-                // Therefore, toggling inheritance cannot be performed directly.
-                // The following code benchmarks iterating over all shapes without modifying inheritance.
+                // Dictionary to store original FillForegnd values for each shape
+                Dictionary<long, string> originalFillValues = new Dictionary<long, string>();
 
-                // Benchmark iterating over all shapes (baseline)
-                Stopwatch swBaseline = Stopwatch.StartNew();
-                foreach (Page page in diagram.Pages)
+                // Stopwatch for performance measurement
+                Stopwatch sw = new Stopwatch();
+
+                // ---------- Enable Fill inheritance (set to INHERITED) ----------
+                try
                 {
-                    for (int i = 0; i < page.Shapes.Count; i++)
+                    sw.Start();
+                    foreach (Page page in diagram.Pages)
                     {
-                        Shape shape = page.Shapes[i];
-                        // Ensure shape and its Fill object exist
-                        if (shape != null && shape.Fill != null)
+                        foreach (Shape shape in page.Shapes)
                         {
-                            // Placeholder for Fill.Inherit toggling if it were available
-                            // TODO: Implement Fill.Inherit toggling when supported by the API
+                            // Store the original FillForegnd value
+                            string original = shape.Fill.FillForegnd.Value;
+                            originalFillValues[shape.ID] = original;
+
+                            // Enable inheritance by setting the formula to INHERITED()
+                            shape.Fill.FillForegnd.Ufe.F = "INHERITED()";
                         }
                     }
+                    sw.Stop();
+                    Console.WriteLine($"Time to enable Fill inheritance: {sw.ElapsedMilliseconds} ms");
                 }
-                swBaseline.Stop();
-                Console.WriteLine($"Time to iterate over all shapes (baseline): {swBaseline.ElapsedMilliseconds} ms");
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error while enabling Fill inheritance: {ex.Message}");
+                }
 
-                // Save the diagram (unchanged) to verify loading/saving works
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
+                // Save diagram after enabling inheritance
+                try
+                {
+                    diagram.Save(outputTruePath, SaveFileFormat.Vsdx);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving diagram with inheritance enabled: {ex.Message}");
+                }
+
+                // ---------- Disable Fill inheritance (restore original values) ----------
+                try
+                {
+                    sw.Restart();
+                    foreach (Page page in diagram.Pages)
+                    {
+                        foreach (Shape shape in page.Shapes)
+                        {
+                            // Restore the original FillForegnd value if we have it
+                            if (originalFillValues.TryGetValue(shape.ID, out string original))
+                            {
+                                shape.Fill.FillForegnd.Value = original;
+                            }
+                        }
+                    }
+                    sw.Stop();
+                    Console.WriteLine($"Time to disable Fill inheritance: {sw.ElapsedMilliseconds} ms");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error while disabling Fill inheritance: {ex.Message}");
+                }
+
+                // Save diagram after disabling inheritance
+                try
+                {
+                    diagram.Save(outputFalsePath, SaveFileFormat.Vsdx);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving diagram with inheritance disabled: {ex.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }
 }

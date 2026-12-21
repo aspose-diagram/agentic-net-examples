@@ -1,107 +1,70 @@
 using System;
 using System.IO;
-using System.Globalization;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 1)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> [shapeId]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        string diagramPath = args[0];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Optional shape ID argument.
-        long targetShapeId = 0;
-        bool shapeIdProvided = false;
-        if (args.Length >= 2)
-        {
-            if (!long.TryParse(args[1], out targetShapeId))
-            {
-                Console.Error.WriteLine($"Error: Invalid shape ID '{args[1]}'.");
-                return;
-            }
-            shapeIdProvided = true;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            Shape targetShape = null;
-
-            // Locate the shape either by provided ID or take the first shape on the first page.
-            foreach (Page page in diagram.Pages)
+            // Ensure there is at least one page and one shape
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
-                {
-                    if (shapeIdProvided)
-                    {
-                        if (shape.ID == targetShapeId)
-                        {
-                            targetShape = shape;
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        // No ID supplied – pick the first shape we encounter.
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                if (targetShape != null)
-                    break;
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine(shapeIdProvided
-                    ? $"Error: No shape found with ID {targetShapeId}."
-                    : "Error: No shapes found in the diagram.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Ensure the shape has user-defined cells (custom fields).
-            if (targetShape.Users == null || targetShape.Users.Count == 0)
+            var page = diagram.Pages[0];
+
+            if (page.Shapes.Count == 0)
             {
-                Console.WriteLine("The selected shape contains no user-defined fields.");
+                Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            Console.WriteLine($"Inspecting fields of shape ID {targetShape.ID} (NameU: {targetShape.NameU})");
-            Console.WriteLine("------------------------------------------------------------");
+            // Retrieve the first shape for inspection
+            Shape shape = page.Shapes[0];
 
-            // Iterate over each user-defined cell and infer its data type.
-            foreach (User userField in targetShape.Users)
+            // Check if the shape has user-defined cells (fields)
+            if (shape.Users == null || shape.Users.Count == 0)
             {
-                // Retrieve the raw value string; handle possible nulls.
-                string rawValue = userField.Value?.Val ?? string.Empty;
+                Console.WriteLine("The selected shape has no user-defined fields.");
+                return;
+            }
 
-                // Determine the data type based on the value content.
+            Console.WriteLine($"User-defined fields for shape ID {shape.ID}:");
+
+            // Iterate over each user-defined cell
+            foreach (User userField in shape.Users)
+            {
+                string fieldName = userField.NameU ?? string.Empty;
+                string fieldValue = userField.Value?.Val ?? string.Empty;
                 string dataType;
-                if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+
+                // Determine the data type based on the value content
+                if (int.TryParse(fieldValue, out _))
                 {
-                    dataType = "Int32";
+                    dataType = "Integer";
                 }
-                else if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                else if (double.TryParse(fieldValue, out _))
                 {
                     dataType = "Double";
                 }
-                else if (DateTime.TryParse(rawValue, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                else if (DateTime.TryParse(fieldValue, out _))
                 {
                     dataType = "DateTime";
                 }
@@ -110,17 +73,13 @@ class Program
                     dataType = "String";
                 }
 
-                // Output the field name, inferred type, and its current value.
-                Console.WriteLine($"Field Name: {userField.NameU}");
-                Console.WriteLine($"  Type : {dataType}");
-                Console.WriteLine($"  Value: {rawValue}");
-                Console.WriteLine();
+                Console.WriteLine($"- Name: {fieldName}, Type: {dataType}, Value: {fieldValue}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

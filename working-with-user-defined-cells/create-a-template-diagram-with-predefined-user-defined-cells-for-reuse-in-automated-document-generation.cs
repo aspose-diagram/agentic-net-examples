@@ -2,75 +2,69 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Diagram.Manipulation;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define the output path for the template diagram.
-        string outputPath = "Template.vsdx";
-
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Output template file path.
+        string outputPath = "template.vstx";
 
         try
         {
-            // Create a new empty diagram inside a using block as required.
+            // Create a new empty diagram inside a using block.
             using (Diagram diagram = new Diagram())
             {
-                // Add a window to the diagram (required for proper display).
-                Window window = new Window();
-                window.WindowState = WindowStateValue.Maximized;
-                window.WindowWidth = 1100;
-                window.WindowHeight = 700;
-                window.WindowType = WindowTypeValue.Drawing;
-                diagram.Windows.Add(window);
-
-                // Insert a new blank page.
-                Page newPage = new Page();
-                // Set a unique ID for the page (max existing ID + 1).
-                int maxPageId = 0;
-                foreach (Page existingPage in diagram.Pages)
+                // Ensure the diagram has at least one window; otherwise it cannot be saved.
+                if (diagram.Windows.Count == 0)
                 {
-                    if (existingPage.ID > maxPageId)
-                        maxPageId = existingPage.ID;
+                    Window window = new Window();
+                    window.WindowState = WindowStateValue.Maximized;
+                    window.WindowWidth = 1100;
+                    window.WindowHeight = 700;
+                    window.WindowType = WindowTypeValue.Drawing;
+                    diagram.Windows.Add(window);
                 }
-                newPage.ID = maxPageId + 1;
-                newPage.Name = "TemplatePage";
-                diagram.Pages.Add(newPage);
 
-                // Add a simple rectangle shape to the page using a built‑in master.
-                // The AddShape method returns the shape ID; retrieve the Shape object.
-                long shapeId = newPage.AddShape(1.0, 1.0, 2.0, 1.0, "Rectangle");
-                Shape shape = newPage.Shapes.GetShape((int)shapeId);
+                // Create a new page for the template.
+                Page page = new Page();
+                page.Name = "TemplatePage";
+                // Assign a unique ID to the page.
+                page.ID = diagram.Pages.Count > 0 ? diagram.Pages[diagram.Pages.Count - 1].ID + 1 : 1;
+                diagram.Pages.Add(page);
 
-                // Create user‑defined cells (custom fields) for the shape.
-                // Example: a cell for "DocumentTitle" and another for "Author".
-                User titleCell = new User();
-                titleCell.Name = "DocumentTitle";
-                titleCell.Value.Val = "Untitled Document";
-                shape.Users.Add(titleCell);
+                // Draw a simple rectangle shape on the page.
+                double left = 1.0;
+                double bottom = 1.0;
+                double right = 5.0;
+                double top = 3.0;
+                // DrawRectangle returns a shape ID (long). Retrieve the Shape object.
+                long shapeId = page.DrawRectangle(left, bottom, right, top);
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                User authorCell = new User();
-                authorCell.Name = "Author";
-                authorCell.Value.Val = "Unknown Author";
-                shape.Users.Add(authorCell);
+                // Create a user-defined cell and add it to the shape.
+                User userCell1 = new User();
+                userCell1.Name = "User.Cell1";
+                userCell1.Value.Val = "DefaultValue1";
+                userCell1.Prompt.Value = "Enter value for Cell1";
+                shape.Users.Add(userCell1);
 
-                // Save the diagram as a VSDX template.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Create a second user-defined cell.
+                User userCell2 = new User();
+                userCell2.Name = "User.Cell2";
+                userCell2.Value.Val = "100";
+                userCell2.Prompt.Value = "Enter numeric value for Cell2";
+                shape.Users.Add(userCell2);
+
+                // Save the diagram as a Visio template.
+                diagram.Save(outputPath, SaveFileFormat.Vstx);
             }
 
             Console.WriteLine($"Template diagram created successfully at: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during diagram creation or saving.
+            // Output any errors that occur during diagram creation or saving.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -7,53 +7,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options with compression to reduce file size.
+                // Configure PDF save options with compression settings
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Set the format tracker explicitly.
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Apply Flate (ZIP) compression to textual content.
+                // Apply flate text compression to reduce PDF size
                 pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-                // Optional: set a default fallback font.
-                pdfOptions.DefaultFont = "Arial";
+                // Reduce image quality and resolution for additional compression
+                pdfOptions.JpegQuality = 80;
+                pdfOptions.HorizontalResolution = 150;
+                pdfOptions.VerticalResolution = 150;
 
-                // Optional: reduce image quality for embedded raster images.
-                pdfOptions.JpegQuality = 75; // 0‑100, lower = higher compression.
-
-                // Save the diagram as a PDF using the configured options.
+                // Save the diagram as a compressed PDF
                 diagram.Save(outputPath, pdfOptions);
             }
 
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
         }
     }
 }

@@ -7,89 +7,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument) and output directory (second argument)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputDir = args.Length > 1 ? args[1] : "output";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JPEG file path
+        string outputPath = "output.jpg";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists
         try
         {
-            Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory: {ex.Message}");
-            return;
-        }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Load the Visio diagram
-        Diagram diagram;
-        try
-        {
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
-        }
-
-        // Iterate through all pages
-        for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
-        {
-            Page page = diagram.Pages[pageIdx];
-
-            // If this is a background page, apply blur effect to its shapes
-            if (page.Background == BOOL.True)
+            // -----------------------------------------------------------------
+            // Apply a visual "blur-like" effect to background shapes.
+            // Aspose.Diagram does not provide a native blur filter, so we
+            // approximate the effect by lightening the fill color of background
+            // shapes. This substitution provides a softer appearance.
+            // -----------------------------------------------------------------
+            foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Identify background pages
+                if (page.Background == BOOL.True)
                 {
-                    // TODO: Apply blur effect to the shape using the appropriate Aspose.Diagram API.
-                    // The Aspose.Diagram library does not expose a direct blur effect in the current version.
-                    // If a blur effect becomes available, it should be applied here, e.g.:
-                    // shape.Effects.Blur = ...;
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Set solid fill pattern
+                        shape.Fill.FillPattern.Value = 1; // Solid fill
+
+                        // Lighten the fill color to a light gray (simulating blur)
+                        shape.Fill.FillForegnd.Value = "#CCCCCC";
+                    }
                 }
             }
 
-            // Prepare JPEG export options with high quality settings
-            ImageSaveOptions jpegOptions = new ImageSaveOptions(SaveFileFormat.Jpeg)
+            // -----------------------------------------------------------------
+            // Configure high‑quality JPEG export options
+            // -----------------------------------------------------------------
+            ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Jpeg)
             {
-                JpegQuality = 100,          // Maximum quality
-                Resolution = 300f,          // High DPI for better detail
-                PageIndex = pageIdx,        // Export the current page only
-                PageCount = 1
+                // Maximum JPEG quality
+                JpegQuality = 100,
+                // High resolution for better detail
+                Resolution = 300f
             };
 
-            // Build output file name
-            string outputPath = Path.Combine(outputDir, $"Page_{pageIdx + 1}.jpg");
-
-            // Export the page as a high‑quality JPEG
-            try
-            {
-                diagram.Save(outputPath, jpegOptions);
-                Console.WriteLine($"Exported page {pageIdx + 1} to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error exporting page {pageIdx + 1}: {ex.Message}");
-            }
+            // Save the diagram as a JPEG image
+            diagram.Save(outputPath, saveOptions);
         }
-
-        // Dispose diagram if needed (Diagram implements IDisposable in newer versions)
-        try
+        catch (Exception ex)
         {
-            diagram?.Dispose();
-        }
-        catch
-        {
-            // Ignored – Dispose may not be required in older versions
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

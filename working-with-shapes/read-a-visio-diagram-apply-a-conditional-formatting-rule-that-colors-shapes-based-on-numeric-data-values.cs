@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,7 +20,7 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages in the diagram
@@ -38,48 +33,59 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has a custom properties collection
-                        if (shape.Props == null)
+                        // Ensure the shape has custom properties (Props collection)
+                        if (shape.Props == null || shape.Props.Count == 0)
                             continue;
 
-                        // Look for a custom property named "Score"
+                        // Find a custom property named "Value" (case‑insensitive)
+                        Prop targetProp = null;
                         foreach (Prop prop in shape.Props)
                         {
-                            // Compare the property label (case‑insensitive) to "Score"
-                            if (string.Equals(prop.Label?.Value, "Score", StringComparison.OrdinalIgnoreCase))
+                            // Prop.Label is a Str2Value; compare its Value string
+                            if (prop.Label != null && prop.Label.Value != null &&
+                                prop.Label.Value.Equals("Value", StringComparison.OrdinalIgnoreCase))
                             {
-                                // Try to parse the property value as a double
-                                if (double.TryParse(prop.Value?.Val, out double numericValue))
-                                {
-                                    // Apply conditional fill color based on the numeric value
-                                    // Example rule: value >= 50 => red, otherwise green
-                                    if (numericValue >= 50)
-                                    {
-                                        // Red fill (hex string)
-                                        shape.Fill.FillForegnd.Value = "#FF0000";
-                                    }
-                                    else
-                                    {
-                                        // Green fill (hex string)
-                                        shape.Fill.FillForegnd.Value = "#00FF00";
-                                    }
-                                }
-
-                                // Once the "Score" property is processed, exit the inner loop
+                                targetProp = prop;
                                 break;
                             }
+                        }
+
+                        // If the property is not found, move to the next shape
+                        if (targetProp == null)
+                            continue;
+
+                        // Try to parse the property value as a double
+                        double numericValue;
+                        if (!double.TryParse(targetProp.Value?.Val, out numericValue))
+                            continue; // Not a numeric value, skip this shape
+
+                        // Apply conditional fill color based on the numeric value
+                        // Example rule: > 100 => Red, otherwise => Green
+                        if (numericValue > 100)
+                        {
+                            // Solid fill pattern
+                            shape.Fill.FillPattern.Value = 1;
+                            // Red foreground color (hex string)
+                            shape.Fill.FillForegnd.Value = "#FF0000";
+                        }
+                        else
+                        {
+                            // Solid fill pattern
+                            shape.Fill.FillPattern.Value = 1;
+                            // Green foreground color (hex string)
+                            shape.Fill.FillForegnd.Value = "#00FF00";
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

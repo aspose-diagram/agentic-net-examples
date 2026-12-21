@@ -1,44 +1,40 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the Visio diagram inside a using block as required
         try
         {
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare PDF save options (default options are sufficient for this example)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // MemoryStream to hold the generated PDF for immediate transmission
+                // Create a memory stream to hold the PDF output
                 using (MemoryStream pdfStream = new MemoryStream())
                 {
                     // Save the diagram as PDF into the memory stream
-                    diagram.Save(pdfStream, pdfOptions);
+                    diagram.Save(pdfStream, SaveFileFormat.Pdf);
 
-                    // Reset stream position to the beginning if further reading is needed
+                    // Reset stream position for reading/transmission
                     pdfStream.Position = 0;
 
-                    // Example: output the size of the generated PDF
-                    Console.WriteLine($"PDF generated successfully. Size: {pdfStream.Length} bytes.");
+                    // Example output: report the size of the generated PDF
+                    Console.WriteLine($"PDF saved to memory stream, size: {pdfStream.Length} bytes.");
 
-                    // (Optional) Write the PDF to a file for verification
-                    // File.WriteAllBytes("output.pdf", pdfStream.ToArray());
+                    // At this point, pdfStream can be sent over the network
+                    // (e.g., write to a network socket, HTTP response, etc.)
                 }
             }
         }

@@ -6,47 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input diagram file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
+                int pageNumber = 0;
                 foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Retrieve the associated PageSheet
+                    pageNumber++;
+
+                    // Retrieve the PageSheet for the current page
                     PageSheet pageSheet = page.PageSheet;
 
-                    // Example configuration retrieval: page name and dimensions
-                    string pageName = page.Name;
-                    double pageWidth = pageSheet.PageProps.PageWidth.Value;
-                    double pageHeight = pageSheet.PageProps.PageHeight.Value;
+                    // Example: output page information and some PageSheet properties
+                    Console.WriteLine($"Page {pageNumber}: Name = {page.Name}");
 
-                    Console.WriteLine($"Page ID: {page.ID}, Name: {pageName}");
-                    Console.WriteLine($"  Width: {pageWidth}, Height: {pageHeight}");
+                    // Access page dimensions via PageSheet.PageProps
+                    double width = pageSheet.PageProps.PageWidth.Value;
+                    double height = pageSheet.PageProps.PageHeight.Value;
+                    Console.WriteLine($"  Width = {width}, Height = {height}");
+
+                    // Additional configuration can be performed here using the pageSheet object
+                    // For example, you could modify pageSheet properties as needed
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

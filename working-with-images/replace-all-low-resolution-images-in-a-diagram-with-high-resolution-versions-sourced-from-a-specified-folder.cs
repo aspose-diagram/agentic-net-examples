@@ -1,40 +1,36 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, high‑resolution images folder, output diagram path
-        if (args.Length != 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+        // Folder containing high‑resolution replacement images
+        string imageFolder = "highres_images";
+
+        // Validate input diagram file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagram.vsdx> <highResImagesFolder> <outputDiagram.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string highResFolder = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files/folders
-        if (!File.Exists(diagramPath))
+        // Validate image folder
+        if (!Directory.Exists(imageFolder))
         {
-            Console.Error.WriteLine($"Input diagram file not found: {diagramPath}");
-            return;
-        }
-
-        if (!Directory.Exists(highResFolder))
-        {
-            Console.Error.WriteLine($"High‑resolution images folder not found: {highResFolder}");
+            Console.Error.WriteLine($"Image folder does not exist: {imageFolder}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
                 foreach (Page page in diagram.Pages)
@@ -42,60 +38,44 @@ class Program
                     // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Identify foreign (image) shapes
-                        if (shape.Type == TypeValue.Foreign && shape.ForeignData != null && shape.ForeignData.Value != null)
+                        // Identify image shapes (foreign objects)
+                        if (shape.Type == TypeValue.Foreign)
                         {
-                            byte[] currentBytes = shape.ForeignData.Value;
+                            // Attempt to locate a high‑resolution image with the same name
+                            string baseName = shape.NameU;
+                            string[] extensions = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tiff" };
+                            string replacementPath = null;
 
-                            // Load the current image to assess its resolution
-                            using (MemoryStream ms = new MemoryStream(currentBytes))
-                            using (Aspose.Drawing.Image img = Aspose.Drawing.Image.FromStream(ms))
+                            foreach (string ext in extensions)
                             {
-                                // Simple heuristic: treat images smaller than 500x500 as low‑resolution
-                                if (img.Width < 500 || img.Height < 500)
+                                string candidate = Path.Combine(imageFolder, baseName + ext);
+                                if (File.Exists(candidate))
                                 {
-                                    // Determine a base name for matching high‑resolution files
-                                    string baseName = !string.IsNullOrEmpty(shape.NameU) ? shape.NameU : $"shape_{shape.ID}";
-                                    string[] candidateFiles = Directory.GetFiles(highResFolder, baseName + ".*", SearchOption.TopDirectoryOnly);
-
-                                    if (candidateFiles.Length > 0)
-                                    {
-                                        // Load the first matching high‑resolution image
-                                        string highResPath = candidateFiles[0];
-                                        byte[] highResBytes = File.ReadAllBytes(highResPath);
-
-                                        // Replace the foreign data with the high‑resolution image bytes
-                                        shape.ForeignData.Value = highResBytes;
-
-                                        // Adjust shape size to match the new image dimensions
-                                        using (MemoryStream hrMs = new MemoryStream(highResBytes))
-                                        using (Aspose.Drawing.Image hrImg = Aspose.Drawing.Image.FromStream(hrMs))
-                                        {
-                                            shape.XForm.Width.Value = (double)hrImg.Width;
-                                            shape.XForm.Height.Value = (double)hrImg.Height;
-                                        }
-
-                                        Console.WriteLine($"Replaced low‑resolution image in shape ID {shape.ID} with '{Path.GetFileName(highResPath)}'.");
-                                    }
-                                    else
-                                    {
-                                        Console.WriteLine($"No high‑resolution replacement found for shape ID {shape.ID} (base name '{baseName}').");
-                                    }
+                                    replacementPath = candidate;
+                                    break;
                                 }
+                            }
+
+                            // If a matching high‑resolution image is found, replace the shape's data
+                            if (replacementPath != null)
+                            {
+                                byte[] imageData = File.ReadAllBytes(replacementPath);
+                                shape.ForeignData.Value = imageData;
+
+                                // Ensure the image stays behind other content
+                                shape.SendToBack();
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

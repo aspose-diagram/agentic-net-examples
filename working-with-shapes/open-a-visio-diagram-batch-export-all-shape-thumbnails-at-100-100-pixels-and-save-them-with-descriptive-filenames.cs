@@ -7,70 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputDirectory]");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for thumbnails
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output directory (use current directory if not supplied)
-        string outputDir = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: Unable to create output directory \"{outputDir}\": {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page
+                    // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
+                        // Skip shapes that are marked as deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Build a descriptive filename:
-                        // <sourceFileName>_Page<pageName>_Shape<shapeId>_<shapeName>.png
-                        string baseFileName = Path.GetFileNameWithoutExtension(inputPath);
-                        string pagePart = $"Page{SanitizeFileName(page.NameU)}";
-                        string shapeIdPart = $"Shape{shape.ID}";
-                        string shapeNamePart = string.IsNullOrWhiteSpace(shape.NameU) ? "" : $"_{SanitizeFileName(shape.NameU)}";
-                        string fileName = $"{baseFileName}_{pagePart}_{shapeIdPart}{shapeNamePart}.png";
+                        try
+                        {
+                            // Build a safe, descriptive filename for the thumbnail
+                            string safeName = SanitizeFileName(shape.NameU);
+                            string fileName = $"Page{page.ID}_Shape{shape.ID}_{safeName}.png";
+                            string outputPath = Path.Combine(outputFolder, fileName);
 
-                        string outputPath = Path.Combine(outputDir, fileName);
+                            // Configure image export options: PNG format, 100x100 pixels
+                            ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
+                            options.ExportHiddenPage = false;                     // plain bool
+                            options.PageSize = new PageSize(100f, 100f);          // 100 × 100 pixels
 
-                        // Configure image export options (100 × 100 pixels)
-                        ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                        // Set the physical size of the exported image
-                        imgOptions.PageSize = new PageSize(100f, 100f);
-                        // Do not export hidden pages
-                        imgOptions.ExportHiddenPage = false;
-
-                        // Export the shape thumbnail
-                        shape.ToImage(outputPath, imgOptions);
+                            // Export the shape thumbnail to the specified file
+                            shape.ToImage(outputPath, options);
+                        }
+                        catch (Exception exShape)
+                        {
+                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page {page.ID}: {exShape.Message}");
+                        }
                     }
                 }
             }
@@ -81,17 +66,19 @@ class Program
         }
     }
 
-    // Helper method to replace invalid filename characters with an underscore
+    // Helper method to replace invalid filename characters with underscores
     private static string SanitizeFileName(string name)
     {
         if (string.IsNullOrEmpty(name))
             return "Unnamed";
 
-        char[] invalidChars = Path.GetInvalidFileNameChars();
-        foreach (char c in invalidChars)
+        foreach (char c in Path.GetInvalidFileNameChars())
         {
             name = name.Replace(c, '_');
         }
+
+        // Replace spaces with underscores for readability
+        name = name.Replace(' ', '_');
         return name;
     }
 }

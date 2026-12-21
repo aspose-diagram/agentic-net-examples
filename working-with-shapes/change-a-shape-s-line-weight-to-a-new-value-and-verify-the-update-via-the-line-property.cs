@@ -6,26 +6,18 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument)
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as the first argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the file exists
+        // Desired line weight (in inches)
+        double lineWeight = 2.0;
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Desired line weight (in inches). Use second argument if provided, otherwise default.
-        double newLineWeight = 0.05; // default value
-        if (args.Length > 1 && double.TryParse(args[1], out double parsedWeight))
-        {
-            newLineWeight = parsedWeight;
         }
 
         try
@@ -33,45 +25,48 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Get the first page (index 0)
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
+
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Get the first shape on the page (index 0)
+            // Ensure the page has at least one shape
             if (page.Shapes.Count == 0)
             {
                 Console.Error.WriteLine("The page contains no shapes.");
                 return;
             }
+
+            // Get the first shape on the page
             Shape shape = page.Shapes[0];
 
-            // Set the line weight to the new value (in inches)
-            shape.Line.LineWeight.Value = newLineWeight;
+            // Set the shape's line weight to the new value
+            shape.Line.LineWeight.Value = lineWeight;
 
-            // Verify the update by reading back the LineWeight property
+            // Verify that the line weight was updated
             double actualWeight = shape.Line.LineWeight.Value;
-            if (Math.Abs(actualWeight - newLineWeight) < 1e-6)
+            if (Math.Abs(actualWeight - lineWeight) > 0.0001)
             {
-                Console.WriteLine($"Line weight successfully updated to {actualWeight} inches.");
+                throw new Exception($"Line weight verification failed. Expected: {lineWeight}, Actual: {actualWeight}");
             }
             else
             {
-                throw new Exception($"Line weight verification failed. Expected: {newLineWeight}, Actual: {actualWeight}");
+                Console.WriteLine($"Line weight successfully set to {actualWeight} inches.");
             }
 
-            // Optional: save the modified diagram to a new file
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
-                                             Path.GetFileNameWithoutExtension(inputPath) + "_Modified.vsdx");
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

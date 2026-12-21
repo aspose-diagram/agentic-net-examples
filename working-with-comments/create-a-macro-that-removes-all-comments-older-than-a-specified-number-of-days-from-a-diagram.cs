@@ -1,72 +1,61 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputDiagramPath> <daysThreshold>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        if (!int.TryParse(args[2], out int daysThreshold) || daysThreshold < 0)
-        {
-            Console.Error.WriteLine("The days threshold must be a non‑negative integer.");
-            return;
-        }
-
-        // Guard against missing input file.
+        // Guard to ensure the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Number of days; comments older than this will be removed
+        int daysThreshold = 30;
+
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Access the page‑level annotations collection.
-                    AnnotationCollection annotations = page.PageSheet.Annotations;
+                    // Access the annotations (comments) collection for the page
+                    var annotations = page.PageSheet.Annotations;
 
-                    // Iterate backwards so that removal does not affect the index order.
+                    // Iterate backwards to safely remove items while iterating
                     for (int i = annotations.Count - 1; i >= 0; i--)
                     {
                         Annotation ann = annotations[i];
 
-                        // Retrieve the comment creation date safely.
+                        // Retrieve the comment creation date; fallback to MinValue if null
                         DateTime commentDate = ann.Date?.Value ?? DateTime.MinValue;
 
-                        // Determine if the comment is older than the specified threshold.
+                        // If the comment is older than the threshold, remove it
                         if ((DateTime.Now - commentDate).TotalDays > daysThreshold)
                         {
-                            // Remove the outdated comment.
                             annotations.RemoveAt(i);
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Comments older than {0} days have been removed.", daysThreshold);
-            Console.WriteLine("Modified diagram saved to: " + outputPath);
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
-            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

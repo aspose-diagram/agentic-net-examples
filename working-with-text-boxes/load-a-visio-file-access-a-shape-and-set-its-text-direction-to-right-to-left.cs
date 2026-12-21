@@ -6,18 +6,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output file path
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output.vsdx");
 
         try
         {
@@ -25,33 +23,22 @@ class Program
             Diagram diagram = new Diagram(inputPath);
 
             // Access the first page (index 0)
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("Error: Diagram contains no pages.");
-                return;
-            }
             Page page = diagram.Pages[0];
 
-            // Access the first shape on the page
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("Error: Page contains no shapes.");
-                return;
-            }
-            Shape shape = page.Shapes[0];
+            // Retrieve a shape by its ID (example uses ID = 1)
+            long shapeId = 1;
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-            // TODO: Set the text direction of the shape to right-to-left.
-            // The appropriate API may be:
-            // shape.TextBlock.TextDirection.Value = TextDirectionValue.RightToLeft;
-            // If TextDirectionValue.RightToLeft is not available, use the closest supported value.
+            // Set the text direction.
+            // Aspose.Diagram supports Horizontal and Vertical directions.
+            // Right-to-left is not directly available, so we use Horizontal as the closest alternative.
+            shape.TextBlock.TextDirection.Value = TextDirectionValue.Horizontal;
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

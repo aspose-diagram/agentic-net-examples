@@ -6,35 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, TxtPinX, TxtPinY
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisioPath> <outputVisioPath> <TxtPinX> <TxtPinY>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string txtPinXStr = args[2];
-        string txtPinYStr = args[3];
-
-        // Guard: check input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
-            return;
-        }
-
-        // Parse coordinate values
-        if (!double.TryParse(txtPinXStr, out double txtPinX))
-        {
-            Console.Error.WriteLine($"Invalid TxtPinX value: {txtPinXStr}");
-            return;
-        }
-
-        if (!double.TryParse(txtPinYStr, out double txtPinY))
-        {
-            Console.Error.WriteLine($"Invalid TxtPinY value: {txtPinYStr}");
             return;
         }
 
@@ -50,39 +29,41 @@ class Program
                 return;
             }
 
-            // Use the first page
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Ensure there is at least one shape on the page
-            if (page.Shapes.Count == 0)
+            // Find the first non-deleted shape on the page
+            Shape targetShape = null;
+            foreach (Shape shape in page.Shapes)
             {
-                Console.Error.WriteLine("The first page contains no shapes.");
+                if (shape.Del == BOOL.False)
+                {
+                    targetShape = shape;
+                    break;
+                }
+            }
+
+            if (targetShape == null)
+            {
+                Console.Error.WriteLine("No non-deleted shape found on the first page.");
                 return;
             }
 
-            // Retrieve the first shape (index 0)
-            Shape shape = page.Shapes[0];
+            // Set custom text pin coordinates (example values)
+            double customPinX = 2.0; // desired X coordinate for text pin
+            double customPinY = 3.0; // desired Y coordinate for text pin
 
-            // Ensure the shape is not deleted
-            if (shape.Del == BOOL.True)
-            {
-                Console.Error.WriteLine("The target shape is marked as deleted.");
-                return;
-            }
+            // Apply the custom coordinates to the shape's TextXForm
+            targetShape.TextXForm.TxtPinX.Value = customPinX;
+            targetShape.TextXForm.TxtPinY.Value = customPinY;
 
-            // Set custom text pin coordinates
-            // TxtPinX/Y control the origin point of the text block within the shape
-            shape.TextXForm.TxtPinX.Value = txtPinX;
-            shape.TextXForm.TxtPinY.Value = txtPinY;
-
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

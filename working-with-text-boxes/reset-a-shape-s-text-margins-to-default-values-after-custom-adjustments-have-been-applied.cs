@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input diagram path and output diagram path as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,31 +20,34 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages and shapes to reset text block margins.
-                foreach (Page page in diagram.Pages)
+                // Ensure there is at least one page and one shape
+                if (diagram.Pages.Count == 0 || diagram.Pages[0].Shapes.Count == 0)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Reset margins to default (0 inches).
-                        shape.TextBlock.LeftMargin = new DoubleValue(0, MeasureConst.IN);
-                        shape.TextBlock.RightMargin = new DoubleValue(0, MeasureConst.IN);
-                        shape.TextBlock.TopMargin = new DoubleValue(0, MeasureConst.IN);
-                        shape.TextBlock.BottomMargin = new DoubleValue(0, MeasureConst.IN);
-                    }
+                    Console.Error.WriteLine("The diagram does not contain any pages or shapes.");
+                    return;
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Get the first shape on the first page
+                Shape shape = diagram.Pages[0].Shapes[0];
+
+                // Reset text block margins to default (0 inches)
+                DoubleValue zeroMargin = new DoubleValue(0, MeasureConst.IN);
+                shape.TextBlock.LeftMargin = zeroMargin;
+                shape.TextBlock.RightMargin = zeroMargin;
+                shape.TextBlock.TopMargin = zeroMargin;
+                shape.TextBlock.BottomMargin = zeroMargin;
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error console.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

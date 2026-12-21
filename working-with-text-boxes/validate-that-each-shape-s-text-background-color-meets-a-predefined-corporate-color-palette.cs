@@ -1,84 +1,80 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio diagram file.
-        if (args.Length == 0)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Error: No diagram file path provided.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Define the corporate color palette (hex strings or RGB strings as used by Visio).
-        // Adjust the values to match the actual corporate palette.
-        var corporatePalette = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        // Define the corporate text background color palette (hex strings)
+        string[] corporatePalette = new string[]
         {
             "#FFFFFF", // White
-            "#000000", // Black
             "#FF0000", // Red
             "#00FF00", // Green
-            "#0000FF", // Blue
-            "RGB(95,108,53)" // Example corporate RGB format
+            "#0000FF"  // Blue
         };
 
         try
         {
-            // Load the diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page.
+                // Iterate through each shape on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Retrieve the text background color.
-                    // The TextBlock section holds the background color in TextBkgnd.
-                    // It can be represented either as a hex string or an RGB() string.
-                    string bgColor = shape.TextBlock?.TextBkgnd?.Value;
+                    // Retrieve the text background color value (if any)
+                    string bgColor = null;
+                    if (shape.TextBlock != null && shape.TextBlock.TextBkgnd != null)
+                        bgColor = shape.TextBlock.TextBkgnd.Value;
 
-                    // If there is no background color defined, treat it as empty.
+                    // If there is no background color defined, treat it as non‑compliant
                     if (string.IsNullOrWhiteSpace(bgColor))
                     {
-                        Console.WriteLine($"Shape ID {shape.ID} on page {page.Name} has no text background color defined.");
+                        Console.WriteLine($"Page ID {page.ID}, Shape ID {shape.ID}: Text background color is not set.");
                         continue;
                     }
 
-                    // Validate against the corporate palette.
-                    if (!corporatePalette.Contains(bgColor.Trim()))
+                    // Check whether the background color matches one of the corporate palette entries
+                    bool isCompliant = false;
+                    for (int i = 0; i < corporatePalette.Length; i++)
                     {
-                        Console.WriteLine($"[Violation] Shape ID {shape.ID} on page '{page.Name}' uses non‑compliant text background color: {bgColor}");
+                        if (string.Equals(bgColor, corporatePalette[i], StringComparison.OrdinalIgnoreCase))
+                        {
+                            isCompliant = true;
+                            break;
+                        }
                     }
-                    else
+
+                    // Report non‑compliant colors
+                    if (!isCompliant)
                     {
-                        // Optional: report compliant shapes (can be omitted for brevity).
-                        // Console.WriteLine($"Shape ID {shape.ID} on page '{page.Name}' complies with palette.");
+                        Console.WriteLine($"Page ID {page.ID}, Shape ID {shape.ID}: Text background color '{bgColor}' is not in the corporate palette.");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

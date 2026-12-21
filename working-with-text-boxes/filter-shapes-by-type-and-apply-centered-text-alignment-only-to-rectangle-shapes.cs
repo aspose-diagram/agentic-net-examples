@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,25 +22,17 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through each shape on the page
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Filter: process only rectangle shapes (identified by master name)
+                    // Filter rectangle shapes by checking the master name
                     if (shape.Master != null && shape.Master.Name == "Rectangle")
                     {
-                        // Apply centered text alignment
-                        // Vertical centering
+                        // Apply centered (vertical middle) text alignment
                         shape.TextBlock.VerticalAlign.Value = VerticalAlignValue.Middle;
-
-                        // Horizontal centering: Aspose.Diagram does not expose a direct property,
-                        // but setting the text block's alignment to center is typically handled
-                        // via the shape's style or by default alignment. This placeholder
-                        // demonstrates where such logic would be applied if available.
-                        // Example (if supported):
-                        // shape.TextBlock.HorizontalAlign.Value = HorizontalAlignValue.Center;
                     }
                 }
             }
@@ -56,7 +42,8 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,90 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input folder path from arguments or prompt the user.
-        string inputFolder;
-        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
-        {
-            inputFolder = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the folder path containing Visio files: ");
-            inputFolder = Console.ReadLine();
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed Visio files
+        string outputFolder = "output";
 
-        // Guard: ensure the folder exists.
-        if (string.IsNullOrWhiteSpace(inputFolder) || !Directory.Exists(inputFolder))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("The specified folder does not exist.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Prepare the output folder.
-        string outputFolder = Path.Combine(inputFolder, "output");
-        if (!Directory.Exists(outputFolder))
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Pre-calculate 30-degree rotation in radians (TxtAngle expects radians)
+        double angleRad = (Math.PI / 180) * 30.0;
+
+        // Get all Visio files in the input folder (adjust extension as needed)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in visioFiles)
         {
-            Directory.CreateDirectory(outputFolder);
-        }
-
-        // Define supported Visio extensions.
-        string[] supportedExtensions = new[] { ".vsdx", ".vsd", ".vdx", ".vssx", ".vstx", ".vss", ".vst" };
-
-        // Get all files with supported extensions.
-        string[] allFiles = Directory.GetFiles(inputFolder);
-        foreach (string filePath in allFiles)
-        {
-            string ext = Path.GetExtension(filePath);
-            if (Array.IndexOf(supportedExtensions, ext, 0, supportedExtensions.Length) < 0)
-                continue; // Skip unsupported files.
-
-            // Guard: ensure the file exists (redundant but per rules).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            // Determine output file path (same file name in output folder)
+            string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
             try
             {
-                // Load the Visio diagram.
-                Diagram diagram = new Diagram(filePath);
+                // Load the Visio diagram
+                Diagram diagram = new Diagram(inputPath);
 
-                // Iterate through each page.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Check if the shape contains any text.
-                        string shapeText = shape.Text.Value.ToString();
-                        if (string.IsNullOrWhiteSpace(shapeText))
-                            continue; // No text to rotate.
-
-                        // Apply a 30-degree rotation to the shape's text.
-                        // TextXForm.TxtAngle expects radians.
-                        double angleDeg = 30.0;
-                        double angleRad = (Math.PI / 180.0) * angleDeg;
+                        // Apply 30-degree text rotation to the shape's text block
                         shape.TextXForm.TxtAngle.Value = angleRad;
                     }
                 }
 
-                // Determine output file path (same name, saved as VSDX).
-                string outputPath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(filePath) + ".vsdx");
-
-                // Save the modified diagram in VSDX format.
+                // Save the modified diagram preserving the original format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Log any errors that occur during processing of this file
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

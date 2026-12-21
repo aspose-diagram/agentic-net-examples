@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Vba;
 
@@ -8,57 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output VBA backup file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVbaPath>");
-            return;
-        }
+        // Input macro-enabled Visio file and output VBA backup file
+        string inputPath = "input.vsdm";
+        string outputPath = "output.vba";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        try
+        // Load diagram inside a using block
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputPath))
+            try
             {
-                // Access the VBA project (read‑only)
+                // Access the VBA project
                 VbaProject vbaProject = diagram.VbaProject;
-
-                // Prepare a StringBuilder to collect all VBA modules
-                StringBuilder sb = new StringBuilder();
-
-                // Write project metadata
-                sb.AppendLine($"' VBA Project Name: {vbaProject.Name}");
-                sb.AppendLine($"' Is Signed: {vbaProject.IsSigned}");
-                sb.AppendLine();
-
-                // Iterate through each VBA module and append its code
-                foreach (VbaModule module in vbaProject.Modules)
+                if (vbaProject == null)
                 {
-                    sb.AppendLine($"' Module: {module.Name}");
-                    sb.AppendLine(module.Codes ?? string.Empty);
-                    sb.AppendLine();
+                    Console.Error.WriteLine("No VBA project found in the diagram.");
+                    return;
                 }
 
-                // Write the collected VBA code to the specified .vba file
-                File.WriteAllText(outputPath, sb.ToString());
+                // Open writer for the backup file
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    // Write basic project information
+                    writer.WriteLine($"' VBA Project Name: {vbaProject.Name}");
+                    writer.WriteLine($"' Is Signed: {vbaProject.IsSigned}");
+                    writer.WriteLine($"' Is Protected: {vbaProject.IsProtected}");
+                    writer.WriteLine();
+
+                    // Export VBA references
+                    writer.WriteLine("' References");
+                    for (int i = 0; i < vbaProject.References.Count; i++)
+                    {
+                        var reference = vbaProject.References[i];
+                        writer.WriteLine($"' Name: {reference.Name}, Libid: {reference.Libid}, Type: {reference.Type}");
+                    }
+                    writer.WriteLine();
+
+                    // Export each VBA module
+                    writer.WriteLine("' Modules");
+                    foreach (VbaModule module in vbaProject.Modules)
+                    {
+                        writer.WriteLine($"' Module: {module.Name}");
+                        writer.WriteLine(module.Codes);
+                        writer.WriteLine();
+                    }
+                }
 
                 Console.WriteLine($"VBA project exported successfully to: {outputPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error during VBA export: {ex.Message}");
+            }
         }
     }
 }

@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,32 +19,27 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to enable fill inheritance
+            // Iterate over all pages in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Iterate over each shape on the current page
+                // Iterate over all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Enable fill inheritance by setting the FillForegnd UFE function to INHERITED()
-                    // This is the correct way to enable inheritance; the InheritFill property is read‑only.
+                    // Enable fill inheritance by setting the FillForegnd user function to INHERITED()
                     shape.Fill.FillForegnd.Ufe.F = "INHERITED()";
-
-                    // Optionally, also inherit background fill if needed:
-                    // shape.Fill.FillBkgnd.Ufe.F = "INHERITED()";
                 }
             }
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

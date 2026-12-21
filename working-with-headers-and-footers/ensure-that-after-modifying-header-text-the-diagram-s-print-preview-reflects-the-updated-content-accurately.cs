@@ -8,70 +8,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output files for print preview (PDF) and image preview (PNG)
+        string outputPdfPath = "output.pdf";
+        string previewPngPath = "preview.png";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine preview output path (PDF format).
-        string previewPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_preview.pdf");
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // ----- Modify header text and formatting -----
-                // Set header strings (left, center, right).
-                diagram.HeaderFooter.HeaderLeft = "Company Confidential";
-                diagram.HeaderFooter.HeaderCenter = "Report Title";
-                diagram.HeaderFooter.HeaderRight = "Date: &d";
+                // Set the center header text
+                diagram.HeaderFooter.HeaderCenter = "Updated Header Text";
 
-                // Adjust header margin (in inches).
-                diagram.HeaderFooter.HeaderMargin.Value = 0.5;
+                // Configure header/footer font properties
+                var headerFont = diagram.HeaderFooter.HeaderFooterFont;
+                headerFont.FaceName = "Arial";      // Font family
+                headerFont.Height = 12;             // Font size in points (int)
+                headerFont.Weight = 700;            // Bold weight
+                headerFont.Italic = BOOL.False;    // Not italic
+                headerFont.Underline = BOOL.False; // No underline
+                headerFont.StrikeOut = BOOL.False; // No strikeout
 
-                // Set header/footer text color.
+                // Set header/footer text color
                 diagram.HeaderFooter.HeaderFooterColor = Color.Black;
 
-                // Configure header/footer font.
-                HeaderFooterFont headerFont = diagram.HeaderFooter.HeaderFooterFont;
-                headerFont.FaceName = "Arial";          // Font face.
-                headerFont.Height = 12;                 // Font size (points).
-                headerFont.Weight = 700;                // Bold weight (700 = bold).
-                headerFont.Italic = BOOL.False;         // Italic style (BOOL).
-                headerFont.Underline = BOOL.False;      // Underline flag (BOOL).
-
-                // ----- Export a PDF as a print‑preview substitute -----
+                // ----- Export to PDF as a print‑preview substitute -----
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.ExportHiddenPage = false;    // Do not export hidden pages.
-                pdfOptions.HorizontalResolution = 300; // High‑resolution DPI.
-                pdfOptions.VerticalResolution = 300;
-                pdfOptions.JpegQuality = 100;           // Maximum image quality.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicit format tracking.
+                pdfOptions.HorizontalResolution = 300; // DPI X
+                pdfOptions.VerticalResolution = 300;   // DPI Y
+                pdfOptions.JpegQuality = 100;          // Maximum image quality
+                pdfOptions.ExportHiddenPage = false;   // Do not export hidden pages
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format
 
-                // Save the diagram to PDF (acts as print preview).
-                diagram.Save(previewPath, pdfOptions);
+                diagram.Save(outputPdfPath, pdfOptions);
 
-                Console.WriteLine($"Print preview PDF saved to: {previewPath}");
+                // ----- Export first page as PNG for quick visual preview -----
+                ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                imgOptions.PageIndex = 0;   // First page (zero‑based)
+                imgOptions.PageCount = 1;   // Export only one page
+                imgOptions.ExportHiddenPage = false; // Do not export hidden pages
+
+                diagram.Save(previewPngPath, imgOptions);
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

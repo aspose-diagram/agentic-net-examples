@@ -6,59 +6,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
+                // Create a stylesheet for the light gray background
+                StyleSheet bgStyle = new StyleSheet();
+                // Assign a unique ID based on existing styles
+                bgStyle.ID = diagram.StyleSheets.Count + 1;
+                // Set solid fill pattern
+                bgStyle.Fill.FillPattern.Value = 1;
+                // Set light gray fill color
+                bgStyle.Fill.FillForegnd.Value = "#D3D3D3";
+                // Add the stylesheet to the diagram
+                diagram.StyleSheets.Add(bgStyle);
+
+                // Apply the stylesheet to every page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve page dimensions.
-                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                    // Add a rectangle shape that covers the entire page.
-                    // The master name "Rectangle" is a built‑in Visio shape.
-                    long shapeId = page.AddShape(pageWidth / 2, pageHeight / 2, "Rectangle", false);
-                    Shape backgroundShape = page.Shapes.GetShape(shapeId);
-
-                    // Set the rectangle size to match the page.
-                    backgroundShape.XForm.Width.Value = pageWidth;
-                    backgroundShape.XForm.Height.Value = pageHeight;
-
-                    // Configure solid fill with light gray color (#D3D3D3).
-                    backgroundShape.Fill.FillPattern.Value = 1; // Solid fill.
-                    backgroundShape.Fill.FillForegnd.Value = "#D3D3D3";
-
-                    // Optionally, send the shape to the back by moving it to the first position.
-                    // Visio renders shapes in the order they are added; adding first ensures background.
+                    page.ApplyStyle(bgStyle.ID, bgStyle.ID, bgStyle.ID);
                 }
 
-                // Save the modified diagram as VSDX.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

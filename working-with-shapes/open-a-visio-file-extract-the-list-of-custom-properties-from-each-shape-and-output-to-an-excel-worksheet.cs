@@ -7,76 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Output Excel file path
+        string outputPath = "output.xlsx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputExcelPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string excelPath = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
-            return;
-        }
-
-        // Load the Visio diagram.
-        Diagram diagram;
         try
         {
-            diagram = new Diagram(visioPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading Visio file: {ex.Message}");
-            return;
-        }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Create a new Excel workbook.
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+            // Create a new Excel workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Write header row.
-        sheet.Cells[0, 0].PutValue("Page Name");
-        sheet.Cells[0, 1].PutValue("Shape ID");
-        sheet.Cells[0, 2].PutValue("Shape Name");
-        sheet.Cells[0, 3].PutValue("Property Name");
-        sheet.Cells[0, 4].PutValue("Property Value");
+            // Write header row
+            cells[0, 0].PutValue("Page Name");
+            cells[0, 1].PutValue("Shape ID");
+            cells[0, 2].PutValue("Shape NameU");
+            cells[0, 3].PutValue("Property Name");
+            cells[0, 4].PutValue("Property Value");
 
-        int currentRow = 1; // Start after header.
+            int currentRow = 1;
 
-        // Iterate through pages, shapes, and custom properties.
-        foreach (Page page in diagram.Pages)
-        {
-            foreach (Shape shape in page.Shapes)
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Each shape may have zero or more custom properties (Props).
-                foreach (Prop prop in shape.Props)
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Write a row for each custom property.
-                    sheet.Cells[currentRow, 0].PutValue(page.NameU ?? string.Empty);
-                    sheet.Cells[currentRow, 1].PutValue(shape.ID);
-                    sheet.Cells[currentRow, 2].PutValue(shape.NameU ?? string.Empty);
-                    sheet.Cells[currentRow, 3].PutValue(prop.Name);
-                    sheet.Cells[currentRow, 4].PutValue(prop.Value.Val);
-                    currentRow++;
+                    // Iterate through each custom property (Prop) of the shape
+                    foreach (Prop prop in shape.Props)
+                    {
+                        // Write property details to the Excel sheet
+                        cells[currentRow, 0].PutValue(page.NameU);
+                        cells[currentRow, 1].PutValue(shape.ID);
+                        cells[currentRow, 2].PutValue(shape.NameU);
+                        cells[currentRow, 3].PutValue(prop.Name);
+                        cells[currentRow, 4].PutValue(prop.Value.Val);
+                        currentRow++;
+                    }
                 }
             }
-        }
 
-        // Save the Excel workbook.
-        try
-        {
-            workbook.Save(excelPath);
-            Console.WriteLine($"Custom properties exported successfully to '{excelPath}'.");
+            // Save the Excel workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error saving Excel file: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

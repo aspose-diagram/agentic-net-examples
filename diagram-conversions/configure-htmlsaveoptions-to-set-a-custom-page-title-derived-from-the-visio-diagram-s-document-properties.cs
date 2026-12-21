@@ -8,45 +8,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Define input and output file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            // Load the Visio diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Retrieve the existing document title.
+                string originalTitle = diagram.DocumentProps.Title;
 
-            // Retrieve the built‑in document title property
-            string docTitle = diagram.DocumentProps.Title;
+                // Derive a custom title from the original title.
+                string customTitle = $"Custom - {originalTitle}";
 
-            // Create HTML save options
-            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                // Set the custom title back to the document properties.
+                diagram.DocumentProps.Title = customTitle;
 
-            // TODO: Set the custom page title on htmlOptions if the API provides such a property.
-            // Example (if available): htmlOptions.Title = docTitle;
-            // Replace the above line with the correct property name when known.
+                // Configure HTML save options.
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-            // Save the diagram as HTML using the configured options
-            string outputPath = "output.html";
-            diagram.Save(outputPath, htmlOptions);
+                // Enable saving of the document title in the HTML output.
+                htmlOptions.SaveTitle = true;
 
-            Console.WriteLine($"HTML export completed successfully: {outputPath}");
+                // Save the diagram as HTML with the configured options.
+                diagram.Save(outputPath, htmlOptions);
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

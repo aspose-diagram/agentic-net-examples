@@ -5,141 +5,76 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Interval in minutes for periodic validation
-    private const int ValidationIntervalMinutes = 60;
-
     static void Main(string[] args)
     {
-        // Expect a folder path as the first argument
-        if (args.Length == 0)
+        // Input diagram path
+        string inputPath = "input.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Error: No folder path provided.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string folderPath = args[0];
+        // Set validation interval (e.g., every 5 minutes)
+        TimeSpan interval = TimeSpan.FromMinutes(5);
 
-        // Guard: ensure the folder exists
-        if (!Directory.Exists(folderPath))
-        {
-            Console.Error.WriteLine($"Error: Folder does not exist: {folderPath}");
-            return;
-        }
+        // Create a timer that triggers the validation job periodically
+        Timer timer = new Timer(state => ValidateDiagramGeometry(inputPath), null, TimeSpan.Zero, interval);
 
-        // Create a timer that triggers validation at the defined interval
-        Timer timer = new Timer(state => RunValidation(folderPath), null,
-            TimeSpan.Zero, TimeSpan.FromMinutes(ValidationIntervalMinutes));
-
-        Console.WriteLine($"Geometry validation scheduled every {ValidationIntervalMinutes} minute(s) for folder: {folderPath}");
-        Console.WriteLine("Press Enter to exit...");
-
-        // Keep the application running until the user presses Enter
-        Console.ReadLine();
-
-        // Dispose the timer before exiting
-        timer.Dispose();
+        // Keep the application running indefinitely
+        Thread.Sleep(Timeout.Infinite);
     }
 
-    // Executes validation for all diagram files in the specified folder
-    private static void RunValidation(string folderPath)
+    // Performs geometry validation on the diagram at the specified path
+    private static void ValidateDiagramGeometry(string diagramPath)
     {
         try
         {
-            Console.WriteLine($"[{DateTime.Now}] Starting geometry validation...");
-
-            // Get all supported Visio files (VSD, VSDX, VSTX, VSSX, VTX, etc.)
-            string[] diagramFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-            foreach (string filePath in diagramFiles)
-            {
-                // Simple filter based on file extension
-                string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                if (ext != ".vsd" && ext != ".vsdx" && ext != ".vstx" && ext != ".vssx" && ext != ".vtx")
-                {
-                    continue;
-                }
-
-                // Guard: ensure the file exists (redundant but follows the rule)
-                if (!File.Exists(filePath))
-                {
-                    Console.Error.WriteLine($"File not found: {filePath}");
-                    continue;
-                }
-
-                ValidateDiagram(filePath);
-            }
-
-            Console.WriteLine($"[{DateTime.Now}] Geometry validation completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error during validation: {ex.Message}");
-        }
-    }
-
-    // Validates a single diagram file for missing or corrupted geometry entries
-    private static void ValidateDiagram(string diagramPath)
-    {
-        try
-        {
-            // Load the diagram inside a using block as required
+            // Load diagram inside a using block as required
             using (Diagram diagram = new Diagram(diagramPath))
             {
-                bool diagramHasIssues = false;
+                Console.WriteLine($"[{DateTime.Now}] Starting geometry validation for '{diagramPath}'.");
 
-                // Iterate through each page explicitly typed as Page
+                // Iterate through each page
                 for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
                     Page page = diagram.Pages[pageIndex];
 
-                    // Guard: ensure the page and its shape collection are not null
-                    if (page == null || page.Shapes == null)
-                    {
-                        continue;
-                    }
-
                     // Iterate through each shape on the page
-                    for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIdx];
-
-                        // Skip logically deleted shapes
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
-                        {
                             continue;
-                        }
 
-                        // Check for missing geometry sections
+                        // Check if geometry collection exists
                         if (shape.Geoms == null || shape.Geoms.Count == 0)
                         {
-                            Console.WriteLine($"[Warning] Shape ID {shape.ID} on page {pageIndex + 1} is missing geometry.");
-                            diagramHasIssues = true;
+                            Console.WriteLine($"Shape ID {shape.ID} on page {pageIndex + 1} is missing geometry.");
                             continue;
                         }
 
-                        // Validate each geometry within the shape
-                        for (int geomIdx = 0; geomIdx < shape.Geoms.Count; geomIdx++)
+                        // Validate each geometry section
+                        foreach (Geom geom in shape.Geoms)
                         {
-                            Geom geom = shape.Geoms[geomIdx];
-
-                            // Guard: ensure the geometry's coordinate collection exists
+                            // Ensure coordinate collection exists
                             if (geom.CoordinateCol == null || geom.CoordinateCol.Count == 0)
                             {
-                                Console.WriteLine($"[Warning] Shape ID {shape.ID} on page {pageIndex + 1} has a geometry with no coordinates (Geom index {geomIdx}).");
-                                diagramHasIssues = true;
+                                Console.WriteLine($"Shape ID {shape.ID} on page {pageIndex + 1} has corrupted geometry (empty coordinates).");
                             }
                         }
                     }
                 }
 
-                if (!diagramHasIssues)
-                {
-                    Console.WriteLine($"[Info] No geometry issues found in diagram: {Path.GetFileName(diagramPath)}");
-                }
+                Console.WriteLine($"[{DateTime.Now}] Geometry validation completed.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram '{diagramPath}': {ex.Message}");
+            // Log any errors that occur during validation
+            Console.Error.WriteLine($"Error during geometry validation: {ex.Message}");
         }
     }
 }

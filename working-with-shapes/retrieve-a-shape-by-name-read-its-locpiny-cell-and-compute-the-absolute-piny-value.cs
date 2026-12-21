@@ -6,71 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: diagram file path and shape name
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeName>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string targetShapeName = args[1];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Name of the shape to locate
+        string targetShapeName = "MyShape";
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape by its NameU property
-            Shape targetShape = null;
-            Page targetPage = null;
+            Shape? foundShape = null;
 
+            // Iterate through all pages and shapes to find the shape by its universal name
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Compare the universal name of the shape
+                    // Compare the shape's NameU (universal name) with the target name
                     if (shape.NameU == targetShapeName)
                     {
-                        targetShape = shape;
-                        targetPage = page;
+                        foundShape = shape;
                         break;
                     }
                 }
-
-                if (targetShape != null)
+                if (foundShape != null)
                     break;
             }
 
-            if (targetShape == null)
+            if (foundShape == null)
             {
-                Console.Error.WriteLine($"Error: Shape with name \"{targetShapeName}\" not found.");
+                Console.Error.WriteLine($"Shape with name \"{targetShapeName}\" not found.");
                 return;
             }
 
-            // Read the LocPinY cell (local pin Y) value
-            double locPinY = targetShape.XForm.LocPinY.Value;
+            // Read the LocPinY cell (local pin Y offset)
+            double locPinY = foundShape.XForm.LocPinY.Value;
 
-            // Compute the absolute PinY value.
-            // For a simple (non‑grouped) shape, the absolute PinY can be approximated as:
-            //   absolutePinY = PinY + LocPinY
-            // If the shape is inside a group, a more complex calculation would be required.
-            double absolutePinY = targetShape.XForm.PinY.Value + locPinY;
+            // Read the PinY cell (shape's Y position on the page)
+            double pinY = foundShape.XForm.PinY.Value;
 
-            // Output the results
-            Console.WriteLine($"Shape NameU: {targetShape.NameU}");
-            Console.WriteLine($"LocPinY (local pin Y): {locPinY}");
-            Console.WriteLine($"Computed absolute PinY: {absolutePinY}");
+            // Compute the absolute PinY value (page coordinate of the shape's pin)
+            double absolutePinY = pinY + locPinY;
+
+            // Output the result
+            Console.WriteLine($"Shape \"{targetShapeName}\" LocPinY: {locPinY}");
+            Console.WriteLine($"Shape \"{targetShapeName}\" PinY: {pinY}");
+            Console.WriteLine($"Absolute PinY value: {absolutePinY}");
         }
         catch (Exception ex)
         {
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

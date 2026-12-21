@@ -6,43 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths (use defaults if not provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsd";
-        string outputPath = args.Length > 1 ? args[1] : "output.csv";
+        // Define input Visio file and output CSV file paths.
+        string inputPath = "input.vsd";
+        string outputPath = "output.csv";
 
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the directory for the output file exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
-
-        // Use a FileStream inside a using block to write the CSV output
         try
         {
-            using (FileStream outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-            {
-                // Load the Visio diagram
-                Diagram diagram = new Diagram(inputPath);
+            // Load the Visio diagram from the input file.
+            Diagram diagram = new Diagram(inputPath);
 
-                // Save the diagram as CSV directly to the FileStream
-                diagram.Save(outputStream, SaveFileFormat.Csv);
+            // Create a FileStream for the CSV output inside a using block.
+            using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            {
+                // Save the diagram as CSV to the stream.
+                diagram.Save(fs, SaveFileFormat.Csv);
             }
 
-            Console.WriteLine($"Conversion successful. CSV saved to: {outputPath}");
+            Console.WriteLine($"Diagram successfully converted to CSV: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }

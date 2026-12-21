@@ -1,104 +1,82 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least two pages (zero‑based index 1 is page two).
+                // Ensure there are at least two pages to clone
                 if (diagram.Pages.Count < 2)
                 {
                     Console.Error.WriteLine("The diagram does not contain a second page to clone.");
                     return;
                 }
 
-                // Retrieve the source page (page two).
+                // Retrieve the source page (second page, index 1)
                 Page sourcePage = diagram.Pages[1];
 
-                // Create a new blank page.
+                // Create a new page and copy the source page's content
                 Page clonedPage = new Page();
-
-                // Assign a unique ID to the new page (max existing ID + 1).
-                int maxPageId = 0;
-                foreach (Page p in diagram.Pages)
-                {
-                    if (p.ID > maxPageId)
-                        maxPageId = p.ID;
-                }
-                clonedPage.ID = maxPageId + 1;
-
-                // Copy the contents of the source page into the new page.
                 clonedPage.Copy(sourcePage);
 
-                // Rename the cloned page.
+                // Determine a unique ID for the new page
+                int maxId = 0;
+                foreach (Page p in diagram.Pages)
+                {
+                    if (p.ID > maxId)
+                        maxId = p.ID;
+                }
+                clonedPage.ID = maxId + 1;
+
+                // Rename the cloned page
                 clonedPage.Name = "ClonedPage";
 
-                // Add the cloned page to the diagram.
+                // Add the cloned page to the diagram
                 diagram.Pages.Add(clonedPage);
 
-                // ------------------------------------------------------------
-                // Create a new stylesheet with distinct visual settings.
-                // ------------------------------------------------------------
+                // Create a new stylesheet with different visual settings
                 StyleSheet newStyle = new StyleSheet();
-
-                // Assign a unique stylesheet ID.
                 newStyle.ID = diagram.StyleSheets.Count + 1;
+                newStyle.Name = "CustomStyle";
 
-                // ----- Text style (Char) -----
-                Aspose.Diagram.Char textChar = new Aspose.Diagram.Char();
-                textChar.IX = 0; // first character style entry
-                textChar.Color.Value = "#FF0000"; // red text
-                newStyle.Chars.Add(textChar);
+                // Example line style: red line color
+                newStyle.Line.LineColor.Value = "#FF0000";
 
-                // ----- Line style -----
-                newStyle.Line.LineColor.Value = "#00FF00"; // green line color
-                newStyle.Line.LineWeight.Value = 0.02; // thin line
+                // Example fill style: light blue background
+                newStyle.Fill.FillForegnd.Value = "#ADD8E6";
+                newStyle.Fill.FillPattern.Value = 1; // Solid fill
 
-                // ----- Fill style -----
-                newStyle.Fill.FillPattern.Value = 1; // solid fill
-                newStyle.Fill.FillForegnd.Value = "#0000FF"; // blue fill
-
-                // Add the stylesheet to the diagram's collection.
+                // Add the stylesheet to the diagram
                 diagram.StyleSheets.Add(newStyle);
 
-                // Apply the new stylesheet to the cloned page.
-                // ApplyStyle(lineStyleId, fillStyleId, textStyleId)
+                // Apply the new stylesheet to the cloned page
                 clonedPage.ApplyStyle(newStyle.ID, newStyle.ID, newStyle.ID);
 
-                // ------------------------------------------------------------
-                // Save the modified diagram to the specified output file.
-                // ------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

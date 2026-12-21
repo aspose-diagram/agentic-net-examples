@@ -6,67 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve the plain text of the shape.
-                    string plainText = shape.Text.Value.Text;
+                    // Get the plain text of the shape
+                    string shapeText = shape.Text.Value.Text;
 
-                    // Process only shapes that contain text.
-                    if (string.IsNullOrEmpty(plainText))
+                    // Skip shapes without text
+                    if (string.IsNullOrEmpty(shapeText))
                         continue;
 
-                    // Iterate over each character in the text.
-                    for (int i = 0; i < plainText.Length; i++)
+                    // Ensure the Chars collection matches the text length
+                    // Iterate each character index
+                    for (int i = 0; i < shapeText.Length && i < shape.Chars.Count; i++)
                     {
-                        char c = plainText[i];
-
-                        // Check if the character is a vowel (case‑insensitive).
-                        if ("AEIOUaeiou".IndexOf(c) >= 0)
+                        char c = shapeText[i];
+                        // Check if the character is a vowel (case‑insensitive)
+                        bool isVowel = "AEIOUaeiou".IndexOf(c) >= 0;
+                        if (isVowel)
                         {
-                            // Ensure the character index exists in the Chars collection.
-                            if (i < shape.Chars.Count)
-                            {
-                                // Apply underline style to the vowel character.
-                                shape.Chars[i].Style.Value = StyleValue.Underline;
-                            }
+                            // Retrieve current style flags
+                            StyleValue currentStyle = shape.Chars[i].Style.Value;
+                            // Add underline flag while preserving other styles
+                            shape.Chars[i].Style.Value = currentStyle | StyleValue.Underline;
                         }
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

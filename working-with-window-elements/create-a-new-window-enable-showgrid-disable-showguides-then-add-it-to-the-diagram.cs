@@ -6,7 +6,7 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path for the diagram
+        // Output file path for the resulting diagram
         string outputPath = "output.vsdx";
 
         try
@@ -17,25 +17,25 @@ class Program
                 // Create a new Window instance
                 Window window = new Window();
 
-                // Enable the grid visibility in the window
+                // Enable the grid display in the window
                 window.ShowGrid = BOOL.True;
 
-                // Disable the guides visibility in the window
+                // Disable the guides display in the window
                 window.ShowGuides = BOOL.False;
 
                 // Add the configured window to the diagram's window collection
                 diagram.Windows.Add(window);
 
-                // Save the diagram to the specified file in VSDX format
+                // Save the diagram to a VSDX file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            Console.WriteLine("Diagram saved successfully to " + outputPath);
+            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine("Error: " + ex.Message);
+            // Write any errors to the error output stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -9,26 +9,21 @@ class Program
     {
         // Define input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define the width threshold (in inches) for updating geometry vertices
+        // Width threshold (in inches) for applying geometry updates
         double widthThreshold = 2.0;
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages in the diagram
@@ -37,54 +32,48 @@ class Program
                     // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip shapes that are logically deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve the shape's width (in inches)
-                        double shapeWidth = shape.XForm.Width.Value;
-
-                        // Update geometry vertices only if the width exceeds the threshold
-                        if (shapeWidth > widthThreshold)
+                        // Check if the shape's width exceeds the defined threshold
+                        if (shape.XForm.Width.Value > widthThreshold)
                         {
-                            // Iterate over each geometry section of the shape
+                            // Process each geometry section of the shape
                             foreach (Geom geom in shape.Geoms)
                             {
-                                // Iterate over each coordinate (vertex) in the geometry collection
-                                // The collection holds objects such as MoveTo, LineTo, etc.
-                                for (int i = 0; i < geom.CoordinateCol.Count; i++)
+                                // Iterate over each coordinate (vertex) in the geometry
+                                foreach (Coordinate coord in geom.CoordinateCol)
                                 {
-                                    object coordObj = geom.CoordinateCol[i];
-
-                                    // Handle MoveTo vertices
-                                    if (coordObj is MoveTo moveTo)
+                                    // Update MoveTo vertices
+                                    if (coord is MoveTo moveTo)
                                     {
-                                        // Shift the vertex by a small offset
-                                        moveTo.X.Value += 0.5;
-                                        moveTo.Y.Value += 0.5;
+                                        moveTo.X.Value *= 1.1;
+                                        moveTo.Y.Value *= 1.1;
                                     }
-                                    // Handle LineTo vertices
-                                    else if (coordObj is LineTo lineTo)
+                                    // Update LineTo vertices
+                                    else if (coord is LineTo lineTo)
                                     {
-                                        // Shift the vertex by a small offset
-                                        lineTo.X.Value += 0.5;
-                                        lineTo.Y.Value += 0.5;
+                                        lineTo.X.Value *= 1.1;
+                                        lineTo.Y.Value *= 1.1;
                                     }
-                                    // Additional vertex types (e.g., ArcTo) can be processed similarly if needed
+                                    // Other coordinate types (e.g., ArcTo) are ignored for this example
                                 }
                             }
+
+                            // Refresh shape data after geometry modifications
+                            shape.RefreshData();
                         }
                     }
                 }
 
-                // Save the modified diagram to the output file using the correct overload
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

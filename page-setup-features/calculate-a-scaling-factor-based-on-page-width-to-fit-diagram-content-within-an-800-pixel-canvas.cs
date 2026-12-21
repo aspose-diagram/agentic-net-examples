@@ -1,74 +1,67 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
+                // Ensure the diagram has at least one page.
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
                 // Retrieve the first (foreground) page.
                 Page page = diagram.Pages[0];
 
-                // Get the page width in inches via the PageProps object.
+                // Get the page width in inches.
                 double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
 
-                // Guard against invalid width values.
-                if (pageWidthInches <= 0)
-                {
-                    Console.Error.WriteLine("Error: Invalid page width retrieved from diagram.");
-                    return;
-                }
+                // Define the target canvas width in pixels.
+                const double canvasPixels = 800.0;
 
-                // Assume a standard screen DPI of 96 dots per inch.
+                // Assume a standard screen DPI of 96 pixels per inch.
                 const double dpi = 96.0;
 
-                // Convert page width to pixels.
-                double pageWidthPixels = pageWidthInches * dpi;
+                // Calculate the scaling factor needed to fit the page width into the canvas.
+                double scalingFactor = canvasPixels / (pageWidthInches * dpi);
 
-                // Desired canvas width in pixels.
-                const double canvasWidthPixels = 800.0;
-
-                // Calculate scaling factor to fit the diagram within the canvas.
-                double scalingFactor = canvasWidthPixels / pageWidthPixels;
-
-                // Output the result.
+                // Output the calculated scaling factor.
                 Console.WriteLine($"Page width (inches): {pageWidthInches}");
-                Console.WriteLine($"Page width (pixels) at {dpi} DPI: {pageWidthPixels}");
-                Console.WriteLine($"Scaling factor to fit within {canvasWidthPixels}px: {scalingFactor}");
+                Console.WriteLine($"Scaling factor to fit {canvasPixels}px canvas: {scalingFactor}");
+
+                // Optionally, apply the scaling factor to the page's print properties.
+                page.PageSheet.PrintProps.ScaleX.Value = scalingFactor;
+                page.PageSheet.PrintProps.ScaleY.Value = scalingFactor;
+
+                // Save the diagram with the updated scaling (optional).
+                string outputPath = "output.vsdx";
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved with updated scaling to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

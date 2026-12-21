@@ -1,109 +1,95 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: inputPath, outputPath, shapeId, fieldValue
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputDiagramPath> <shapeId> <fieldValue>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-        string newFieldValue = args[3];
-
-        // Guard: check input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block (mandatory pattern)
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the shape with the specified ID across all pages
-                Shape targetShape = null;
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram contains at least one page.
+                if (diagram.Pages.Count == 0)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        if (shape.ID == shapeId)
-                        {
-                            targetShape = shape;
-                            break;
-                        }
-                    }
-                    if (targetShape != null)
-                        break;
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Ensure the shape's Fields collection is available
-                if (targetShape.Fields == null)
+                // Get the first page.
+                Page page = diagram.Pages[0];
+
+                // Ensure the page contains at least one shape.
+                if (page.Shapes.Count == 0)
                 {
-                    Console.Error.WriteLine("The shape's Fields collection is null.");
+                    Console.Error.WriteLine("The page contains no shapes.");
                     return;
                 }
 
-                // Check if a field with the same value already exists
-                bool fieldExists = false;
-                foreach (Field existingField in targetShape.Fields)
+                // Get the first shape on the page.
+                Shape shape = page.Shapes[0];
+
+                // Create a new field instance.
+                Field newField = new Field();
+
+                // Set the field type to Undefined (using the enum value).
+                newField.Type.Value = TypeFieldValue.Undefined; // Fixed: assign enum directly
+
+                // Set the field value string.
+                newField.Value.Val = "SampleFieldValue";
+
+                // Set unit information for the value (undefined unit and empty formula).
+                newField.Value.Ufev.Unit = MeasureConst.Undefined;
+                newField.Value.Ufev.F = "";
+
+                // Ensure the field is not marked as deleted.
+                newField.Del = BOOL.False;
+
+                // Check if a field with the same type and value already exists on the shape.
+                bool exists = false;
+                foreach (Field existingField in shape.Fields)
                 {
-                    // Guard against null Value (should not happen, but be safe)
-                    if (existingField.Value != null && existingField.Value.Val == newFieldValue)
+                    // Compare the type (as enum) and the value string.
+                    if (existingField.Type.Value == newField.Type.Value &&
+                        existingField.Value.Val == newField.Value.Val)
                     {
-                        fieldExists = true;
+                        exists = true;
                         break;
                     }
                 }
 
-                if (fieldExists)
+                // Add the field only if it does not already exist.
+                if (!exists)
                 {
-                    Console.WriteLine("A field with the specified value already exists on the shape. No duplicate will be added.");
+                    shape.Fields.Add(newField);
+                    Console.WriteLine("Field added to the shape.");
                 }
                 else
                 {
-                    // Create a new field and set its value
-                    Field newField = new Field();
-                    // The Value object is read‑only, but its inner Val property can be set
-                    newField.Value.Val = newFieldValue;
-                    // Ensure the field is not marked as deleted
-                    newField.Del = BOOL.False;
-
-                    // Add the new field to the shape
-                    targetShape.Fields.Add(newField);
-                    Console.WriteLine("New field added to the shape.");
+                    Console.WriteLine("Field already exists on the shape; no duplicate added.");
                 }
 
-                // Save the modified diagram
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

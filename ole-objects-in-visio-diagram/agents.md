@@ -4,10 +4,10 @@ display_name: Ole Objects In Visio Diagram
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 30
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 30 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -65,12 +65,11 @@ You always use explicit types (never `var`), include all required `using` direct
 | `System.IO` | 30 | File, Stream, Path, Directory operations |
 | `Aspose.Diagram.Saving` | 7 | Save options (PDF, PNG, HTML, SVG, XPS) |
 | `System.Collections.Generic` | 5 | List, Dictionary, HashSet |
+| `System.Text` | 2 | StringBuilder |
 | `System.IO.Compression` | 2 | Supporting utilities |
 | `Aspose.Cells` | 1 | Supporting utilities |
 | `Aspose.Cells.Saving` | 1 | Supporting utilities |
-| `System.Text` | 1 | StringBuilder |
 | `System.Text.Json` | 1 | JSON serialization |
-| `System.Linq` | 1 | LINQ queries on collections |
 
 ## Common Code Pattern
 
@@ -109,10 +108,10 @@ class Program
 | [compress-ole-object-streams-using-zip-compression-before-saving-the-visio-diagram-to-reduce-file-size.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/compress-ole-object-streams-using-zip-compression-before-saving-the-visio-diagram-to-reduce-file-size.cs) | `Diagram`, `Pages`, `Save` | Compress ole object streams using zip compression before saving the visio diagram to reduce file size |
 | [configure-the-diagram-saver-to-retain-ole-objects-when-converting-the-visio-file-to-svg-format.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/configure-the-diagram-saver-to-retain-ole-objects-when-converting-the-visio-file-to-svg-format.cs) | `Diagram`, `SVGSaveOptions`, `Save` | Configure the diagram saver to retain ole objects when converting the visio file to svg format |
 | [convert-embedded-ole-excel-worksheets-to-csv-files-while-preserving-cell-formatting-information.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/convert-embedded-ole-excel-worksheets-to-csv-files-while-preserving-cell-formatting-information.cs) | `Diagram`, `Pages`, `Shapes` | Convert embedded ole excel worksheets to csv files while preserving cell formatting information |
-| [create-a-copy-of-a-visio-diagram-with-all-ole-objects-converted-to-embedded-images.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/create-a-copy-of-a-visio-diagram-with-all-ole-objects-converted-to-embedded-images.cs) | `Diagram`, `ImageSaveOptions`, `Pages` | Create a copy of a visio diagram with all ole objects converted to embedded images |
+| [create-a-copy-of-a-visio-diagram-with-all-ole-objects-converted-to-embedded-images.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/create-a-copy-of-a-visio-diagram-with-all-ole-objects-converted-to-embedded-images.cs) | `AddShape`, `Diagram`, `ImageSaveOptions` | Create a copy of a visio diagram with all ole objects converted to embedded images |
 | [delete-ole-objects-whose-embedded-type-matches-excel-worksheets-from-the-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/delete-ole-objects-whose-embedded-type-matches-excel-worksheets-from-the-diagram.cs) | `Diagram`, `Pages`, `Save` | Delete ole objects whose embedded type matches excel worksheets from the diagram |
 | [detect-and-log-ole-objects-that-reference-missing-external-files-during-diagram-validation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/detect-and-log-ole-objects-that-reference-missing-external-files-during-diagram-validation.cs) | `Diagram`, `Pages`, `Shapes` | Detect and log ole objects that reference missing external files during diagram validation |
-| [enable-lazy-loading-of-ole-objects-to-improve-initial-diagram-opening-performance.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/enable-lazy-loading-of-ole-objects-to-improve-initial-diagram-opening-performance.cs) | `Diagram`, `Pages`, `Save` | Enable lazy loading of ole objects to improve initial diagram opening performance |
+| [enable-lazy-loading-of-ole-objects-to-improve-initial-diagram-opening-performance.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/enable-lazy-loading-of-ole-objects-to-improve-initial-diagram-opening-performance.cs) | `Diagram`, `Save`, `diagram` | Enable lazy loading of ole objects to improve initial diagram opening performance |
 | [export-ole-objects-to-a-zip-archive-while-preserving-original-directory-hierarchy-based-on-object-names.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/export-ole-objects-to-a-zip-archive-while-preserving-original-directory-hierarchy-based-on-object-names.cs) | `Diagram`, `Pages`, `Shapes` | Export ole objects to a zip archive while preserving original directory hierarchy based on object names |
 | [extract-the-binary-data-of-each-ole-object-and-save-it-as-separate-files-preserving-original-extensions.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/extract-the-binary-data-of-each-ole-object-and-save-it-as-separate-files-preserving-original-extensions.cs) | `Diagram`, `Pages`, `Shapes` | Extract the binary data of each ole object and save it as separate files preserving original extensions |
 | [filter-ole-objects-by-size-threshold-and-remove-those-exceeding-a-specified-megabyte-limit.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/filter-ole-objects-by-size-threshold-and-remove-those-exceeding-a-specified-megabyte-limit.cs) | `Diagram`, `Pages`, `Save` | Filter ole objects by size threshold and remove those exceeding a specified megabyte limit |
@@ -123,7 +122,7 @@ class Program
 | [merge-ole-objects-from-multiple-diagrams-into-a-single-master-diagram-preserving-original-positions.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/merge-ole-objects-from-multiple-diagrams-into-a-single-master-diagram-preserving-original-positions.cs) | `Diagram` | Merge ole objects from multiple diagrams into a single master diagram preserving original positions |
 | [programmatically-unlock-ole-objects-that-are-password-protected-using-a-supplied-decryption-key.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/programmatically-unlock-ole-objects-that-are-password-protected-using-a-supplied-decryption-key.cs) | `Diagram`, `Pages`, `Save` | Programmatically unlock ole objects that are password protected using a supplied decryption key |
 | [read-ole-object-metadata-such-as-source-file-name-and-creation-date-for-audit-purposes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/read-ole-object-metadata-such-as-source-file-name-and-creation-date-for-audit-purposes.cs) | `Diagram`, `Pages`, `Shapes` | Read ole object metadata such as source file name and creation date for audit purposes |
-| [render-a-preview-image-of-each-ole-object-and-embed-it-as-a-shape-thumbnail.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/render-a-preview-image-of-each-ole-object-and-embed-it-as-a-shape-thumbnail.cs) | `AddShape`, `Diagram`, `ImageSaveOptions` | Render a preview image of each ole object and embed it as a shape thumbnail |
+| [render-a-preview-image-of-each-ole-object-and-embed-it-as-a-shape-thumbnail.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/render-a-preview-image-of-each-ole-object-and-embed-it-as-a-shape-thumbnail.cs) | `Diagram`, `ImageSaveOptions`, `Pages` | Render a preview image of each ole object and embed it as a shape thumbnail |
 | [replace-a-specific-ole-object-identified-by-its-index-with-a-new-external-pdf-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/replace-a-specific-ole-object-identified-by-its-index-with-a-new-external-pdf-file.cs) | `Diagram`, `Pages`, `Save` | Replace a specific ole object identified by its index with a new external pdf file |
 | [replace-all-ole-objects-of-type-powerpoint-with-a-placeholder-image-to-reduce-diagram-complexity.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/replace-all-ole-objects-of-type-powerpoint-with-a-placeholder-image-to-reduce-diagram-complexity.cs) | `Diagram`, `Pages`, `Save` | Replace all ole objects of type powerpoint with a placeholder image to reduce diagram complexity |
 | [serialize-ole-object-information-into-json-format-for-integration-with-external-inventory-systems.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/ole-objects-in-visio-diagram/serialize-ole-object-information-into-json-format-for-integration-with-external-inventory-systems.cs) | `Diagram`, `Pages`, `Shapes` | Serialize ole object information into json format for integration with external inventory systems |
@@ -241,7 +240,7 @@ Frequently asked questions about **Ole Objects In Visio Diagram** in **Aspose.Di
 
 **Q: How do I get started with Ole Objects In Visio Diagram in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -272,4 +271,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

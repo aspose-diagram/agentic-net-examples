@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,44 +19,35 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
-                if (diagram.Pages.Count == 0)
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Identify the triangle shape by its master name
+                        if (shape.Master != null && shape.Master.Name == "Triangle")
+                        {
+                            // Set fill transparency to achieve 75% opacity (transparency = 0.25)
+                            shape.Fill.FillForegndTrans.Value = 0.25;
+                        }
+                    }
                 }
 
-                // Access the first page.
-                Page page = diagram.Pages[0];
-
-                // Attempt to retrieve a shape that is expected to be a triangle.
-                // Here we use shape ID 1 as an example; adjust the ID as needed.
-                Shape triangleShape = page.Shapes.GetShape(1);
-
-                // Verify the shape is not logically deleted.
-                if (triangleShape.Del == BOOL.True)
-                {
-                    Console.Error.WriteLine("The target shape is deleted.");
-                    return;
-                }
-
-                // Set the fill foreground transparency to 75 percent (semi‑transparent).
-                // Transparency is expressed as a percentage value (0‑100).
-                triangleShape.Fill.FillForegndTrans.Value = 75;
-
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Triangle opacity adjusted and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,43 +6,33 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_protected.vsdx");
-
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate shapes using indexer
-                for (int i = 0; i < page.Shapes.Count; i++)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    Shape shape = page.Shapes[i];
-
-                    // Check if the shape's name contains "Banner" (case-insensitive)
+                    // Check if the shape's universal name contains "Banner" (case-insensitive)
                     if (!string.IsNullOrEmpty(shape.NameU) &&
                         shape.NameU.IndexOf("Banner", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        // Apply protection to the shape by setting various lock flags to TRUE
+                        // Apply protection to the shape by setting various lock flags
                         shape.Protection.LockAspect.Value = BOOL.True;
                         shape.Protection.LockBegin.Value = BOOL.True;
                         shape.Protection.LockCalcWH.Value = BOOL.True;
@@ -69,10 +59,10 @@ class Program
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with protection applied to \"Banner\" shapes: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -1,143 +1,72 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for modified Visio files
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <directoryPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string directoryPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Verify the directory exists
-        if (!Directory.Exists(directoryPath))
+        // Get all Visio files in the input folder (VSDX, VSD, VDX)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+        foreach (string filePath in visioFiles)
         {
-            Console.Error.WriteLine($"Directory does not exist: {directoryPath}");
-            return;
-        }
-
-        // Define Visio file extensions to process
-        string[] visioExtensions = new string[]
-        {
-            ".vsdx", ".vsd", ".vsx", ".vtx",
-            ".vsdm", ".vssx", ".vss", ".vstx",
-            ".vst", ".vssm", ".vstm"
-        };
-
-        // Get all files in the directory
-        string[] allFiles = Directory.GetFiles(directoryPath);
-
-        foreach (string filePath in allFiles)
-        {
-            // Process only supported Visio files
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (Array.IndexOf(visioExtensions, ext) < 0)
-            {
-                continue;
-            }
-
-            // Guard against missing file (should not happen after GetFiles, but per rules)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            string extension = Path.GetExtension(filePath).ToLowerInvariant();
+            if (extension != ".vsdx" && extension != ".vsd" && extension != ".vdx")
+                continue; // Skip non‑Visio files
 
             try
             {
-                // Load the Visio diagram inside a using block for proper disposal
+                // Load the diagram
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Iterate through each page in the diagram
+                    // Iterate through each page
                     foreach (Page page in diagram.Pages)
                     {
                         // Iterate through each shape on the page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Skip logically deleted shapes
+                            // Skip deleted shapes
                             if (shape.Del == BOOL.True)
                                 continue;
 
-                            // Check if the custom property already exists
-                            bool propertyExists = false;
-                            foreach (Prop existingProp in shape.Props)
-                            {
-                                if (existingProp.Name == "MyCustomField")
-                                {
-                                    propertyExists = true;
-                                    break;
-                                }
-                            }
+                            // Create a new custom property (Prop)
+                            Prop customProp = new Prop();
+                            customProp.Name = "CustomField";
+                            customProp.Label.Value = "Custom Field";
+                            customProp.Value.Val = "Added";
+                            customProp.Type.Value = TypePropValue.String;
 
-                            // Add the custom property if it does not exist
-                            if (!propertyExists)
-                            {
-                                Prop customProp = new Prop();
-                                customProp.Name = "MyCustomField";
-                                customProp.Label.Value = "My Custom Field";
-                                customProp.Value.Val = "DefaultValue";
-                                customProp.Type.Value = TypePropValue.String;
-                                shape.Props.Add(customProp);
-                            }
+                            // Add the custom property to the shape
+                            shape.Props.Add(customProp);
                         }
                     }
 
-                    // Determine the appropriate save format based on file extension
-                    SaveFileFormat saveFormat = SaveFileFormat.Vsdx; // default fallback
-                    switch (ext)
-                    {
-                        case ".vsdx":
-                            saveFormat = SaveFileFormat.Vsdx;
-                            break;
-                        case ".vsd":
-                            saveFormat = SaveFileFormat.Vsd;
-                            break;
-                        case ".vsx":
-                            saveFormat = SaveFileFormat.Vsx;
-                            break;
-                        case ".vtx":
-                            saveFormat = SaveFileFormat.Vtx;
-                            break;
-                        case ".vsdm":
-                            saveFormat = SaveFileFormat.Vsdm;
-                            break;
-                        case ".vssx":
-                            saveFormat = SaveFileFormat.Vssx;
-                            break;
-                        case ".vss":
-                            saveFormat = SaveFileFormat.Vss;
-                            break;
-                        case ".vstx":
-                            saveFormat = SaveFileFormat.Vstx;
-                            break;
-                        case ".vst":
-                            saveFormat = SaveFileFormat.Vst;
-                            break;
-                        case ".vssm":
-                            saveFormat = SaveFileFormat.Vssm;
-                            break;
-                        case ".vstm":
-                            saveFormat = SaveFileFormat.Vstm;
-                            break;
-                        default:
-                            Console.Error.WriteLine($"Unsupported Visio format for file: {filePath}");
-                            continue;
-                    }
+                    // Build output file path preserving original file name
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
 
-                    // Save the modified diagram, overwriting the original file
-                    diagram.Save(filePath, saveFormat);
+                    // Save the modified diagram in VSDX format
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
+
+                Console.WriteLine($"Processed and saved: {filePath}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

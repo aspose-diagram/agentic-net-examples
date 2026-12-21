@@ -5,153 +5,104 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Simple DTO to store a snapshot of a hyperlink's properties
-    private class HyperlinkSnapshot
-    {
-        public string Name { get; set; }
-        public string Address { get; set; }
-        public string SubAddress { get; set; }
-        public string Description { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
-
-        // Dictionary to keep original hyperlink data for rollback (keyed by shape ID)
-        var originalHyperlinks = new Dictionary<long, List<HyperlinkSnapshot>>();
-
+        Diagram diagram = null;
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
 
-            // -----------------------------------------------------------------
-            // STEP 1: Capture original hyperlink settings for every shape
-            // -----------------------------------------------------------------
+        // Backup structure to store original hyperlink settings per shape
+        var backups = new List<(Shape shape, List<Hyperlink> originalLinks)>();
+
+        // Iterate pages and shapes to create backups of existing hyperlinks
+        foreach (Page page in diagram.Pages)
+        {
+            foreach (Shape shape in page.Shapes)
+            {
+                if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
+                {
+                    var originalList = new List<Hyperlink>();
+                    foreach (Hyperlink link in shape.Hyperlinks)
+                    {
+                        // Clone hyperlink properties
+                        var copy = new Hyperlink();
+                        copy.Name = link.Name;
+                        copy.Address.Value = link.Address.Value;
+                        copy.SubAddress.Value = link.SubAddress.Value;
+                        copy.Description.Value = link.Description.Value;
+                        copy.NewWindow.Value = link.NewWindow.Value;
+                        originalList.Add(copy);
+                    }
+                    backups.Add((shape, originalList));
+                }
+            }
+        }
+
+        try
+        {
+            // Update hyperlink settings (example: change address and open in same window)
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Ensure the Hyperlinks collection is present and not empty
-                    if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
-                    {
-                        var snapshotList = new List<HyperlinkSnapshot>();
-                        foreach (Hyperlink link in shape.Hyperlinks)
-                        {
-                            var snap = new HyperlinkSnapshot
-                            {
-                                Name = link.Name,
-                                Address = link.Address?.Value,
-                                SubAddress = link.SubAddress?.Value,
-                                Description = link.Description?.Value
-                            };
-                            snapshotList.Add(snap);
-                        }
-                        originalHyperlinks[shape.ID] = snapshotList;
-                    }
-                }
-            }
-
-            // -----------------------------------------------------------------
-            // STEP 2: Perform hyperlink updates (example: append a query string)
-            // -----------------------------------------------------------------
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
                     if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
                     {
                         foreach (Hyperlink link in shape.Hyperlinks)
                         {
-                            // Only modify if an address is present
-                            if (link.Address != null && !string.IsNullOrEmpty(link.Address.Value))
-                            {
-                                // Example modification – append "?updated" to the URL
-                                link.Address.Value = link.Address.Value + "?updated";
-                            }
+                            // Example modification – replace address and set NewWindow to false
+                            link.Address.Value = "https://updated.example.com";
+                            link.NewWindow.Value = BOOL.False;
                         }
                     }
                 }
             }
 
-            // -----------------------------------------------------------------
-            // STEP 3: Save the updated diagram
-            // -----------------------------------------------------------------
+            // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // An error occurred – attempt to rollback to original hyperlink settings
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
-            Console.Error.WriteLine("Attempting to restore original hyperlink data...");
+            Console.Error.WriteLine($"Error during hyperlink update: {ex.Message}");
+            // Rollback: restore original hyperlink collections from backups
+            foreach (var backup in backups)
+            {
+                var shape = backup.shape;
+                // Clear current hyperlinks
+                shape.Hyperlinks.Clear();
+                // Restore original hyperlinks
+                foreach (var originalLink in backup.originalLinks)
+                {
+                    shape.Hyperlinks.Add(originalLink);
+                }
+            }
 
+            // Attempt to save the rolled-back diagram
             try
             {
-                // Reload the original diagram to ensure a clean state for rollback
-                Diagram rollbackDiagram = new Diagram(inputPath);
-
-                // Restore saved hyperlink snapshots
-                foreach (Page page in rollbackDiagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        if (originalHyperlinks.TryGetValue(shape.ID, out var savedLinks))
-                        {
-                            // Clear any existing hyperlinks on the shape
-                            if (shape.Hyperlinks != null)
-                            {
-                                shape.Hyperlinks.Clear();
-                            }
-
-                            // Re‑add each saved hyperlink
-                            foreach (var snap in savedLinks)
-                            {
-                                Hyperlink restoredLink = new Hyperlink();
-                                restoredLink.Name = snap.Name;
-                                if (restoredLink.Address != null)
-                                    restoredLink.Address.Value = snap.Address;
-                                if (restoredLink.SubAddress != null)
-                                    restoredLink.SubAddress.Value = snap.SubAddress;
-                                if (restoredLink.Description != null)
-                                    restoredLink.Description.Value = snap.Description;
-
-                                shape.Hyperlinks.Add(restoredLink);
-                            }
-                        }
-                    }
-                }
-
-                // Save the rolled‑back diagram (overwrite the intended output)
-                rollbackDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine("Rollback completed successfully.");
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-            catch (Exception rollbackEx)
+            catch (Exception saveEx)
             {
-                Console.Error.WriteLine($"Rollback failed: {rollbackEx.Message}");
+                Console.Error.WriteLine($"Failed to save rolled-back diagram: {saveEx.Message}");
             }
         }
     }

@@ -6,71 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: inputPath, shapeNameU, hyperlinkUrl, hyperlinkName, outputPath
-        if (args.Length < 5)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <shapeNameU> <hyperlinkUrl> <hyperlinkName> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeNameU = args[1];
-        string hyperlinkUrl = args[2];
-        string hyperlinkName = args[3];
-        string outputPath = args[4];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the shape with the specified NameU across all pages
-                Shape targetShape = null;
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        if (shape != null && shape.NameU == shapeNameU)
-                        {
-                            targetShape = shape;
-                            break;
-                        }
-                    }
-                    if (targetShape != null) break;
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape with NameU '{shapeNameU}' not found in the diagram.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
+                // Get the first page
+                Page page = diagram.Pages[0];
+
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The first page contains no shapes.");
+                    return;
+                }
+
+                // Select the first shape on the first page
+                Shape shape = page.Shapes[0];
+
                 // Create a new hyperlink instance
                 Hyperlink link = new Hyperlink();
-                // Set the descriptive name for the hyperlink
-                link.Name = hyperlinkName;
-                // Set the external URL address
-                link.Address.Value = hyperlinkUrl;
 
-                // Add the hyperlink to the shape's Hyperlinks collection
-                targetShape.Hyperlinks.Add(link);
+                // Set a descriptive name for the hyperlink
+                link.Name = "ExampleSite";
 
-                // Save the modified diagram to the specified output path
+                // Set the external website address
+                link.Address.Value = "https://www.example.com";
+
+                // Configure the hyperlink to open in a new window
+                link.NewWindow.Value = BOOL.True;
+
+                // Add the hyperlink to the shape's hyperlink collection
+                shape.Hyperlinks.Add(link);
+
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Hyperlink added successfully. Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,89 +6,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Create a new empty diagram.
-        Diagram diagram;
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
         try
         {
-            diagram = new Diagram();
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create diagram: {ex.Message}");
-            return;
-        }
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Ensure the diagram has at least one page.
-        if (diagram.Pages == null || diagram.Pages.Count == 0)
-        {
-            Console.Error.WriteLine("Diagram does not contain any pages.");
-            return;
-        }
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("Diagram contains no pages.");
+                return;
+            }
 
-        // Get the first page.
-        Page page = diagram.Pages[0];
+            // Work with the first page
+            Page page = diagram.Pages[0];
 
-        // Add a rectangle shape to the page.
-        long shapeId;
-        try
-        {
-            // PinX, PinY coordinates and master name for a rectangle.
-            shapeId = page.AddShape(2.0, 2.0, "Rectangle");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to add shape: {ex.Message}");
-            return;
-        }
+            // Add a rectangle shape to the page
+            long shapeId = page.AddShape(1.0, 1.0, "Rectangle");
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-        // Retrieve the shape instance from the page.
-        Shape shape;
-        try
-        {
-            shape = page.Shapes.GetShape(shapeId);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to retrieve shape: {ex.Message}");
-            return;
-        }
+            // Record initial hyperlink count
+            int initialCount = shape.Hyperlinks != null ? shape.Hyperlinks.Count : 0;
 
-        // Verify the shape was retrieved.
-        if (shape == null)
-        {
-            Console.Error.WriteLine("Shape retrieval returned null.");
-            return;
-        }
+            // Create a new hyperlink
+            Hyperlink link = new Hyperlink();
+            link.Name = "TestLink";
+            link.Address.Value = "https://example.com";
+            // Open in the same window
+            link.NewWindow.Value = BOOL.False;
 
-        // Create a new hyperlink instance.
-        Hyperlink link = new Hyperlink();
-        link.Name = "WebLink";
-        link.Address.Value = "https://example.com";
-
-        // Add the hyperlink to the shape's Hyperlinks collection.
-        try
-        {
+            // Add the hyperlink to the shape
             shape.Hyperlinks.Add(link);
+
+            // Verify the hyperlink collection count increased by one
+            int newCount = shape.Hyperlinks.Count;
+            if (newCount != initialCount + 1)
+            {
+                throw new Exception($"Hyperlink count mismatch. Expected {initialCount + 1}, but got {newCount}.");
+            }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+
+            Console.WriteLine("Hyperlink added successfully. Test passed.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to add hyperlink: {ex.Message}");
-            return;
-        }
-
-        // Verify that the HyperlinkCollection count reflects the addition.
-        int expectedCount = 1;
-        int actualCount = shape.Hyperlinks != null ? shape.Hyperlinks.Count : 0;
-
-        if (actualCount == expectedCount)
-        {
-            Console.WriteLine("Test Passed: Hyperlink collection count is correct.");
-        }
-        else
-        {
-            Console.Error.WriteLine($"Test Failed: Expected hyperlink count {expectedCount}, but got {actualCount}.");
-            // Optionally throw to indicate failure in automated environments.
-            throw new Exception("Hyperlink collection count mismatch.");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

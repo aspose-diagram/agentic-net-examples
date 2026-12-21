@@ -7,32 +7,27 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the input Visio file
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.vsdx";
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Path to the output Visio file
-        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the diagram inside a using block as required by the API
+            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Variables to hold the source shape (with a hyperlink) and the target shape
                 Shape sourceShape = null;
                 Shape targetShape = null;
 
-                // Locate the first shape that contains at least one hyperlink (source)
-                // and the next distinct shape to receive the cloned hyperlink (target)
+                // Locate a shape that has at least one hyperlink and a different shape to attach the clone to
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
@@ -41,26 +36,29 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Identify source shape
+                        // Identify the first shape that contains a hyperlink
                         if (sourceShape == null && shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
                         {
                             sourceShape = shape;
-                            continue;
+                            continue; // continue searching for a different shape to use as target
                         }
 
-                        // Identify target shape (must be different from source)
-                        if (sourceShape != null && targetShape == null && shape != sourceShape)
+                        // Choose the first different shape as the target
+                        if (sourceShape != null && targetShape == null && shape.ID != sourceShape.ID)
                         {
                             targetShape = shape;
-                            break;
                         }
+
+                        // Break early if both shapes are found
+                        if (sourceShape != null && targetShape != null)
+                            break;
                     }
 
                     if (sourceShape != null && targetShape != null)
                         break;
                 }
 
-                // Validate that both shapes were found
+                // Ensure both shapes were found
                 if (sourceShape == null)
                 {
                     Console.Error.WriteLine("No shape with a hyperlink was found in the diagram.");
@@ -74,53 +72,35 @@ class Program
                 }
 
                 // Retrieve the first hyperlink from the source shape
-                Hyperlink originalLink = null;
-                foreach (Hyperlink hl in sourceShape.Hyperlinks)
-                {
-                    originalLink = hl;
-                    break; // take the first hyperlink only
-                }
+                Hyperlink originalLink = sourceShape.Hyperlinks[0];
 
-                if (originalLink == null)
-                {
-                    Console.Error.WriteLine("Source shape does not contain a hyperlink to clone.");
-                    return;
-                }
-
-                // Ensure the target shape's Hyperlinks collection exists
-                if (targetShape.Hyperlinks == null)
-                {
-                    Console.Error.WriteLine("Target shape's Hyperlinks collection is null; cannot add hyperlink.");
-                    return;
-                }
-
-                // Create a new hyperlink instance and copy relevant properties
+                // Create a new hyperlink instance and copy properties from the original
                 Hyperlink clonedLink = new Hyperlink();
 
-                // Copy the name (optional, can be empty)
+                // Name is a plain string property
                 clonedLink.Name = originalLink.Name;
 
-                // Copy address, sub-address and description (cell‑based values)
+                // Address, SubAddress, Description, and NewWindow are cell-based and require .Value
                 clonedLink.Address.Value = originalLink.Address.Value;
                 clonedLink.SubAddress.Value = originalLink.SubAddress.Value;
 
                 // Modify the description as required
                 clonedLink.Description.Value = "Cloned hyperlink - modified description";
 
-                // NOTE: The NewWindow property is read‑only in this API version,
-                // so it is not copied. If needed, it can be set via its underlying cell.
+                // Preserve the original NewWindow setting using BOOL enum
+                clonedLink.NewWindow.Value = originalLink.NewWindow.Value;
 
-                // Add the cloned hyperlink to the target shape
+                // Attach the cloned hyperlink to the target shape
+                // The Hyperlinks collection is read‑only, but we can add to it directly
                 targetShape.Hyperlinks.Add(clonedLink);
 
-                // Save the modified diagram
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

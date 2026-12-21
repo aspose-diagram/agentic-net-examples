@@ -1,168 +1,140 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Text.Json;
 using Aspose.Diagram;
 
 class Program
 {
+    // DTO for default hyperlink settings read from JSON.
+    private class HyperlinkDefaults
+    {
+        public string? Name { get; set; }
+        public string? Address { get; set; }
+        public string? SubAddress { get; set; }
+        public string? Description { get; set; }
+        public bool? NewWindow { get; set; }
+    }
+
     static void Main(string[] args)
     {
-        // ------------------------------------------------------------
-        // Define default file paths (can be overridden via command line)
-        // ------------------------------------------------------------
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string configPath = args.Length > 1 ? args[1] : "hyperlinkConfig.txt";
-        string outputPath = args.Length > 2 ? args[2] : "output.vsdx";
-
-        // ------------------------------------------------------------
-        // Guard against missing input files
-        // ------------------------------------------------------------
-        if (!File.Exists(diagramPath))
+        // Input Visio diagram.
+        string inputPath = "input.vsdx";
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Configuration file with default hyperlink values.
+        string configPath = "hyperlinkConfig.json";
         if (!File.Exists(configPath))
         {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
+            Console.Error.WriteLine($"Configuration file does not exist: {configPath}");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Load the diagram inside a try/catch block
-        // ------------------------------------------------------------
-        Diagram diagram;
-        try
-        {
-            diagram = new Diagram(diagramPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
+        // Output Visio diagram.
+        string outputPath = "output.vsdx";
 
-        // ------------------------------------------------------------
-        // Parse the configuration file (simple key=value per line)
-        // ------------------------------------------------------------
-        Dictionary<string, string> defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Load default hyperlink settings from JSON.
+        HyperlinkDefaults defaults;
         try
         {
-            foreach (string line in File.ReadAllLines(configPath))
+            string json = File.ReadAllText(configPath);
+            defaults = JsonSerializer.Deserialize<HyperlinkDefaults>(json);
+            if (defaults == null)
             {
-                // Skip empty lines and comments
-                if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#"))
-                    continue;
-
-                int idx = line.IndexOf('=');
-                if (idx <= 0)
-                    continue; // malformed line
-
-                string key = line.Substring(0, idx).Trim();
-                string value = line.Substring(idx + 1).Trim();
-                defaults[key] = value;
+                Console.Error.WriteLine("Failed to deserialize hyperlink configuration.");
+                return;
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to read configuration: {ex.Message}");
+            Console.Error.WriteLine($"Error reading configuration: {ex.Message}");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Ensure there is at least one page and one shape to work with
-        // ------------------------------------------------------------
-        if (diagram.Pages == null || diagram.Pages.Count == 0)
+        // Load the source diagram.
+        Diagram diagram;
+        try
+        {
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            return;
+        }
+
+        // Ensure at least one page exists.
+        if (diagram.Pages.Count == 0)
         {
             Console.Error.WriteLine("The diagram contains no pages.");
             return;
         }
 
-        Page firstPage = diagram.Pages[0];
-        if (firstPage.Shapes == null || firstPage.Shapes.Count == 0)
-        {
-            Console.Error.WriteLine("The first page contains no shapes.");
-            return;
-        }
+        // Work with the first page.
+        Page page = diagram.Pages[0];
 
-        // ------------------------------------------------------------
-        // Retrieve the first shape that is not logically deleted
-        // ------------------------------------------------------------
-        Shape targetShape = null;
-        foreach (Shape shp in firstPage.Shapes)
-        {
-            if (shp.Del == BOOL.False)
-            {
-                targetShape = shp;
-                break;
-            }
-        }
-
-        if (targetShape == null)
-        {
-            Console.Error.WriteLine("No non-deleted shape found on the first page.");
-            return;
-        }
-
-        // ------------------------------------------------------------
-        // Create a new Hyperlink and apply default properties from config
-        // ------------------------------------------------------------
-        Hyperlink link = new Hyperlink();
-
-        // Name (optional)
-        if (defaults.TryGetValue("Name", out string name))
-            link.Name = name;
-
-        // Description (optional)
-        if (defaults.TryGetValue("Description", out string description))
-            link.Description.Value = description;
-
-        // Address (optional)
-        if (defaults.TryGetValue("Address", out string address))
-            link.Address.Value = address;
-
-        // SubAddress (optional)
-        if (defaults.TryGetValue("SubAddress", out string subAddress))
-            link.SubAddress.Value = subAddress;
-
-        // NewWindow flag is read‑only in Aspose.Diagram; ignore if present
-        if (defaults.ContainsKey("NewWindow"))
-        {
-            Console.WriteLine("Note: Hyperlink.NewWindow is read‑only and cannot be set programmatically.");
-        }
-
-        // ------------------------------------------------------------
-        // Add the hyperlink to the shape's collection
-        // ------------------------------------------------------------
+        // Add a rectangle shape to the page.
+        long shapeId;
         try
         {
-            // Ensure the Hyperlinks collection exists
-            if (targetShape.Hyperlinks == null)
-            {
-                Console.Error.WriteLine("Target shape does not support hyperlinks.");
-                return;
-            }
-
-            targetShape.Hyperlinks.Add(link);
+            // Overload: AddShape(pinX, pinY, width, height, masterName)
+            shapeId = page.AddShape(1.0, 1.0, 2.0, 1.0, "Rectangle");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to add hyperlink: {ex.Message}");
+            Console.Error.WriteLine($"Error adding shape: {ex.Message}");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Save the modified diagram
-        // ------------------------------------------------------------
+        // Retrieve the newly added shape.
+        Shape shape = page.Shapes.GetShape(shapeId);
+        if (shape == null)
+        {
+            Console.Error.WriteLine("Failed to retrieve the newly added shape.");
+            return;
+        }
+
+        // Create a new hyperlink and apply defaults.
+        Hyperlink link = new Hyperlink();
+
+        if (!string.IsNullOrEmpty(defaults.Name))
+            link.Name = defaults.Name;
+
+        if (!string.IsNullOrEmpty(defaults.Address))
+            link.Address.Value = defaults.Address;
+
+        if (!string.IsNullOrEmpty(defaults.SubAddress))
+            link.SubAddress.Value = defaults.SubAddress;
+
+        if (!string.IsNullOrEmpty(defaults.Description))
+            link.Description.Value = defaults.Description;
+
+        if (defaults.NewWindow.HasValue)
+            link.NewWindow.Value = defaults.NewWindow.Value ? BOOL.True : BOOL.False;
+
+        // Add the hyperlink to the shape.
+        try
+        {
+            shape.Hyperlinks.Add(link);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error adding hyperlink to shape: {ex.Message}");
+            return;
+        }
+
+        // Save the modified diagram.
         try
         {
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
         }
     }
 }

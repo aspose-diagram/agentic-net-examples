@@ -6,60 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path (first argument or default).
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram.
-            foreach (Page page in diagram.Pages)
+            // Iterate through all pages in the diagram
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Iterate through each shape on the current page.
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all shapes on the current page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has a Hyperlinks collection.
+                    // Ensure the shape has a Hyperlinks collection
                     if (shape.Hyperlinks != null)
                     {
-                        // Flag to avoid duplicate output for the same shape.
-                        bool shapeReported = false;
+                        bool hasExternalLink = false;
 
-                        // Iterate through each hyperlink attached to the shape.
-                        foreach (Hyperlink link in shape.Hyperlinks)
+                        // Examine each hyperlink attached to the shape
+                        foreach (Aspose.Diagram.Hyperlink link in shape.Hyperlinks)
                         {
-                            // Guard against null hyperlink or missing address.
-                            if (link == null || link.Address == null)
-                                continue;
-
-                            string address = link.Address.Value;
-
-                            // Check if the hyperlink points to an external HTTP/HTTPS URL.
-                            if (!string.IsNullOrEmpty(address) &&
-                                (address.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                                 address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                            // Guard against null hyperlink or address
+                            if (link != null && link.Address != null && link.Address.Value != null)
                             {
-                                // Output the shape identifier and the external hyperlink.
-                                Console.WriteLine($"Shape ID: {shape.ID}, External Hyperlink: {address}");
-                                shapeReported = true;
-                                // Break after first external hyperlink for this shape.
-                                break;
+                                string address = link.Address.Value;
+
+                                // Check if the address starts with http:// or https:// (external domain)
+                                if (address.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                                    address.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    hasExternalLink = true;
+                                    break; // No need to check further hyperlinks for this shape
+                                }
                             }
                         }
 
-                        // Optional: if a shape has hyperlinks but none are external, do nothing.
-                        if (shapeReported)
+                        // If an external hyperlink was found, output the shape identifier
+                        if (hasExternalLink)
                         {
-                            // Continue to next shape after reporting.
-                            continue;
+                            Console.WriteLine($"Shape ID: {shape.ID}");
                         }
                     }
                 }
@@ -67,8 +61,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any exceptions to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

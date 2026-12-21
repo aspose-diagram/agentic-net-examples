@@ -6,59 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
+        // Output report file path
+        string outputReportPath = "outputReport.txt";
 
-        // Guard against missing file.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists before proceeding
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block to ensure proper disposal.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block to ensure proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
-                int pageIndex = 0;
-                foreach (Page page in diagram.Pages)
+                // Open a StreamWriter for the summary report
+                using (StreamWriter writer = new StreamWriter(outputReportPath))
                 {
-                    pageIndex++;
+                    int pageIndex = 0;
 
-                    // Counter for hyperlinks on the current page.
-                    int hyperlinkCount = 0;
-
-                    // Iterate through all shapes on the page.
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through each page in the diagram
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Ensure the Hyperlinks collection exists before enumerating.
-                        if (shape.Hyperlinks != null)
+                        int hyperlinkCount = 0;
+
+                        // Iterate through each shape on the current page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            // Count each hyperlink attached to the shape.
-                            foreach (Hyperlink link in shape.Hyperlinks)
+                            // Count hyperlinks only if the collection is present
+                            if (shape.Hyperlinks != null)
                             {
-                                hyperlinkCount++;
+                                hyperlinkCount += shape.Hyperlinks.Count;
                             }
                         }
-                    }
 
-                    // Output the result for the current page.
-                    Console.WriteLine($"Page {pageIndex}: {hyperlinkCount} hyperlink(s)");
+                        // Retrieve the page name; if null or empty, use a default name
+                        string pageName = !string.IsNullOrEmpty(page.Name) ? page.Name : $"Page{pageIndex + 1}";
+
+                        // Build the report line
+                        string line = $"Page {pageIndex + 1} ({pageName}): {hyperlinkCount} hyperlink(s)";
+
+                        // Write the line to console and to the report file
+                        Console.WriteLine(line);
+                        writer.WriteLine(line);
+
+                        pageIndex++;
+                    }
                 }
+
+                Console.WriteLine($"Summary report saved to: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

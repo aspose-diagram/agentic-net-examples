@@ -6,51 +6,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before attempting to load
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Unique identifier of the shape to retrieve (example value)
+        long shapeId = 1;
+
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify that the diagram contains at least one page
+                // Ensure the diagram contains at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.WriteLine("The diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram does not contain any pages.");
                     return;
                 }
 
-                // Access the first page (index 0)
+                // Access the first page (you can change the index as needed)
                 Page page = diagram.Pages[0];
 
-                // Define the unique shape identifier to retrieve
-                // Adjust this ID to match an existing shape in your diagram
-                long shapeId = 1;
-
-                // Retrieve the shape by its ID
+                // Retrieve the shape by its unique identifier
                 Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Output basic shape information
-                Console.WriteLine($"Shape ID   : {shape.ID}");
-                Console.WriteLine($"Shape Name : {shape.Name}");
-
-                // Safely access the master name if the shape has a master
-                string masterName = shape.Master != null ? shape.Master.Name : "No master associated";
+                // Output basic information about the retrieved shape
+                Console.WriteLine($"Shape ID: {shape.ID}");
+                Console.WriteLine($"Shape Name: {shape.Name}");
+                string masterName = shape.Master != null ? shape.Master.Name : "<no master>";
                 Console.WriteLine($"Master Name: {masterName}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram related errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

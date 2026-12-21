@@ -8,54 +8,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file (modify as needed or pass as argument)
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate through all pages and shapes to find hyperlinks
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                // List to hold hyperlink information for all shapes
+                List<HyperlinkInfo> hyperlinkInfos = new List<HyperlinkInfo>();
+
+                // Iterate through all pages in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the Hyperlinks collection is not null and contains items
-                    if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
+                    // Iterate through all shapes on the current page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Enumerate each hyperlink in the shape
-                        foreach (Hyperlink link in shape.Hyperlinks)
+                        // Skip shapes that are marked as deleted
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Ensure the shape has a hyperlink collection
+                        if (shape.Hyperlinks != null)
                         {
-                            // Build an anonymous object with the desired hyperlink properties
-                            var hyperlinkInfo = new
+                            // Iterate through each hyperlink attached to the shape
+                            foreach (Hyperlink link in shape.Hyperlinks)
                             {
-                                ShapeId = shape.ID,
-                                ShapeName = shape.Name,
-                                HyperlinkName = link.Name,
-                                Description = link.Description?.Value,
-                                Address = link.Address?.Value,
-                                SubAddress = link.SubAddress?.Value,
-                                NewWindow = link.NewWindow?.Value == BOOL.True
-                            };
+                                // Build a serializable object with the required hyperlink properties
+                                HyperlinkInfo info = new HyperlinkInfo
+                                {
+                                    ShapeId = shape.ID,
+                                    ShapeName = shape.Name,
+                                    HyperlinkName = link.Name,
+                                    Address = link.Address?.Value,
+                                    SubAddress = link.SubAddress?.Value,
+                                    Description = link.Description?.Value,
+                                    // BoolValue must be accessed via .Value and compared to BOOL enum
+                                    NewWindow = link.NewWindow != null && link.NewWindow.Value == BOOL.True
+                                };
 
-                            // Serialize the object to formatted JSON
-                            string json = JsonSerializer.Serialize(
-                                hyperlinkInfo,
-                                new JsonSerializerOptions { WriteIndented = true });
-
-                            // Output the JSON to the console
-                            Console.WriteLine(json);
+                                hyperlinkInfos.Add(info);
+                            }
                         }
                     }
                 }
+
+                // Serialize the collected hyperlink information to JSON with indentation
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(hyperlinkInfos, jsonOptions);
+
+                // Write the JSON output to the specified file
+                File.WriteAllText(outputPath, json);
+                Console.WriteLine($"Hyperlink data has been written to {outputPath}");
             }
         }
         catch (Exception ex)
@@ -63,5 +77,17 @@ class Program
             // Write any errors that occur during processing to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // DTO class used for JSON serialization of hyperlink data
+    private class HyperlinkInfo
+    {
+        public long ShapeId { get; set; }
+        public string ShapeName { get; set; }
+        public string HyperlinkName { get; set; }
+        public string Address { get; set; }
+        public string SubAddress { get; set; }
+        public string Description { get; set; }
+        public bool NewWindow { get; set; }
     }
 }

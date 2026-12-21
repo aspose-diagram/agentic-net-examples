@@ -6,50 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Create a new empty diagram
-            Diagram diagram = new Diagram();
+            // Load the source Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Use the first page (created by default)
+            // Ensure there is at least one page to work with.
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Use the first page.
             Page page = diagram.Pages[0];
 
-            // Add a rectangle shape to the page
-            // Parameters: pinX, pinY, width, height, masterName, pageIndex
+            // Add a simple rectangle shape to the page.
+            // Parameters: pinX, pinY, width, height, master name, page index.
             long shapeId = diagram.AddShape(2.0, 2.0, 2.0, 1.0, "Rectangle", 0);
 
-            // Retrieve the shape instance using the returned ID (cast to int if required)
-            Shape shape = page.Shapes.GetShape((int)shapeId);
+            // Retrieve the newly added shape.
+            Shape shape = page.Shapes.GetShape(shapeId);
+            if (shape == null)
+            {
+                Console.Error.WriteLine("Failed to retrieve the newly added shape.");
+                return;
+            }
 
-            // Create a new hyperlink instance and set its properties
-            Hyperlink hyperlink = new Hyperlink();
-            hyperlink.Name = "MyLink";                         // Visible label for the hyperlink
-            hyperlink.Address.Value = "https://example.com";   // External URL
-            hyperlink.SubAddress.Value = "Page-1";             // Target within the document
-            hyperlink.Description.Value = "Open example website"; // Tooltip description
+            // Create a new hyperlink instance and set its properties.
+            Hyperlink link = new Hyperlink();
+            link.Name = "ExampleLink";
+            link.Address.Value = "https://www.example.com";
+            link.SubAddress.Value = "Page-2";
 
-            // Add the hyperlink to the shape's Hyperlinks collection
-            shape.Hyperlinks.Add(hyperlink);
+            // Add the hyperlink to the shape's collection.
+            shape.Hyperlinks.Add(link);
 
-            // Save the diagram to a VSDX file using the correct SaveFileFormat enum
+            // Configure the hyperlink to open in the same window.
+            link.NewWindow.Value = BOOL.False;
+
+            // Save the modified diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

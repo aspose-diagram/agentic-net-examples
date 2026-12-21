@@ -6,19 +6,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect four arguments: input diagram path, shape name, hyperlink name, output diagram path
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputPath> <shapeName> <hyperlinkName> <outputPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+        // Name of the shape whose hyperlink should be removed
+        string targetShapeName = "MyShape";
+        // Name of the hyperlink to remove
+        string targetHyperlinkName = "MyLink";
 
-        string inputPath = args[0];
-        string shapeName = args[1];
-        string hyperlinkName = args[2];
-        string outputPath = args[3];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,65 +24,50 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with the specified name (NameU)
-            Shape targetShape = null;
+            bool hyperlinkRemoved = false;
+
+            // Iterate through all pages and shapes to find the target shape
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    if (shape.NameU == shapeName)
+                    // Match shape by its universal name
+                    if (shape.NameU == targetShapeName)
                     {
-                        targetShape = shape;
-                        break;
+                        // Ensure the shape has hyperlinks collection
+                        if (shape.Hyperlinks != null)
+                        {
+                            // Iterate backwards to safely remove items
+                            for (int i = shape.Hyperlinks.Count - 1; i >= 0; i--)
+                            {
+                                Hyperlink link = shape.Hyperlinks[i];
+                                // Match hyperlink by its Name property
+                                if (link.Name == targetHyperlinkName)
+                                {
+                                    // Remove the matching hyperlink
+                                    shape.Hyperlinks.RemoveAt(i);
+                                    hyperlinkRemoved = true;
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
-                if (targetShape != null)
-                    break;
             }
 
-            if (targetShape == null)
+            if (!hyperlinkRemoved)
             {
-                Console.Error.WriteLine($"Shape with name '{shapeName}' not found.");
-                return;
+                Console.WriteLine("Specified hyperlink was not found.");
             }
 
-            // Ensure the shape has hyperlinks collection
-            if (targetShape.Hyperlinks == null || targetShape.Hyperlinks.Count == 0)
-            {
-                Console.Error.WriteLine($"Shape '{shapeName}' does not contain any hyperlinks.");
-                return;
-            }
-
-            // Find and remove the hyperlink matching the specified name
-            bool removed = false;
-            for (int i = 0; i < targetShape.Hyperlinks.Count; i++)
-            {
-                Hyperlink hl = targetShape.Hyperlinks[i];
-                if (hl.Name == hyperlinkName)
-                {
-                    // Remove the hyperlink at the found index
-                    targetShape.Hyperlinks.RemoveAt(i);
-                    removed = true;
-                    break;
-                }
-            }
-
-            if (!removed)
-            {
-                Console.Error.WriteLine($"Hyperlink with name '{hyperlinkName}' not found on shape '{shapeName}'.");
-                return;
-            }
-
-            // Save the updated diagram to the specified output path in VSDX format
+            // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Hyperlink removed and diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

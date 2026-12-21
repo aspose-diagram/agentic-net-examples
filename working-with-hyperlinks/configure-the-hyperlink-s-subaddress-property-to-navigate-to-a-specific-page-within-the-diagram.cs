@@ -6,79 +6,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output Visio file
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
         try
         {
-            // Load the Visio diagram inside a using block for proper disposal
+            // Load the diagram from the input file
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there are at least two pages; add a second page if necessary
-                if (diagram.Pages.Count < 2)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    diagram.Pages.Add(new Page());
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
 
-                // Reference the source (first) page and the target (second) page
-                Page sourcePage = diagram.Pages[0];
-                Page targetPage = diagram.Pages[1];
+                // Get the first page
+                Page page = diagram.Pages[0];
 
-                // Add a rectangle shape to the source page (using the diagram helper)
-                // The AddShape method returns a long shape identifier
-                long shapeId = diagram.AddShape(2.0, 2.0, "Rectangle", 0);
-                // Retrieve the Shape object from the source page's collection
-                Shape shape = sourcePage.Shapes.GetShape((int)shapeId);
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The first page contains no shapes.");
+                    return;
+                }
 
-                // Create a new Hyperlink instance
+                // Retrieve the first shape on the page
+                Shape shape = null;
+                foreach (Shape s in page.Shapes)
+                {
+                    shape = s;
+                    break;
+                }
+
+                if (shape == null)
+                {
+                    Console.Error.WriteLine("Failed to retrieve a shape from the page.");
+                    return;
+                }
+
+                // Create a new hyperlink that points to a specific page within the diagram
                 Hyperlink link = new Hyperlink();
+                // Set a description for the hyperlink (optional)
+                link.Description.Value = "Navigate to Page 2";
+                // Set the subaddress to the target page name (e.g., "Page-2")
+                link.SubAddress.Value = "Page-2";
+                // Optionally, set the address to an empty string to indicate internal navigation
+                link.Address.Value = "";
 
-                // Determine the name of the target page for the SubAddress
-                string targetPageName = targetPage.Name;
-                if (string.IsNullOrEmpty(targetPageName))
-                {
-                    // Fallback to Visio's default naming convention if the page has no explicit name
-                    targetPageName = $"Page-{targetPage.ID}";
-                }
-
-                // Set the SubAddress to navigate to the target page within the same diagram
-                link.SubAddress.Value = targetPageName;
-
-                // Optional: provide a tooltip/description for the hyperlink
-                link.Description.Value = $"Navigate to {targetPageName}";
-
-                // Add the hyperlink to the shape's Hyperlinks collection
+                // Add the hyperlink to the shape's hyperlink collection
                 shape.Hyperlinks.Add(link);
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
+            // Write any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

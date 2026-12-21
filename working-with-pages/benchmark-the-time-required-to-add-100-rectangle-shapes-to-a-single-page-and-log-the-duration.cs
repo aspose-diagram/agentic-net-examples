@@ -7,76 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Output Visio file
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
+                // Get the first page (assumes at least one page exists)
+                Page page = diagram.Pages[0];
 
-                // Use the first page (index 0) for adding shapes
-                int pageIndex = 0;
-
-                // Start timing
+                // Start timing the shape addition
                 Stopwatch sw = Stopwatch.StartNew();
 
                 // Add 100 rectangle shapes
                 for (int i = 0; i < 100; i++)
                 {
-                    // Simple layout: arrange shapes in a grid
-                    double pinX = (i % 10) * 2.0 + 1.0; // X coordinate
-                    double pinY = (i / 10) * 2.0 + 1.0; // Y coordinate
+                    // Simple layout: offset each shape by 1.0 units
+                    double pinX = 1.0 + i * 0.5;
+                    double pinY = 1.0 + i * 0.5;
 
-                    // Add shape; returns the shape ID as a long
-                    long shapeId = diagram.AddShape(pinX, pinY, "Rectangle", pageIndex);
+                    // Add a rectangle master shape; isCalculate set to false
+                    long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
 
-                    // Retrieve the shape if further customization is needed (not required here)
-                    // Shape shape = diagram.Pages[pageIndex].Shapes.GetShape(shapeId);
+                    // Retrieve the shape if further customization is needed (optional)
+                    Shape shape = page.Shapes.GetShape(shapeId);
+                    // Example: set the shape's text to its index (optional)
+                    shape.Text.Value.Clear();
+                    shape.Text.Value.Add(new Txt($"Rect {i + 1}"));
                 }
 
                 // Stop timing
                 sw.Stop();
 
                 // Log the duration in milliseconds
-                Console.WriteLine($"Added 100 rectangle shapes in {sw.ElapsedMilliseconds} ms.");
+                Console.WriteLine($"Time to add 100 rectangle shapes: {sw.ElapsedMilliseconds} ms");
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during Aspose operations
+            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

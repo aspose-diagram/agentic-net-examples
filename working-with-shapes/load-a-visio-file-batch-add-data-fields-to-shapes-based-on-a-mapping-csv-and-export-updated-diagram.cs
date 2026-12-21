@@ -6,107 +6,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input Visio file, mapping CSV file, output Visio file.
-        if (args.Length != 3)
+        // Define input Visio file, CSV mapping file, and output Visio file paths
+        string inputPath = "input.vsdx";
+        string csvPath = "mapping.csv";
+        string outputPath = "output.vsdx";
+
+        // Verify that the input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <mappingCsvPath> <outputVisioPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string csvPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Input Visio file not found: {visioPath}");
-            return;
-        }
+        // Verify that the CSV mapping file exists
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"Mapping CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"CSV file does not exist: {csvPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram inside a using block to ensure proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Read the CSV mapping. Expected columns: ShapeId,FieldName,FieldValue
-                // Simple CSV parsing assuming no commas inside fields.
-                using (StreamReader reader = new StreamReader(csvPath))
+                // Read all lines from the CSV mapping file
+                string[] lines = File.ReadAllLines(csvPath);
+                foreach (string line in lines)
                 {
-                    string headerLine = reader.ReadLine(); // Skip header if present.
-                    while (!reader.EndOfStream)
+                    // Skip empty or whitespace-only lines
+                    if (string.IsNullOrWhiteSpace(line))
+                        continue;
+
+                    // Expected CSV format: ShapeName,FieldName,FieldValue
+                    string[] parts = line.Split(',');
+                    if (parts.Length < 3)
+                        continue; // Invalid line, skip
+
+                    string shapeName = parts[0].Trim();
+                    string fieldName = parts[1].Trim();
+                    string fieldValue = parts[2].Trim();
+
+                    // Iterate through all pages and shapes to find the matching shape
+                    foreach (Page page in diagram.Pages)
                     {
-                        string line = reader.ReadLine();
-                        if (string.IsNullOrWhiteSpace(line))
-                            continue;
-
-                        string[] parts = line.Split(',');
-                        if (parts.Length < 3)
+                        foreach (Shape shape in page.Shapes)
                         {
-                            Console.Error.WriteLine($"Invalid CSV line (expected 3 columns): {line}");
-                            continue;
-                        }
-
-                        // Parse shape ID.
-                        if (!long.TryParse(parts[0].Trim(), out long shapeId))
-                        {
-                            Console.Error.WriteLine($"Invalid ShapeId in line: {line}");
-                            continue;
-                        }
-
-                        string fieldName = parts[1].Trim();
-                        string fieldValue = parts[2].Trim();
-
-                        // Locate the shape across all pages.
-                        Shape targetShape = null;
-                        foreach (Page page in diagram.Pages)
-                        {
-                            try
+                            // Match shape by its universal name
+                            if (shape.NameU == shapeName)
                             {
-                                targetShape = page.Shapes.GetShape(shapeId);
-                                if (targetShape != null)
-                                    break;
-                            }
-                            catch
-                            {
-                                // Shape not found on this page; continue searching.
+                                // Create a new custom property (Prop) for the shape
+                                Prop prop = new Prop();
+                                prop.Name = fieldName;                     // Property internal name
+                                prop.Label.Value = fieldName;               // Display label (use .Value, not direct assignment)
+                                prop.Value.Val = fieldValue;                // Property value
+                                // Set the property type to string
+                                prop.Type.Value = TypePropValue.String;
+
+                                // Add the property to the shape's custom properties collection
+                                shape.Props.Add(prop);
                             }
                         }
-
-                        if (targetShape == null)
-                        {
-                            Console.Error.WriteLine($"Shape with ID {shapeId} not found in any page.");
-                            continue;
-                        }
-
-                        // Create a new custom property (Prop) and add it to the shape.
-                        Prop prop = new Prop();
-                        // Set the label (display name) of the property.
-                        prop.Label.Value = fieldName;
-                        // Set the value of the property.
-                        prop.Value.Val = fieldValue;
-                        // Define the property type as string.
-                        prop.Type.Value = TypePropValue.String;
-
-                        // Add the property to the shape's Props collection.
-                        targetShape.Props.Add(prop);
                     }
                 }
 
-                // Save the updated diagram to the specified output path.
+                // Save the updated diagram to the output file in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error console.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

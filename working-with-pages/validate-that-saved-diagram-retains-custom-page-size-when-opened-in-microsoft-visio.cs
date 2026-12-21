@@ -6,80 +6,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define custom page size (in inches).
-        double customWidth = 11.0;   // Example width.
-        double customHeight = 8.5;   // Example height.
+        // Desired custom page size (in inches)
+        double customWidth = 11.0;
+        double customHeight = 8.5;
 
+        // Load diagram, set custom page size, and save
         try
         {
-            // Load the source diagram inside a using block (mandatory pattern).
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first (foreground) page.
+                // Access the first page
                 Page page = diagram.Pages[0];
 
-                // Set custom page dimensions.
+                // Set custom width and height
                 page.PageSheet.PageProps.PageWidth.Value = customWidth;
                 page.PageSheet.PageProps.PageHeight.Value = customHeight;
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            }
-
-            // Verify that the saved file exists.
-            if (!File.Exists(outputPath))
-            {
-                Console.Error.WriteLine($"Failed to create output file: {outputPath}");
-                return;
-            }
-
-            // Re-open the saved diagram to validate page size retention.
-            using (Diagram savedDiagram = new Diagram(outputPath))
-            {
-                Page savedPage = savedDiagram.Pages[0];
-
-                double savedWidth = savedPage.PageSheet.PageProps.PageWidth.Value;
-                double savedHeight = savedPage.PageSheet.PageProps.PageHeight.Value;
-
-                // Compare saved dimensions with the original custom dimensions.
-                const double tolerance = 0.001; // Allow minimal floating‑point variance.
-                bool widthMatches = Math.Abs(savedWidth - customWidth) < tolerance;
-                bool heightMatches = Math.Abs(savedHeight - customHeight) < tolerance;
-
-                if (widthMatches && heightMatches)
-                {
-                    Console.WriteLine("Success: Custom page size retained after saving and reloading.");
-                }
-                else
-                {
-                    string message = $"Failure: Page size mismatch. Expected ({customWidth} x {customHeight}), " +
-                                     $"but got ({savedWidth} x {savedHeight}).";
-                    Console.Error.WriteLine(message);
-                    throw new Exception(message);
-                }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during modify/save: {ex.Message}");
+            return;
+        }
+
+        // Reload the saved diagram and verify the page size
+        try
+        {
+            using (Diagram savedDiagram = new Diagram(outputPath))
+            {
+                Page savedPage = savedDiagram.Pages[0];
+                double savedWidth = savedPage.PageSheet.PageProps.PageWidth.Value;
+                double savedHeight = savedPage.PageSheet.PageProps.PageHeight.Value;
+
+                const double tolerance = 0.001;
+                bool widthMatches = Math.Abs(savedWidth - customWidth) <= tolerance;
+                bool heightMatches = Math.Abs(savedHeight - customHeight) <= tolerance;
+
+                if (!widthMatches || !heightMatches)
+                {
+                    throw new Exception($"Page size mismatch. Expected {customWidth}x{customHeight}, got {savedWidth}x{savedHeight}");
+                }
+
+                Console.WriteLine("Custom page size retained after saving.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during verification: {ex.Message}");
         }
     }
 }

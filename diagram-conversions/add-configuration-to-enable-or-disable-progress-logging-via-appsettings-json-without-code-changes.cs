@@ -6,113 +6,81 @@ using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Entry point of the console application
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output PDF file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input, output and configuration file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
+        string configPath = "appsettings.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify that the input diagram file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load configuration from appsettings.json (optional)
-        bool enableProgressLogging = LoadProgressLoggingSetting();
-
-        Diagram diagram = null;
-        try
+        // Verify that the configuration file exists.
+        if (!File.Exists(configPath))
         {
-            // Load the Visio diagram
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            Console.Error.WriteLine($"Configuration file does not exist: {configPath}");
             return;
         }
 
-        // Prepare PDF save options
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-        // If progress logging is enabled, assign a custom callback
-        if (enableProgressLogging)
-        {
-            pdfOptions.PageSavingCallback = new ProgressLoggingCallback();
-        }
-
+        // Load configuration to determine whether progress logging is enabled.
+        bool enableProgressLogging = false;
         try
         {
-            // Save the diagram as PDF using the configured options
-            diagram.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
-        }
-    }
-
-    // Reads the "EnableProgressLogging" flag from appsettings.json.
-    // Returns false if the file or the setting is missing or invalid.
-    private static bool LoadProgressLoggingSetting()
-    {
-        const string configFile = "appsettings.json";
-
-        if (!File.Exists(configFile))
-        {
-            // Configuration file not found; default to disabled logging
-            return false;
-        }
-
-        try
-        {
-            string json = File.ReadAllText(configFile);
-            using (JsonDocument doc = JsonDocument.Parse(json))
+            string json = File.ReadAllText(configPath);
+            using JsonDocument doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("EnableProgressLogging", out JsonElement prop))
             {
-                JsonElement root = doc.RootElement;
-
-                if (root.TryGetProperty("EnableProgressLogging", out JsonElement element) &&
-                    element.ValueKind == JsonValueKind.True ||
-                    element.ValueKind == JsonValueKind.False)
-                {
-                    return element.GetBoolean();
-                }
+                if (prop.ValueKind == JsonValueKind.True)
+                    enableProgressLogging = true;
+                else if (prop.ValueKind == JsonValueKind.False)
+                    enableProgressLogging = false;
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading configuration: {ex.Message}");
+            Console.Error.WriteLine($"Failed to read configuration: {ex.Message}");
+            return;
         }
 
-        // If any error occurs, fallback to disabled logging
-        return false;
+        try
+        {
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
+
+            // Prepare PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // Assign progress logger if enabled via configuration.
+            if (enableProgressLogging)
+            {
+                pdfOptions.PageSavingCallback = new ProgressLogger();
+            }
+
+            // Save the diagram as PDF using the configured options.
+            diagram.Save(outputPath, pdfOptions);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
+        }
     }
 }
 
-// Custom callback that logs page saving progress to the console.
-class ProgressLoggingCallback : IPageSavingCallback
+// Implements IPageSavingCallback to log progress of each page being saved.
+class ProgressLogger : IPageSavingCallback
 {
-    // Called before a page starts saving.
     public void PageStartSaving(PageStartSavingArgs args)
     {
         Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}...");
     }
 
-    // Called after a page has been saved.
     public void PageEndSaving(PageEndSavingArgs args)
     {
         Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-        // Example: stop further processing after the first page (optional)
-        // args.HasMorePages = false;
     }
 }

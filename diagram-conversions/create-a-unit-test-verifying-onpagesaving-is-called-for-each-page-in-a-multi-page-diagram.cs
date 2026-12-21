@@ -3,7 +3,57 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class PageSavingCounter : IPageSavingCallback
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
+        // Output PDF file
+        string outputPath = "output.pdf";
+
+        try
+        {
+            // Load the diagram
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Create and assign the page saving callback
+                var callback = new MyPageSavingCallback();
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.PageSavingCallback = callback;
+
+                // Save the diagram to PDF (triggers callbacks)
+                diagram.Save(outputPath, pdfOptions);
+
+                // Verify that callbacks were invoked for each page
+                int pageCount = diagram.Pages.Count;
+                if (callback.StartCount != pageCount)
+                {
+                    throw new Exception($"PageStartSaving called {callback.StartCount} times, expected {pageCount}");
+                }
+                if (callback.EndCount != pageCount)
+                {
+                    throw new Exception($"PageEndSaving called {callback.EndCount} times, expected {pageCount}");
+                }
+
+                Console.WriteLine("Test passed: PageSaving callbacks invoked for each page.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}
+
+// Custom callback implementation to track page saving events
+class MyPageSavingCallback : IPageSavingCallback
 {
     public int StartCount { get; private set; }
     public int EndCount { get; private set; }
@@ -12,72 +62,13 @@ class PageSavingCounter : IPageSavingCallback
     public void PageStartSaving(PageStartSavingArgs args)
     {
         StartCount++;
-        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}");
+        Console.WriteLine($"Starting save of page {args.PageIndex + 1} of {args.PageCount}");
     }
 
-    // Called after a page has been saved
+    // Called after a page has finished saving
     public void PageEndSaving(PageEndSavingArgs args)
     {
         EndCount++;
-        Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}");
-    }
-}
-
-class Program
-{
-    static void Main(string[] args)
-    {
-        // Expect the first argument to be the path to a multi‑page Visio file
-        string diagramPath = args.Length > 0 ? args[0] : "sample.vsdx";
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
-            return;
-        }
-
-        try
-        {
-            // Load the diagram
-            using (Diagram diagram = new Diagram(diagramPath))
-            {
-                // Ensure the diagram has more than one page for the test
-                int pageCount = diagram.Pages.Count;
-                if (pageCount < 1)
-                {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
-                    return;
-                }
-
-                // Prepare PDF save options with the custom callback
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                PageSavingCounter callback = new PageSavingCounter();
-                pdfOptions.PageSavingCallback = callback;
-
-                // Define output PDF path
-                string outputPdf = Path.ChangeExtension(diagramPath, ".pdf");
-
-                // Save the diagram as PDF using the options
-                diagram.Save(outputPdf, pdfOptions);
-
-                // Verify that the callback was invoked for each page
-                if (callback.StartCount != pageCount)
-                {
-                    throw new Exception($"PageStartSaving was called {callback.StartCount} times, expected {pageCount}.");
-                }
-
-                if (callback.EndCount != pageCount)
-                {
-                    throw new Exception($"PageEndSaving was called {callback.EndCount} times, expected {pageCount}.");
-                }
-
-                Console.WriteLine("Success: PageSavingCallback was invoked for each page.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Exception: {ex.Message}");
-        }
+        Console.WriteLine($"Finished save of page {args.PageIndex + 1} of {args.PageCount}");
     }
 }

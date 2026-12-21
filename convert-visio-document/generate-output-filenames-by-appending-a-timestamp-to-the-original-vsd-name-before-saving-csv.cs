@@ -6,43 +6,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Generate timestamped output CSV filename
+        string timestamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+        string baseName = Path.GetFileNameWithoutExtension(inputPath);
+        string outputPath = $"{baseName}_{timestamp}.csv";
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Build output filename with timestamp.
-            string directory = Path.GetDirectoryName(inputPath);
-            string baseName = Path.GetFileNameWithoutExtension(inputPath);
-            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string outputFileName = $"{baseName}_{timestamp}.csv";
-            string outputPath = Path.Combine(directory, outputFileName);
-
-            // Save the diagram as CSV.
+            // Save the diagram as CSV with the timestamped filename
             diagram.Save(outputPath, SaveFileFormat.Csv);
 
-            Console.WriteLine($"CSV exported successfully to: {outputPath}");
+            Console.WriteLine($"Diagram successfully saved to CSV: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }

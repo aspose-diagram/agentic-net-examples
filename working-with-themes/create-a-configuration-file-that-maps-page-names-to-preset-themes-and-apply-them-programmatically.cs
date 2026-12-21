@@ -1,55 +1,70 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Text.Json;
 using Aspose.Diagram;
 
 class Program
 {
-    // Represents a theme configuration for a page.
-    private class ThemeConfig
-    {
-        public string Theme { get; set; }
-        public string Variant { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Expect three arguments: diagram file, config file, output file.
-        if (args.Length < 3)
+        // Input Visio file, configuration file, and output file paths.
+        string inputPath = "input.vsdx";
+        string configPath = "themeConfig.txt";
+        string outputPath = "output.vsdx";
+
+        // Verify that the input diagram and configuration files exist.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <configPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string configPath = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard: ensure configuration file exists.
         if (!File.Exists(configPath))
         {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
+            Console.Error.WriteLine($"Configuration file does not exist: {configPath}");
             return;
         }
 
-        // Load theme configuration from JSON.
-        Dictionary<string, ThemeConfig> themeMap;
+        // Load the theme configuration into a dictionary.
+        var themeMap = new Dictionary<string, (PresetThemeValue Theme, PresetThemeVariantValue? Variant)>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            string json = File.ReadAllText(configPath);
-            themeMap = JsonSerializer.Deserialize<Dictionary<string, ThemeConfig>>(json);
-            if (themeMap == null)
+            foreach (var line in File.ReadAllLines(configPath))
             {
-                Console.Error.WriteLine("Failed to deserialize configuration file.");
-                return;
+                // Skip empty lines and comments.
+                if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#"))
+                    continue;
+
+                // Expected format: PageName=ThemeName[:VariantName]
+                var parts = line.Split(new[] { '=' }, 2);
+                if (parts.Length != 2)
+                    continue;
+
+                string pageName = parts[0].Trim();
+                string themePart = parts[1].Trim();
+
+                // Split theme and optional variant.
+                string themeStr = themePart;
+                string? variantStr = null;
+                if (themePart.Contains(":"))
+                {
+                    var subParts = themePart.Split(new[] { ':' }, 2);
+                    themeStr = subParts[0].Trim();
+                    variantStr = subParts[1].Trim();
+                }
+
+                // Parse the theme enum.
+                if (!Enum.TryParse<PresetThemeValue>(themeStr, true, out var themeEnum))
+                    continue;
+
+                // Parse the variant enum if provided.
+                PresetThemeVariantValue? variantEnum = null;
+                if (!string.IsNullOrEmpty(variantStr))
+                {
+                    if (Enum.TryParse<PresetThemeVariantValue>(variantStr, true, out var v))
+                        variantEnum = v;
+                }
+
+                themeMap[pageName] = (themeEnum, variantEnum);
             }
         }
         catch (Exception ex)
@@ -58,51 +73,32 @@ class Program
             return;
         }
 
-        // Load the Visio diagram, apply themes, and save the result.
+        // Load the diagram and apply themes based on the configuration.
         try
         {
-            // Diagram must be instantiated inside a using block.
-            using (Diagram diagram = new Diagram(diagramPath))
+            Diagram diagram = new Diagram(inputPath);
+
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate over all pages in the diagram.
-                foreach (Page page in diagram.Pages)
+                // Check if the current page has a mapping in the configuration.
+                if (themeMap.TryGetValue(page.Name, out var themeInfo))
                 {
-                    // Page names are stored directly in page.Name.
-                    string pageName = page.Name ?? string.Empty;
+                    // Apply the preset theme.
+                    page.PresetTheme = themeInfo.Theme;
 
-                    if (themeMap.TryGetValue(pageName, out ThemeConfig cfg))
-                    {
-                        // Parse the theme enum value.
-                        if (Enum.TryParse<PresetThemeValue>(cfg.Theme, true, out var themeEnum))
-                        {
-                            page.PresetTheme = themeEnum;
-                        }
-                        else
-                        {
-                            Console.Error.WriteLine($"Invalid theme '{cfg.Theme}' for page '{pageName}'. Skipping.");
-                            continue;
-                        }
-
-                        // Parse the variant enum value.
-                        if (Enum.TryParse<PresetThemeVariantValue>(cfg.Variant, true, out var variantEnum))
-                        {
-                            page.PresetThemeVariant = variantEnum;
-                        }
-                        else
-                        {
-                            Console.Error.WriteLine($"Invalid variant '{cfg.Variant}' for page '{pageName}'. Skipping variant.");
-                        }
-                    }
+                    // Apply the variant if one was specified.
+                    if (themeInfo.Variant.HasValue)
+                        page.PresetThemeVariant = themeInfo.Variant.Value;
                 }
-
-                // Save the modified diagram.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with applied themes to: {outputPath}");
             }
+
+            // Save the modified diagram.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
     }
 }

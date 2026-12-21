@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,79 +20,54 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the source diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page
+                // Ensure there is at least one page; create a new blank page if necessary
+                Page page;
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Determine the next page ID
+                    int maxId = 0;
+                    foreach (Page p in diagram.Pages)
+                    {
+                        if (p.ID > maxId) maxId = p.ID;
+                    }
+                    // Create and add a new page
+                    Page newPage = new Page(maxId + 1);
+                    diagram.Pages.Add(newPage);
+                    page = newPage;
                 }
-
-                // Work with the first page
-                Page page = diagram.Pages[0];
-
-                // Ensure there is at least one master shape to use for the watermark
-                if (diagram.Masters.Count == 0)
+                else
                 {
-                    Console.Error.WriteLine("The diagram contains no master shapes to create a watermark.");
-                    return;
+                    // Use the first existing page
+                    page = diagram.Pages[0];
                 }
 
-                // Get the name of the first master (e.g., a rectangle)
-                string masterName = diagram.Masters[0].Name;
-
-                // Define watermark position and size (in inches)
-                double posX = 1.0;   // left
-                double posY = 1.0;   // top
-                double width = 5.0;
-                double height = 2.0;
-
-                // Add the watermark shape to the page using the correct overload
-                // Parameters: pinX, pinY, masterName, isCalculate (false)
-                long watermarkShapeId = page.AddShape(posX, posY, masterName, false);
+                // Add a rectangle shape that will serve as the watermark
+                // Parameters: pinX, pinY, width, height, master name, isCalculate
+                long watermarkId = page.AddShape(1.0, 1.0, 5.0, 2.0, "Rectangle", false);
 
                 // Retrieve the newly added shape
-                Shape watermarkShape = page.Shapes.GetShape(watermarkShapeId);
-                if (watermarkShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the watermark shape.");
-                    return;
-                }
+                Shape watermarkShape = page.Shapes.GetShape(watermarkId);
 
-                // Optionally set the size of the watermark shape using the defined width/height
-                watermarkShape.XForm.Width.Value = width;
-                watermarkShape.XForm.Height.Value = height;
-
-                // Set the watermark text
-                watermarkShape.Text.Value.Clear();
+                // Add watermark text
                 watermarkShape.Text.Value.Add(new Txt("CONFIDENTIAL"));
 
-                // Style the watermark: light gray fill and invisible line
-                if (watermarkShape.Fill != null && watermarkShape.Fill.FillForegnd != null)
-                {
-                    // Light gray fill (hex color)
-                    watermarkShape.Fill.FillForegnd.Value = "#C8C8C8";
-                }
+                // Set semi‑transparent fill so underlying content remains visible
+                watermarkShape.Fill.FillForegndTrans.Value = 0.5; // 50% transparency
 
-                if (watermarkShape.Line != null && watermarkShape.Line.LineColor != null)
-                {
-                    // White line (effectively invisible)
-                    watermarkShape.Line.LineColor.Value = "#FFFFFF";
-                }
+                // Send the watermark to the back layer so it does not obscure other shape text
+                page.SendToBack(watermarkId);
 
-                // Send the watermark to the back so it does not obscure other shape text
-                watermarkShape.SendToBack();
-
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

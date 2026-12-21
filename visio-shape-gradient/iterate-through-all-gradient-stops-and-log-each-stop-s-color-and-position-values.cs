@@ -6,52 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate through each shape on the current page
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    // Iterate through each shape on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
                         // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Check if the shape has a gradient fill enabled
-                        if (shape.Fill != null &&
-                            shape.Fill.GradientFill != null &&
-                            shape.Fill.GradientFill.GradientEnabled != null &&
-                            shape.Fill.GradientFill.GradientEnabled.Value == BOOL.True)
+                        // Ensure the shape has a gradient fill
+                        if (shape.Fill != null && shape.Fill.GradientFill != null)
                         {
+                            // Access the collection of gradient stops
+                            GradientStopCollection stops = shape.Fill.GradientFill.GradientStops;
+
                             // Iterate through each gradient stop
-                            foreach (GradientStop stop in shape.Fill.GradientFill.GradientStops)
+                            foreach (GradientStop stop in stops)
                             {
-                                // Log shape ID, stop position and color
-                                Console.WriteLine($"Shape ID: {shape.ID}, Stop Position: {stop.Position.Value}, Color: {stop.Color.Value}");
+                                // Retrieve color and position values
+                                string color = stop.Color.Value;
+                                double position = stop.Position.Value;
+
+                                // Log the stop information
+                                Console.WriteLine($"Shape ID {shape.ID}: Stop Color = {color}, Position = {position}");
                             }
                         }
                     }
@@ -60,8 +54,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

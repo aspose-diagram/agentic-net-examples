@@ -1,126 +1,177 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <inputVisioPath> <deprecatedMasterName> <updatedMasterName> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string deprecatedMasterName = args[1];
-        string updatedMasterName = args[2];
-        string outputPath = args[3];
+        // Names of the deprecated and updated masters
+        string oldMasterName = "OldMaster";
+        string newMasterName = "NewMaster";
 
-        // Guard against missing input file.
+        // Optional stencil file containing the new master (if not already present)
+        string stencilPath = "newMasterStencil.vssx";
+
+        // Verify input diagram exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Verify stencil file exists only if we need to add the new master later
+        // (the check will be performed inside the try block when required)
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify that both masters exist in the diagram.
-                Master deprecatedMaster = null;
-                Master updatedMaster = null;
-
-                // Attempt to retrieve masters by name.
+                // Locate the old master
+                Master oldMaster = null;
                 foreach (Master m in diagram.Masters)
                 {
-                    if (m.Name == deprecatedMasterName)
-                        deprecatedMaster = m;
-                    if (m.Name == updatedMasterName)
-                        updatedMaster = m;
-                }
-
-                if (deprecatedMaster == null)
-                {
-                    Console.Error.WriteLine($"Deprecated master \"{deprecatedMasterName}\" not found in the diagram.");
-                    return;
-                }
-
-                if (updatedMaster == null)
-                {
-                    Console.Error.WriteLine($"Updated master \"{updatedMasterName}\" not found in the diagram.");
-                    return;
-                }
-
-                // Iterate through all pages and replace shapes that use the deprecated master.
-                foreach (Page page in diagram.Pages)
-                {
-                    // Collect shape IDs to replace to avoid modifying the collection while iterating.
-                    var shapesToReplace = new System.Collections.Generic.List<long>();
-
-                    foreach (Shape shape in page.Shapes)
+                    if (m.Name == oldMasterName)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
+                        oldMaster = m;
+                        break;
+                    }
+                }
 
-                        // Ensure the shape has an associated master.
-                        if (shape.Master != null && shape.Master.Name == deprecatedMasterName)
+                if (oldMaster == null)
+                {
+                    Console.Error.WriteLine($"Deprecated master not found: {oldMasterName}");
+                    return;
+                }
+
+                // Locate the new master; if missing, try to add it from the stencil
+                Master newMaster = null;
+                foreach (Master m in diagram.Masters)
+                {
+                    if (m.Name == newMasterName)
+                    {
+                        newMaster = m;
+                        break;
+                    }
+                }
+
+                if (newMaster == null)
+                {
+                    if (!File.Exists(stencilPath))
+                    {
+                        Console.Error.WriteLine($"Stencil file for new master not found: {stencilPath}");
+                        return;
+                    }
+
+                    // Add the new master from the stencil file
+                    diagram.AddMaster(stencilPath, newMasterName);
+
+                    // Retrieve the newly added master
+                    foreach (Master m in diagram.Masters)
+                    {
+                        if (m.Name == newMasterName)
                         {
-                            shapesToReplace.Add(shape.ID);
+                            newMaster = m;
+                            break;
                         }
                     }
 
-                    // Replace each identified shape.
-                    foreach (long shapeId in shapesToReplace)
+                    if (newMaster == null)
                     {
-                        Shape oldShape = page.Shapes.GetShape(shapeId);
+                        Console.Error.WriteLine($"Failed to add new master: {newMasterName}");
+                        return;
+                    }
+                }
 
-                        // Preserve geometry.
+                // Replace each shape that uses the deprecated master
+                foreach (Page page in diagram.Pages)
+                {
+                    // Collect shapes to replace to avoid modifying the collection while iterating
+                    List<Shape> shapesToReplace = new List<Shape>();
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        if (shape.Del == BOOL.False && shape.Master != null && shape.Master.Name == oldMasterName)
+                        {
+                            shapesToReplace.Add(shape);
+                        }
+                    }
+
+                    foreach (Shape oldShape in shapesToReplace)
+                    {
+                        // Preserve geometry and text
                         double pinX = oldShape.XForm.PinX.Value;
                         double pinY = oldShape.XForm.PinY.Value;
                         double width = oldShape.XForm.Width.Value;
                         double height = oldShape.XForm.Height.Value;
 
-                        // Mark the old shape for deletion.
+                        // Copy text runs
+                        List<Aspose.Diagram.Txt> textRuns = new List<Aspose.Diagram.Txt>();
+                        foreach (var txt in oldShape.Text.Value)
+                        {
+                            if (txt is Aspose.Diagram.Txt t)
+                            {
+                                // Clone the text run
+                                Aspose.Diagram.Txt clone = new Aspose.Diagram.Txt(t.Text);
+                                textRuns.Add(clone);
+                            }
+                        }
+
+                        // Mark the old shape for deletion
                         oldShape.Del = BOOL.True;
 
-                        // Add a new shape using the updated master.
-                        long newShapeId = page.AddShape(pinX, pinY, updatedMasterName, false);
+                        // Add a new shape with the updated master at the same location
+                        long newShapeId = page.AddShape(pinX, pinY, width, height, newMasterName, false);
                         Shape newShape = page.Shapes.GetShape(newShapeId);
 
-                        // Apply the original size to the new shape.
-                        newShape.XForm.Width.Value = width;
-                        newShape.XForm.Height.Value = height;
-
-                        // Optionally, copy text from the old shape to the new one.
-                        if (oldShape.Text != null && oldShape.Text.Value != null && oldShape.Text.Value.Count > 0)
+                        // Apply the copied text to the new shape
+                        newShape.Text.Value.Clear();
+                        foreach (var txt in textRuns)
                         {
-                            // Clear existing text.
-                            newShape.Text.Value.Clear();
-
-                            // Copy each text segment.
-                            foreach (var txt in oldShape.Text.Value)
-                            {
-                                // The collection holds Txt objects; add them directly.
-                                newShape.Text.Value.Add(txt);
-                            }
+                            newShape.Text.Value.Add(txt);
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Remove masters that are no longer used
+                HashSet<string> usedMasterNames = new HashSet<string>();
+                foreach (Page page in diagram.Pages)
+                {
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        if (shape.Del == BOOL.False && shape.Master != null)
+                        {
+                            usedMasterNames.Add(shape.Master.Name);
+                        }
+                    }
+                }
+
+                List<Master> mastersToRemove = new List<Master>();
+                foreach (Master master in diagram.Masters)
+                {
+                    if (!usedMasterNames.Contains(master.Name))
+                    {
+                        mastersToRemove.Add(master);
+                    }
+                }
+
+                foreach (Master master in mastersToRemove)
+                {
+                    diagram.Masters.Remove(master);
+                }
+
+                // Save the updated diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

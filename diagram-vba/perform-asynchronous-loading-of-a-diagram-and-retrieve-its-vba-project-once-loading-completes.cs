@@ -6,58 +6,73 @@ using Aspose.Diagram.Vba;
 
 class Program
 {
-    static async Task Main(string[] args)
+    static void Main(string[] args)
     {
-        // Input diagram file path (modify as needed)
-        string inputPath = "input.vsdm";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Define input diagram path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load the diagram asynchronously
+        Task<Diagram> loadTask = Task.Run(() =>
+        {
+            try
+            {
+                // Load diagram using the constructor
+                return new Diagram(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+                throw;
+            }
+        });
+
+        Diagram diagram;
         try
         {
-            // Asynchronously load the diagram
-            using (Diagram diagram = await LoadDiagramAsync(inputPath))
+            // Wait for the asynchronous load to complete
+            diagram = loadTask.GetAwaiter().GetResult();
+        }
+        catch
+        {
+            // LoadTask already reported the error
+            return;
+        }
+
+        // Use the diagram within a using block as required
+        using (diagram)
+        {
+            try
             {
-                // Retrieve the VBA project from the loaded diagram
+                // Retrieve the VBA project
                 VbaProject vbaProject = diagram.VbaProject;
 
                 // Output basic VBA project information
                 Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
                 Console.WriteLine($"Is Signed: {vbaProject.IsSigned}");
+                Console.WriteLine($"Is Protected: {vbaProject.IsProtected}");
 
-                // List all VBA modules and their code
+                // List all VBA modules
+                Console.WriteLine("VBA Modules:");
                 foreach (VbaModule module in vbaProject.Modules)
                 {
-                    Console.WriteLine($"--- Module: {module.Name} ---");
-                    Console.WriteLine(module.Codes);
-                    Console.WriteLine();
+                    Console.WriteLine($"- Module Name: {module.Name}");
+                    Console.WriteLine($"  Code Length: {module.Codes?.Length ?? 0} characters");
                 }
+
+                // Note: Detailed signer information is not exposed by the API
+                Console.WriteLine("Signer details are not exposed by the Aspose.Diagram API.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing VBA project: {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            // Write any errors that occur during loading or processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Helper method to load a Diagram asynchronously
-    private static Task<Diagram> LoadDiagramAsync(string path)
-    {
-        return Task.Run(() =>
-        {
-            // Diagram constructor loads the file synchronously; wrapping in Task.Run makes it asynchronous
-            return new Diagram(path);
-        });
     }
 }

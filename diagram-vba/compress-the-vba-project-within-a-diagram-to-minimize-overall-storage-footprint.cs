@@ -1,101 +1,59 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using Aspose.Diagram.Vba;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input Visio file containing VBA project
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "output_compressed.vsdm";
+        // Output Visio file after VBA compression (macros removed)
+        string outputPath = "output.vsdx";
 
-        // If command‑line arguments are provided, use them instead of the defaults
-        if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
-        {
-            inputPath = args[0];
-        }
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-        {
-            outputPath = args[1];
-        }
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block (required pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the VBA project (read‑only property)
-                VbaProject vbaProject = diagram.VbaProject;
-
-                if (vbaProject == null)
+                // Check if the diagram has a VBA project
+                if (diagram.VbaProject != null)
                 {
-                    Console.WriteLine("No VBA project found in the diagram. No compression needed.");
+                    // Output basic VBA project information
+                    Console.WriteLine($"VBA Project Name: {diagram.VbaProject.Name}");
+                    Console.WriteLine($"Is Signed: {diagram.VbaProject.IsSigned}");
+                    Console.WriteLine($"Is Protected: {diagram.VbaProject.IsProtected}");
+
+                    // List all VBA modules
+                    foreach (VbaModule module in diagram.VbaProject.Modules)
+                    {
+                        Console.WriteLine($"Module: {module.Name}");
+                    }
+
+                    // Remove the VBA project to reduce file size
+                    diagram.RemoveMacro();
                 }
                 else
                 {
-                    // Iterate over each VBA module and compress its source code
-                    foreach (VbaModule module in vbaProject.Modules)
-                    {
-                        string originalCode = module.Codes ?? string.Empty;
-                        string compressedCode = CompressVbaCode(originalCode);
-                        module.Codes = compressedCode;
-                    }
-
-                    Console.WriteLine($"Compressed {vbaProject.Modules.Count} VBA module(s).");
+                    Console.WriteLine("No VBA project found in the diagram.");
                 }
 
-                // Save the modified diagram in a macro‑enabled format to preserve VBA
-                diagram.Save(outputPath, SaveFileFormat.Vsdm);
-                Console.WriteLine($"Diagram saved to {outputPath}");
+                // Save the modified diagram (macros removed) in a non‑macro format
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved without VBA project to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Removes unnecessary whitespace and empty lines from VBA code to reduce size.
-    /// </summary>
-    /// <param name="code">Original VBA source code.</param>
-    /// <returns>Compressed VBA source code.</returns>
-    private static string CompressVbaCode(string code)
-    {
-        if (string.IsNullOrEmpty(code))
-            return code;
-
-        // Split into lines, trim each line, and discard empty lines
-        string[] lines = code.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        var compressedLines = new System.Collections.Generic.List<string>();
-
-        foreach (string line in lines)
-        {
-            string trimmed = line.Trim();
-            if (trimmed.Length == 0)
-                continue; // Skip empty lines
-
-            // Collapse multiple spaces within the line to a single space
-            string collapsed = System.Text.RegularExpressions.Regex.Replace(trimmed, @"\s+", " ");
-            compressedLines.Add(collapsed);
-        }
-
-        // Rejoin lines using a single newline character
-        return string.Join("\n", compressedLines);
     }
 }

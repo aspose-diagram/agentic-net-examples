@@ -7,18 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <password>");
-            return;
-        }
+        // Input Visio file (must be a macro-enabled or regular Visio file)
+        string inputPath = "input.vsdx";
+        // Output file will be saved as a macro-enabled Visio file
+        string outputPath = "output.vsdm";
+        // Password to protect the VBA project
+        string password = "password";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string password = args[2];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,29 +23,24 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains a VBA project
-            if (diagram.VbaProject == null)
-            {
-                Console.Error.WriteLine("The diagram does not contain a VBA project.");
-                return;
-            }
+            // Apply password protection to the VBA project (lock for viewing)
+            diagram.VbaProject.Protect(true, password);
 
-            // TODO: Apply password protection to the VBA project.
-            // Aspose.Diagram currently does not expose an API to set a password on the VBA project.
-            // When such an API becomes available, it should be invoked here, e.g.:
-            // diagram.VbaProject.SetPassword(password);
-            // For now, we simply output the intended password (do not store it in the file).
+            // Validate that the password was set correctly
+            bool isPasswordValid = diagram.VbaProject.ValidatePassword(password);
+            Console.WriteLine($"Password validation result: {isPasswordValid}");
 
-            Console.WriteLine($"Intended VBA password: {password}");
+            // Output basic VBA project information
             Console.WriteLine($"VBA Project Name: {diagram.VbaProject.Name}");
-            Console.WriteLine($"Is VBA Project Signed: {diagram.VbaProject.IsSigned}");
+            Console.WriteLine($"Is Signed: {diagram.VbaProject.IsSigned}");
+            Console.WriteLine($"Is Protected: {diagram.VbaProject.IsProtected}");
 
-            // Save the diagram in macro-enabled format (VSDM)
+            // Save the diagram in macro-enabled format
             diagram.Save(outputPath, SaveFileFormat.Vsdm);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved with VBA protection to: {outputPath}");
         }
         catch (Exception ex)
         {

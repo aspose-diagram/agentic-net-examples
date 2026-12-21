@@ -7,56 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that an input file path was provided.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Define the input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Check whether the diagram contains a VBA project.
-                if (diagram.VbaProject == null)
+                // Check if the diagram contains a VBA project
+                if (diagram.VbaProject != null)
                 {
-                    Console.WriteLine("No VBA project found in the diagram.");
-                    return;
-                }
-
-                // Access the collection of VBA modules.
-                VbaModuleCollection modules = diagram.VbaProject.Modules;
-
-                // If there are no modules, inform the user.
-                if (modules == null || modules.Count == 0)
-                {
-                    Console.WriteLine("No VBA modules found.");
+                    // Enumerate all VBA modules and output their names
+                    foreach (VbaModule module in diagram.VbaProject.Modules)
+                    {
+                        Console.WriteLine(module.Name);
+                    }
                 }
                 else
                 {
-                    Console.WriteLine("VBA Modules:");
-                    // Enumerate each module and output its name.
-                    foreach (VbaModule module in modules)
-                    {
-                        Console.WriteLine($"- {module.Name}");
-                    }
+                    // Inform the user that no VBA project was found
+                    Console.WriteLine("No VBA project found in the diagram.");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

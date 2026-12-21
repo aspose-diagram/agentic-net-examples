@@ -7,26 +7,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file containing VBA project
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists
-        if (!File.Exists(filePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
             // Access the VBA project
             VbaProject vbaProject = diagram.VbaProject;
@@ -34,30 +28,14 @@ class Program
             // Output basic VBA project information
             Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
             Console.WriteLine($"Is Signed: {vbaProject.IsSigned}");
+            Console.WriteLine($"Is Protected: {vbaProject.IsProtected}");
 
-            // List all VBA modules and basic details
-            Console.WriteLine("VBA Modules:");
-            foreach (VbaModule module in vbaProject.Modules)
-            {
-                Console.WriteLine($"  Module Name: {module.Name}");
-                int codeLength = module.Codes != null ? module.Codes.Length : 0;
-                Console.WriteLine($"    Code Length: {codeLength} characters");
-            }
-
-            // Provide information about signature details
-            if (vbaProject.IsSigned)
-            {
-                Console.WriteLine("Detailed signer information (e.g., signer name) is not exposed by the Aspose.Diagram API.");
-                Console.WriteLine("To obtain signer details, use external certificate APIs or libraries.");
-            }
-            else
-            {
-                Console.WriteLine("The VBA project is not digitally signed.");
-            }
+            // The API does not expose signer details such as name or certificate
+            Console.WriteLine("Signer details are not exposed by the Aspose.Diagram API.");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

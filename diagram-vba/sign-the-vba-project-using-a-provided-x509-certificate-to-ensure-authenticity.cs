@@ -1,102 +1,64 @@
 using System;
 using System.IO;
-using System.Security.Cryptography.X509Certificates;
 using Aspose.Diagram;
+using Aspose.Diagram.DigitalSignatures;
 using Aspose.Diagram.Vba;
+using System.Security.Cryptography.X509Certificates;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect at least diagram path and certificate path
-        if (args.Length < 2)
+        // Define file paths
+        string inputPath = "input.vsdx";
+        string certificatePath = "certificate.pfx";
+        string password = "password";
+        string outputPath = "output.vsdm";
+
+        // Verify input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <certificatePath> [certificatePassword]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string certificatePath = args[1];
-        string certificatePassword = args.Length >= 3 ? args[2] : null;
-
-        // Guard: ensure diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard: ensure certificate file exists
+        // Verify certificate file exists
         if (!File.Exists(certificatePath))
         {
-            Console.Error.WriteLine($"Certificate file not found: {certificatePath}");
+            Console.Error.WriteLine($"Certificate file does not exist: {certificatePath}");
             return;
         }
 
-        // Load the X509 certificate
-        X509Certificate2 certificate;
         try
         {
-            certificate = string.IsNullOrEmpty(certificatePassword)
-                ? new X509Certificate2(certificatePath)
-                : new X509Certificate2(certificatePath, certificatePassword);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load certificate: {ex.Message}");
-            return;
-        }
+            // Load the X509 certificate from the .pfx file
+            X509Certificate2 certificate = new X509Certificate2(certificatePath, password);
 
-        // Process the Visio diagram
-        try
-        {
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Show current signature status
-                Console.WriteLine($"VBA project signed before: {diagram.VbaProject.IsSigned}");
+                // Sign the VBA project with the loaded certificate
+                diagram.VbaProject.Sign(new DigitalSignature(certificate, "Signed by Aspose.Diagram example", DateTime.Now));
 
-                // Add a new VBA module to embed certificate information
-                int moduleIndex = diagram.VbaProject.Modules.Add(VbaModuleType.Procedural, "SignatureInfo");
-                VbaModule vbaModule = diagram.VbaProject.Modules[moduleIndex];
-
-                // Prepare VBA code containing certificate details as comments
-                string vbaCode = $"' Certificate Thumbprint: {certificate.Thumbprint}\n" +
-                                 $"' Signed by: {certificate.Subject}\n" +
-                                 "' This module is added to indicate signing information.\n";
-
-                vbaModule.Codes = vbaCode;
-
-                // Save the diagram in a macro‑enabled format to preserve VBA content
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                    Path.GetFileNameWithoutExtension(diagramPath) + "_signed.vsdm");
-
-                diagram.Save(outputPath, SaveFileFormat.Vsdm);
-                Console.WriteLine($"Diagram saved with embedded signing info to: {outputPath}");
-            }
-
-            // Re‑open the saved diagram to verify changes
-            using (Diagram savedDiagram = new Diagram(Path.Combine(
-                Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(diagramPath) + "_signed.vsdm")))
-            {
-                Console.WriteLine($"VBA project signed after save: {savedDiagram.VbaProject.IsSigned}");
-
-                // Locate the SignatureInfo module and display its code
-                foreach (VbaModule module in savedDiagram.VbaProject.Modules)
+                // Output VBA project information
+                Console.WriteLine($"VBA Project Name: {diagram.VbaProject.Name}");
+                Console.WriteLine($"Is Signed: {diagram.VbaProject.IsSigned}");
+                Console.WriteLine($"Is Protected: {diagram.VbaProject.IsProtected}");
+                Console.WriteLine("Modules in VBA project:");
+                foreach (VbaModule module in diagram.VbaProject.Modules)
                 {
-                    if (module.Name == "SignatureInfo")
-                    {
-                        Console.WriteLine("SignatureInfo module code:");
-                        Console.WriteLine(module.Codes);
-                        break;
-                    }
+                    Console.WriteLine($" - {module.Name}");
                 }
+                Console.WriteLine("Signer details are not exposed by the API.");
+
+                // Save the diagram in a macro‑enabled format to preserve the signed VBA project
+                diagram.Save(outputPath, SaveFileFormat.Vsdm);
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,34 +7,29 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdm";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Simple credential verification (replace with real authentication as needed)
+        // Simple credential verification (hard‑coded for demonstration).
         Console.Write("Enter username: ");
-        string username = Console.ReadLine();
+        string? user = Console.ReadLine();
         Console.Write("Enter password: ");
-        string password = ReadPassword();
+        string? pass = Console.ReadLine();
 
-        // Hardcoded credentials for demonstration
-        const string validUser = "admin";
-        const string validPass = "password";
+        // Fallback to defaults if nothing entered.
+        user = string.IsNullOrWhiteSpace(user) ? "admin" : user.Trim();
+        pass = string.IsNullOrWhiteSpace(pass) ? "password" : pass.Trim();
 
-        if (username != validUser || password != validPass)
+        // Check credentials.
+        if (user != "admin" || pass != "password")
         {
             Console.Error.WriteLine("Invalid credentials. Operation aborted.");
             return;
@@ -42,58 +37,43 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram.
             Diagram diagram = new Diagram(inputPath);
 
-            // Check if the diagram contains a VBA project
-            if (diagram.VbaProject != null)
-            {
-                // Output VBA project information
-                Console.WriteLine($"VBA Project Name: {diagram.VbaProject.Name}");
-                Console.WriteLine($"VBA Project IsSigned: {diagram.VbaProject.IsSigned}");
+            // Access the VBA project.
+            VbaProject? vbaProject = diagram.VbaProject;
 
-                // Remove VBA project data (clears macros and any protection)
-                // This is the closest available operation to removing password protection.
-                diagram.VbProjectData = null;
-
-                Console.WriteLine("VBA project data has been removed.");
-            }
-            else
+            if (vbaProject == null)
             {
                 Console.WriteLine("No VBA project found in the diagram.");
             }
+            else
+            {
+                // Output current VBA project status.
+                Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
+                Console.WriteLine($"Is Signed: {vbaProject.IsSigned}");
+                Console.WriteLine($"Is Protected: {vbaProject.IsProtected}");
 
-            // Save the modified diagram (use a macro-enabled format if you intend to keep macros,
-            // but since we removed them, a standard VSDX is sufficient)
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+                // If the project is protected, attempt to remove protection.
+                if (vbaProject.IsProtected)
+                {
+                    // Remove protection by calling Protect with false.
+                    vbaProject.Protect(false, string.Empty);
+                    Console.WriteLine("VBA project protection removed.");
+                }
+                else
+                {
+                    Console.WriteLine("VBA project is not protected; no action needed.");
+                }
+
+                // Save the diagram preserving macros (macro‑enabled format).
+                diagram.Save(outputPath, SaveFileFormat.Vsdm);
+                Console.WriteLine($"Diagram saved to {outputPath}");
+            }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    // Helper method to read password without echoing characters
-    private static string ReadPassword()
-    {
-        string password = string.Empty;
-        ConsoleKeyInfo info;
-        do
-        {
-            info = Console.ReadKey(intercept: true);
-            if (info.Key == ConsoleKey.Backspace && password.Length > 0)
-            {
-                password = password[0..^1];
-                Console.Write("\b \b");
-            }
-            else if (!char.IsControl(info.KeyChar))
-            {
-                password += info.KeyChar;
-                Console.Write("*");
-            }
-        } while (info.Key != ConsoleKey.Enter);
-        Console.WriteLine();
-        return password;
     }
 }

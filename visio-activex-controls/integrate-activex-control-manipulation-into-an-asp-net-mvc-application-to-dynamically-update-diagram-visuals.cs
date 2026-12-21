@@ -2,80 +2,92 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.ActiveXControls;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input diagram exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page to work with.
-                Page page;
-                if (diagram.Pages.Count > 0)
+                // Ensure the diagram contains at least one page.
+                if (diagram.Pages.Count == 0)
                 {
-                    page = diagram.Pages[0];
-                }
-                else
-                {
-                    page = new Page();
-                    diagram.Pages.Add(page);
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
 
+                // Work with the first page.
+                Page page = diagram.Pages[0];
+
+                // ------------------------------------------------------------
                 // Insert a CommandButton ActiveX control onto the page.
-                // AddActiveXControl returns the shape ID (long), not a Shape object.
-                long controlId = page.AddActiveXControl(ControlType.CommandButton, 2.0, 2.0, 1.5, 0.5);
+                // ------------------------------------------------------------
+                double buttonX = 2.0;      // X position in inches.
+                double buttonY = 2.0;      // Y position in inches.
+                double buttonWidth = 1.5;  // Width in inches.
+                double buttonHeight = 0.5; // Height in inches.
 
-                // Retrieve the Shape instance using the returned ID.
-                Shape controlShape = page.Shapes.GetShape(controlId);
+                // AddActiveXControl returns the shape ID (long).
+                long buttonShapeId = page.AddActiveXControl(ControlType.CommandButton, buttonX, buttonY, buttonWidth, buttonHeight);
 
-                // Verify that the shape and its ActiveX control were created successfully.
-                if (controlShape != null && controlShape.ActiveXControl != null &&
-                    controlShape.ActiveXControl.Type == ControlType.CommandButton)
+                // Retrieve the created shape using its ID.
+                Shape buttonShape = page.Shapes.GetShape(buttonShapeId);
+
+                // Verify the shape actually contains an ActiveX control of the expected type.
+                if (buttonShape.ActiveXControl != null && buttonShape.ActiveXControl.Type == ControlType.CommandButton)
                 {
-                    // Cast to the specific control class to access its properties.
-                    CommandButtonActiveXControl button = (CommandButtonActiveXControl)controlShape.ActiveXControl;
+                    // Cast to the specific control class.
+                    CommandButtonActiveXControl cmdButton = (CommandButtonActiveXControl)buttonShape.ActiveXControl;
 
-                    // Set the caption that will appear on the button.
-                    button.Caption = "Click Me";
+                    // Set visual properties.
+                    cmdButton.Caption = "Click Me";
+                    cmdButton.Width = buttonWidth;
+                    cmdButton.Height = buttonHeight;
 
-                    // Width and Height are already defined by AddActiveXControl; they can be adjusted if needed.
-                    // Example (optional):
-                    // button.Width = 2.0;
-                    // button.Height = 0.6;
+                    // Enable the control using a native bool (BOOL enum is not required here).
+                    cmdButton.IsEnabled = true; // Changed from BOOL.True to bool.
                 }
-                else
+
+                // ------------------------------------------------------------
+                // Retrieve existing CommandButton controls and modify them.
+                // ------------------------------------------------------------
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.Error.WriteLine("Failed to create or retrieve the CommandButton ActiveX control.");
+                    if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CommandButton)
+                    {
+                        CommandButtonActiveXControl existingButton = (CommandButtonActiveXControl)shape.ActiveXControl;
+
+                        // Update caption and disable the control as an example.
+                        existingButton.Caption = "Updated Caption";
+                        existingButton.IsEnabled = false; // Changed from BOOL.False to bool.
+                    }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // ------------------------------------------------------------
+                // Save the modified diagram to a new file.
+                // ------------------------------------------------------------
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

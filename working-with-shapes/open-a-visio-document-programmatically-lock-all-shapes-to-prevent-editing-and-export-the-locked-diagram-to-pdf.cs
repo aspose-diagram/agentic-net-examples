@@ -7,34 +7,30 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths.
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "locked_output.pdf";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate over each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Apply protection to the shape by setting lock properties.
+                        // Apply shape protection by setting each lock property to TRUE
                         shape.Protection.LockAspect.Value = BOOL.True;
                         shape.Protection.LockBegin.Value = BOOL.True;
                         shape.Protection.LockCalcWH.Value = BOOL.True;
@@ -58,22 +54,23 @@ class Program
                     }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Set the format tracker explicitly
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Optional: set a default font to avoid missing font warnings.
+                // Optional: set default font to avoid substitution warnings
                 pdfOptions.DefaultFont = "Arial";
 
-                // Save the locked diagram to PDF.
+                // Save the locked diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
             }
 
-            Console.WriteLine($"Diagram locked and saved to PDF successfully: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

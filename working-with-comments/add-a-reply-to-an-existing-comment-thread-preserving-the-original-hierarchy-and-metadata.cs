@@ -6,73 +6,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, and reply text.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <replyText>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string replyText = args[2];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram.
+            // Load the existing Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page.
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Use the first page for this example.
+            // Work with the first page (adjust index as needed)
             Page page = diagram.Pages[0];
 
-            // Locate an existing comment to which we will add a reply.
-            // Here we simply take the first comment found.
-            Annotation targetComment = null;
-            foreach (Annotation ann in page.PageSheet.Annotations)
+            // Ensure there is at least one existing comment to reply to
+            if (page.PageSheet.Annotations.Count == 0)
             {
-                targetComment = ann;
-                break;
-            }
-
-            if (targetComment == null)
-            {
-                Console.Error.WriteLine("No existing comments found to reply to.");
+                Console.Error.WriteLine("No existing comments found on the page.");
                 return;
             }
 
-            // Retrieve the original comment's coordinates.
-            double baseX = targetComment.X?.Value ?? 0.0;
-            double baseY = targetComment.Y?.Value ?? 0.0;
+            // Retrieve the first existing annotation (the comment we will reply to)
+            Annotation existingAnnotation = page.PageSheet.Annotations[0];
 
-            // Offset the reply slightly so it appears near the original comment.
-            double replyX = baseX + 0.5;
-            double replyY = baseY + 0.5;
+            // Determine the shape associated with the original comment, if any
+            Shape? targetShape = null;
+            int shapeId = existingAnnotation.ShapeID;
+            if (shapeId != 0)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (shape.ID == shapeId)
+                    {
+                        targetShape = shape;
+                        break;
+                    }
+                }
+            }
 
-            // Add the reply comment at the calculated position.
-            page.AddComment(replyX, replyY, replyText);
+            // Define the reply text
+            string replyText = "This is a reply to the original comment.";
 
-            // Save the modified diagram. Using Vsdx as the output format.
+            // Add the reply comment, preserving the original hierarchy by attaching it to the same shape
+            if (targetShape != null)
+            {
+                // Attach reply directly to the shape
+                page.AddComment(targetShape, replyText);
+            }
+            else
+            {
+                // Fallback: add reply at the same coordinates as the original comment
+                double x = existingAnnotation.X.Value;
+                double y = existingAnnotation.Y.Value;
+                page.AddComment(x, y, replyText);
+            }
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Reply added successfully. Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

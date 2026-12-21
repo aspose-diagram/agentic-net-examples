@@ -1,97 +1,79 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Threading;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class CustomStreamProvider : IStreamProvider
+class NetworkStreamProvider : IStreamProvider
 {
-    // Base directory on the networked file system where resources will be written.
-    private readonly string _basePath;
-    // Keep track of opened streams to close them later.
-    private readonly Dictionary<string, Stream> _openStreams = new Dictionary<string, Stream>(StringComparer.OrdinalIgnoreCase);
-    // Maximum number of retry attempts when opening a file stream.
+    private readonly string _outputFolder;
     private const int MaxRetryAttempts = 3;
-    // Delay between retries in milliseconds.
-    private const int RetryDelayMs = 1000;
+    private const int RetryDelayMilliseconds = 500;
 
-    public CustomStreamProvider(string basePath)
+    public NetworkStreamProvider(string outputFolder)
     {
-        if (string.IsNullOrWhiteSpace(basePath))
-            throw new ArgumentException("Base path cannot be null or empty.", nameof(basePath));
-
-        _basePath = basePath;
+        _outputFolder = outputFolder;
     }
 
-    // Called by Aspose.Diagram before writing a resource (image, shape, etc.).
+    // Initialize the stream for a given resource.
     public void InitStream(StreamProviderOptions options)
     {
         try
         {
-            // The relative path of the resource inside the HTML export (read‑only).
-            string relativePath = options.DefaultPath ?? string.Empty;
-            // Combine with the network base path to get the full file system path.
-            string fullPath = Path.Combine(_basePath, relativePath);
+            // Use the default path provided by Aspose to derive a file name.
+            string fileName = Path.GetFileName(options.DefaultPath ?? "resource.bin");
+
+            // Combine with the network output folder.
+            string fullPath = Path.Combine(_outputFolder, fileName);
 
             // Ensure the target directory exists.
             string directory = Path.GetDirectoryName(fullPath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
                 Directory.CreateDirectory(directory);
+            }
 
-            // Open the file stream with retry logic.
-            Stream stream = OpenFileStreamWithRetry(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            // Assign the stream back to Aspose so it can write the resource.
-            options.Stream = stream;
+            // Retry logic for creating the file stream.
+            int attempt = 0;
+            while (true)
+            {
+                try
+                {
+                    // Assign the custom path (optional, but clarifies the intended location).
+                    options.CustomPath = fullPath;
 
-            // Store the stream for later disposal.
-            _openStreams[fullPath] = stream;
+                    // Open a file stream for writing the resource.
+                    options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    break; // Success
+                }
+                catch (IOException)
+                {
+                    attempt++;
+                    if (attempt >= MaxRetryAttempts)
+                        throw; // Re‑throw after max attempts
+
+                    // Wait before retrying.
+                    Thread.Sleep(RetryDelayMilliseconds);
+                }
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"InitStream failed: {ex.Message}");
+            Console.Error.WriteLine($"Failed to initialize stream for resource '{options.DefaultPath}': {ex.Message}");
             throw;
         }
     }
 
-    // Called by Aspose.Diagram after the resource has been written.
+    // Close the stream after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
         try
         {
-            string relativePath = options.DefaultPath ?? string.Empty;
-            string fullPath = Path.Combine(_basePath, relativePath);
-
-            if (_openStreams.TryGetValue(fullPath, out Stream stream))
-            {
-                stream.Dispose();
-                _openStreams.Remove(fullPath);
-            }
+            options.Stream?.Dispose();
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"CloseStream failed: {ex.Message}");
-            // Swallowing exception to avoid breaking the overall save process.
-        }
-    }
-
-    // Helper method that attempts to open a FileStream with retry logic.
-    private Stream OpenFileStreamWithRetry(string path, FileMode mode, FileAccess access, FileShare share)
-    {
-        int attempt = 0;
-        while (true)
-        {
-            try
-            {
-                return new FileStream(path, mode, access, share);
-            }
-            catch (IOException ioEx) when (attempt < MaxRetryAttempts)
-            {
-                attempt++;
-                Console.Error.WriteLine($"IO exception opening '{path}'. Retry {attempt}/{MaxRetryAttempts} after delay. Details: {ioEx.Message}");
-                Thread.Sleep(RetryDelayMs);
-                // Continue to next attempt.
-            }
+            Console.Error.WriteLine($"Failed to close stream for resource '{options.DefaultPath}': {ex.Message}");
         }
     }
 }
@@ -100,54 +82,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments:
-        // 0 - input Visio file path
-        // 1 - output HTML file path
-        // 2 - network base directory for resources
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputHtmlPath = args.Length > 1 ? args[1] : "output.html";
-        string networkBasePath = args.Length > 2 ? args[2] : @"\\networkshare\visio_resources";
+        // Input Visio file.
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input Visio file exists.
+        // Output HTML file.
+        string outputHtmlPath = "output.html";
+
+        // Network folder where HTML resources (images, etc.) will be saved.
+        string outputFolder = "network_output";
+
+        // Guard for input file existence.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the network base directory is reachable (optional but helpful).
-        try
+        // Ensure the network output folder exists.
+        if (!Directory.Exists(outputFolder))
         {
-            if (!Directory.Exists(networkBasePath))
-            {
-                Console.Error.WriteLine($"Network base directory does not exist: {networkBasePath}");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to access network base directory: {ex.Message}");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure HTML export options with the custom stream provider.
+            // Configure HTML save options with the custom stream provider.
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = new CustomStreamProvider(networkBasePath);
+            htmlOptions.StreamProvider = new NetworkStreamProvider(outputFolder);
 
-            // Save the diagram as HTML. Resources (images, shapes) will be written to the network location.
+            // Save the diagram as HTML; resources will be written via the stream provider.
             diagram.Save(outputHtmlPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully saved to '{outputHtmlPath}'.");
-            Console.WriteLine($"Resources have been written to network directory '{networkBasePath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

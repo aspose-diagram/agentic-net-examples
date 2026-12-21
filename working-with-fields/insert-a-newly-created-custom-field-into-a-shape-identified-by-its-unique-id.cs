@@ -6,83 +6,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, shape ID
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputDiagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+        // Unique shape ID to which the custom field will be added
+        long targetShapeId = 12345L;
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID (Visio shape IDs are long)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Locate the shape with the specified ID across all pages
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // GetShape expects an int; cast safely
-                Shape shape = null;
-                try
+                // Locate the shape with the specified ID across all pages
+                Shape targetShape = null;
+                foreach (Page page in diagram.Pages)
                 {
-                    shape = page.Shapes.GetShape((int)shapeId);
-                }
-                catch
-                {
-                    // GetShape throws if not found; ignore and continue
+                    try
+                    {
+                        Shape shape = page.Shapes.GetShape(targetShapeId);
+                        if (shape != null && shape.Del == BOOL.False)
+                        {
+                            targetShape = shape;
+                            break;
+                        }
+                    }
+                    catch
+                    {
+                        // Shape not found on this page; continue searching
+                    }
                 }
 
-                if (shape != null)
+                if (targetShape == null)
                 {
-                    targetShape = shape;
-                    break;
+                    Console.Error.WriteLine($"Shape with ID {targetShapeId} was not found.");
+                    return;
                 }
+
+                // Create a new custom field (text insertion field)
+                Field customField = new Field();
+
+                // Set the field's displayed value
+                customField.Value.Val = "My Custom Value";
+
+                // Insert the field into the shape's Fields collection
+                targetShape.Fields.Add(customField);
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
-                return;
-            }
-
-            // Create a new custom field
-            Field customField = new Field();
-
-            // Set the field's value (the visible text of the field)
-            customField.Value.Val = "MyCustomValue";
-
-            // Optionally, set a formula for the field (empty in this example)
-            customField.Value.Ufev.F = "";
-
-            // Insert the field into the shape's Fields collection
-            targetShape.Fields.Add(customField);
-
-            // Save the modified diagram to the output path in VSDX format
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

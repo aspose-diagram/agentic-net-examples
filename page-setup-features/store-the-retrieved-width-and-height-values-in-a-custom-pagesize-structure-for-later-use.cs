@@ -2,74 +2,52 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 
+struct PageSize
+{
+    public double Width;
+    public double Height;
+}
+
 class Program
 {
-    // Custom structure to hold page dimensions
-    struct PageSize
-    {
-        public double Width;
-        public double Height;
-
-        public PageSize(double width, double height)
-        {
-            Width = width;
-            Height = height;
-        }
-
-        public override string ToString()
-        {
-            return $"Width: {Width} inches, Height: {Height} inches";
-        }
-    }
-
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path of the Visio file
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page in the diagram
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Retrieve the first page (index 0)
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
-            // Read page width and height (values are in inches)
-            double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-            double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+            // Retrieve page width and height (values are in inches)
+            double width = page.PageSheet.PageProps.PageWidth.Value;
+            double height = page.PageSheet.PageProps.PageHeight.Value;
 
-            // Store the dimensions in the custom PageSize structure
-            PageSize size = new PageSize(pageWidth, pageHeight);
+            // Store the dimensions in a custom PageSize structure
+            PageSize pageSize = new PageSize
+            {
+                Width = width,
+                Height = height
+            };
 
-            // Output the stored dimensions for verification
-            Console.WriteLine("Retrieved page size:");
-            Console.WriteLine(size);
+            // Output the stored page size for verification
+            Console.WriteLine($"Page size: Width = {pageSize.Width} inches, Height = {pageSize.Height} inches");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -9,17 +9,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output PDF file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,63 +22,68 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Validate that all fonts used in the diagram are installed on the system.
-                // This helps ensure the PDF renders with the correct glyphs.
-                // ------------------------------------------------------------
-                InstalledFontCollection systemFonts = new InstalledFontCollection();
-                var installedFamilyNames = systemFonts.Families
-                    .Select(f => f.Name)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                // Validate that all fonts used in the diagram are installed on the system
+                ValidateFonts(diagram);
 
-                foreach (Font font in diagram.Fonts)
-                {
-                    // Font name is stored in the Name property.
-                    string fontName = font.Name;
-                    if (!string.IsNullOrEmpty(fontName) && !installedFamilyNames.Contains(fontName))
-                    {
-                        Console.Error.WriteLine($"Warning: Font \"{fontName}\" used in diagram is not installed on this system.");
-                    }
-                }
-
-                // ------------------------------------------------------------
-                // Configure PDF save options for high‑resolution, print‑ready output.
-                // ------------------------------------------------------------
+                // Configure PDF save options for high‑resolution, print‑ready output
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Set DPI for rasterized content (images, effects).
+                // Explicitly set the format tracker
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+
+                // Use PDF/A compliance to embed fonts
+                pdfOptions.Compliance = PdfCompliance.PdfA1b;
+
+                // Set high image quality and resolution
+                pdfOptions.JpegQuality = 100;
                 pdfOptions.HorizontalResolution = 300;
                 pdfOptions.VerticalResolution = 300;
 
-                // Set JPEG quality for any raster images embedded in the PDF.
-                pdfOptions.JpegQuality = 100;
-
-                // Enable text compression to reduce file size.
+                // Enable text stream compression
                 pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-                // Specify the default font to use when a required font is missing.
+                // Fallback font if a required font is missing
                 pdfOptions.DefaultFont = "Arial";
 
-                // Explicitly set the save format (required by the API).
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-
-                // Note: Aspose.Diagram does not provide a direct option to embed all fonts.
-                // The DefaultFont property is the closest alternative.
-
-                // ------------------------------------------------------------
-                // Save the entire diagram (all pages) to a high‑resolution PDF.
-                // ------------------------------------------------------------
-                diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
+                // Save the diagram as a PDF using the configured options
+                diagram.Save(outputPdfPath, pdfOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
+        }
+    }
+
+    // Checks each font used in the diagram against installed system fonts
+    static void ValidateFonts(Diagram diagram)
+    {
+        try
+        {
+            // Retrieve installed fonts via Aspose.Drawing.Text
+            InstalledFontCollection systemFonts = new InstalledFontCollection();
+
+            // Build a hash set of installed font names for fast lookup
+            var installedNames = systemFonts.Families
+                                            .Select(f => f.Name)
+                                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            // Iterate over fonts referenced in the diagram
+            foreach (Font font in diagram.Fonts)
+            {
+                string fontName = font.Name ?? string.Empty;
+                if (!installedNames.Contains(fontName))
+                {
+                    Console.WriteLine($"Warning: Font '{fontName}' used in diagram is not installed on the system.");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Font validation error: {ex.Message}");
         }
     }
 }

@@ -7,72 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <Keyword>");
-            return;
-        }
+        // Input Visio file containing VBA macros
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-        string keyword = args[1];
+        // Keyword to search for in VBA code
+        string keyword = "MyKeyword";
 
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Access the VBA project; if none, inform the user.
+            // Ensure the diagram has a VBA project
             if (diagram.VbaProject == null)
             {
                 Console.WriteLine("No VBA project found in the diagram.");
                 return;
             }
 
-            bool foundAny = false;
+            bool anyMatch = false;
 
-            // Iterate through all VBA modules.
+            // Iterate through all VBA modules
             foreach (VbaModule module in diagram.VbaProject.Modules)
             {
                 string code = module.Codes ?? string.Empty;
 
-                // Search for the keyword line by line.
-                string[] lines = code.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-                var matchingLines = new System.Collections.Generic.List<int>();
-
-                for (int i = 0; i < lines.Length; i++)
+                // Search for the keyword (case‑insensitive)
+                if (code.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    if (lines[i].IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                    anyMatch = true;
+                    Console.WriteLine($"Keyword \"{keyword}\" found in module: {module.Name}");
+
+                    // Find line numbers where the keyword appears
+                    string[] lines = code.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
+                    for (int i = 0; i < lines.Length; i++)
                     {
-                        // Store 1‑based line number.
-                        matchingLines.Add(i + 1);
+                        if (lines[i].IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            Console.WriteLine($"  Line {i + 1}: {lines[i].Trim()}");
+                        }
                     }
-                }
-
-                if (matchingLines.Count > 0)
-                {
-                    foundAny = true;
-                    Console.WriteLine($"Module: {module.Name}");
-                    Console.WriteLine($"Keyword \"{keyword}\" found on line(s): {string.Join(", ", matchingLines)}");
-                    Console.WriteLine();
                 }
             }
 
-            if (!foundAny)
+            if (!anyMatch)
             {
                 Console.WriteLine($"Keyword \"{keyword}\" was not found in any VBA module.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

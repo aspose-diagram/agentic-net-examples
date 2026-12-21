@@ -6,46 +6,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the diagram file path as the first command‑line argument
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <path-to-diagram>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
             // Iterate through each page in the diagram
             foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Retrieve page ID
-                long pageId = page.ID;
-
-                // Retrieve page name (use universal name if available)
-                string pageName = page.NameU;
-
-                // Determine if the page is a background page (BOOL enum)
+                // Log page ID, name, and whether it is a background page
                 bool isBackground = page.Background == BOOL.True;
-
-                // Log the page information
-                Console.WriteLine($"Page ID: {pageId}, Name: {pageName}, IsBackground: {isBackground}");
+                Console.WriteLine($"Page ID: {page.ID}, Name: {page.NameU}, IsBackground: {isBackground}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

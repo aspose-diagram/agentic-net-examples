@@ -8,82 +8,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Folder where individual vector files will be saved
+        string outputFolder = "output";
+        // Path for the final zip archive
+        string zipPath = Path.Combine(outputFolder, "shapes.zip");
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define output locations.
-        string outputDirectory = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "ShapeExports");
-        string zipPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Shapes.zip");
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Ensure the export directory exists.
-            if (!Directory.Exists(outputDirectory))
-                Directory.CreateDirectory(outputDirectory);
-
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page and each shape.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[pageIndex];
-
-                // Enumerate shapes on the current page.
-                for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                foreach (Shape shape in page.Shapes)
                 {
-                    Shape shape = page.Shapes[shapeIndex];
+                    // Build a file name for the shape's vector export
+                    string shapeFileName = $"shape_{shape.ID}.emf";
+                    string shapeFilePath = Path.Combine(outputFolder, shapeFileName);
 
-                    // Build a unique file name for the exported vector graphic.
-                    string shapeFileName = $"Page{pageIndex + 1}_Shape{shape.ID}.svg";
-                    string shapeFilePath = Path.Combine(outputDirectory, shapeFileName);
-
-                    // Export the shape to a vector format.
-                    // NOTE: Aspose.Diagram does not provide direct EPS export.
-                    // SVG is used as the closest vector alternative.
-                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Svg);
-                    shape.ToImage(shapeFilePath, saveOptions);
+                    try
+                    {
+                        // Export the shape to a vector EMF file (EPS not supported; EMF used as substitute)
+                        shape.ToImage(shapeFilePath, new ImageSaveOptions(SaveFileFormat.Emf));
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {ex.Message}");
+                    }
                 }
             }
 
-            // Create a ZIP archive containing all exported files.
-            if (File.Exists(zipPath))
-                File.Delete(zipPath); // Remove existing ZIP if present.
+            // Create a zip archive containing all exported vector files
+            try
+            {
+                // If a zip already exists, delete it to avoid exceptions
+                if (File.Exists(zipPath))
+                {
+                    File.Delete(zipPath);
+                }
 
-            ZipFile.CreateFromDirectory(outputDirectory, zipPath, CompressionLevel.Optimal, false);
-
-            Console.WriteLine($"Successfully exported shapes and created ZIP archive at \"{zipPath}\".");
+                ZipFile.CreateFromDirectory(outputFolder, zipPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to create zip archive: {ex.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram or I/O operations.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-        }
-        finally
-        {
-            // Optional cleanup: delete the temporary export folder.
-            try
-            {
-                if (Directory.Exists(outputDirectory))
-                    Directory.Delete(outputDirectory, true);
-            }
-            catch
-            {
-                // Suppress any cleanup errors.
-            }
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

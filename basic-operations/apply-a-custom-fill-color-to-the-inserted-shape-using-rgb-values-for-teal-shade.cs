@@ -7,29 +7,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block (mandatory pattern).
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page (or create one if the diagram has no pages).
+                // Obtain the first page, or create a new one if the diagram has no pages
                 Page page;
                 if (diagram.Pages.Count > 0)
                 {
@@ -37,31 +31,33 @@ class Program
                 }
                 else
                 {
-                    // Adding a new empty page.
-                    page = new Page();
-                    diagram.Pages.Add(page);
+                    // Create a new blank page and add it to the diagram
+                    Page newPage = new Page();
+                    diagram.Pages.Add(newPage);
+                    page = newPage;
                 }
 
-                // Insert a new rectangle shape at position (2,2) using the built‑in "Rectangle" master.
-                // The fourth parameter (isCalculate) must be a bool.
-                long shapeId = page.AddShape(2.0, 2.0, "Rectangle", false);
+                // Insert a rectangle shape at position (2,2) using the built‑in "Rectangle" master
+                double pinX = 2.0;
+                double pinY = 2.0;
+                string masterName = "Rectangle";
+                long shapeId = page.AddShape(pinX, pinY, masterName);
 
-                // Retrieve the shape object for further modifications.
+                // Retrieve the newly added shape for modification
                 Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Ensure the shape has a solid fill pattern (1 = solid).
+                // Set fill pattern to solid (value 1)
                 shape.Fill.FillPattern.Value = 1;
 
-                // Apply the teal color (RGB 0,128,128) using a hex string.
+                // Apply teal fill color using hexadecimal RGB value (#008080)
                 shape.Fill.FillForegnd.Value = "#008080";
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

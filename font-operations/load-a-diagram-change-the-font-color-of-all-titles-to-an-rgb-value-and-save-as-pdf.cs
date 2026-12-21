@@ -9,64 +9,63 @@ class Program
     {
         // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         // Output PDF file path
         string outputPath = "output.pdf";
-        // Desired font color in hex format (e.g., red)
-        string fontColorHex = "#FF0000";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Define the desired title font color (hex RGB)
+                string titleColor = "#FF0000";
+
                 // Iterate through all pages
                 for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    var page = diagram.Pages[pageIndex];
+                    Page page = diagram.Pages[pageIndex];
 
                     // Iterate through all shapes on the page
                     for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                     {
-                        var shape = page.Shapes[shapeIndex];
+                        Shape shape = page.Shapes[shapeIndex];
 
-                        // Iterate through all characters in the shape and set the font color
-                        for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Check if the shape's text contains the word "Title"
+                        if (shape.Text != null && !string.IsNullOrWhiteSpace(shape.Text.Value.ToString()) && shape.Text.Value.ToString().Contains("Title"))
                         {
-                            var ch = shape.Chars[charIndex];
-                            ch.Color.Value = fontColorHex;
+                            // Change the font color of each character in the shape
+                            for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
+                            {
+                                Aspose.Diagram.Char ch = shape.Chars[charIndex];
+                                ch.Color.Value = titleColor;
+                            }
                         }
                     }
                 }
 
                 // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format for the options
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Example: do not export hidden pages
-                pdfOptions.ExportHiddenPage = false;
 
                 // Save the modified diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
             }
-
-            Console.WriteLine($"Diagram saved successfully to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

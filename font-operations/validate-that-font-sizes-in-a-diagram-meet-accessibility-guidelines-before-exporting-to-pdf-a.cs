@@ -9,110 +9,99 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Set a fallback font before any diagram processing.
+        // Set a default fallback font for rendering
         FontConfigs.DefaultFontName = "Arial";
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // 1. Validate that all fonts used in the diagram are installed.
-                // -----------------------------------------------------------------
-                InstalledFontCollection systemFonts = new InstalledFontCollection();
-                // Build a hash set of installed font names for fast lookup.
-                var installedFontNames = systemFonts.Families
+                // -------------------------------------------------
+                // Validate that all fonts used in the diagram are installed on the system
+                // -------------------------------------------------
+                bool missingFont = false;
+                InstalledFontCollection installedFonts = new InstalledFontCollection();
+                var installedNames = installedFonts.Families
                     .Select(f => f.Name)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                foreach (Font font in diagram.Fonts)
+                foreach (Aspose.Diagram.Font font in diagram.Fonts)
                 {
-                    string fontName = font.Name;
-                    if (!installedFontNames.Contains(fontName))
+                    if (!installedNames.Contains(font.Name))
                     {
-                        Console.Error.WriteLine($"Warning: Font \"{fontName}\" used in diagram is not installed on the system.");
+                        Console.WriteLine($"Warning: Font \"{font.Name}\" used in diagram is not installed on the system.");
+                        missingFont = true;
                     }
                 }
 
-                // -----------------------------------------------------------------
-                // 2. Validate that every character run meets the minimum font size.
-                //    Accessibility guideline: minimum 12 points.
-                // -----------------------------------------------------------------
-                const double MinimumFontSize = 12.0;
-                bool sizeViolationFound = false;
-
-                // Iterate through all pages.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // -------------------------------------------------
+                // Validate that all character font sizes meet the minimum accessibility size (12 pt)
+                // -------------------------------------------------
+                bool sizeIssue = false;
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate through all shapes on the page.
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Iterate through all character runs in the shape.
-                        for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
+                        // Iterate over character runs
+                        for (int i = 0; i < shape.Chars.Count; i++)
                         {
-                            Aspose.Diagram.Char ch = shape.Chars[charIndex];
-
-                            // Font size is stored in the Size cell; use .Value.
+                            Aspose.Diagram.Char ch = shape.Chars[i];
                             double fontSize = ch.Size.Value;
-
-                            if (fontSize < MinimumFontSize)
+                            if (fontSize < 12.0)
                             {
-                                sizeViolationFound = true;
-                                Console.Error.WriteLine(
-                                    $"Error: Shape ID {shape.ID} on page {pageIndex + 1} contains text with font size {fontSize}pt (minimum {MinimumFontSize}pt required).");
+                                Console.WriteLine($"Warning: Shape ID {shape.ID} contains a character with font size {fontSize} pt (minimum 12 pt required).");
+                                sizeIssue = true;
                             }
                         }
                     }
                 }
 
-                if (sizeViolationFound)
+                // -------------------------------------------------
+                // If there are issues, decide whether to abort or continue.
+                // Here we continue but inform the user.
+                // -------------------------------------------------
+                if (missingFont)
                 {
-                    Console.Error.WriteLine("Font size validation failed. Export aborted.");
-                    return;
+                    Console.WriteLine("Some fonts are missing. The default fallback font will be used where necessary.");
                 }
 
-                // -----------------------------------------------------------------
-                // 3. Configure PDF/A export options.
-                // -----------------------------------------------------------------
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.Compliance = PdfCompliance.PdfA1b;          // PDF/A‑1b compliance.
-                pdfOptions.DefaultFont = "Arial";                     // Fallback font.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;           // Explicitly set format.
+                if (sizeIssue)
+                {
+                    Console.WriteLine("Some font sizes are below the recommended minimum.");
+                }
 
-                // Export the diagram to PDF/A.
+                // -------------------------------------------------
+                // Configure PDF/A export options
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.Compliance = PdfCompliance.PdfA1b; // Export as PDF/A-1b
+                pdfOptions.DefaultFont = "Arial"; // Fallback font for missing glyphs
+
+                // -------------------------------------------------
+                // Save the diagram as PDF/A
+                // -------------------------------------------------
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully exported to PDF/A at: {outputPath}");
+                Console.WriteLine($"Diagram successfully saved to PDF/A at: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

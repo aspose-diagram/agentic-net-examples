@@ -6,56 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that a diagram file path was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input diagram file path provided.");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram within a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
-                foreach (Page page in diagram.Pages)
+                // Iterate through each page in the diagram.
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through each shape on the current page.
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked for deletion
-                        if (shape.Del == BOOL.True)
+                        // Skip shapes that do not contain text.
+                        if (shape.Text == null || string.IsNullOrEmpty(shape.Text.Value?.Text))
                             continue;
 
-                        // Ensure the shape contains character formatting runs
-                        if (shape.Chars == null || shape.Chars.Count == 0)
-                            continue;
-
-                        int charIndex = 0;
-                        // Iterate through each character (text run) in the shape
-                        foreach (Aspose.Diagram.Char ch in shape.Chars)
+                        // Iterate through each character run (Char) in the shape.
+                        for (int i = 0; i < shape.Chars.Count; i++)
                         {
-                            // Retrieve the font size (in inches) from the character
-                            double sizeInInches = ch.Size.Value;
+                            Aspose.Diagram.Char ch = shape.Chars[i];
 
-                            // Convert inches to points (1 inch = 72 points)
-                            double sizeInPoints = sizeInInches * 72.0;
+                            // Retrieve the font size from the character's Size cell.
+                            double fontSize = ch.Size.Value;
 
-                            // Log the font size along with shape identification details
-                            Console.WriteLine(
-                                $"Page ID: {page.ID}, Shape ID: {shape.ID}, Shape Name: {shape.NameU}, Char Index: {charIndex}, Font Size: {sizeInPoints:F2} pt");
-
-                            charIndex++;
+                            // Log the font size along with shape identification.
+                            Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID}, Char Index: {i}, Font Size: {fontSize}");
                         }
                     }
                 }
@@ -63,7 +48,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing
+            // Output any errors encountered during processing.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

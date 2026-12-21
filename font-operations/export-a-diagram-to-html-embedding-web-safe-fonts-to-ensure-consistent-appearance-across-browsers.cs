@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Linq;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 using Aspose.Drawing.Text;
@@ -9,92 +9,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputDirectory]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output HTML file path
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists
-        string inputPath = args[0];
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
-            return;
-        }
-
-        // Determine output directory (optional argument)
-        string outputDir = args.Length >= 2 ? args[1] : Path.GetDirectoryName(inputPath);
-        if (string.IsNullOrEmpty(outputDir))
-        {
-            outputDir = Directory.GetCurrentDirectory();
-        }
-
-        // Guard: ensure the output directory exists or can be created
-        try
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: Unable to create output directory '{outputDir}'. {ex.Message}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Configure font handling: add system font folder and set a web‑safe default font
+            // Configure font folder to include system fonts
             string systemFontFolder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
             FontConfigs.SetFontFolder(systemFontFolder, true);
-            FontConfigs.DefaultFontName = "Arial";
 
-            // Load the Visio diagram inside a using block as required
+            // Choose a web‑safe fallback font (Arial if available, otherwise Verdana)
+            InstalledFontCollection installedFonts = new InstalledFontCollection();
+            bool hasArial = installedFonts.Families.Any(f => f.Name.Equals("Arial", StringComparison.OrdinalIgnoreCase));
+            string fallbackFont = hasArial ? "Arial" : "Verdana";
+            FontConfigs.DefaultFontName = fallbackFont;
+
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Build a set of installed font family names for validation
-                var installedFamilyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var installedFonts = new InstalledFontCollection();
-                foreach (var family in installedFonts.Families)
-                {
-                    // The family object provides a Name property
-                    installedFamilyNames.Add(family.Name);
-                }
+                // Set warning callback to capture font substitution warnings
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.WarningCallback = new FontWarningCallback();
 
-                // Verify that each font used in the diagram is installed on the system
-                foreach (Font diagramFont in diagram.Fonts)
-                {
-                    string fontName = diagramFont.Name ?? string.Empty;
-                    if (!installedFamilyNames.Contains(fontName))
-                    {
-                        Console.Error.WriteLine($"Warning: Font '{fontName}' used in diagram is not installed on the system. It will be substituted with the default font.");
-                    }
-                }
+                // Configure HTML export options
+                htmlOptions.SaveAsSingleFile = true;   // Embed all resources into a single HTML file
+                htmlOptions.SaveToolBar = false;       // Hide the toolbar for cleaner output
+                htmlOptions.SaveTitle = true;          // Include the diagram title
 
-                // Export each page of the diagram to a separate HTML file
-                for (int i = 0; i < diagram.Pages.Count; i++)
-                {
-                    // Configure HTML save options for the current page
-                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                    {
-                        PageIndex = i,
-                        PageCount = 1,
-                        ExportHiddenPage = false // do not export hidden pages
-                    };
-
-                    // Build output file name (e.g., page_1.html)
-                    string outputPath = Path.Combine(outputDir, $"page_{i + 1}.html");
-
-                    // Save the page as HTML
-                    diagram.Save(outputPath, htmlOptions);
-                    Console.WriteLine($"Page {i + 1} exported to HTML: {outputPath}");
-                }
+                // Export the diagram to HTML
+                diagram.Save(outputPath, htmlOptions);
             }
+
+            Console.WriteLine($"Diagram successfully exported to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during export: {ex.Message}");
+        }
+    }
+}
+
+// Implementation of warning callback to log font substitution warnings
+class FontWarningCallback : IWarningCallback
+{
+    public void Warning(WarningInfo info)
+    {
+        if (info.WarningType == WarningType.FontSubstitution)
+        {
+            Console.WriteLine($"Font substitution warning: {info.Description}");
         }
     }
 }

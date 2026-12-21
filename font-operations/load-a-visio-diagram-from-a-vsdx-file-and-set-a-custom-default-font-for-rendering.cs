@@ -1,47 +1,48 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVsdxPath> <defaultFontName>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string defaultFontName = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Apply the custom default font before loading the diagram.
-        // This ensures the font setting is considered during rendering.
-        FontConfigs.DefaultFontName = defaultFontName;
 
         try
         {
-            // Load the Visio diagram from the specified VSDX file.
+            // Load the Visio diagram from the VSDX file
             Diagram diagram = new Diagram(inputPath);
 
-            // Optional: output basic information to confirm successful load.
-            Console.WriteLine($"Diagram loaded successfully. Pages count: {diagram.Pages.Count}");
+            // Set a custom default font name for rendering
+            FontConfigs.DefaultFontName = "CustomFont";
 
-            // The diagram is now ready for rendering operations (e.g., image or PDF export)
-            // and will use the specified default font when required.
+            // Optional: specify a custom font folder if needed
+            // string customFontFolder = "fonts";
+            // if (Directory.Exists(customFontFolder))
+            // {
+            //     FontConfigs.SetFontFolder(customFontFolder, true);
+            // }
+
+            // Prepare PDF save options and ensure the default font is used
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            pdfOptions.DefaultFont = "CustomFont";
+
+            // Save the diagram to PDF, which will render using the custom font
+            diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error stream.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

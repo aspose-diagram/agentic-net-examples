@@ -1,69 +1,81 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (required)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Output diagram path (optional, defaults to output.vsdx)
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
-        // Font name to search for (optional, defaults to Arial)
-        string targetFont = args.Length > 2 ? args[2] : "Arial";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+        // Font name to target
+        string targetFontName = "Arial";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block (required pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram
-                foreach (Page page in diagram.Pages)
+                // Find the font ID that matches the target font name
+                int targetFontId = -1;
+                foreach (Font font in diagram.Fonts)
                 {
-                    // Iterate through all shapes on the current page
-                    foreach (Shape shape in page.Shapes)
+                    if (font.Name != null && font.Name.Equals(targetFontName, StringComparison.OrdinalIgnoreCase))
                     {
-                        // Skip logically deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                        targetFontId = font.ID;
+                        break;
+                    }
+                }
 
-                        // Ensure the shape contains text (non‑null and not empty)
-                        if (shape.Text == null || string.IsNullOrWhiteSpace(shape.Text.Value.Text))
-                            continue;
-
-                        // Iterate over each character run in the shape
-                        for (int i = 0; i < shape.Chars.Count; i++)
+                if (targetFontId == -1)
+                {
+                    Console.Error.WriteLine($"Target font \"{targetFontName}\" not found in the diagram.");
+                }
+                else
+                {
+                    // Iterate through all pages
+                    foreach (Page page in diagram.Pages)
+                    {
+                        // Iterate through all shapes on the page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            Aspose.Diagram.Char ch = shape.Chars[i];
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
+                                continue;
 
-                            // Check if the character's font name matches the target font
-                            if (ch.FontName != null && ch.FontName.Value == targetFont)
+                            // Iterate through all character runs in the shape
+                            for (int i = 0; i < shape.Chars.Count; i++)
                             {
-                                // Apply bold style while preserving existing styles
-                                ch.Style.Value |= StyleValue.Bold;
+                                Aspose.Diagram.Char ch = shape.Chars[i];
+
+                                // Check if the character uses the target font
+                                if (ch.Font != null && ch.Font.Value == targetFontId)
+                                {
+                                    // Preserve existing style (or use Undefined if none)
+                                    StyleValue existingStyle = ch.Style != null ? ch.Style.Value : StyleValue.Undefined;
+                                    // Apply bold style
+                                    ch.Style.Value = existingStyle | StyleValue.Bold;
+                                }
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the output file in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

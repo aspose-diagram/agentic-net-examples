@@ -7,44 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputEmfFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output EMF file path
+        string outputPath = "output.emf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare image save options for EMF format.
+                // Configure image save options for EMF format
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Emf);
 
-                // NOTE: Aspose.Diagram does not provide a direct API to convert
-                // text to outlines for EMF export. The EMF will be saved with
-                // regular text; font fallback is handled by the library.
-                // This is the closest supported alternative.
+                // Set EMF render setting (choose EmfOnly to produce standard EMF)
+                saveOptions.EmfRenderSetting = EmfRenderSetting.EmfOnly;
 
-                // Export the diagram to EMF.
+                // NOTE: Aspose.Diagram does not provide a direct option to convert text to outlines
+                // for EMF export. The EMF format will retain text as vector glyphs, which typically
+                // does not depend on external fonts when rendered by supporting applications.
+
+                // Save the diagram as EMF
                 diagram.Save(outputPath, saveOptions);
-                Console.WriteLine($"Diagram successfully exported to EMF: {outputPath}");
+                Console.WriteLine($"Diagram exported to EMF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during export: {ex.Message}");
         }
     }

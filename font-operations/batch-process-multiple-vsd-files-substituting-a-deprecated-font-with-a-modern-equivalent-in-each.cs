@@ -1,77 +1,52 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input folder, output folder, deprecated font, replacement font
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder> <deprecatedFontName> <replacementFontName>");
-            return;
-        }
+        // Input folder containing VSD files
+        string inputFolder = "input";
+        // Output folder for processed files
+        string outputFolder = "output";
+        // Deprecated font name to replace
+        string deprecatedFont = "OldFont";
+        // Modern equivalent font name
+        string replacementFont = "NewFont";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-        string deprecatedFont = args[2];
-        string replacementFont = args[3];
-
-        // Guard: input folder must exist
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists (create if necessary)
-        if (!Directory.Exists(outputFolder))
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all VSD files in the input folder
+        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd");
+
+        foreach (string inputPath in vsdFiles)
         {
             try
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-                return;
-            }
-        }
-
-        // Process each VSD file in the input folder
-        string[] files = Directory.GetFiles(inputFolder, "*.vsd");
-        foreach (string filePath in files)
-        {
-            // Guard: file must exist (redundant but required by rules)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the Visio diagram
-                Diagram diagram = new Diagram(filePath);
+                // Load the diagram
+                Diagram diagram = new Diagram(inputPath);
 
                 // Iterate through all pages
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
                     // Iterate through all shapes on the page
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
                         // Iterate through all character runs in the shape
-                        for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
+                        for (int i = 0; i < shape.Chars.Count; i++)
                         {
-                            // Use fully qualified Aspose.Diagram.Char to avoid ambiguity with System.Char
-                            Aspose.Diagram.Char ch = shape.Chars[charIndex];
-
-                            // Replace the deprecated font with the modern equivalent
+                            Aspose.Diagram.Char ch = shape.Chars[i];
+                            // Replace deprecated font with the modern equivalent
                             if (ch.FontName.Value == deprecatedFont)
                             {
                                 ch.FontName.Value = replacementFont;
@@ -80,18 +55,17 @@ class Program
                     }
                 }
 
-                // Prepare output file path (same name with suffix "_updated.vsdx")
-                string outputFileName = Path.GetFileNameWithoutExtension(filePath) + "_updated.vsdx";
-                string outputPath = Path.Combine(outputFolder, outputFileName);
+                // Build output file path
+                string fileName = Path.GetFileNameWithoutExtension(inputPath);
+                string outputPath = Path.Combine(outputFolder, fileName + "_updated.vsd");
 
-                // Save the modified diagram in VSDX format
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsd);
                 Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing of the current file
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

@@ -7,89 +7,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputImagePath> <targetFontName>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output image file
+        string outputPath = "output.png";
+        // Font name to which the shadow effect will be applied
+        string targetFont = "Arial";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string targetFontName = args[2];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate over all shapes on the current page.
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
-                        // Ensure the shape contains text.
+                        // Ensure the shape contains text
                         if (shape.Text == null || string.IsNullOrEmpty(shape.Text.Value.Text))
                             continue;
 
-                        bool shapeHasTargetFont = false;
+                        bool fontMatchFound = false;
 
-                        // Iterate over each character run in the shape to find the target font.
-                        for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
+                        // Iterate through character runs to find the target font
+                        for (int i = 0; i < shape.Chars.Count; i++)
                         {
-                            // Each character run references a font by index.
-                            double fontIdxDouble = shape.Chars[charIndex].Font.Value;
-                            int fontIdx = (int)fontIdxDouble;
+                            // Font index stored in the character cell
+                            int fontIdx = shape.Chars[i].Font.Value;
 
-                            // Guard against out‑of‑range font index.
-                            if (fontIdx < 0 || fontIdx >= diagram.Fonts.Count)
-                                continue;
-
-                            // Retrieve the font object from the diagram's font collection.
-                            Font font = diagram.Fonts[fontIdx];
-
-                            // Compare font name with the target (case‑insensitive).
-                            if (string.Equals(font.Name, targetFontName, StringComparison.OrdinalIgnoreCase))
+                            // Validate font index range
+                            if (fontIdx >= 0 && fontIdx < diagram.Fonts.Count)
                             {
-                                shapeHasTargetFont = true;
-                                break; // No need to check further characters in this shape.
+                                Font font = diagram.Fonts[fontIdx];
+                                if (font.Name.Equals(targetFont, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    fontMatchFound = true;
+                                    break;
+                                }
                             }
                         }
 
-                        // If the shape contains text using the target font, apply a shadow effect.
-                        if (shapeHasTargetFont)
+                        // Apply shadow effect only if the target font is used in the shape
+                        if (fontMatchFound)
                         {
-                            // Configure a simple drop shadow.
-                            shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;   // Shadow type.
-                            shape.Fill.ShdwForegnd.Value = "#000000";                     // Shadow color (black).
-                            shape.Fill.ShdwForegndTrans.Value = 0.3;                     // 30% transparency.
-                            shape.Fill.ShapeShdwOffsetX.Value = 0.05;                    // Horizontal offset.
-                            shape.Fill.ShapeShdwOffsetY.Value = 0.05;                    // Vertical offset.
+                            // Set simple drop shadow type
+                            shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;
+                            // Shadow color (black)
+                            shape.Fill.ShdwForegnd.Value = "#000000";
+                            // Shadow transparency (30%)
+                            shape.Fill.ShdwForegndTrans.Value = 0.3;
+                            // Shadow offset values (adjust as needed)
+                            shape.Fill.ShapeShdwOffsetX.Value = 0.05;
+                            shape.Fill.ShapeShdwOffsetY.Value = 0.05;
                         }
                     }
                 }
 
-                // Save the modified diagram as an image (PNG) with appropriate save options.
+                // Save the modified diagram as a PNG image
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
                 diagram.Save(outputPath, saveOptions);
-                Console.WriteLine($"Diagram saved with shadowed text to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

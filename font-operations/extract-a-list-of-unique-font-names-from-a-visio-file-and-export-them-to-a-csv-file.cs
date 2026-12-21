@@ -7,54 +7,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
-            return;
-        }
+        // Define input Visio file and output CSV file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "fonts.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the Visio file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram.
-            using (Diagram diagram = new Diagram(inputPath))
+            Diagram diagram = new Diagram(inputPath);
+
+            // Collect unique font names used in the diagram.
+            HashSet<string> uniqueFonts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Font font in diagram.Fonts)
             {
-                // Collect unique font names from the diagram.
-                HashSet<string> uniqueFonts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (Font font in diagram.Fonts)
+                // Add the font name to the set.
+                if (!string.IsNullOrEmpty(font.Name))
                 {
-                    if (!string.IsNullOrEmpty(font.Name))
-                    {
-                        uniqueFonts.Add(font.Name);
-                    }
+                    uniqueFonts.Add(font.Name);
                 }
-
-                // Write the unique font names to a CSV file (one name per line).
-                using (StreamWriter writer = new StreamWriter(outputPath, false))
-                {
-                    foreach (string fontName in uniqueFonts)
-                    {
-                        writer.WriteLine(fontName);
-                    }
-                }
-
-                Console.WriteLine($"Extracted {uniqueFonts.Count} unique font(s) to '{outputPath}'.");
             }
+
+            // Write the unique font names to a CSV file (one name per line).
+            using (StreamWriter writer = new StreamWriter(outputPath))
+            {
+                foreach (string fontName in uniqueFonts)
+                {
+                    writer.WriteLine(fontName);
+                }
+            }
+
+            Console.WriteLine($"Extracted {uniqueFonts.Count} unique font(s) to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

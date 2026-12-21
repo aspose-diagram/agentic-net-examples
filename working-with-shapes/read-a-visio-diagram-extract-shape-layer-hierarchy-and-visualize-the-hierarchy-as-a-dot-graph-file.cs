@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputDotPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output DOT graph file
+        string outputPath = "output.dot";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -32,60 +27,60 @@ class Program
             // StringBuilder for DOT content
             StringBuilder dotBuilder = new StringBuilder();
             dotBuilder.AppendLine("digraph G {");
+            dotBuilder.AppendLine("    rankdir=LR;");
 
-            // Dictionaries to keep track of defined nodes
-            var definedLayerNodes = new System.Collections.Generic.HashSet<int>();
-            var definedShapeNodes = new System.Collections.Generic.HashSet<long>();
-
-            // Iterate through each page in the diagram
+            // Iterate through each page
             foreach (Page page in diagram.Pages)
             {
-                // Build a map of layer index to layer name for the current page
-                var layerIndexToName = new System.Collections.Generic.Dictionary<int, string>();
+                // Process layers on the current page
                 foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    int layerIx = layer.IX;
-                    string layerName = layer.Name?.Value ?? $"Layer_{layerIx}";
-                    layerIndexToName[layerIx] = layerName;
-
-                    // Define layer node if not already defined
-                    if (!definedLayerNodes.Contains(layerIx))
-                    {
-                        string safeLayerName = layerName.Replace("\"", "\\\"");
-                        dotBuilder.AppendLine($"    L{layerIx} [label=\"{safeLayerName}\"];");
-                        definedLayerNodes.Add(layerIx);
-                    }
+                    // Create a node for the layer
+                    string layerId = $"layer_{layer.IX}";
+                    string layerLabel = layer.Name?.Value?.Replace("\"", "\\\"") ?? $"Layer_{layer.IX}";
+                    dotBuilder.AppendLine($"    {layerId} [shape=box, style=filled, color=lightgrey, label=\"{layerLabel}\"];");
                 }
 
-                // Iterate through each shape on the page
+                // Process shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    long shapeId = shape.ID;
-                    // Define shape node if not already defined
-                    if (!definedShapeNodes.Contains(shapeId))
+                    // Create a node for the shape using its ID
+                    string shapeId = $"shape_{shape.ID}";
+                    // Use shape's NameU if available, otherwise fallback to text or ID
+                    string shapeLabel = shape.NameU ?? "";
+                    if (string.IsNullOrWhiteSpace(shapeLabel))
                     {
-                        // Use shape text as label if available, otherwise use ID
-                        string shapeLabel = shape.Text?.Value?.ToString() ?? $"Shape_{shapeId}";
-                        shapeLabel = shapeLabel.Replace("\"", "\\\"");
-                        dotBuilder.AppendLine($"    S{shapeId} [label=\"{shapeLabel}\"];");
-                        definedShapeNodes.Add(shapeId);
+                        // Attempt to get visible text
+                        shapeLabel = shape.Text?.Value?.Text ?? "";
                     }
-
-                    // Retrieve layer membership string
-                    string layerMember = shape.LayerMem?.LayerMember?.Value;
-                    if (string.IsNullOrEmpty(layerMember))
+                    if (string.IsNullOrWhiteSpace(shapeLabel))
                     {
-                        continue; // Shape does not belong to any layer
+                        shapeLabel = $"Shape_{shape.ID}";
                     }
+                    shapeLabel = shapeLabel.Replace("\"", "\\\"");
+                    dotBuilder.AppendLine($"    {shapeId} [shape=ellipse, label=\"{shapeLabel}\"];");
 
-                    // Split semicolon-separated layer indices
-                    string[] parts = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-                    foreach (string part in parts)
+                    // Determine layer memberships
+                    string layerMember = shape.LayerMem?.LayerMember?.Value ?? "";
+                    if (!string.IsNullOrEmpty(layerMember))
                     {
-                        if (int.TryParse(part.Trim(), out int layerIdx) && layerIndexToName.ContainsKey(layerIdx))
+                        string[] indices = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                        foreach (string idxStr in indices)
                         {
-                            // Create an edge from layer to shape
-                            dotBuilder.AppendLine($"    L{layerIdx} -> S{shapeId};");
+                            if (int.TryParse(idxStr.Trim(), out int layerIndex))
+                            {
+                                // Find the layer with matching IX
+                                foreach (Layer layer in page.PageSheet.Layers)
+                                {
+                                    if (layer.IX == layerIndex)
+                                    {
+                                        string layerId = $"layer_{layer.IX}";
+                                        // Create an edge from layer to shape
+                                        dotBuilder.AppendLine($"    {layerId} -> {shapeId};");
+                                        break;
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -93,13 +88,12 @@ class Program
 
             dotBuilder.AppendLine("}");
 
-            // Write DOT content to the output file
+            // Write DOT content to output file
             File.WriteAllText(outputPath, dotBuilder.ToString());
-            Console.WriteLine($"DOT graph successfully written to: {outputPath}");
+            Console.WriteLine($"DOT graph generated successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

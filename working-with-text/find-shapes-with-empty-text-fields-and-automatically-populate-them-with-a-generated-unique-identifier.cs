@@ -6,67 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine output path – use second argument if supplied, otherwise create a default name.
-        string outputPath;
-        if (args.Length > 1)
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            string dir = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-            string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            outputPath = Path.Combine(dir, $"{nameWithoutExt}_updated.vsdx");
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve the plain text of the shape.
-                    string currentText = shape.Text.Value.ToString();
+                    // Retrieve the plain text of the shape
+                    string text = shape.Text.Value.Text;
 
-                    // If the shape's text is empty or whitespace, populate it with a unique identifier.
-                    if (string.IsNullOrWhiteSpace(currentText))
+                    // Check for empty or whitespace-only text
+                    if (string.IsNullOrWhiteSpace(text))
                     {
+                        // Generate a unique identifier
                         string uniqueId = Guid.NewGuid().ToString();
 
-                        // Add a new Txt object containing the unique identifier.
-                        // This creates the text content for the shape.
+                        // Clear any existing text fragments
+                        shape.Text.Value.Clear();
+
+                        // Add the unique identifier as the shape's text
                         shape.Text.Value.Add(new Txt(uniqueId));
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output file in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram processed and saved to \"{outputPath}\".");
+            Console.WriteLine($"Processed diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

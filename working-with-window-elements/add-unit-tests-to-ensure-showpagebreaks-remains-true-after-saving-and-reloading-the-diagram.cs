@@ -6,72 +6,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define output path for the saved diagram.
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_out.vsdx");
-
+        // Load the diagram, set ShowPageBreaks, and save it
         try
         {
-            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one window to work with.
+                // Ensure there is at least one window to modify
                 if (diagram.Windows.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: Diagram contains no windows.");
-                    return;
+                    Window newWindow = new Window();
+                    newWindow.WindowType = WindowTypeValue.Drawing;
+                    newWindow.WindowState = WindowStateValue.Maximized;
+                    diagram.Windows.Add(newWindow);
                 }
 
-                // Set ShowPageBreaks to TRUE on the first window.
-                Window window = diagram.Windows[0];
-                window.ShowPageBreaks = BOOL.True;
+                // Set ShowPageBreaks to true
+                diagram.Windows[0].ShowPageBreaks = BOOL.True;
 
-                // Save the diagram to the output file.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            }
-
-            // Reload the saved diagram to verify the property persisted.
-            using (Diagram reloadedDiagram = new Diagram(outputPath))
-            {
-                if (reloadedDiagram.Windows.Count == 0)
-                {
-                    Console.Error.WriteLine("Error: Reloaded diagram contains no windows.");
-                    return;
-                }
-
-                Window reloadedWindow = reloadedDiagram.Windows[0];
-
-                // Verify that ShowPageBreaks remains TRUE.
-                if (reloadedWindow.ShowPageBreaks != BOOL.True)
-                {
-                    throw new Exception("ShowPageBreaks property was not preserved after saving and reloading.");
-                }
-
-                // If verification passes, output success message.
-                Console.WriteLine("Test passed: ShowPageBreaks remains TRUE after save and reload.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during save operation: {ex.Message}");
+            return;
+        }
+
+        // Reload the saved diagram and verify ShowPageBreaks remains true
+        try
+        {
+            using (Diagram reloadedDiagram = new Diagram(outputPath))
+            {
+                if (reloadedDiagram.Windows.Count == 0)
+                {
+                    throw new Exception("No windows found in the reloaded diagram.");
+                }
+
+                // Check the ShowPageBreaks property
+                if (reloadedDiagram.Windows[0].ShowPageBreaks != BOOL.True)
+                {
+                    throw new Exception("ShowPageBreaks is not true after reloading the diagram.");
+                }
+
+                // Test passed
+                Console.WriteLine("Test passed: ShowPageBreaks is true after reload.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during verification: {ex.Message}");
         }
     }
 }

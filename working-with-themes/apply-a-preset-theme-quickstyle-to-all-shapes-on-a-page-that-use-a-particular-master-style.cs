@@ -6,59 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments count
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <masterName>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string targetMasterName = args[2];
-
-        // Guard: ensure input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Name of the master whose shapes should receive the quickstyle
+        string targetMasterName = "Rectangle";
+
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over all pages (you can modify to target a specific page if needed)
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                // Iterate over all shapes on the current page
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
 
-                    // Ensure the shape has an associated master and matches the target master name
-                    if (shape.Master != null && shape.Master.Name == targetMasterName)
-                    {
-                        // Apply preset theme quickstyle to the shape
-                        // Example: Bubble theme, Variant3, VariantStyle2
-                        shape.PresetTheme = PresetThemeValue.Bubble;
-                        shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
-                        shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
-                    }
+            // Work with the first page (adjust index if needed)
+            Page page = diagram.Pages[0];
+
+            // Iterate over all shapes on the page
+            foreach (Shape shape in page.Shapes)
+            {
+                // Skip logically deleted shapes
+                if (shape.Del == BOOL.True)
+                    continue;
+
+                // Apply quickstyle only to shapes that use the specified master
+                if (shape.Master != null && shape.Master.Name == targetMasterName)
+                {
+                    // Set the preset theme, variant, and quickstyle (write‑only properties)
+                    shape.PresetTheme = PresetThemeValue.Bubble;
+                    shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
+                    shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
                 }
             }
 
-            // Save the modified diagram to the output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
             // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

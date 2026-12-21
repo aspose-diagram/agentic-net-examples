@@ -8,92 +8,87 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output report file path
+        string outputReportPath = "outputReport.txt";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Dictionary to hold word frequencies (case‑insensitive)
+        var wordCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Dictionary to hold word frequencies (case‑insensitive).
-            var wordFreq = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            // Regular expression to match words (alphanumeric sequences).
-            Regex wordRegex = new Regex(@"\b\w+\b", RegexOptions.Compiled);
-
-            // Iterate through all pages and shapes.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve plain text from the shape.
-                    string rawText = shape.Text?.Value?.Text ?? string.Empty;
+                    // Retrieve plain text from the shape
+                    string text = shape.Text?.Value?.Text ?? string.Empty;
 
-                    // Skip shapes without text.
-                    if (string.IsNullOrWhiteSpace(rawText))
+                    // Skip shapes without text
+                    if (string.IsNullOrWhiteSpace(text))
                         continue;
 
-                    // Remove any HTML tags that might be present.
-                    string cleanText = Regex.Replace(rawText, "<.*?>", string.Empty);
+                    // Remove any HTML tags that might be present
+                    string cleaned = Regex.Replace(text, "<.*?>", string.Empty);
 
-                    // Find all word matches.
-                    foreach (Match match in wordRegex.Matches(cleanText))
+                    // Split text into words using non‑word characters as delimiters
+                    string[] words = Regex.Split(cleaned, @"\W+");
+
+                    foreach (string word in words)
                     {
-                        string word = match.Value;
-                        if (wordFreq.ContainsKey(word))
-                            wordFreq[word]++;
+                        if (string.IsNullOrWhiteSpace(word))
+                            continue;
+
+                        // Update frequency count
+                        if (wordCounts.ContainsKey(word))
+                            wordCounts[word]++;
                         else
-                            wordFreq[word] = 1;
+                            wordCounts[word] = 1;
                     }
                 }
             }
 
-            // Prepare the frequency report.
+            // Build the frequency report (sorted by descending count)
             var reportLines = new List<string>();
             reportLines.Add("Word Frequency Report");
             reportLines.Add("=====================");
-            foreach (var kvp in SortedByCountDescending(wordFreq))
+            foreach (var kvp in SortedWordCounts(wordCounts))
             {
                 reportLines.Add($"{kvp.Key}: {kvp.Value}");
             }
 
-            // Output the report to the console.
-            foreach (string line in reportLines)
-            {
-                Console.WriteLine(line);
-            }
-
-            // Also write the report to a text file in the same directory as the diagram.
-            string reportPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "frequency_report.txt");
-            File.WriteAllLines(reportPath, reportLines);
-            Console.WriteLine($"\nReport saved to: {reportPath}");
+            // Write the report to the output file
+            File.WriteAllLines(outputReportPath, reportLines);
+            Console.WriteLine($"Report generated: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    // Helper method to sort dictionary entries by descending count.
-    private static IEnumerable<KeyValuePair<string, int>> SortedByCountDescending(Dictionary<string, int> dict)
+    // Helper method to sort the dictionary by count descending, then word ascending
+    private static IEnumerable<KeyValuePair<string, int>> SortedWordCounts(Dictionary<string, int> dict)
     {
         var list = new List<KeyValuePair<string, int>>(dict);
-        list.Sort((a, b) => b.Value.CompareTo(a.Value));
+        list.Sort((a, b) =>
+        {
+            int cmp = b.Value.CompareTo(a.Value);
+            return cmp != 0 ? cmp : string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase);
+        });
         return list;
     }
 }

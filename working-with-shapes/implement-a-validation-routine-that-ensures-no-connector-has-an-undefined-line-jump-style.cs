@@ -6,65 +6,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that a diagram file path was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No diagram file path provided.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            bool hasUndefinedJumpStyle = false;
+
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                bool hasUndefinedJumpStyle = false;
-
-                // Iterate through all pages in the diagram
-                foreach (Page page in diagram.Pages)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Iterate through all shapes on the current page
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                        // Identify connector shapes (1‑D shapes)
-                        if (shape.OneD && shape.Type == TypeValue.Shape)
+                    // Identify connectors (1-D shapes)
+                    if (shape.OneD)
+                    {
+                        // Ensure the shape has a Layout object
+                        if (shape.Layout != null)
                         {
-                            // Ensure the Layout object and ConLineJumpStyle cell exist
-                            if (shape.Layout != null && shape.Layout.ConLineJumpStyle != null)
+                            // Retrieve the line jump style value
+                            var jumpStyle = shape.Layout.ConLineJumpStyle.Value;
+
+                            // Check for undefined line jump style
+                            if (jumpStyle == ConLineJumpStyleValue.Undefined)
                             {
-                                // Check if the line jump style is undefined
-                                if (shape.Layout.ConLineJumpStyle.Value == ConLineJumpStyleValue.Undefined)
-                                {
-                                    hasUndefinedJumpStyle = true;
-                                    Console.WriteLine($"Connector ID {shape.ID} on page \"{page.Name}\" has undefined line jump style.");
-                                }
+                                Console.WriteLine($"Connector ID {shape.ID} on page \"{page.Name}\" has undefined line jump style.");
+                                hasUndefinedJumpStyle = true;
                             }
+                        }
+                        else
+                        {
+                            // No layout means the jump style cannot be determined
+                            Console.WriteLine($"Connector ID {shape.ID} on page \"{page.Name}\" has no layout (treated as undefined line jump style).");
+                            hasUndefinedJumpStyle = true;
                         }
                     }
                 }
+            }
 
-                if (!hasUndefinedJumpStyle)
-                {
-                    Console.WriteLine("Validation passed: All connectors have defined line jump styles.");
-                }
+            // Report overall validation result
+            if (!hasUndefinedJumpStyle)
+            {
+                Console.WriteLine("All connectors have defined line jump styles.");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

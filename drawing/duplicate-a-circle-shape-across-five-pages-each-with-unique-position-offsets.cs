@@ -1,61 +1,55 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
-        string outputPath = "DuplicatedCircles.vsdx";
+        // Define the output file path.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram
-            Diagram diagram = new Diagram();
-
-            // Define base circle parameters
-            double basePinX = 5.0; // base X position
-            double basePinY = 5.0; // base Y position
-            double circleSize = 2.0; // width and height to make it a circle
-            string masterName = "Ellipse"; // Visio master for an ellipse (circle when width == height)
-
-            // Create five pages and place a circle on each with a unique offset
-            for (int i = 0; i < 5; i++)
+            // Create a new empty diagram inside a using block.
+            using (Diagram diagram = new Diagram())
             {
-                // Add a new page to the diagram
-                Page page = new Page();
-                diagram.Pages.Add(page);
+                // Ensure the diagram has exactly five pages.
+                while (diagram.Pages.Count < 5)
+                {
+                    // Create a new blank page and add it to the collection.
+                    Page newPage = new Page();
+                    diagram.Pages.Add(newPage);
+                }
 
-                // Calculate offset for this page
-                double offsetX = basePinX + i * 2.0; // shift 2 units right per page
-                double offsetY = basePinY + i * 1.0; // shift 1 unit up per page
+                // Base circle parameters (center position and diameter).
+                double basePinX = 2.0;   // X coordinate of the circle's center.
+                double basePinY = 2.0;   // Y coordinate of the circle's center.
+                double diameter = 1.0;   // Width and height (circle).
 
-                // Add the ellipse shape (returns the shape ID)
-                long shapeId = page.AddShape(offsetX, offsetY, masterName, false);
+                // Duplicate the circle on each page with a unique offset.
+                for (int i = 0; i < 5; i++)
+                {
+                    // Calculate offset for the current page.
+                    double offsetX = i * 2.0;
+                    double offsetY = i * 2.0;
 
-                // Retrieve the shape object using the ID
-                Shape shape = page.Shapes.GetShape((int)shapeId);
+                    // Retrieve the current page.
+                    Page page = diagram.Pages[i];
 
-                // Ensure the shape is a circle by setting equal width and height
-                shape.XForm.Width.Value = circleSize;
-                shape.XForm.Height.Value = circleSize;
+                    // Draw the circle (ellipse with equal width and height) at the offset position.
+                    // DrawEllipse returns the shape ID (long), which we ignore here.
+                    page.DrawEllipse(basePinX + offsetX, basePinY + offsetY, diameter, diameter);
+                }
 
-                // Optional: set a fill color for visual distinction
-                shape.Fill.FillPattern.Value = 1; // solid fill
-                shape.Fill.FillForegnd.Value = "#FFCC00"; // orange fill
-
-                // Optional: set a line color
-                shape.Line.LineColor.Value = "#000000"; // black border
+                // Save the diagram to the specified output file in VSDX format.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            // Save the diagram to a VSDX file
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error console.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

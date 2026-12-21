@@ -6,49 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path (will be loaded into a memory stream)
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Read the Visio file into a memory buffer.
+            // Read the file bytes and create a memory stream
             byte[] fileBytes = File.ReadAllBytes(inputPath);
-
-            // Load the diagram from the memory stream.
             using (MemoryStream memoryStream = new MemoryStream(fileBytes))
             {
-                // Diagram must be instantiated inside a using block.
+                // Load the diagram from the memory stream
                 using (Diagram diagram = new Diagram(memoryStream))
                 {
-                    // Example manipulation: output the number of pages.
+                    // Example manipulation: output the number of pages in the diagram
                     Console.WriteLine($"Diagram loaded successfully. Page count: {diagram.Pages.Count}");
-
-                    // Optional: save the diagram to a new file to demonstrate further processing.
-                    string outputPath = Path.Combine(
-                        Path.GetDirectoryName(inputPath) ?? string.Empty,
-                        "output.vsdx");
-
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved to: {outputPath}");
+                    
+                    // Additional manipulation can be performed here using the 'diagram' instance
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
+            // Write any errors that occur during loading or manipulation
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

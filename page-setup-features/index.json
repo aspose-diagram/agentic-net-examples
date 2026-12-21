@@ -1,11 +1,11 @@
 {
   "category": "page-setup-features",
   "display_name": "Page Setup Features",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 82,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -44,7 +44,6 @@
       "task": "Adjust line thickness of connectors proportionally to page height for consistent visual weight",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -197,12 +196,14 @@
       "task": "Calculate a scaling factor based on page width to fit diagram content within an 800 pixel canvas",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "diagram"
       ]
     },
@@ -324,6 +325,8 @@
       "task": "Create a batch job that processes visio files nightly applying standardized print settings for corporate reports",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Printing",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -340,18 +343,12 @@
       "task": "Create a configuration file that maps page indices to specific orientation and scaling values",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "System",
         "System.Collections.Generic",
         "System.IO",
         "System.Text.Json"
       ],
-      "key_apis": [
-        "Diagram",
-        "Pages",
-        "Save",
-        "diagram"
-      ]
+      "key_apis": []
     },
     {
       "slug": "create-a-custom-export-function-that-embeds-page-dimension-metadata-into-the-output-file-header",
@@ -426,6 +423,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -443,7 +441,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -451,8 +448,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "Window",
-        "Windows"
+        "diagram"
       ]
     },
     {
@@ -461,7 +457,6 @@
       "task": "Create a utility method that sets orientation and scaling based on user provided parameters",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "System",
         "System.IO"
       ],
@@ -478,12 +473,10 @@
       "task": "Deserialize previously saved json page dimensions and compare them with current diagram values",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO",
-        "System.Text.Json",
-        "System.Text.Json.Serialization"
+        "System.Text.Json"
       ],
       "key_apis": [
         "Diagram",
@@ -505,6 +498,7 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -516,7 +510,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -534,6 +527,7 @@
       "task": "Generate a csv file summarizing page indices orientation and scaling factors for audit purposes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Printing",
         "System",
         "System.IO"
       ],
@@ -551,7 +545,8 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -567,7 +562,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -606,6 +602,7 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "diagram"
       ]
     },
@@ -682,9 +679,7 @@
       "task": "Implement batch processing to apply landscape orientation to all pages in a folder of visio files",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -716,6 +711,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -733,7 +729,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -765,7 +760,6 @@
       "task": "Integrate page size data into a printing routine that sets printer margins dynamically",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -773,7 +767,6 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -889,7 +882,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -900,7 +892,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -982,8 +973,8 @@
       "task": "Use a configuration manager to retrieve default orientation and scaling values from application settings",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1016,6 +1007,7 @@
       "task": "Use diagram clone to create a backup before applying bulk orientation updates",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Printing",
         "System",
         "System.IO"
       ],
@@ -1064,7 +1056,6 @@
       "task": "Use page height to set vertical spacing between automatically generated legend sections",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1117,9 +1108,9 @@
       "task": "Use reflection to enumerate all printpageorientationvalue enumeration members for dynamic ui generation",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Reflection"
       ],
       "key_apis": []
     },
@@ -1144,7 +1135,6 @@
       "task": "Use the page height to determine vertical offset when adding a custom footer to each page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1194,7 +1184,6 @@
       "task": "Validate that page dimensions conform to iso 216 standards before proceeding with batch export",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -1202,7 +1191,6 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -1213,12 +1201,14 @@
       "task": "Validate that setting scalex to 1 0 after previous scaling resets the page to its original size",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "diagram"
       ]
     },
@@ -1244,10 +1234,9 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Printing",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -1278,7 +1267,6 @@
       "task": "Write a helper function that checks if a page s current scalex matches the desired target within tolerance",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Printing",
         "System",
         "System.IO"
       ],

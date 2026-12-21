@@ -7,55 +7,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
             // Iterate through all pages in the diagram
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[pageIndex];
-
                 // Iterate through all shapes on the current page
-                foreach (Shape shape in page.Shapes)
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
+                    Shape shape = page.Shapes[i];
+
                     // Check if the shape contains an ActiveX control of type CommandButton
                     if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CommandButton)
                     {
-                        // Cast to the specific CommandButtonActiveXControl (optional, not used further here)
-                        CommandButtonActiveXControl commandButton = (CommandButtonActiveXControl)shape.ActiveXControl;
-
-                        // Retrieve the HelpTopic value from the shape's Help object
-                        // Note: HelpTopic is a Str2Value; we access its underlying string via the Value property
+                        // Retrieve the HelpTopic value (help file path or topic) from the shape's Help cell
                         string helpTopic = shape.Help.HelpTopic.Value;
 
-                        // Output the extracted HelpTopic information
-                        Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID}, HelpTopic: {helpTopic}");
+                        // Output the shape ID, page ID, and associated help topic
+                        Console.WriteLine($"Shape ID {shape.ID} on Page {page.ID} HelpTopic: {helpTopic}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram related errors to the error stream
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors that occur during processing to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

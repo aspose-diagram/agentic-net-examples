@@ -6,73 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Work with the first page.
+            // Assume we work with the first page
             Page page = diagram.Pages[0];
 
-            // Find the first non‑deleted shape on the page.
-            Shape targetShape = null;
-            foreach (Shape shape in page.Shapes)
-            {
-                if (shape.Del == BOOL.False)
-                {
-                    targetShape = shape;
-                    break;
-                }
-            }
+            // Identify the shape to modify (example uses shape ID 1)
+            long shapeId = 1;
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-            if (targetShape == null)
+            // Ensure the shape is not deleted
+            if (shape.Del == BOOL.True)
             {
-                Console.Error.WriteLine("No visible shape found on the first page.");
+                Console.Error.WriteLine($"Shape with ID {shapeId} is deleted.");
                 return;
             }
 
-            // ------------------------------------------------------------
-            // Position the shape's text at the top of the shape.
-            // ------------------------------------------------------------
-            // Set vertical offset: locate text block at the top (Y = 0).
-            targetShape.TextXForm.TxtLocPinY.Value = 0;
+            // Set text orientation angle to 0 radians (no rotation)
+            shape.TextXForm.TxtAngle.Value = 0;
 
-            // Align the text block's pin Y to the shape's height so the text starts at the top.
-            targetShape.TextXForm.TxtPinY.Value = targetShape.XForm.Height.Value;
+            // Position text at the top of the shape
+            // TxtLocPinY defines the local Y offset of the text block; set to 0 (top)
+            shape.TextXForm.TxtLocPinY.Value = 0;
+            // TxtPinY defines the Y coordinate of the text block origin; set to shape height
+            shape.TextXForm.TxtPinY.Value = shape.XForm.Height.Value;
 
-            // Set text orientation angle to 0 degrees (no rotation). The API expects radians.
-            double angleDeg = 0;
-            targetShape.TextXForm.TxtAngle.Value = (Math.PI / 180) * angleDeg;
-
-            // ------------------------------------------------------------
-            // Save the modified diagram.
-            // ------------------------------------------------------------
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

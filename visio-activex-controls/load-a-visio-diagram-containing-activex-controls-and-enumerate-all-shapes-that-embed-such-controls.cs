@@ -7,59 +7,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile>");
-            return;
-        }
+        // Input Visio file containing ActiveX controls
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.WriteLine($"Loaded diagram: {inputPath}");
-                Console.WriteLine("Enumerating shapes that contain ActiveX controls...");
-
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Check if the shape embeds an ActiveX control.
+                        // Check if the shape contains an ActiveX control
                         if (shape.ActiveXControl != null)
                         {
-                            // Retrieve the concrete control type name.
-                            string controlTypeName = shape.ActiveXControl.GetType().Name;
+                            // Retrieve control type if available
+                            string controlType = "Unknown";
+                            try
+                            {
+                                controlType = shape.ActiveXControl.Type.ToString();
+                            }
+                            catch (Exception ex)
+                            {
+                                // Log any errors retrieving the control type
+                                Console.Error.WriteLine($"Failed to get control type for shape ID {shape.ID}: {ex.Message}");
+                            }
 
-                            // Output shape identification and control type.
-                            Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID}, Control Type: {controlTypeName}");
+                            // Output shape ID and control type
+                            Console.WriteLine($"Shape ID: {shape.ID}, Control Type: {controlType}");
                         }
                     }
                 }
-
-                Console.WriteLine("Enumeration completed.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

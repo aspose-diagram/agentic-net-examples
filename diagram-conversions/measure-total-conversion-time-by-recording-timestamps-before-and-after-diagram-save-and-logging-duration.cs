@@ -6,40 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths from command‑line arguments or use defaults.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Record the start timestamp before the conversion.
+                // Record the start time before saving.
                 DateTime startTime = DateTime.Now;
 
-                // Perform the conversion and save to the desired format.
+                // Save the diagram to PDF format.
                 diagram.Save(outputPath, SaveFileFormat.Pdf);
 
-                // Record the end timestamp after the conversion.
+                // Record the end time after saving.
                 DateTime endTime = DateTime.Now;
 
                 // Calculate and log the total conversion duration.
                 TimeSpan duration = endTime - startTime;
-                Console.WriteLine($"Conversion completed in {duration.TotalMilliseconds} ms.");
+                Console.WriteLine($"Conversion time: {duration.TotalMilliseconds} ms");
             }
         }
         catch (Exception ex)
         {
             // Log any errors that occur during loading or saving.
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

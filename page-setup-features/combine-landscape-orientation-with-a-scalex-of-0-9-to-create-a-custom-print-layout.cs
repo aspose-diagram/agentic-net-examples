@@ -7,50 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a using block as required.
-        using (Diagram diagram = new Diagram(inputPath))
+        try
         {
-            try
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages and configure print layout.
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Iterate through all pages to set custom print layout
+                foreach (Page page in diagram.Pages)
                 {
-                    // Explicitly type the page variable.
-                    Page page = diagram.Pages[i];
-
-                    // Set page orientation to Landscape.
+                    // Set page orientation to Landscape
                     page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
 
-                    // Set horizontal scaling factor to 0.9 (90%).
+                    // Set horizontal scaling factor to 0.9 (90%)
                     page.PageSheet.PrintProps.ScaleX.Value = 0.9;
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
-            catch (Exception ex)
-            {
-                // Write any Aspose or runtime errors to the error stream.
-                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

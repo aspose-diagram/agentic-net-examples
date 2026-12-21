@@ -6,78 +6,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file path and shape ID
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
-
-        if (!long.TryParse(args[1], out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {args[1]}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the active page (or you can select a specific page if needed)
-            Page page = diagram.ActivePage;
-
-            // Get the shape by its ID
-            Shape shape = page.Shapes.GetShape((int)shapeId);
-            if (shape == null)
+            // Get the first page (assumes at least one page exists)
+            if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+            Page page = diagram.Pages[0];
+
+            // Retrieve the first shape on the page (assumes at least one shape exists)
+            Shape targetShape = null;
+            foreach (Shape shp in page.Shapes)
+            {
+                targetShape = shp;
+                break;
+            }
+
+            if (targetShape == null)
+            {
+                Console.Error.WriteLine("No shape found on the first page.");
                 return;
             }
 
-            // -----------------------------------------------------------------
-            // Apply gradient fill modifications
-            // -----------------------------------------------------------------
-            // Set fill pattern to gradient (value 25)
-            shape.Fill.FillPattern.Value = 25;
-
-            // Enable gradient fill
-            shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
-
-            // Set gradient direction (0 = left‑to‑right)
-            shape.Fill.GradientFill.GradientDir.Value = 0;
+            // Ensure the shape has a gradient fill
+            targetShape.Fill.FillPattern.Value = 25; // Gradient fill pattern
+            targetShape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
+            targetShape.Fill.GradientFill.GradientDir.Value = 0; // Direction (0 = left to right)
 
             // Clear any existing gradient stops
-            shape.Fill.GradientFill.GradientStops.Clear();
+            targetShape.Fill.GradientFill.GradientStops.Clear();
 
             // Add four gradient stops
-            shape.Fill.GradientFill.GradientStops.Add(
-                new DoubleValue(0, MeasureConst.NUM),
+            targetShape.Fill.GradientFill.GradientStops.Add(
+                new DoubleValue(0.0, MeasureConst.NUM),
                 new ColorValue("#FF0000", MeasureConst.Undefined)); // Red at start
 
-            shape.Fill.GradientFill.GradientStops.Add(
+            targetShape.Fill.GradientFill.GradientStops.Add(
                 new DoubleValue(0.33, MeasureConst.NUM),
                 new ColorValue("#00FF00", MeasureConst.Undefined)); // Green
 
-            shape.Fill.GradientFill.GradientStops.Add(
+            targetShape.Fill.GradientFill.GradientStops.Add(
                 new DoubleValue(0.66, MeasureConst.NUM),
                 new ColorValue("#0000FF", MeasureConst.Undefined)); // Blue
 
-            shape.Fill.GradientFill.GradientStops.Add(
-                new DoubleValue(1, MeasureConst.NUM),
+            targetShape.Fill.GradientFill.GradientStops.Add(
+                new DoubleValue(1.0, MeasureConst.NUM),
                 new ColorValue("#FFFF00", MeasureConst.Undefined)); // Yellow at end
 
-            // -----------------------------------------------------------------
-            // Verify that the shape now contains exactly four gradient stops
-            // -----------------------------------------------------------------
-            int stopCount = shape.Fill.GradientFill.GradientStops.Count;
+            // Verify that exactly four gradient stops are present
+            int stopCount = targetShape.Fill.GradientFill.GradientStops.Count;
             if (stopCount == 4)
             {
                 Console.WriteLine("Verification succeeded: Shape contains exactly four gradient stops.");
@@ -89,7 +81,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -1,82 +1,112 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using Aspose.Diagram.Vba;
+using Aspose.Diagram.DigitalSignatures;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: folder path containing diagrams and path to a certificate file.
-        if (args.Length < 2)
+        // Input and output folders, and certificate information
+        string inputFolder = "input";
+        string outputFolder = "output";
+        string certificatePath = "certificate.pfx";
+        string password = "password";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramsFolderPath> <CertificateFilePath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
-        string certificatePath = args[1];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Validate folder existence.
-        if (!Directory.Exists(folderPath))
+        // Load or create the signing certificate
+        X509Certificate2 signingCertificate;
+        if (File.Exists(certificatePath))
         {
-            Console.Error.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
-
-        // Validate certificate file existence (certificate is not used because signing is not supported via Aspose.Diagram).
-        if (!File.Exists(certificatePath))
-        {
-            Console.Error.WriteLine($"Certificate file not found: {certificatePath}");
-            return;
-        }
-
-        // Get all Visio files that can contain VBA projects.
-        string[] diagramFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in diagramFiles)
-        {
-            // Process only supported Visio extensions.
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".vsdx" && extension != ".vsdm" && extension != ".vsx" && extension != ".vssx")
-            {
-                continue;
-            }
-
-            // Guard for file existence (redundant after GetFiles but kept per rules).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load diagram inside a using block as required.
-                using (Diagram diagram = new Diagram(filePath))
+                signingCertificate = new X509Certificate2(certificatePath, password);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load certificate: {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            // Create a self‑signed certificate if no file is provided
+            try
+            {
+                using (RSA rsa = RSA.Create(2048))
                 {
-                    // Access the VBA project (read‑only).
-                    VbaProject vbaProject = diagram.VbaProject;
+                    var request = new CertificateRequest(
+                        "CN=Aspose Diagram Signer",
+                        rsa,
+                        HashAlgorithmName.SHA256,
+                        RSASignaturePadding.Pkcs1);
 
-                    // Output basic VBA project information.
-                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
-                    Console.WriteLine($"  VBA Project Name : {vbaProject.Name}");
-                    Console.WriteLine($"  Is Signed        : {vbaProject.IsSigned}");
-
-                    // NOTE: Aspose.Diagram does not provide an API to sign a VBA project.
-                    // The following save operation preserves the existing VBA project.
-                    // If signing were supported, this would be the place to apply the certificate.
-
-                    // Save the diagram in a macro‑enabled format to keep VBA content.
-                    string outputPath = Path.Combine(folderPath,
-                        Path.GetFileNameWithoutExtension(filePath) + "_processed.vsdm");
-                    diagram.Save(outputPath, SaveFileFormat.Vsdm);
-                    Console.WriteLine($"  Saved processed diagram to: {outputPath}");
+                    var notBefore = DateTimeOffset.UtcNow.AddDays(-1);
+                    var notAfter = DateTimeOffset.UtcNow.AddYears(1);
+                    var created = request.CreateSelfSigned(notBefore, notAfter);
+                    signingCertificate = new X509Certificate2(created.Export(X509ContentType.Pfx, password), password);
                 }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Failed to create self‑signed certificate: {ex.Message}");
+                return;
+            }
+        }
+
+        // Process each Visio file in the input folder
+        foreach (string inputPath in Directory.GetFiles(inputFolder, "*.vsdx"))
+        {
+            try
+            {
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
+                {
+                    // Access the VBA project
+                    VbaProject vbaProject = diagram.VbaProject;
+
+                    // Output current VBA project status
+                    Console.WriteLine($"Processing '{Path.GetFileName(inputPath)}':");
+                    Console.WriteLine($"  VBA Project Name: {vbaProject.Name}");
+                    Console.WriteLine($"  Is Signed: {vbaProject.IsSigned}");
+                    Console.WriteLine($"  Is Protected: {vbaProject.IsProtected}");
+
+                    // Sign the VBA project if it is not already signed
+                    if (!vbaProject.IsSigned)
+                    {
+                        var digitalSignature = new DigitalSignature(signingCertificate, "Batch signed by Aspose.Diagram", DateTime.Now);
+                        vbaProject.Sign(digitalSignature);
+                        Console.WriteLine("  VBA project signed successfully.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("  VBA project is already signed; skipping signing.");
+                    }
+
+                    // Prepare output file path (save as macro‑enabled format)
+                    string outputFileName = Path.GetFileNameWithoutExtension(inputPath) + ".vsdm";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                    // Save the diagram with the updated VBA signature
+                    diagram.Save(outputPath, SaveFileFormat.Vsdm);
+                    Console.WriteLine($"  Saved signed diagram to '{outputPath}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,34 +19,40 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Assume the rectangle shape has ID 1 (adjust as needed)
-                long rectangleShapeId = 1;
-
-                // Retrieve the shape from the first page
+                // Assume the rectangle is on the first page
                 Page page = diagram.Pages[0];
-                Shape rectangle = page.Shapes.GetShape(rectangleShapeId);
 
-                // Verify the shape exists
-                if (rectangle == null)
+                // Iterate through all shapes on the page to find a rectangle master
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    Console.Error.WriteLine($"Shape with ID {rectangleShapeId} not found.");
-                    return;
+                    Shape shape = page.Shapes[i];
+
+                    // Check if the shape uses the "Rectangle" master
+                    if (shape.Master != null && shape.Master.Name == "Rectangle")
+                    {
+                        // Retrieve current width and height
+                        double currentWidth = shape.XForm.Width.Value;
+                        double currentHeight = shape.XForm.Height.Value;
+
+                        // Scale width and height by a factor of 2 while preserving aspect ratio
+                        shape.XForm.Width.Value = currentWidth * 2.0;
+                        shape.XForm.Height.Value = currentHeight * 2.0;
+
+                        // Since we only need to scale one rectangle, exit the loop
+                        break;
+                    }
                 }
 
-                // Double the width and height while keeping aspect ratio
-                rectangle.XForm.Width.Value *= 2.0;
-                rectangle.XForm.Height.Value *= 2.0;
-
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

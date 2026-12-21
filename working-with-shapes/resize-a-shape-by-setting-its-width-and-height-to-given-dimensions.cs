@@ -6,73 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect arguments: inputPath shapeId newWidth newHeight outputPath
-        if (args.Length < 5)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeId> <newWidth> <newHeight> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string widthArg = args[2];
-        string heightArg = args[3];
-        string outputPath = args[4];
+        // Desired dimensions (in inches)
+        double newWidth = 3.0;
+        double newHeight = 2.0;
 
-        // Guard: input file must exist
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID, width and height
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        if (!double.TryParse(widthArg, out double newWidth))
-        {
-            Console.Error.WriteLine($"Invalid width value: {widthArg}");
-            return;
-        }
-
-        if (!double.TryParse(heightArg, out double newHeight))
-        {
-            Console.Error.WriteLine($"Invalid height value: {heightArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram from the specified file
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Assume the shape is on the first page
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
-            // Retrieve the shape by its ID (cast to int as required by GetShape)
-            Shape shape = page.Shapes.GetShape((int)shapeId);
+            // Identify the shape to resize (using shape ID 1 as an example)
+            long shapeId = 1;
+            Shape shape = page.Shapes.GetShape(shapeId);
+
+            // Ensure the shape was found
             if (shape == null)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found on the first page.");
+                Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
                 return;
             }
 
-            // Resize the shape using the provided dimensions
-            shape.SetWidth(newWidth);
-            shape.SetHeight(newHeight);
+            // Set the new width and height for the shape
+            shape.XForm.Width.Value = newWidth;
+            shape.XForm.Height.Value = newHeight;
 
-            // Save the modified diagram to the output path in VSDX format
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape resized and diagram saved to: {outputPath}");
+
+            Console.WriteLine("Shape resized and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,82 +6,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: expect diagram file path and shape ID.
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the shape ID (Visio shape IDs are long values).
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'.");
-            return;
-        }
-
-        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            diagram = new Diagram(diagramPath);
+            // Load the diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.WriteLine("The diagram contains no pages.");
+                    return;
+                }
+
+                // Access the first page
+                Page page = diagram.Pages[0];
+
+                // Ensure the page contains at least one shape
+                if (page.Shapes.Count == 0)
+                {
+                    Console.WriteLine("The first page contains no shapes.");
+                    return;
+                }
+
+                // Select a specific shape (first shape on the page)
+                Shape shape = page.Shapes[0];
+
+                // Verify the shape has a Hyperlinks collection
+                if (shape.Hyperlinks == null || shape.Hyperlinks.Count == 0)
+                {
+                    Console.WriteLine($"Shape ID {shape.ID} has no hyperlinks.");
+                    return;
+                }
+
+                // Enumerate all hyperlinks associated with the shape
+                Console.WriteLine($"Hyperlinks for shape ID {shape.ID}:");
+                foreach (Hyperlink link in shape.Hyperlinks)
+                {
+                    // Retrieve hyperlink properties (cell-based values require .Value)
+                    string name = link.Name ?? string.Empty;
+                    string address = link.Address?.Value ?? string.Empty;
+                    string subAddress = link.SubAddress?.Value ?? string.Empty;
+                    string description = link.Description?.Value ?? string.Empty;
+                    string openInNewWindow = (link.NewWindow?.Value == BOOL.True) ? "True" : "False";
+
+                    // Output hyperlink information
+                    Console.WriteLine($"Name: {name}");
+                    Console.WriteLine($"Address: {address}");
+                    Console.WriteLine($"SubAddress: {subAddress}");
+                    Console.WriteLine($"Description: {description}");
+                    Console.WriteLine($"OpenInNewWindow: {openInNewWindow}");
+                    Console.WriteLine("---");
+                }
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
-        }
-
-        // Locate the shape with the specified ID across all pages.
-        Shape targetShape = null;
-        foreach (Page page in diagram.Pages)
-        {
-            foreach (Shape shape in page.Shapes)
-            {
-                if (shape.ID == shapeId)
-                {
-                    targetShape = shape;
-                    break;
-                }
-            }
-            if (targetShape != null)
-                break;
-        }
-
-        if (targetShape == null)
-        {
-            Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
-            return;
-        }
-
-        // Enumerate hyperlinks attached to the found shape.
-        if (targetShape.Hyperlinks != null && targetShape.Hyperlinks.Count > 0)
-        {
-            Console.WriteLine($"Hyperlinks for shape ID {shapeId}:");
-            foreach (Hyperlink link in targetShape.Hyperlinks)
-            {
-                // Output hyperlink details. Use null‑conditional operator for optional values.
-                Console.WriteLine($"Name        : {link.Name}");
-                Console.WriteLine($"Address     : {link.Address?.Value}");
-                Console.WriteLine($"SubAddress  : {link.SubAddress?.Value}");
-                Console.WriteLine($"Description : {link.Description?.Value}");
-                Console.WriteLine($"NewWindow   : {link.NewWindow}");
-                Console.WriteLine(new string('-', 40));
-            }
-        }
-        else
-        {
-            Console.WriteLine($"No hyperlinks found for shape ID {shapeId}.");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

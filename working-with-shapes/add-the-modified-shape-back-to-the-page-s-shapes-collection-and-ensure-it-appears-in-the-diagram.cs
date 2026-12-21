@@ -6,57 +6,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page (or active page) where the new shape will be added.
-                Page page = diagram.ActivePage;
+                // Access the first page of the diagram
+                Page page = diagram.Pages[0];
 
-                // Add a new rectangle shape to the page.
-                // Parameters: pinX, pinY, master name, isCalculate (false = no immediate layout).
+                // Add a new rectangle shape to the page
+                // Parameters: PinX, PinY, master name, isCalculate flag
                 long shapeId = page.AddShape(2.0, 2.0, "Rectangle", false);
 
-                // Retrieve the newly added shape using its ID.
+                // Retrieve the newly added shape from the Shapes collection
                 Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Modify the shape's fill color.
-                shape.Fill.FillForegnd.Value = "#FF0000"; // Red fill.
+                // Modify the shape's fill color
+                shape.Fill.FillForegnd.Value = "#FF0000";
 
-                // Update the shape's text.
-                shape.Text.Value.Clear();                     // Remove any existing text.
-                shape.Text.Value.Add(new Txt("Hello Aspose")); // Add new text.
+                // Update the shape's text
+                shape.Text.Value.Clear();
+                shape.Text.Value.Add(new Txt("Added Shape"));
 
-                // Refresh the shape's data to ensure changes are applied.
+                // Refresh shape data to ensure changes are applied
                 shape.RefreshData();
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine("Modified shape added and diagram saved.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,68 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Output HTML file path
         string outputPath = "output.html";
 
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure HTML save options
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                {
-                    // Export hidden pages are disabled (default behavior)
-                    ExportHiddenPage = false // Changed from BOOL.False to bool
-                };
+                // Create HTML save options
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                // NOTE: Aspose.Diagram does not provide a property to set a custom CSS class prefix.
-                // This feature is not supported, so the default CSS class naming is used.
+                // The Aspose.Diagram API does not provide a property to set a custom CSS class prefix.
+                // This comment documents the limitation and proceeds with default options.
 
-                // Assign a custom stream provider if you need to control resource URLs.
-                // The implementation below demonstrates how to attach the provider.
-                htmlOptions.StreamProvider = new CustomStreamProvider();
+                // Example of setting other available options (optional)
+                htmlOptions.ExportHiddenPage = false; // Do not export hidden pages
+                htmlOptions.SaveToolBar = false;      // Hide the toolbar in generated HTML
 
                 // Save the diagram as HTML using the configured options
                 diagram.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Diagram successfully saved to HTML at: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram successfully saved to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
-    }
-}
-
-// Implementation of IStreamProvider for HTML export scenarios.
-// This example does not modify streams but shows the required method signatures.
-class CustomStreamProvider : IStreamProvider
-{
-    // Called before a resource stream is created.
-    public void InitStream(StreamProviderOptions options)
-    {
-        // No custom stream handling is required for this example.
-        // If needed, you could assign a custom Stream to options.Stream here.
-    }
-
-    // Called after the resource stream is closed.
-    public void CloseStream(StreamProviderOptions options)
-    {
-        // No cleanup is required for this example.
     }
 }

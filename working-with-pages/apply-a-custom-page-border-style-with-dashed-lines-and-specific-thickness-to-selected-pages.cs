@@ -6,114 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect at least input and output file paths.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> [pageIndices(comma separated)]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists.
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse optional page indices.
-        int[] selectedPageIndices = null;
-        if (args.Length >= 3)
-        {
-            try
-            {
-                string[] parts = args[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-                selectedPageIndices = new int[parts.Length];
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    selectedPageIndices[i] = int.Parse(parts[i].Trim());
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to parse page indices: {ex.Message}");
-                return;
-            }
-        }
+        // Define which pages (zero‑based indices) should receive the custom border
+        int[] selectedPageIndices = new int[] { 0, 2 }; // example: first and third pages
+
+        // Define border style parameters
+        double lineWeight = 2.0; // thickness in points
+        // Dash pattern is set via LinePatternValue.Dash
 
         try
         {
-            // Load the diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Determine which pages to process.
-            int pageCount = diagram.Pages.Count;
-            var pagesToProcess = new System.Collections.Generic.List<Page>();
+            // Create a new stylesheet that defines the border line style
+            StyleSheet borderStyle = new StyleSheet();
+            borderStyle.ID = diagram.StyleSheets.Count + 1;
+            borderStyle.Name = "CustomPageBorder";
 
-            if (selectedPageIndices == null || selectedPageIndices.Length == 0)
+            // Configure line pattern (dashed) and thickness
+            borderStyle.Line.LinePattern.Value = LinePatternValue.Dash;
+            borderStyle.Line.LineWeight.Value = lineWeight;
+
+            // Optionally set a line color (e.g., black)
+            borderStyle.Line.LineColor.Value = "#000000";
+
+            // Add the stylesheet to the document
+            diagram.StyleSheets.Add(borderStyle);
+
+            // Apply the stylesheet to each selected page
+            foreach (int pageIndex in selectedPageIndices)
             {
-                // No specific indices provided – process all pages.
-                for (int i = 0; i < pageCount; i++)
+                // Ensure the page index is within range
+                if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
                 {
-                    pagesToProcess.Add(diagram.Pages[i]);
+                    Console.Error.WriteLine($"Page index out of range: {pageIndex}");
+                    continue;
                 }
-            }
-            else
-            {
-                // Process only the specified pages.
-                foreach (int idx in selectedPageIndices)
-                {
-                    if (idx < 0 || idx >= pageCount)
-                    {
-                        Console.Error.WriteLine($"Page index out of range: {idx}");
-                        continue;
-                    }
-                    pagesToProcess.Add(diagram.Pages[idx]);
-                }
+
+                // Retrieve the page
+                Page page = diagram.Pages[pageIndex];
+
+                // Apply the line, fill, and text styles (using the same stylesheet ID for all)
+                page.ApplyStyle(borderStyle.ID, borderStyle.ID, borderStyle.ID);
             }
 
-            // Apply custom border to each selected page.
-            foreach (Page page in pagesToProcess)
-            {
-                // Retrieve page dimensions (in inches).
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                // Define rectangle points for the border (starting at 0,0).
-                double[] borderPoints = new double[]
-                {
-                    0, 0,
-                    pageWidth, 0,
-                    pageWidth, pageHeight,
-                    0, pageHeight,
-                    0, 0 // close the rectangle
-                };
-
-                // Draw the polyline representing the border.
-                long shapeId = page.DrawPolyline(borderPoints);
-
-                // Retrieve the created shape.
-                Shape borderShape = page.Shapes.GetShape(shapeId);
-
-                // Set line pattern to dashed.
-                borderShape.Line.LinePattern.Value = LinePatternValue.Dash;
-
-                // Set line thickness (weight) – example: 0.02 inches.
-                borderShape.Line.LineWeight.Value = 0.02;
-
-                // Ensure no fill (transparent) – set fill pattern to 0 (none).
-                borderShape.Fill.FillPattern.Value = 0;
-            }
-
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

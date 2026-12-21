@@ -2,101 +2,72 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Printing;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
+        // Input folder containing diagrams to reprocess
+        string inputFolder = "input";
+        // Output folder for processed diagrams
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramsFolderPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: ensure the folder exists
-        if (!Directory.Exists(folderPath))
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in diagramFiles)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Supported Visio file extensions
-        string[] extensions = new[]
-        {
-            ".vsdx", ".vsd", ".vdx", ".vssx", ".vss",
-            ".vstx", ".vst", ".vtx"
-        };
-
-        // Retrieve all files (non‑recursive) and process supported diagrams
-        string[] files = Directory.GetFiles(folderPath);
-        foreach (string filePath in files)
-        {
-            // Process only supported extensions
-            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                continue;
-
-            // Guard: ensure the file exists
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            string fileName = Path.GetFileName(inputPath);
+            string outputPath = Path.Combine(outputFolder, fileName);
 
             try
             {
-                // Load the diagram inside a using block (required for proper disposal)
-                using (Diagram diagram = new Diagram(filePath))
+                // Load diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Ensure at least one window exists (required for some operations)
-                    if (diagram.Windows.Count == 0)
-                    {
-                        Window w = new Window
-                        {
-                            WindowType = WindowTypeValue.Drawing,
-                            WindowState = WindowStateValue.Maximized,
-                            WindowWidth = 1100,
-                            WindowHeight = 700
-                        };
-                        diagram.Windows.Add(w);
-                    }
-
                     // Iterate through each page and apply corporate print settings
-                    foreach (Page page in diagram.Pages)
+                    for (int i = 0; i < diagram.Pages.Count; i++)
                     {
-                        // Access the page's print properties
-                        PrintProps printProps = page.PageSheet.PrintProps;
+                        Page page = diagram.Pages[i];
 
                         // Set orientation to Landscape
-                        printProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+                        page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
 
-                        // Set scaling to 75 % (both X and Y)
-                        printProps.ScaleX.Value = 0.75;
-                        printProps.ScaleY.Value = 0.75;
+                        // Set scaling to 75%
+                        page.PageSheet.PrintProps.ScaleX.Value = 0.75;
+                        page.PageSheet.PrintProps.ScaleY.Value = 0.75;
 
-                        // Enable "Fit to sheet" (OnPage) and use a single page layout
-                        printProps.OnPage.Value = BOOL.True;
+                        // Enable fit to sheet
+                        page.PageSheet.PrintProps.OnPage.Value = BOOL.True;
 
-                        // Set standard margins (0.5 inch = 36 points)
-                        double halfInch = 36.0; // points
-                        printProps.PageTopMargin.Value = halfInch;
-                        printProps.PageBottomMargin.Value = halfInch;
-                        printProps.PageLeftMargin.Value = halfInch;
-                        printProps.PageRightMargin.Value = halfInch;
+                        // Define pages per sheet (1x1)
+                        page.PageSheet.PrintProps.PagesX.Value = 1;
+                        page.PageSheet.PrintProps.PagesY.Value = 1;
+
+                        // Set uniform margins of 0.5 inches
+                        page.PageSheet.PrintProps.PageTopMargin.Value = 0.5;
+                        page.PageSheet.PrintProps.PageBottomMargin.Value = 0.5;
+                        page.PageSheet.PrintProps.PageLeftMargin.Value = 0.5;
+                        page.PageSheet.PrintProps.PageRightMargin.Value = 0.5;
                     }
 
-                    // Save the updated diagram back to the original file (VSDX format)
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Processed and saved: {filePath}");
+                    // Save the updated diagram to the output folder
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing '{inputPath}': {ex.Message}");
             }
         }
     }

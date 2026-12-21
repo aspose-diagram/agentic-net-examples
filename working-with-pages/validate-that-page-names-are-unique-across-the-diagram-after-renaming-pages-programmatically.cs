@@ -7,63 +7,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path of the Visio file to process.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path after renaming
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API guidelines.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Rename each page to a deterministic unique name (e.g., "Page_1", "Page_2", ...).
-                int pageIndex = 1;
+                // Rename each page to a unique name (e.g., "Page_1", "Page_2", ...)
+                int index = 1;
                 foreach (Page page in diagram.Pages)
                 {
-                    // Assign a new name based on the current index.
-                    page.Name = $"Page_{pageIndex}";
-                    pageIndex++;
+                    // Assign a new name based on the index
+                    page.Name = $"Page_{index}";
+                    index++;
                 }
 
-                // Validate that all page names are unique after renaming.
+                // Validate that all page names are unique
                 HashSet<string> nameSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                bool duplicateFound = false;
                 foreach (Page page in diagram.Pages)
                 {
                     if (!nameSet.Add(page.Name))
                     {
-                        // Duplicate detected – throw an exception to indicate validation failure.
-                        throw new Exception($"Duplicate page name detected: \"{page.Name}\"");
+                        // Duplicate name detected
+                        Console.Error.WriteLine($"Duplicate page name found: {page.Name}");
+                        duplicateFound = true;
                     }
                 }
 
-                // If we reach this point, all page names are unique.
-                Console.WriteLine("Validation succeeded: All page names are unique.");
+                if (duplicateFound)
+                {
+                    throw new Exception("Page name uniqueness validation failed.");
+                }
+                else
+                {
+                    Console.WriteLine("All page names are unique after renaming.");
+                }
 
-                // Optionally, save the modified diagram to a new file to persist the changes.
-                // The output path is derived from the input path with a suffix.
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(inputPath) ?? string.Empty,
-                    Path.GetFileNameWithoutExtension(inputPath) + "_Renamed.vsdx");
-
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -8,51 +8,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputXpsFile>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output XPS file
+        string outputPath = "output.xps";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the diagram inside a using block (ensures proper disposal)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
+                // Iterate over all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Skip background pages.
-                    if (page.Background == BOOL.True)
-                        continue;
-
-                    // Set page orientation to Landscape.
-                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+                    // Skip background pages (Background == BOOL.True)
+                    if (page.Background != BOOL.True)
+                    {
+                        // Set the page orientation to Landscape
+                        page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+                    }
                 }
 
-                // Configure XPS save options.
+                // Configure XPS save options (default settings are sufficient)
                 XPSSaveOptions xpsOptions = new XPSSaveOptions();
-                // Do not export hidden pages.
-                xpsOptions.ExportHiddenPage = false;
 
-                // Save the diagram as XPS.
+                // Save the modified diagram as XPS
                 diagram.Save(outputPath, xpsOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

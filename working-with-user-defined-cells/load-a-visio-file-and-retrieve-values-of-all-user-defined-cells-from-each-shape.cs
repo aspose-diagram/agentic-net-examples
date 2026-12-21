@@ -6,78 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path.
-        string inputPath;
-        if (args.Length > 0)
-        {
-            inputPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the Visio file: ");
-            inputPath = Console.ReadLine();
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding.
-        if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through all pages in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate through all pages in the diagram.
-                foreach (Aspose.Diagram.Page page in diagram.Pages)
+                // Iterate through all shapes on the current page
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.WriteLine($"Page: {page.NameU}");
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                    // Iterate through all shapes on the current page.
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                    // Iterate through all user-defined cells of the shape
+                    foreach (User userCell in shape.Users)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Basic shape information.
-                        Console.WriteLine($"  Shape ID: {shape.ID}, NameU: {shape.NameU}");
-
-                        // Master name (if the shape is based on a master).
-                        if (shape.Master != null)
-                        {
-                            Console.WriteLine($"    Master: {shape.Master.Name}");
-                        }
-
-                        // Retrieve user-defined cells via the Users collection.
-                        if (shape.Users != null && shape.Users.Count > 0)
-                        {
-                            Console.WriteLine("    User-defined cells:");
-                            foreach (Aspose.Diagram.User userCell in shape.Users)
-                            {
-                                // NameU: universal name of the user-defined cell.
-                                // Value.Val: the value stored in the cell.
-                                // Prompt.Value: optional prompt/description.
-                                string name = userCell.NameU ?? "(null)";
-                                string value = userCell.Value?.Val ?? "(null)";
-                                string prompt = userCell.Prompt?.Value ?? "(null)";
-
-                                Console.WriteLine($"      {name} = {value} (Prompt: {prompt})");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("    No user-defined cells.");
-                        }
+                        // Output page, shape, and user-defined cell information
+                        Console.WriteLine($"Page: {page.NameU}, Shape ID: {shape.ID}, Shape Name: {shape.NameU}");
+                        Console.WriteLine($"  User Cell NameU: {userCell.NameU}");
+                        Console.WriteLine($"  Value: {userCell.Value.Val}");
+                        Console.WriteLine($"  Prompt: {userCell.Prompt.Value}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or processing.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

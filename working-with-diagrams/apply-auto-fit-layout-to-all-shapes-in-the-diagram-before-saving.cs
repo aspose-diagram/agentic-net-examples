@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,26 +21,21 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // The Aspose.Diagram API does not expose a direct AutoFit method on Shape.
-                // Instead, enable auto‑fit of the page to its drawing content when saving.
-                // This ensures all shapes are fitted within the page bounds.
-
-                // Create save options and enable auto‑fit.
+                // Create save options with auto‑fit enabled
                 DiagramSaveOptions saveOptions = new DiagramSaveOptions();
+                // Enable auto‑fit of the page to the drawing content
                 saveOptions.AutoFitPageToDrawingContent = true;
 
-                // Save the modified diagram using the save options.
+                // Save the diagram with the auto‑fit options applied
                 diagram.Save(outputPath, saveOptions);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

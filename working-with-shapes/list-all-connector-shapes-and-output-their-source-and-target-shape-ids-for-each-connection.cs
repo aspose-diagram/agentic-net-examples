@@ -1,77 +1,36 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Dictionary to collect connections per connector shape ID
-                    Dictionary<long, List<long>> connectorMap = new Dictionary<long, List<long>>();
+                    Console.WriteLine($"Page: {page.Name} (ID: {page.ID})");
 
-                    // Iterate over all connections on the current page
+                    // Iterate through each connection on the page
                     foreach (Connect connect in page.Connects)
                     {
-                        // Attempt to retrieve the shape that is the source of the connection (FromSheet)
-                        Shape fromShape = null;
-                        try
-                        {
-                            fromShape = page.Shapes.GetShape(connect.FromSheet);
-                        }
-                        catch
-                        {
-                            // If the shape cannot be retrieved, skip this connection
-                            continue;
-                        }
-
-                        // Filter only 1‑D connector shapes that are not deleted
-                        if (fromShape != null && fromShape.OneD && fromShape.Del == BOOL.False)
-                        {
-                            // Ensure an entry exists for this connector ID
-                            if (!connectorMap.ContainsKey(connect.FromSheet))
-                                connectorMap[connect.FromSheet] = new List<long>();
-
-                            // Store the target shape ID (ToSheet) for this connector
-                            connectorMap[connect.FromSheet].Add(connect.ToSheet);
-                        }
-                    }
-
-                    // Output the collected connector information
-                    foreach (var kvp in connectorMap)
-                    {
-                        long connectorId = kvp.Key;
-                        List<long> targets = kvp.Value;
-
-                        // Determine source and target IDs (if available)
-                        string sourceId = targets.Count > 0 ? targets[0].ToString() : "N/A";
-                        string targetId = targets.Count > 1 ? targets[1].ToString() : "N/A";
-
-                        Console.WriteLine($"Connector Shape ID: {connectorId}, Source Shape ID: {sourceId}, Target Shape ID: {targetId}");
+                        // Output source and target shape IDs for the connector
+                        Console.WriteLine($"Connector: Source Shape ID = {connect.FromSheet}, Target Shape ID = {connect.ToSheet}");
                     }
                 }
             }
@@ -79,7 +38,7 @@ class Program
         catch (Exception ex)
         {
             // Write any errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

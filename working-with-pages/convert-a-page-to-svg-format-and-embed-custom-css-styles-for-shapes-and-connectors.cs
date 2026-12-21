@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -7,53 +8,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <pageIndex> <outputSvgPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output SVG file path
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string pageIndexArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: parse page index.
-        if (!int.TryParse(pageIndexArg, out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Error: Page index must be a non‑negative integer.");
-            return;
-        }
-
+        // Load the diagram and export the first page to SVG
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Use a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify the requested page index is within range.
-                if (pageIndex >= diagram.Pages.Count)
-                {
-                    Console.Error.WriteLine($"Error: Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} page(s).");
-                    return;
-                }
-
-                // Configure SVG save options to export only the specified page.
+                // Configure SVG save options to export only the first page
                 SVGSaveOptions svgOptions = new SVGSaveOptions
                 {
-                    PageIndex = pageIndex,          // zero‑based page index
-                    ExportGuideShapes = false,      // omit guide shapes
-                    SVGFitToViewPort = true         // preserve viewbox
-                    // PageCount property is not available in this version; omitting it exports the selected page.
+                    PageIndex = 0,                 // Export page at index 0
+                    // PageCount property is not available in this version; exporting a single page is handled by PageIndex alone
+                    SVGFitToViewPort = true,       // Fit SVG to viewport
+                    ExportGuideShapes = false,     // Do not export guide shapes
+                    IsExportComments = false       // Do not export comments
                 };
 
-                // Save the selected page as SVG.
+                // Save the selected page as SVG
                 diagram.Save(outputPath, svgOptions);
             }
         }
@@ -63,37 +46,42 @@ class Program
             return;
         }
 
+        // Embed custom CSS into the generated SVG
         try
         {
-            // Read the generated SVG content.
-            string svgContent = File.ReadAllText(outputPath);
+            // Read the generated SVG content
+            string svgContent = File.ReadAllText(outputPath, Encoding.UTF8);
 
-            // Define custom CSS to style shapes and connectors.
+            // Define custom CSS to style shapes and connectors
             string customCss = @"
-<style type=""text/css"">
-    /* Shape styling */
-    .shape { fill:#e0f7fa; stroke:#006064; stroke-width:1.5; }
-    /* Connector styling */
-    .connector { stroke:#ff6f00; stroke-width:2; fill:none; }
-</style>";
+.shape { stroke:#ff0000; fill:#00ff00; }
+.connector { stroke:#0000ff; }
+";
 
-            // Insert the CSS block right after the opening <svg> tag.
+            // Build the <style> block with CDATA wrapper
+            string styleBlock = $"<style type=\"text/css\"><![CDATA[{customCss}]]></style>";
+
+            // Find the position after the opening <svg> tag
             int svgTagEnd = svgContent.IndexOf('>');
             if (svgTagEnd != -1)
             {
-                svgContent = svgContent.Insert(svgTagEnd + 1, "\n" + customCss + "\n");
+                // Insert the style block right after the opening tag
+                int insertPos = svgTagEnd + 1;
+                StringBuilder sb = new StringBuilder(svgContent);
+                sb.Insert(insertPos, "\n" + styleBlock + "\n");
+                svgContent = sb.ToString();
+
+                // Write the modified SVG back to the file
+                File.WriteAllText(outputPath, svgContent, Encoding.UTF8);
             }
             else
             {
-                Console.Error.WriteLine("Warning: Unable to locate opening <svg> tag. CSS not inserted.");
+                Console.Error.WriteLine("Unable to locate the opening <svg> tag in the generated SVG.");
             }
-
-            // Write the modified SVG back to the output file.
-            File.WriteAllText(outputPath, svgContent);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error while embedding CSS into SVG: {ex.Message}");
+            Console.Error.WriteLine($"Error embedding custom CSS into SVG: {ex.Message}");
         }
     }
 }

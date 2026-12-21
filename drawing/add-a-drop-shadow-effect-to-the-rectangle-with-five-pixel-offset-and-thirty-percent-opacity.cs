@@ -6,69 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (index 0).
-                Page page = diagram.Pages[0];
-
-                // Find the first rectangle shape on the page.
-                Shape rectangleShape = null;
-                foreach (Shape shape in page.Shapes)
+                // Locate the first rectangle shape on any page
+                Shape? rectangleShape = null;
+                foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the shape has a master and compare its name.
-                    if (shape.Master != null && shape.Master.Name == "Rectangle")
+                    foreach (Shape shape in page.Shapes)
                     {
-                        rectangleShape = shape;
-                        break;
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Identify rectangle by master name
+                        if (shape.Master != null && shape.Master.Name == "Rectangle")
+                        {
+                            rectangleShape = shape;
+                            break;
+                        }
                     }
+                    if (rectangleShape != null)
+                        break;
                 }
 
                 if (rectangleShape == null)
                 {
-                    Console.Error.WriteLine("No rectangle shape found on the first page.");
+                    Console.Error.WriteLine("No rectangle shape found in the diagram.");
                     return;
                 }
 
-                // Apply drop shadow effect.
-                // Set simple shadow type.
+                // Apply drop shadow effect
+                // Set simple shadow type
                 rectangleShape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;
-                // Set shadow color to black.
+                // Set shadow color to black
                 rectangleShape.Fill.ShdwForegnd.Value = "#000000";
-                // Set shadow transparency to 70% (i.e., 30% opacity).
-                rectangleShape.Fill.ShdwForegndTrans.Value = 0.7;
-                // Set shadow offset to 5 units (interpreted as points/inches depending on diagram settings).
-                rectangleShape.Fill.ShapeShdwOffsetX.Value = 5;
-                rectangleShape.Fill.ShapeShdwOffsetY.Value = 5;
+                // Set shadow opacity to 30% (0.3)
+                rectangleShape.Fill.ShdwForegndTrans.Value = 0.3;
+                // Set shadow offset X and Y to 5 pixels (approx. 5/72 inches)
+                double offsetInInches = 5.0 / 72.0;
+                rectangleShape.Fill.ShapeShdwOffsetX.Value = offsetInInches;
+                rectangleShape.Fill.ShapeShdwOffsetY.Value = offsetInInches;
 
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with shadow effect to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

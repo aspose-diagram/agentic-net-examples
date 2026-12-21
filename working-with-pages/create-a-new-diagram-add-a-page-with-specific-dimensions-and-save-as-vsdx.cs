@@ -7,37 +7,29 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path for the new diagram
-        string outputPath = "CreatedDiagram.vsdx";
-
-        // Verify that the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Output file path for the generated Visio diagram
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram inside a using block (mandatory pattern)
+            // Create a new empty diagram (contains a default page)
             using (Diagram diagram = new Diagram())
             {
-                // Retrieve the first (default) page
+                // Access the first (default) page
                 Page page = diagram.Pages[0];
 
-                // Assign a custom name to the page (optional)
+                // Set a custom name for the page (optional)
                 page.Name = "CustomPage";
 
-                // Define desired page dimensions (e.g., 8.5 inches width x 11 inches height)
-                double widthInches = 8.5;
-                double heightInches = 11.0;
+                // Define custom page dimensions (in inches)
+                double pageWidthInches = 11.0;
+                double pageHeightInches = 8.5;
 
-                // Set page width and height via the PageSheet cells (assign double values directly)
-                page.PageSheet.PageProps.PageWidth.Value = widthInches;
-                page.PageSheet.PageProps.PageHeight.Value = heightInches;
+                // Apply the dimensions to the page's PageSheet
+                page.PageSheet.PageProps.PageWidth.Value = pageWidthInches;
+                page.PageSheet.PageProps.PageHeight.Value = pageHeightInches;
 
-                // Save the diagram as VSDX using the required overload (path + format)
+                // Save the diagram as VSDX
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
@@ -45,7 +37,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during diagram creation or saving
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -9,84 +9,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input folder and output folder.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
-            return;
-        }
+        // Input folder containing VSD files
+        string inputFolder = "input";
+        // Output folder for PNG images
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Guard: input folder must exist.
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists.
-        if (!Directory.Exists(outputFolder))
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all VSD files in the input folder
+        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd");
+
+        // Process each file in parallel
+        Parallel.ForEach(vsdFiles, filePath =>
         {
             try
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
-
-        // Collect all .vsd files from the input folder (non‑recursive).
-        List<string> vsdFiles = new List<string>();
-        foreach (string filePath in Directory.GetFiles(inputFolder, "*.vsd"))
-        {
-            vsdFiles.Add(filePath);
-        }
-
-        if (vsdFiles.Count == 0)
-        {
-            Console.WriteLine("No VSD files found to process.");
-            return;
-        }
-
-        // Process each file in parallel to improve performance.
-        Parallel.ForEach(vsdFiles, inputPath =>
-        {
-            // Guard: ensure the file still exists before processing.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"File not found: {inputPath}");
-                return;
-            }
-
-            string outputFileName = Path.GetFileNameWithoutExtension(inputPath) + ".png";
-            string outputPath = Path.Combine(outputFolder, outputFileName);
-
-            try
-            {
-                // Load the Visio diagram inside a using block as required.
-                using (Diagram diagram = new Diagram(inputPath))
+                // Load the Visio diagram
+                using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Configure PNG export options.
-                    ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                    // Export only the first page (optional; remove if full diagram export is desired).
-                    pngOptions.PageIndex = 0;
-                    pngOptions.PageCount = 1;
+                    // Base name without extension for output naming
+                    string fileBaseName = Path.GetFileNameWithoutExtension(filePath);
 
-                    // Save the diagram as PNG.
-                    diagram.Save(outputPath, pngOptions);
+                    // Iterate through each page in the diagram
+                    for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                    {
+                        try
+                        {
+                            // Configure PNG export options for the current page
+                            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                            pngOptions.PageIndex = pageIndex;
+                            pngOptions.PageCount = 1;
+
+                            // Build output file path
+                            string outputFile = outputFolder + "\\" + fileBaseName + "_page" + (pageIndex + 1) + ".png";
+
+                            // Save the page as PNG
+                            diagram.Save(outputFile, pngOptions);
+                        }
+                        catch (Exception exPage)
+                        {
+                            Console.Error.WriteLine($"Error saving page {pageIndex + 1} of file {filePath}: {exPage.Message}");
+                        }
+                    }
                 }
-
-                Console.WriteLine($"Converted: {inputPath} -> {outputPath}");
             }
-            catch (Exception ex)
+            catch (Exception exDiagram)
             {
-                // Report any errors that occur during loading or saving.
-                Console.Error.WriteLine($"Error processing '{inputPath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file {filePath}: {exDiagram.Message}");
             }
         });
     }

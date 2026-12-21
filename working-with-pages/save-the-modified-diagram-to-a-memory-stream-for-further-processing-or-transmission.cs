@@ -1,55 +1,49 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load the diagram inside a using block to ensure proper disposal.
         try
         {
-            // Load the Visio diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // TODO: Apply any modifications to the diagram here.
-                // Example: diagram.Title = "Modified Diagram";
-
+                // No modifications are required for this example.
                 // Save the diagram to a memory stream for further processing.
                 using (MemoryStream memoryStream = new MemoryStream())
                 {
-                    // Save using the VSDX format directly to the stream.
-                    diagram.Save(memoryStream, SaveFileFormat.Vsdx);
-
-                    // Reset stream position if the caller needs to read from the beginning.
-                    memoryStream.Position = 0;
-
-                    // Example output indicating success and stream size.
-                    Console.WriteLine($"Diagram successfully saved to memory stream. Size: {memoryStream.Length} bytes.");
-                    
-                    // The memoryStream can now be used for transmission or further processing.
+                    try
+                    {
+                        diagram.Save(memoryStream, SaveFileFormat.Vsdx);
+                        // Reset the stream position to the beginning.
+                        memoryStream.Position = 0;
+                        Console.WriteLine($"Diagram successfully saved to memory stream. Size: {memoryStream.Length} bytes.");
+                        // The memoryStream can now be used for transmission or other processing.
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error saving diagram to memory stream: {ex.Message}");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }
 }

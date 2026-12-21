@@ -7,13 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -22,63 +23,45 @@ class Program
             // Load the Visio diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages
+                // EventCalc cell is not supported by Aspose.Diagram.
+                // Use the EventDrop cell as a substitute for demonstration purposes.
+                Console.WriteLine("EventCalc cell is not supported; using EventDrop for conditional formatting.");
+
+                // Iterate through all pages and shapes in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                        // Retrieve the formula string from the supported EventDrop cell
+                        string formula = shape.Event.EventDrop.Ufe.F ?? string.Empty;
 
-                        // Retrieve the formula from the EventXFMod cell (closest substitute for EventCalc)
-                        string formula = shape.Event?.EventXFMod?.Ufe?.F;
-
-                        // Simple evaluation: treat the formula as true if it contains "TRUE" or equals "1"
-                        bool condition = false;
-                        if (!string.IsNullOrEmpty(formula))
+                        // Simple condition: if the formula contains the word "TRUE" (case‑insensitive)
+                        if (formula.IndexOf("TRUE", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            string trimmed = formula.Trim().ToUpperInvariant();
-                            if (trimmed.Contains("TRUE") || trimmed == "1")
-                                condition = true;
-                        }
-
-                        // Apply conditional formatting based on the evaluation result
-                        if (condition)
-                        {
-                            // Highlight shape with a red dashed border and red fill foreground
+                            // Apply conditional formatting: red dashed line
                             shape.Line.LinePattern.Value = LinePatternValue.Dash;
-                            shape.Line.LineWeight.Value = 0.03; // thickness in inches
-                            shape.Line.BeginArrow.Value = 4;    // arrow style
-                            shape.Line.EndArrow.Value = 4;
-                            shape.Fill.FillForegnd.Value = "#FF0000"; // red fill foreground
+                            shape.Line.LineWeight.Value = 0.03;               // line weight in inches
+                            shape.Line.LineColor.Value = "#FF0000";           // red color (hex string)
                         }
                         else
                         {
-                            // Set a green solid border and green fill foreground
+                            // Default formatting: solid black line
                             shape.Line.LinePattern.Value = LinePatternValue.Solid;
-                            shape.Line.LineWeight.Value = 0.02;
-                            shape.Line.BeginArrow.Value = 0;
-                            shape.Line.EndArrow.Value = 0;
-                            shape.Fill.FillForegnd.Value = "#00FF00"; // green fill foreground
+                            shape.Line.LineWeight.Value = 0.01;               // default line weight
+                            shape.Line.LineColor.Value = "#000000";           // black color (hex string)
                         }
                     }
                 }
 
-                // Determine output path (same directory with a suffix)
-                string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "output.vsdx");
-
                 // Save the modified diagram in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

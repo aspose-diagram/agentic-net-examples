@@ -1,22 +1,18 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument). If not provided, show usage and exit.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string csvPath = "shapes_export.csv";
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,57 +21,53 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Count all non-deleted shapes across all pages.
+            // Save diagram to CSV format
+            diagram.Save(outputPath, SaveFileFormat.Csv);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Count total shapes across all pages
             int shapeCount = 0;
-            foreach (Page page in diagram.Pages)
+            Diagram diagramForCount = new Diagram(inputPath);
+            foreach (Page page in diagramForCount.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip shapes marked as deleted.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
-
                     shapeCount++;
                 }
             }
 
-            // Export the diagram to CSV format.
-            diagram.Save(csvPath, SaveFileFormat.Csv);
-            Console.WriteLine($"Diagram exported to CSV: {csvPath}");
+            // Read all lines from the generated CSV
+            string[] csvLines = File.ReadAllLines(outputPath);
 
-            // Verify the CSV file was created.
-            if (!File.Exists(csvPath))
+            // CSV is expected to have a header row plus one row per shape
+            int expectedLineCount = shapeCount + 1;
+
+            // Verify line count matches expectation
+            if (csvLines.Length != expectedLineCount)
             {
-                Console.Error.WriteLine($"Failed to create CSV file: {csvPath}");
-                return;
+                throw new Exception($"CSV row count mismatch. Expected {expectedLineCount} lines (header + {shapeCount} shapes) but found {csvLines.Length} lines.");
             }
-
-            // Read all lines from the CSV file.
-            string[] csvLines = File.ReadAllLines(csvPath);
-            if (csvLines.Length == 0)
+            else
             {
-                throw new Exception("CSV file is empty.");
+                Console.WriteLine($"CSV validation succeeded. Found {shapeCount} shape rows as expected.");
             }
-
-            // Assume the first line is a header; count remaining lines as data rows.
-            int dataRowCount = csvLines.Length - 1;
-            if (dataRowCount < 0) dataRowCount = 0; // safety
-
-            // Assert that each shape has a corresponding CSV row.
-            if (dataRowCount != shapeCount)
-            {
-                throw new Exception($"Shape count mismatch: Diagram has {shapeCount} shapes, but CSV contains {dataRowCount} data rows.");
-            }
-
-            Console.WriteLine("Test passed: CSV contains a row for each shape in the diagram.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Validation error: {ex.Message}");
         }
     }
 }

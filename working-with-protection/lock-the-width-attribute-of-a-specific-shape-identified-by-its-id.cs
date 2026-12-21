@@ -6,69 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, shape ID, output diagram path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeId> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID (must be a long)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
+        // ID of the shape whose width should be locked
+        long targetShapeId = 5; // replace with the actual shape ID
 
         try
         {
-            // Load the diagram
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with the specified ID across all pages
-            Shape targetShape = null;
+            // Flag to indicate whether the shape was found
+            bool shapeFound = false;
+
+            // Iterate through all pages to locate the shape by its ID
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Attempt to retrieve the shape; GetShape returns null if not found
+                Shape shape = page.Shapes.GetShape(targetShapeId);
+                if (shape != null)
                 {
-                    if (shape.ID == shapeId)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
+                    // Lock the width attribute of the shape
+                    shape.Protection.LockWidth.Value = BOOL.True;
+
+                    shapeFound = true;
+                    break; // Shape found and modified; exit the loop
                 }
-                if (targetShape != null)
-                    break;
             }
 
-            if (targetShape == null)
+            if (!shapeFound)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} was not found in the diagram.");
                 return;
             }
 
-            // Lock the width attribute of the shape
-            targetShape.Protection.LockWidth.Value = BOOL.True;
-
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape width locked and diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any Aspose or I/O errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

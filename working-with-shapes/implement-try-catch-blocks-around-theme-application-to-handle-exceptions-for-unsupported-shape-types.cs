@@ -7,26 +7,20 @@ class Program
     static void Main(string[] args)
     {
         // Define input and output file paths.
-        string inputPath = "Themes1.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "Themes1_Themed.vsdx";
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         Diagram diagram = null;
-
-        // Load the diagram inside a try/catch to handle loading errors.
         try
         {
+            // Load the diagram from the input file.
             diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
@@ -38,15 +32,14 @@ class Program
         // Ensure the diagram has at least one page and one shape.
         if (diagram.Pages.Count == 0)
         {
-            Console.Error.WriteLine("The diagram contains no pages.");
+            Console.Error.WriteLine("Diagram contains no pages.");
             return;
         }
 
-        Page page = diagram.Pages[0];
-
+        var page = diagram.Pages[0];
         if (page.Shapes.Count == 0)
         {
-            Console.Error.WriteLine("The first page contains no shapes.");
+            Console.Error.WriteLine("First page contains no shapes.");
             return;
         }
 
@@ -63,15 +56,14 @@ class Program
         }
         catch (Exception ex)
         {
-            // Handle cases where the shape type does not support theme application.
-            Console.Error.WriteLine($"Theme application failed for shape ID {shape.ID}: {ex.Message}");
+            // Handle cases where the shape type does not support theming.
+            Console.Error.WriteLine($"Failed to apply theme to shape ID {shape.ID}: {ex.Message}");
         }
 
-        // Save the modified diagram.
         try
         {
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

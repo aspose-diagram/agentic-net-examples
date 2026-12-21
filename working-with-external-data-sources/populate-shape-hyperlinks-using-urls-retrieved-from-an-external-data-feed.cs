@@ -2,97 +2,79 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <dataFeedCsvPath> <outputVisioPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string dataFeedPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input Visio file.
+        // Input Visio file containing shapes to be updated.
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input Visio file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard against missing data‑feed file.
-        if (!File.Exists(dataFeedPath))
+        // CSV file that maps shape names to hyperlink URLs (format: ShapeName,URL).
+        string csvPath = "data.csv";
+        if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"Data feed file not found: {dataFeedPath}");
+            Console.Error.WriteLine($"Input file does not exist: {csvPath}");
             return;
         }
 
-        // Load the external data feed (CSV with two columns: ShapeNameU,Url).
-        // Example line: Rectangle1,https://example.com
+        // Output Visio file with populated hyperlinks.
+        string outputPath = "output.vsdx";
+
+        // Load the external data feed into a dictionary.
         Dictionary<string, string> urlMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            string[] lines = File.ReadAllLines(dataFeedPath);
-            foreach (string line in lines)
+            foreach (string line in File.ReadAllLines(csvPath))
             {
+                // Skip empty lines.
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
 
+                // Expected format: ShapeName,URL
                 string[] parts = line.Split(new char[] { ',' }, 2);
-                if (parts.Length != 2)
+                if (parts.Length == 2)
                 {
-                    Console.Error.WriteLine($"Invalid CSV line (expected 2 columns): {line}");
-                    continue;
-                }
-
-                string shapeName = parts[0].Trim();
-                string url = parts[1].Trim();
-
-                if (!string.IsNullOrEmpty(shapeName) && !string.IsNullOrEmpty(url))
-                {
-                    // Store the mapping; later shapes with the same name will use the last URL read.
-                    urlMap[shapeName] = url;
+                    string shapeName = parts[0].Trim();
+                    string url = parts[1].Trim();
+                    if (!urlMap.ContainsKey(shapeName))
+                    {
+                        urlMap.Add(shapeName, url);
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading data feed: {ex.Message}");
+            Console.Error.WriteLine($"Error reading CSV file: {ex.Message}");
             return;
         }
 
-        // Load the Visio diagram, modify shapes, and save.
+        // Load the diagram, populate hyperlinks, and save the result.
         try
         {
-            // Mandatory using pattern for Diagram.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages and shapes.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Check if the shape's NameU matches a key in the URL map.
-                        if (shape.NameU != null && urlMap.TryGetValue(shape.NameU, out string hyperlinkUrl))
+                        // Ensure the shape has a name and a matching URL entry.
+                        if (shape != null && !string.IsNullOrWhiteSpace(shape.NameU) && urlMap.ContainsKey(shape.NameU))
                         {
-                            // Create a new Hyperlink instance.
-                            Hyperlink link = new Hyperlink()
-                            {
-                                // Assign a friendly name; can be the same as the shape name.
-                                Name = shape.NameU
-                            };
+                            // Create a new hyperlink instance.
+                            Hyperlink link = new Hyperlink();
                             // Set the target address.
-                            link.Address.Value = hyperlinkUrl;
+                            link.Address.Value = urlMap[shape.NameU];
+                            // Open the link in the same window.
+                            link.NewWindow.Value = BOOL.False;
 
                             // Add the hyperlink to the shape's collection.
                             shape.Hyperlinks.Add(link);
@@ -100,16 +82,13 @@ class Program
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            return;
         }
-
-        Console.WriteLine("Hyperlinks have been populated successfully.");
     }
 }

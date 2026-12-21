@@ -6,98 +6,86 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments: diagramPath csvPath outputPath
-        if (args.Length < 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Input CSV file path (expects: ShapeId,Data1,Data2,Data3)
+        string csvPath = "input.csv";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <csvPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string csvPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"Input file does not exist: {csvPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the source diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Read all lines from the CSV file
-            string[] csvLines = File.ReadAllLines(csvPath);
-
-            // Expect header: ShapeId,Data1,Data2,Data3 (case‑insensitive)
-            // Skip empty lines and the header line
-            for (int i = 1; i < csvLines.Length; i++)
+            // Read CSV lines
+            using (StreamReader reader = new StreamReader(csvPath))
             {
-                string line = csvLines[i].Trim();
-                if (string.IsNullOrEmpty(line))
-                    continue;
-
-                // Split by comma – simple CSV parsing (no quoted commas handling)
-                string[] parts = line.Split(',');
-
-                if (parts.Length < 4)
+                string? line;
+                while ((line = reader.ReadLine()) != null)
                 {
-                    Console.Error.WriteLine($"Invalid CSV format at line {i + 1}: {line}");
-                    continue;
-                }
+                    // Skip empty lines
+                    if (string.IsNullOrWhiteSpace(line))
+                        continue;
 
-                // Parse shape ID
-                if (!long.TryParse(parts[0].Trim(), out long shapeId))
-                {
-                    Console.Error.WriteLine($"Invalid ShapeId at line {i + 1}: {parts[0]}");
-                    continue;
-                }
+                    // Split CSV fields (simple split, assumes no commas inside values)
+                    string[] fields = line.Split(',');
 
-                string data1 = parts[1].Trim();
-                string data2 = parts[2].Trim();
-                string data3 = parts[3].Trim();
+                    // Need at least the ShapeId column
+                    if (fields.Length < 1)
+                        continue;
 
-                // Locate the shape across all pages
-                Shape targetShape = null;
-                foreach (Page page in diagram.Pages)
-                {
-                    try
+                    // Parse shape ID
+                    if (!long.TryParse(fields[0].Trim(), out long shapeId))
+                        continue;
+
+                    // Locate the shape across all pages
+                    Shape? targetShape = null;
+                    foreach (Page page in diagram.Pages)
                     {
-                        // GetShape expects an int identifier; cast safely
-                        targetShape = page.Shapes.GetShape((int)shapeId);
-                        if (targetShape != null)
-                            break;
+                        try
+                        {
+                            targetShape = page.Shapes.GetShape(shapeId);
+                            if (targetShape != null)
+                                break;
+                        }
+                        catch
+                        {
+                            // Shape not on this page, continue searching
+                        }
                     }
-                    catch
-                    {
-                        // Shape not found on this page – continue searching
-                    }
-                }
 
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in diagram.");
-                    continue;
-                }
+                    // If shape not found, skip this row
+                    if (targetShape == null)
+                        continue;
 
-                // Bind CSV data to shape's custom data fields
-                targetShape.Data1 = data1;
-                targetShape.Data2 = data2;
-                targetShape.Data3 = data3;
+                    // Bind CSV data to shape's Data fields (if present)
+                    if (fields.Length > 1)
+                        targetShape.Data1 = fields[1].Trim();
+                    if (fields.Length > 2)
+                        targetShape.Data2 = fields[2].Trim();
+                    if (fields.Length > 3)
+                        targetShape.Data3 = fields[3].Trim();
+                }
             }
 
-            // Save the modified diagram
+            // Refresh diagram to apply changes
+            diagram.Refresh();
+
+            // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

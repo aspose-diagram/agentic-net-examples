@@ -8,41 +8,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: diagramPath, dataPath, outputPath
-        if (args.Length < 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // External CSV data path containing shape names and numeric values
+        string csvPath = "data.csv";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <dataPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(csvPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {csvPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string dataPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-        if (!File.Exists(dataPath))
-        {
-            Console.Error.WriteLine($"Data file not found: {dataPath}");
-            return;
-        }
-
-        // Load external data (CSV: ShapeName,Value)
+        // Load external data into a dictionary (shape name -> value)
         var shapeValues = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (var line in File.ReadAllLines(dataPath))
+            foreach (var line in File.ReadAllLines(csvPath))
             {
+                // Skip empty lines
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
 
+                // Expect format: ShapeName,Value
                 var parts = line.Split(',');
                 if (parts.Length < 2)
-                    continue; // malformed line
+                    continue;
 
                 string name = parts[0].Trim();
                 if (double.TryParse(parts[1].Trim(), out double val))
@@ -53,20 +51,19 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading data file: {ex.Message}");
+            Console.Error.WriteLine($"Error reading CSV data: {ex.Message}");
             return;
         }
 
-        // Define thresholds
-        double lowThreshold = 50.0;
-        double highThreshold = 80.0;
+        // Define a threshold for conditional formatting
+        double threshold = 50.0;
 
-        // Load diagram and apply conditional formatting
+        // Load the diagram and apply conditional formatting
         try
         {
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate all pages and shapes
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
@@ -75,47 +72,37 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Match shape by its universal name
+                        // Check if the shape name exists in the external data
                         if (!string.IsNullOrEmpty(shape.NameU) && shapeValues.TryGetValue(shape.NameU, out double value))
                         {
-                            // Determine fill color based on thresholds
-                            if (value > highThreshold)
+                            // Apply fill color based on the threshold
+                            if (value > threshold)
                             {
-                                // Red fill for high values
+                                // Red fill for values above threshold
                                 shape.Fill.FillForegnd.Value = "#FF0000";
-                            }
-                            else if (value > lowThreshold)
-                            {
-                                // Yellow fill for medium values
-                                shape.Fill.FillForegnd.Value = "#FFFF00";
                             }
                             else
                             {
-                                // Green fill for low values
+                                // Green fill for values at or below threshold
                                 shape.Fill.FillForegnd.Value = "#00FF00";
                             }
 
-                            // Optionally make text bold for high values
-                            if (value > highThreshold && shape.Chars.Count > 0)
-                            {
-                                // Apply bold style to all characters in the shape
-                                for (int i = 0; i < shape.Chars.Count; i++)
-                                {
-                                    shape.Chars[i].Style.Value = StyleValue.Bold;
-                                }
-                            }
+                            // Ensure solid fill pattern
+                            shape.Fill.FillPattern.Value = 1; // Solid fill
                         }
                     }
                 }
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine("Conditional formatting applied successfully.");
     }
 }

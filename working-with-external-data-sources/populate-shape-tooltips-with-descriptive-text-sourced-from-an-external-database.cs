@@ -7,20 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (replace with actual path or pass as argument)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output Visio file path
         string outputPath = "output.vsdx";
 
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -30,32 +24,35 @@ class Program
             Diagram diagram = new Diagram(inputPath);
 
             // Simulate external database with an in‑memory DataTable
-            DataTable tooltipTable = CreateTooltipDataTable();
+            DataTable tooltipTable = new DataTable();
+            tooltipTable.Columns.Add("ShapeName", typeof(string));
+            tooltipTable.Columns.Add("Tooltip", typeof(string));
+
+            // Sample data – in a real scenario this would come from a database
+            tooltipTable.Rows.Add("Process", "This shape represents a process step.");
+            tooltipTable.Rows.Add("Decision", "This shape is a decision point.");
+            tooltipTable.Rows.Add("Start", "Entry point of the workflow.");
 
             // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
+                    Shape shape = page.Shapes[i];
 
-                    // Use the shape's NameU as the lookup key
+                    // Use the shape's NameU as the key to look up tooltip text
                     string shapeName = shape.NameU ?? string.Empty;
 
-                    // Find matching tooltip text in the simulated table
+                    // Find matching tooltip row
                     DataRow[] rows = tooltipTable.Select($"ShapeName = '{shapeName.Replace("'", "''")}'");
                     if (rows.Length > 0)
                     {
-                        string tooltip = rows[0]["Tooltip"] as string ?? string.Empty;
+                        string tooltip = rows[0]["Tooltip"]?.ToString() ?? string.Empty;
 
-                        // Ensure the Misc and Comment cells are available before assigning
+                        // Ensure Misc and Comment objects are available before setting
                         if (shape.Misc != null && shape.Misc.Comment != null)
                         {
                             shape.Misc.Comment.Value = tooltip;
-                            // Refresh shape data so the tooltip becomes effective
-                            shape.RefreshData();
                         }
                     }
                 }
@@ -63,27 +60,11 @@ class Program
 
             // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with tooltips to: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    // Creates a DataTable that mimics an external database containing shape tooltips
-    private static DataTable CreateTooltipDataTable()
-    {
-        DataTable table = new DataTable();
-        table.Columns.Add("ShapeName", typeof(string));
-        table.Columns.Add("Tooltip", typeof(string));
-
-        // Sample data – in a real scenario this would come from a database query
-        table.Rows.Add("Process", "This shape represents a business process.");
-        table.Rows.Add("Decision", "Decision point where a choice is made.");
-        table.Rows.Add("Start", "Entry point of the workflow.");
-        table.Rows.Add("End", "Termination point of the workflow.");
-
-        return table;
     }
 }

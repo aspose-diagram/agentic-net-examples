@@ -1,112 +1,83 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Data;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, visibility data CSV path
-        if (args.Length < 3)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <visibilityCsvPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputDiagramPath = args[0];
-        string outputDiagramPath = args[1];
-        string csvPath = args[2];
+        // Simulated external data source: a DataTable with shape visibility flags
+        DataTable visibilityTable = new DataTable();
+        visibilityTable.Columns.Add("ShapeName", typeof(string));
+        visibilityTable.Columns.Add("IsVisible", typeof(bool));
 
-        // Guard: verify input diagram file exists
-        if (!File.Exists(inputDiagramPath))
-        {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
+        // Sample data – in a real scenario this would be loaded from a file or database
+        visibilityTable.Rows.Add("Rectangle", true);
+        visibilityTable.Rows.Add("Ellipse", false);
+        visibilityTable.Rows.Add("Process", true);
 
-        // Guard: verify CSV data file exists
-        if (!File.Exists(csvPath))
-        {
-            Console.Error.WriteLine($"Visibility CSV file not found: {csvPath}");
-            return;
-        }
-
-        // Load visibility data from CSV (format: ShapeName,IsVisible)
-        var visibilityMap = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (var line in File.ReadAllLines(csvPath))
+            // Load the Visio diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Skip empty lines
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                var parts = line.Split(',');
-                if (parts.Length != 2)
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine($"Invalid CSV line (expected 2 columns): {line}");
-                    continue;
-                }
-
-                string shapeName = parts[0].Trim();
-                string boolText = parts[1].Trim();
-
-                if (bool.TryParse(boolText, out bool isVisible))
-                {
-                    visibilityMap[shapeName] = isVisible;
-                }
-                else
-                {
-                    Console.Error.WriteLine($"Invalid boolean value in CSV line: {line}");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error reading CSV file: {ex.Message}");
-            return;
-        }
-
-        // Load the diagram and apply visibility changes
-        try
-        {
-            // Load diagram from file
-            Diagram diagram = new Diagram(inputDiagramPath);
-
-            // Iterate through all pages and shapes
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Determine if we have a visibility rule for this shape (using NameU)
-                    if (visibilityMap.TryGetValue(shape.NameU, out bool isVisible))
+                    foreach (Shape shape in page.Shapes)
                     {
-                        if (isVisible)
+                        // Retrieve the shape's universal name for matching
+                        string shapeName = shape.NameU ?? string.Empty;
+
+                        // Find matching visibility record
+                        bool? isVisible = null;
+                        foreach (DataRow row in visibilityTable.Rows)
                         {
-                            // Show shape: set width and height to a default non-zero size (e.g., 1 inch)
-                            shape.XForm.Width.Value = 1.0;
-                            shape.XForm.Height.Value = 1.0;
+                            if (string.Equals(row["ShapeName"] as string, shapeName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                isVisible = (bool)row["IsVisible"];
+                                break;
+                            }
                         }
-                        else
+
+                        // If a visibility setting exists, apply it
+                        if (isVisible.HasValue)
                         {
-                            // Hide shape: set width and height to zero
-                            shape.XForm.Width.Value = 0.0;
-                            shape.XForm.Height.Value = 0.0;
+                            if (isVisible.Value)
+                            {
+                                // Show shape: ensure width and height are non-zero
+                                if (shape.XForm.Width.Value == 0) shape.XForm.Width.Value = 1.0;
+                                if (shape.XForm.Height.Value == 0) shape.XForm.Height.Value = 1.0;
+                            }
+                            else
+                            {
+                                // Hide shape by setting width and height to zero
+                                shape.XForm.Width.Value = 0.0;
+                                shape.XForm.Height.Value = 0.0;
+                            }
                         }
                     }
                 }
-            }
 
-            // Save the modified diagram to the output path in VSDX format
-            diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            return;
         }
-
-        Console.WriteLine("Diagram processing completed successfully.");
     }
 }

@@ -6,104 +6,88 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input CSV path and output VSDX path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputCsvPath> <outputVsdxPath>");
-            return;
-        }
+        // Input CSV containing lane definitions (e.g., "Lane 1,Red")
+        string csvPath = "lanes.csv";
+        // Output Visio diagram file
+        string outputPath = "output.vsdx";
 
-        string csvPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the CSV file exists
+        // Verify the CSV file exists
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"Error: CSV file not found at '{csvPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {csvPath}");
             return;
         }
 
         try
         {
-            // Read all lines from the CSV file
-            string[] lines = File.ReadAllLines(csvPath);
-
-            // Each non‑empty line represents a lane name
+            // Read lane definitions from CSV
+            string[] csvLines = File.ReadAllLines(csvPath);
             var laneNames = new System.Collections.Generic.List<string>();
-            foreach (string line in lines)
+            foreach (string line in csvLines)
             {
-                string trimmed = line.Trim();
-                if (!string.IsNullOrEmpty(trimmed))
-                {
-                    laneNames.Add(trimmed);
-                }
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                // Expecting at least one column: lane name
+                string[] parts = line.Split(',');
+                string laneName = parts[0].Trim();
+                if (!string.IsNullOrEmpty(laneName))
+                    laneNames.Add(laneName);
             }
 
-            // Create a new empty diagram inside a using block (mandatory)
+            // Create a new empty diagram
             using (Diagram diagram = new Diagram())
             {
-                // Add a single page to the diagram
+                // Ensure the diagram has a window (required for many operations)
+                if (diagram.Windows.Count == 0)
+                {
+                    Window w = new Window();
+                    w.WindowType = WindowTypeValue.Drawing;
+                    w.WindowState = WindowStateValue.Maximized;
+                    w.WindowWidth = 1100;
+                    w.WindowHeight = 700;
+                    diagram.Windows.Add(w);
+                }
+
+                // Add a new page to the diagram
                 Page page = new Page();
                 diagram.Pages.Add(page);
 
-                // Retrieve page dimensions (in inches)
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                // Define basic layout parameters
+                double laneHeight = 2.0; // inches
+                double laneWidth = 10.0; // inches
+                double startX = 1.0; // left margin (inches)
+                double startY = 1.0; // top margin (inches)
 
-                // Determine lane height based on the number of lanes
-                int laneCount = laneNames.Count;
-                if (laneCount == 0)
+                // Adjust page size based on number of lanes
+                page.PageSheet.PageProps.PageWidth.Value = laneWidth + 2 * startX;
+                page.PageSheet.PageProps.PageHeight.Value = laneHeight * laneNames.Count + 2 * startY;
+
+                // Iterate over lane definitions and create rectangles with text
+                for (int i = 0; i < laneNames.Count; i++)
                 {
-                    Console.Error.WriteLine("Error: No lane definitions found in CSV.");
-                    return;
-                }
+                    double pinX = startX + laneWidth / 2.0;
+                    double pinY = startY + laneHeight * i + laneHeight / 2.0;
 
-                double laneHeight = pageHeight / laneCount;
-
-                // Iterate over lane definitions and draw each lane as a rectangle
-                for (int i = 0; i < laneCount; i++)
-                {
-                    string laneName = laneNames[i];
-
-                    // Calculate the center Y coordinate for the current lane
-                    // Visio's Y axis grows upwards; PinY is the center of the shape
-                    double centerY = pageHeight - (i * laneHeight) - (laneHeight / 2.0);
-                    double centerX = pageWidth / 2.0; // Center horizontally
-
-                    // Draw the rectangle representing the lane
-                    // Parameters: pinX, pinY, width, height
-                    long shapeIdLong = page.DrawRectangle(centerX, centerY, pageWidth, laneHeight);
-                    int shapeId = (int)shapeIdLong;
-
-                    // Retrieve the shape object to modify its text
+                    // Draw rectangle representing the lane
+                    long shapeId = page.DrawRectangle(pinX, pinY, laneWidth, laneHeight);
                     Shape laneShape = page.Shapes.GetShape(shapeId);
-                    if (laneShape == null)
-                    {
-                        Console.Error.WriteLine($"Warning: Unable to retrieve shape for lane '{laneName}'.");
-                        continue;
-                    }
 
-                    // Clear any existing text and add the lane name
+                    // Clear any existing text and add lane name
                     laneShape.Text.Value.Clear();
-                    laneShape.Text.Value.Add(new Txt(laneName));
+                    laneShape.Text.Value.Add(new Txt(laneNames[i]));
 
-                    // Optional: set the shape's fill color to a light gray (using the FillForegnd cell)
-                    // The FillForegnd cell expects a color value in the format "RGB(r,g,b)"
-                    laneShape.Fill.FillForegnd.Value = "RGB(200,200,200)";
-
-                    // Optional: set the shape's line weight (thickness) to 0.02 inches
-                    laneShape.Line.LineWeight.Value = 0.02;
+                    // Optional: set shape fill color (default white, can be customized)
+                    // laneShape.FillForegnd.Value = 0xFFFFFF; // white (if needed)
                 }
 
-                // Save the diagram to the specified VSDX file
+                // Save the diagram to VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Swimlane diagram successfully saved to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

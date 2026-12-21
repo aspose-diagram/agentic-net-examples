@@ -7,35 +7,38 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // External CSV data file (shapeId,category)
+        string csvPath = "data.csv";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <dataCsvPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(csvPath))
+        {
+            Console.Error.WriteLine($"CSV data file does not exist: {csvPath}");
             return;
         }
 
-        string inputDiagramPath = args[0];
-        string dataCsvPath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(inputDiagramPath))
+        // Define category-to-color mapping (hex color strings)
+        var categoryColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
+            { "A", "#FF0000" }, // Red
+            { "B", "#00FF00" }, // Green
+            { "C", "#0000FF" }  // Blue
+        };
 
-        if (!File.Exists(dataCsvPath))
-        {
-            Console.Error.WriteLine($"Data CSV file not found: {dataCsvPath}");
-            return;
-        }
-
-        // Load the Visio diagram inside a try/catch block.
+        // Load the diagram
         Diagram diagram;
         try
         {
-            diagram = new Diagram(inputDiagramPath);
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
@@ -43,78 +46,62 @@ class Program
             return;
         }
 
-        // Parse the CSV file (expected format: ShapeId,Category).
-        // Build a map of shape IDs to category strings.
+        // Read CSV and build a map of shape ID to category
         var shapeCategoryMap = new Dictionary<long, string>();
         try
         {
-            string[] lines = File.ReadAllLines(dataCsvPath);
-            for (int i = 0; i < lines.Length; i++)
+            foreach (var line in File.ReadAllLines(csvPath))
             {
-                string line = lines[i].Trim();
-                // Skip empty lines.
-                if (string.IsNullOrEmpty(line))
+                // Skip empty lines
+                if (string.IsNullOrWhiteSpace(line))
                     continue;
 
-                // Optional: skip header line if it contains non‑numeric first token.
-                string[] parts = line.Split(',');
+                var parts = line.Split(',');
                 if (parts.Length < 2)
-                    continue; // malformed line, ignore.
+                    continue; // Invalid line
 
-                // Attempt to parse shape ID.
-                if (!long.TryParse(parts[0].Trim(), out long shapeId))
-                    continue; // invalid ID, ignore.
-
-                string category = parts[1].Trim();
-                shapeCategoryMap[shapeId] = category;
+                if (long.TryParse(parts[0].Trim(), out long shapeId))
+                {
+                    string category = parts[1].Trim();
+                    shapeCategoryMap[shapeId] = category;
+                }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to read or parse CSV data: {ex.Message}");
+            Console.Error.WriteLine($"Failed to read CSV data: {ex.Message}");
             return;
         }
 
-        // Define a simple category‑to‑color mapping.
-        var categoryColorMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "A", "#FF0000" }, // Red
-            { "B", "#00FF00" }, // Green
-            { "C", "#0000FF" }, // Blue
-            // Add more mappings as needed.
-        };
-
-        // Apply fill colors to shapes based on the category.
+        // Apply fill colors based on categories
         try
         {
-            // Iterate over each entry in the CSV‑derived map.
-            foreach (KeyValuePair<long, string> entry in shapeCategoryMap)
+            // Iterate over each mapping entry
+            foreach (var kvp in shapeCategoryMap)
             {
-                long shapeId = entry.Key;
-                string category = entry.Value;
+                long shapeId = kvp.Key;
+                string category = kvp.Value;
 
-                // Retrieve the shape from the active page.
-                // If the shape might be on another page, additional logic would be required.
-                Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
-                if (shape == null)
+                // Determine color for the category
+                if (!categoryColors.TryGetValue(category, out string colorHex))
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on the active page.");
+                    // No color defined for this category; skip
                     continue;
                 }
 
-                // Determine the fill color for the current category.
-                string fillColor;
-                if (!categoryColorMap.TryGetValue(category, out fillColor))
-                {
-                    // Default color if the category is unmapped.
-                    fillColor = "#FFFFFF"; // White
-                }
+                // Retrieve the shape from the first page (adjust if needed)
+                if (diagram.Pages.Count == 0)
+                    continue;
 
-                // Set a solid fill pattern.
-                shape.Fill.FillPattern.Value = 1; // Solid fill.
+                Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
+                if (shape == null)
+                    continue;
 
-                // Apply the foreground fill color.
-                shape.Fill.FillForegnd.Value = fillColor;
+                // Set solid fill pattern
+                shape.Fill.FillPattern.Value = 1; // Solid fill
+
+                // Set foreground fill color
+                shape.Fill.FillForegnd.Value = colorHex;
             }
         }
         catch (Exception ex)
@@ -123,11 +110,10 @@ class Program
             return;
         }
 
-        // Save the modified diagram.
+        // Save the modified diagram
         try
         {
-            diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputDiagramPath}");
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {

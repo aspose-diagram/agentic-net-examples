@@ -6,37 +6,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio diagram file path
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output CSV file path (can be opened in Excel)
-        string outputPath = "shape_data.csv";
+        // Output CSV file path (Excel can open CSV)
+        string outputPath = "output.csv";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Export all shape data to CSV format
-                diagram.Save(outputPath, SaveFileFormat.Csv);
-                Console.WriteLine($"Shape data exported successfully to: {outputPath}");
+                // Prepare a StreamWriter for CSV output
+                using (StreamWriter writer = new StreamWriter(outputPath))
+                {
+                    // Write CSV header
+                    writer.WriteLine("PageIndex,ShapeID,NameU,Type,Text,Data1,Data2,Data3");
+
+                    // Manual page index counter because Page has no Index property
+                    int pageIndex = 0;
+
+                    // Iterate through pages
+                    foreach (Page page in diagram.Pages)
+                    {
+                        // Iterate through shapes on the current page
+                        foreach (Shape shape in page.Shapes)
+                        {
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
+                                continue;
+
+                            // Retrieve shape properties safely
+                            long shapeId = shape.ID;
+                            string nameU = shape.NameU ?? string.Empty;
+                            string type = shape.Type.ToString();
+
+                            // Get plain text from the shape
+                            string text = shape.Text != null ? shape.Text.Value.Text : string.Empty;
+
+                            string data1 = shape.Data1 ?? string.Empty;
+                            string data2 = shape.Data2 ?? string.Empty;
+                            string data3 = shape.Data3 ?? string.Empty;
+
+                            // Escape commas and double quotes in CSV fields
+                            string Escape(string s) => $"\"{s.Replace("\"", "\"\"")}\"";
+
+                            // Write a CSV line for the current shape
+                            writer.WriteLine($"{pageIndex},{shapeId},{Escape(nameU)},{type},{Escape(text)},{Escape(data1)},{Escape(data2)},{Escape(data3)}");
+                        }
+
+                        pageIndex++;
+                    }
+                }
             }
+
+            Console.WriteLine($"Shape data exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error console
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

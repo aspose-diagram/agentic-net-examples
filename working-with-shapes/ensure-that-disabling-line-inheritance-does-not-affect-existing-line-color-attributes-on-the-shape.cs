@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -38,24 +32,24 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Capture the current line color value
-                    var currentLineColor = shape.Line.LineColor.Value;
-
-                    // Disable line inheritance by reassigning the current value
-                    // This ensures the shape retains its existing line color
-                    shape.Line.LineColor.Value = currentLineColor;
+                    // Compare current line color with inherited line color
+                    // If they are the same, the shape is using inherited line color
+                    if (shape.Line.LineColor.Value == shape.InheritLine.LineColor.Value)
+                    {
+                        // Disable line inheritance by explicitly setting the line color
+                        // to its current value. This preserves the visual appearance.
+                        shape.Line.LineColor.Value = shape.Line.LineColor.Value;
+                    }
                 }
             }
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

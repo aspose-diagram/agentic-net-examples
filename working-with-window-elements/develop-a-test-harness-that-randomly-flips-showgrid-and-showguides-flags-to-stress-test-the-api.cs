@@ -1,103 +1,61 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a try/catch to capture any Aspose errors.
-        Diagram diagram;
         try
         {
-            diagram = new Diagram(inputPath);
+            // Load the diagram from the input file.
+            Diagram diagram = new Diagram(inputPath);
+
+            // Ensure there is at least one window; add one if none exist.
+            if (diagram.Windows.Count == 0)
+            {
+                Window newWindow = new Window();
+                newWindow.WindowType = WindowTypeValue.Drawing;
+                newWindow.WindowState = WindowStateValue.Restored;
+                newWindow.WindowWidth = 800;
+                newWindow.WindowHeight = 600;
+                diagram.Windows.Add(newWindow);
+            }
+
+            // Get the first window to manipulate.
+            Window window = diagram.Windows[0];
+
+            // Randomly flip ShowGrid and ShowGuides flags multiple times.
+            Random rnd = new Random();
+            int iterations = 20;
+            for (int i = 0; i < iterations; i++)
+            {
+                // Randomly assign BOOL.True or BOOL.False.
+                window.ShowGrid = rnd.Next(2) == 0 ? BOOL.True : BOOL.False;
+                window.ShowGuides = rnd.Next(2) == 0 ? BOOL.True : BOOL.False;
+
+                // Output the current state for verification.
+                Console.WriteLine($"Iteration {i + 1}: ShowGrid={window.ShowGrid}, ShowGuides={window.ShowGuides}");
+            }
+
+            // Save the modified diagram to the output file.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
-
-        // Ensure there is at least one window; otherwise add a default window.
-        if (diagram.Windows.Count == 0)
-        {
-            try
-            {
-                Window defaultWindow = new Window();
-                defaultWindow.WindowType = WindowTypeValue.Drawing;
-                defaultWindow.WindowState = WindowStateValue.Maximized;
-                defaultWindow.WindowWidth = 1100;
-                defaultWindow.WindowHeight = 700;
-                diagram.Windows.Add(defaultWindow);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to add default window: {ex.Message}");
-                return;
-            }
-        }
-
-        // Use the first window for the test.
-        Window testWindow = diagram.Windows[0];
-
-        Random rnd = new Random();
-        int iterations = 10; // Number of random flips.
-
-        for (int i = 0; i < iterations; i++)
-        {
-            // Randomly decide the BOOL values for ShowGrid and ShowGuides.
-            BOOL gridValue = rnd.Next(2) == 0 ? BOOL.True : BOOL.False;
-            BOOL guidesValue = rnd.Next(2) == 0 ? BOOL.True : BOOL.False;
-
-            // Apply the random settings.
-            try
-            {
-                testWindow.ShowGrid = gridValue;
-                testWindow.ShowGuides = guidesValue;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Iteration {i + 1}: Failed to set window flags – {ex.Message}");
-                continue;
-            }
-
-            // Prepare an output file name for this iteration.
-            string outputDir = Path.GetDirectoryName(inputPath) ?? ".";
-            string outputPath = Path.Combine(outputDir, $"output_{i + 1}.vsdx");
-
-            // Save the diagram with the current settings.
-            try
-            {
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Iteration {i + 1}: Saved to '{outputPath}' with ShowGrid={gridValue}, ShowGuides={guidesValue}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Iteration {i + 1}: Save failed – {ex.Message}");
-            }
-        }
-
-        // Clean up the diagram object if it implements IDisposable.
-        if (diagram is IDisposable disposableDiagram)
-        {
-            disposableDiagram.Dispose();
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

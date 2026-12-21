@@ -1,31 +1,26 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output SVG file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputSvgPath>");
-            return;
-        }
+        // Define input Visio file containing the triangle and output SVG file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a using block as required
         try
         {
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Export the entire diagram to SVG format
@@ -35,7 +30,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
+            // Write any errors that occur during loading or saving
             Console.Error.WriteLine($"Error during SVG export: {ex.Message}");
         }
     }

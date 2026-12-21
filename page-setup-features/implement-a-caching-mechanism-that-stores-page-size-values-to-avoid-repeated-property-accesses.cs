@@ -7,77 +7,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <diagram-file-path>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Initialize the page size cache.
+            // Initialize the page size cache
             PageSizeCache cache = new PageSizeCache();
 
-            // Iterate through all pages and retrieve cached sizes.
-            for (int i = 0; i < diagram.Pages.Count; i++)
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[i];
-                (double width, double height) = cache.GetPageSize(page);
-                Console.WriteLine($"Page {i + 1}: Width = {width} inches, Height = {height} inches");
+                // Retrieve cached size
+                (double width, double height) = cache.GetSize(page);
+
+                // Example usage: print original size
+                Console.WriteLine($"Page ID {page.ID}: Width = {width} inches, Height = {height} inches");
+
+                // Example modification: increase size by 10%
+                double newWidth = width * 1.10;
+                double newHeight = height * 1.10;
+
+                // Apply new size to the page
+                page.PageSheet.PageProps.PageWidth.Value = newWidth;
+                page.PageSheet.PageProps.PageHeight.Value = newHeight;
             }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }
 
-/// <summary>
-/// Caches page width and height values to avoid repeated property accesses.
-/// </summary>
+// Helper class that caches page width and height values
 class PageSizeCache
 {
-    // Internal dictionary keyed by page ID.
-    private readonly Dictionary<int, (double width, double height)> _cache = new Dictionary<int, (double, double)>();
+    // Dictionary key: Page ID, value: tuple of width and height
+    private readonly Dictionary<long, (double width, double height)> _cache = new Dictionary<long, (double, double)>();
 
-    /// <summary>
-    /// Retrieves the size of the specified page, using the cache when possible.
-    /// </summary>
-    /// <param name="page">The page whose size is required.</param>
-    /// <returns>A tuple containing width and height in inches.</returns>
-    public (double width, double height) GetPageSize(Page page)
+    // Retrieves the size from cache or reads from the page and stores it
+    public (double width, double height) GetSize(Page page)
     {
-        // Use the page's ID as the cache key (IDs are unique per page).
-        int key = page.ID;
+        if (page == null)
+            throw new ArgumentNullException(nameof(page));
 
-        // Return cached value if it exists.
-        if (_cache.TryGetValue(key, out var size))
+        long pageId = page.ID;
+        if (_cache.TryGetValue(pageId, out var size))
         {
             return size;
         }
 
-        // Access the page properties to obtain width and height.
+        // Read size from the page properties (values are in inches)
         double width = page.PageSheet.PageProps.PageWidth.Value;
         double height = page.PageSheet.PageProps.PageHeight.Value;
 
-        // Store the retrieved size in the cache for future use.
-        _cache[key] = (width, height);
-
+        // Store in cache for future accesses
+        _cache[pageId] = (width, height);
         return (width, height);
     }
 }

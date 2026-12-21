@@ -6,56 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the Visio file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(filePath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram.
-            Diagram diagram = new Diagram(filePath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Check if any windows are present.
-            if (diagram.Windows == null || diagram.Windows.Count == 0)
-            {
-                Console.WriteLine("No windows found in the diagram.");
-                return;
-            }
-
-            // Iterate through each Window and log the required BOOL properties.
+            // Iterate through each Window in the diagram.
             foreach (Window window in diagram.Windows)
             {
-                // Log window identifier for clarity.
+                // Log window identifier and visibility settings.
                 Console.WriteLine($"Window ID: {window.ID}");
-
-                // Log ShowGrid value.
                 Console.WriteLine($"  ShowGrid: {window.ShowGrid}");
-
-                // Log ShowGuides value.
                 Console.WriteLine($"  ShowGuides: {window.ShowGuides}");
-
-                // Log ShowRulers value.
                 Console.WriteLine($"  ShowRulers: {window.ShowRulers}");
-
-                // Log ShowPageBreaks value.
                 Console.WriteLine($"  ShowPageBreaks: {window.ShowPageBreaks}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

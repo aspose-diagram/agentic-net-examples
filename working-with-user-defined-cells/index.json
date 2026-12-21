@@ -1,11 +1,11 @@
 {
   "category": "working-with-user-defined-cells",
   "display_name": "Working With User Defined Cells",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 30,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -31,7 +31,6 @@
       "task": "Apply a custom namespace prefix to all user defined cells when exporting the diagram to xml",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -67,9 +66,7 @@
       "task": "Apply localization by translating user defined cell text values based on the target language settings",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -138,7 +135,6 @@
       "task": "Create a template diagram with predefined user defined cells for reuse in automated document generation",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -148,7 +144,7 @@
         "Page",
         "Pages",
         "Save",
-        "User"
+        "Shapes"
       ]
     },
     {
@@ -157,7 +153,6 @@
       "task": "Create a ui dialog that allows users to edit user defined cell values interactively",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -165,7 +160,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
+        "User",
         "diagram"
       ]
     },
@@ -175,7 +170,6 @@
       "task": "Delete all user defined cells that contain empty values across all pages of a visio document",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -198,14 +192,15 @@
         "System",
         "System.Collections.Generic",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Linq",
+        "System.Xml"
       ],
       "key_apis": [
-        "AutoSpaceOptions",
-        "AutoSpaceShapes",
         "Diagram",
         "Pages",
-        "SVGSaveOptions"
+        "SVGSaveOptions",
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -232,7 +227,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Data",
         "System.IO"
       ],
       "key_apis": [
@@ -255,9 +249,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -266,7 +260,6 @@
       "task": "Generate a report summarizing the count of user defined cells per shape category in the diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -303,7 +296,6 @@
       "task": "Implement a rollback mechanism that restores previous user defined cell values if validation fails",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -323,8 +315,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO",
-        "System.Linq"
+        "System.Collections.Generic",
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -340,16 +332,16 @@
       "task": "Implement error handling for missing user defined cells when performing calculations on diagram shapes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Globalization",
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -357,10 +349,10 @@
       "file": "import-a-spreadsheet-and-map-its-columns-to-corresponding-user-defined-cells-in-the-diagram.cs",
       "task": "Import a spreadsheet and map its columns to corresponding user defined cells in the diagram",
       "namespaces": [
+        "Aspose.Cells",
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -368,7 +360,7 @@
         "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "User"
       ]
     },
     {
@@ -377,6 +369,7 @@
       "task": "Import user defined cell values from a json file and assign them to matching shapes in the diagram",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO",
@@ -447,15 +440,16 @@
       "task": "Synchronize user defined cell values between two diagrams to maintain consistent metadata across files",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Shapes",
         "User",
-        "diagram"
+        "page",
+        "user"
       ]
     },
     {
@@ -482,7 +476,6 @@
       "task": "Use conditional formatting to change shape colors based on values of associated user defined cells",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -501,6 +494,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO",
         "System.Threading.Tasks"
       ],
@@ -509,7 +503,7 @@
         "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "User"
       ]
     },
     {
@@ -536,7 +530,6 @@
       "task": "Validate user defined cell data types against a schema before saving the diagram to vsdx",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"

@@ -6,25 +6,19 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Iterate through all pages
@@ -33,33 +27,39 @@ class Program
                 // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Determine if the shape has a master (i.e., can inherit fill)
-                    if (shape.Master != null)
+                    // Determine if the shape has a master
+                    bool hasMaster = shape.Master != null;
+
+                    // Determine fill inheritance status
+                    bool inheritsFill = false;
+                    if (hasMaster)
                     {
-                        // Compare the current fill foreground color with the inherited fill foreground color
-                        string currentFill = shape.Fill.FillForegnd.Value;
-                        string inheritedFill = shape.InheritFill.FillForegnd.Value;
+                        // Compare foreground fill values of the shape and its inherited fill
+                        string shapeFill = shape.Fill.FillForegnd.Value?.ToString();
+                        string inheritFill = shape.InheritFill.FillForegnd.Value?.ToString();
+                        inheritsFill = shapeFill == inheritFill;
+                    }
 
-                        bool inheritsFill = string.Equals(currentFill, inheritedFill, StringComparison.OrdinalIgnoreCase);
-
-                        Console.WriteLine($"Page \"{page.NameU}\", Shape ID {shape.ID}, Name \"{shape.NameU}\": Fill inherited from master = {inheritsFill}");
+                    // Log the inheritance status
+                    if (hasMaster)
+                    {
+                        string status = inheritsFill ? "inherits fill from master" : "does NOT inherit fill from master";
+                        Console.WriteLine($"Shape ID {shape.ID}, NameU '{shape.NameU}': {status}");
                     }
                     else
                     {
-                        // Shape does not have a master; inheritance not applicable
-                        Console.WriteLine($"Page \"{page.NameU}\", Shape ID {shape.ID}, Name \"{shape.NameU}\": No master (inheritance not applicable)");
+                        Console.WriteLine($"Shape ID {shape.ID}, NameU '{shape.NameU}': no master");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

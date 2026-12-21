@@ -1,113 +1,98 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <imagePath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file (must exist). Replace with an actual file if needed.
+        string inputPath = "input.vsdx";
+        // Output Visio file.
+        string outputPath = "output.vsdx";
 
-        string inputDiagramPath = args[0];
-        string imagePath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(inputDiagramPath))
+        // Verify input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
-
-        if (!File.Exists(imagePath))
-        {
-            Console.Error.WriteLine($"Image file not found: {imagePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputDiagramPath))
+            // Load the source diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Read the image bytes that will be embedded into the master.
-                byte[] imageBytes = File.ReadAllBytes(imagePath);
+                // Ensure the diagram has at least one window; add one if missing.
+                if (diagram.Windows.Count == 0)
+                {
+                    Window w = new Window();
+                    w.WindowType = WindowTypeValue.Drawing;
+                    w.WindowState = WindowStateValue.Maximized;
+                    w.WindowWidth = 1100;
+                    w.WindowHeight = 700;
+                    diagram.Windows.Add(w);
+                }
 
-                // Create a new master that will hold the data graphic (bitmap image).
+                // -----------------------------------------------------------------
+                // Create a custom master that will act as a data graphic container.
+                // -----------------------------------------------------------------
                 Master dataGraphicMaster = new Master();
 
-                // Assign a unique numeric ID for the master.
+                // Assign a unique numeric ID.
                 dataGraphicMaster.ID = diagram.Masters.Count + 1;
 
-                // Set basic master metadata.
+                // Set master identification properties.
                 dataGraphicMaster.Name = "DataGraphicMaster";
                 dataGraphicMaster.UniqueID = Guid.NewGuid();
                 dataGraphicMaster.BaseID = Guid.NewGuid();
-                dataGraphicMaster.Hidden = BOOL.False;
-                dataGraphicMaster.MatchByName = BOOL.True;
-                dataGraphicMaster.IconUpdate = BOOL.True;
 
-                // Create a shape that will represent the embedded image.
-                Shape imageShape = new Shape();
+                // Create a rectangle shape inside the master.
+                Shape masterShape = new Shape();
+                masterShape.Type = TypeValue.Shape;
 
-                // Define the shape as a foreign (image) shape.
-                imageShape.Type = TypeValue.Foreign;
+                // Define the rectangle size (2 inches width, 1 inch height).
+                masterShape.XForm.Width.Value = 2.0;
+                masterShape.XForm.Height.Value = 1.0;
 
-                // Set the desired size of the image (in inches).
-                imageShape.XForm.Width.Value = 2.0;   // Width
-                imageShape.XForm.Height.Value = 1.0;  // Height
+                // Set a light blue fill color for visual distinction.
+                masterShape.Fill.FillForegnd.Value = "#00B0F0";
+                masterShape.Fill.FillPattern.Value = 1; // Solid fill.
 
-                // Embed the bitmap data into the shape.
-                imageShape.ForeignData.Value = imageBytes;
-                imageShape.ForeignData.ForeignType = ForeignType.Bitmap;
-                imageShape.ForeignData.CompressionType = CompressionType.PNG;
+                // Add the rectangle shape to the master's shape collection.
+                dataGraphicMaster.Shapes.Add(masterShape);
 
-                // Add the shape to the master's shape collection.
-                dataGraphicMaster.Shapes.Add(imageShape);
-
-                // Add the master to the diagram's master collection.
+                // Add the new master to the diagram's master collection.
                 diagram.Masters.Add(dataGraphicMaster);
 
-                // Ensure there is at least one page to place the shape on.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
+                // -------------------------------------------------------------
+                // Add an instance of the custom master to the first page.
+                // -------------------------------------------------------------
+                // Use page index 0 (first page) and place the shape at (5,5).
+                long masterInstanceId = diagram.AddShape(5.0, 5.0, dataGraphicMaster.Name, 0);
+                Shape masterInstance = diagram.Pages[0].Shapes.GetShape(masterInstanceId);
 
-                // Use the first page (index 0) for demonstration.
-                int pageIndex = 0;
-                Page page = diagram.Pages[pageIndex];
+                // -------------------------------------------------------------
+                // Add a custom property (data field) to the master instance.
+                // This property can be used by data graphics or formulas.
+                // -------------------------------------------------------------
+                Prop dataProp = new Prop();
+                dataProp.Name = "Score";
+                dataProp.Label.Value = "Score";
+                dataProp.Value.Val = "75";
+                dataProp.Type.Value = TypePropValue.String;
+                masterInstance.Props.Add(dataProp);
 
-                // Add a shape based on the newly created master.
-                // This overload places the shape using the master name.
-                long shapeId = diagram.AddShape(5.0, 5.0, dataGraphicMaster.Name, pageIndex);
-
-                // Retrieve the shape object to optionally set additional properties.
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape != null)
-                {
-                    // Add a custom property that could be used by a data graphic.
-                    Prop prop = new Prop();
-                    prop.Label.Value = "SampleValue";
-                    prop.Value.Val = "123";
-                    shape.Props.Add(prop);
-                }
-
-                // Save the modified diagram to the specified output path in VSDX format.
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputDiagramPath}");
+                // -------------------------------------------------------------
+                // Save the modified diagram to the output file.
+                // -------------------------------------------------------------
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,85 +6,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, new PNG image path, output diagram path
-        if (args.Length != 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // New PNG image path (will be loaded into memory)
+        string imagePath = "newImage.png";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagram.vsdx> <newImage.png> <outputDiagram.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string pngPath = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify image file exists
+        if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
-        // Guard: verify PNG image file exists
-        if (!File.Exists(pngPath))
-        {
-            Console.Error.WriteLine($"Error: PNG image file not found at '{pngPath}'.");
-            return;
-        }
-
-        // Load PNG image bytes into memory
-        byte[] pngBytes;
         try
         {
-            pngBytes = File.ReadAllBytes(pngPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error reading PNG file: {ex.Message}");
-            return;
-        }
+            // Load the new image into a byte array (memory)
+            byte[] newImageBytes = File.ReadAllBytes(imagePath);
 
-        // Load the Visio diagram inside a using block
-        try
-        {
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                bool placeholderFound = false;
+                bool replaced = false;
 
-                // Iterate through all pages and shapes to locate the first foreign (image) shape
+                // Iterate through pages and shapes to find the first foreign (image) shape
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Identify image placeholder shapes by Type == Foreign
+                        // Identify image shapes by Type == Foreign
                         if (shape.Type == TypeValue.Foreign)
                         {
-                            // Replace the embedded image data with the new PNG bytes
-                            shape.ForeignData.Value = pngBytes;
-                            placeholderFound = true;
-                            // Exit loops after first replacement
+                            // Replace the image data with the new PNG bytes
+                            shape.ForeignData.Value = newImageBytes;
+
+                            // Ensure the image stays behind other content
+                            shape.SendToBack();
+
+                            replaced = true;
                             break;
                         }
                     }
 
-                    if (placeholderFound)
+                    if (replaced)
                         break;
                 }
 
-                if (!placeholderFound)
+                if (!replaced)
                 {
-                    Console.Error.WriteLine("Warning: No foreign (image) shape found in the diagram to replace.");
+                    Console.Error.WriteLine("No placeholder image shape (Foreign type) was found in the diagram.");
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-
-        Console.WriteLine("Diagram image replacement completed successfully.");
     }
 }

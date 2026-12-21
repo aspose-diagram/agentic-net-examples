@@ -1,88 +1,68 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect the Visio file path as the first argument
-        if (args.Length == 0)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Output report file path (must contain the word 'output')
+        string outputReportPath = "output_report.txt";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string visioPath = args[0];
-
-        // Guard: ensure the input file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // Prepare a report file path (same folder, fixed name)
-        string reportPath = Path.Combine(Path.GetDirectoryName(visioPath) ?? "", "AltTextReport.txt");
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Prepare the report writer
+            using (StreamWriter writer = new StreamWriter(outputReportPath, false))
             {
-                // Use a StringWriter to build the report content
-                using (StringWriter reportWriter = new StringWriter())
+                writer.WriteLine("Shapes missing Alt text report");
+                writer.WriteLine($"Generated on: {DateTime.Now}");
+                writer.WriteLine(new string('=', 50));
+
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    reportWriter.WriteLine($"Alt Text Validation Report for: {visioPath}");
-                    reportWriter.WriteLine($"Generated on: {DateTime.Now}");
-                    reportWriter.WriteLine(new string('=', 50));
-
-                    bool anyMissing = false;
-                    int pageCounter = 0; // Manual page index because Page.Index does not exist
-
-                    // Iterate through each page in the diagram
-                    foreach (Page page in diagram.Pages)
+                    // Iterate through each shape on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        pageCounter++;
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                        // Iterate through each shape on the page
-                        foreach (Shape shape in page.Shapes)
+                        // Retrieve Alt text (comment) if present
+                        string altText = shape.Misc?.Comment?.Value ?? string.Empty;
+
+                        // If Alt text is missing or whitespace, record it
+                        if (string.IsNullOrWhiteSpace(altText))
                         {
-                            // Skip deleted shapes
-                            if (shape.Del != BOOL.False)
-                                continue;
-
-                            // Retrieve Alt text (comment) if present
-                            string altText = shape.Misc?.Comment?.Value ?? string.Empty;
-
-                            // If Alt text is missing or whitespace, record it
-                            if (string.IsNullOrWhiteSpace(altText))
-                            {
-                                anyMissing = true;
-                                string pageName = page.Name ?? $"Page_{pageCounter}";
-                                reportWriter.WriteLine($"Missing Alt Text - Page: {pageName}, Shape ID: {shape.ID}");
-                            }
+                            string pageName = page.NameU ?? "UnnamedPage";
+                            string shapeName = shape.NameU ?? "UnnamedShape";
+                            writer.WriteLine($"Page: {pageName}, Shape ID: {shape.ID}, Shape Name: {shapeName} - Missing Alt text");
                         }
                     }
-
-                    if (!anyMissing)
-                    {
-                        reportWriter.WriteLine("All shapes contain Alt text. No missing entries found.");
-                    }
-
-                    // Write the report to console
-                    Console.WriteLine(reportWriter.ToString());
-
-                    // Also write the report to a file
-                    File.WriteAllText(reportPath, reportWriter.ToString());
-                    Console.WriteLine($"Report saved to: {reportPath}");
                 }
+
+                writer.WriteLine(new string('=', 50));
+                writer.WriteLine("Report generation completed.");
             }
+
+            Console.WriteLine($"Report saved to: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

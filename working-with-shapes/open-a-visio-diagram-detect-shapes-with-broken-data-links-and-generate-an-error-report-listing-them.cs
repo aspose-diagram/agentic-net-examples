@@ -1,78 +1,58 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputReportPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output error report file
+        string outputReportPath = "errorReport.txt";
 
-        string inputPath = args[0];
-        string reportPath = args[1];
-
-        // Guard: check if input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare the report writer
-                using (StreamWriter writer = new StreamWriter(reportPath, false))
+                // List to hold error lines
+                List<string> errorLines = new List<string>();
+
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    writer.WriteLine("Broken Data Links Report");
-                    writer.WriteLine($"Generated on: {DateTime.Now}");
-                    writer.WriteLine($"Source Diagram: {Path.GetFileName(inputPath)}");
-                    writer.WriteLine(new string('=', 50));
-
-                    bool anyBroken = false;
-
-                    // Iterate through all data connections in the diagram
-                    for (int i = 0; i < diagram.DataConnections.Count; i++)
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        DataConnection dataConn = diagram.DataConnections[i];
-
-                        // A data connection is considered broken if its ConnectionString or Command is null/empty
-                        bool connStringEmpty = string.IsNullOrWhiteSpace(dataConn.ConnectionString);
-                        bool commandEmpty = string.IsNullOrWhiteSpace(dataConn.Command);
-
-                        if (connStringEmpty || commandEmpty)
+                        // Detect shapes that have a Data1 value (potential data link)
+                        // In Visio, Data1, Data2, Data3 are custom string fields.
+                        // If Data1 is not empty, we treat it as a linked shape.
+                        if (!string.IsNullOrWhiteSpace(shape.Data1))
                         {
-                            anyBroken = true;
-                            writer.WriteLine($"Data Connection #{i + 1} appears broken.");
-                            writer.WriteLine($"  ConnectionString: {(connStringEmpty ? "<empty>" : dataConn.ConnectionString)}");
-                            writer.WriteLine($"  Command: {(commandEmpty ? "<empty>" : dataConn.Command)}");
-                            writer.WriteLine();
+                            // Record the shape information
+                            string line = $"Page: {page.NameU}, Shape NameU: {shape.NameU}, Data1: {shape.Data1}";
+                            errorLines.Add(line);
                         }
                     }
-
-                    // If no broken data connections were found, note that in the report
-                    if (!anyBroken)
-                    {
-                        writer.WriteLine("No broken data connections were detected in the diagram.");
-                    }
-
-                    writer.WriteLine(new string('=', 50));
-                    writer.WriteLine("End of Report");
                 }
 
-                Console.WriteLine($"Report generated successfully at '{reportPath}'.");
+                // Write the report to the output file
+                File.WriteAllLines(outputReportPath, errorLines);
+                Console.WriteLine($"Error report generated: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream
+            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

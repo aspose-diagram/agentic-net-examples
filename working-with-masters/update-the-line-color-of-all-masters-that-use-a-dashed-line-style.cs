@@ -6,18 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, new line color (hex string, e.g., "#FF0000")
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <outputPath> <newLineColorHex>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string newLineColor = args[2];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,56 +19,49 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all masters in the diagram
+                // Iterate over each master in the diagram
                 foreach (Master master in diagram.Masters)
                 {
-                    bool hasDashedLine = false;
+                    bool usesDashedLine = false;
 
-                    // First pass: determine if any shape in the master uses a dashed line pattern
-                    for (int i = 0; i < master.Shapes.Count; i++)
+                    // Examine each shape within the master to detect a dashed line pattern
+                    foreach (Shape shape in master.Shapes)
                     {
-                        Shape shape = master.Shapes[i];
-
-                        // Skip logically deleted shapes
+                        // Skip shapes that are logically deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Check if the shape's line pattern is dashed
+                        // Check if the shape's line pattern is set to Dash
                         if (shape.Line.LinePattern.Value == LinePatternValue.Dash)
                         {
-                            hasDashedLine = true;
+                            usesDashedLine = true;
                             break;
                         }
                     }
 
-                    // If the master uses a dashed line style, update the line color of all its shapes
-                    if (hasDashedLine)
+                    // If any shape in the master uses a dashed line, update all its shapes' line color
+                    if (usesDashedLine)
                     {
-                        for (int i = 0; i < master.Shapes.Count; i++)
+                        foreach (Shape shape in master.Shapes)
                         {
-                            Shape shape = master.Shapes[i];
-
-                            // Skip logically deleted shapes
                             if (shape.Del == BOOL.True)
                                 continue;
 
-                            // Update the line color to the specified hex value
-                            shape.Line.LineColor.Value = newLineColor;
+                            // Set the line color to red (hex format)
+                            shape.Line.LineColor.Value = "#FF0000";
                         }
                     }
                 }
 
-                // Save the modified diagram to the output path in VSDX format
+                // Save the modified diagram to the output path
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

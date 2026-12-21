@@ -1,24 +1,18 @@
 using System;
 using System.IO;
-using System.Text;
-using System.Text.RegularExpressions;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input diagram path and output text file path as arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputTextPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output text file path
+        string outputPath = "output.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,41 +21,48 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                var sb = new StringBuilder();
+                // Collect non‑numeric text fragments
+                List<string> cleanedTexts = new List<string>();
 
-                // Iterate through all pages and shapes to collect plain text
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Retrieve the plain text of the shape; skip if null or empty
-                        string rawText = shape.Text?.Value?.Text;
-                        if (string.IsNullOrWhiteSpace(rawText))
+                        // Get the plain text of the shape
+                        string text = shape.Text.Value.Text;
+
+                        // Skip empty or whitespace-only text
+                        if (string.IsNullOrWhiteSpace(text))
                             continue;
 
-                        // Remove any HTML tags that might be present
-                        string cleanedText = Regex.Replace(rawText, "<.*?>", string.Empty).Trim();
+                        // Trim the text for accurate numeric check
+                        string trimmed = text.Trim();
 
-                        // Filter out strings that consist only of digits
-                        if (Regex.IsMatch(cleanedText, @"^\d+$"))
+                        // Filter out numeric strings (whole string parses as a number)
+                        if (double.TryParse(trimmed, out _))
                             continue;
 
-                        // Append the cleaned, non‑numeric text to the result
-                        sb.AppendLine(cleanedText);
+                        // Add the cleaned text to the list
+                        cleanedTexts.Add(trimmed);
                     }
                 }
 
-                // Write the aggregated text to the specified output file
-                File.WriteAllText(outputPath, sb.ToString());
+                // Combine all cleaned texts into a single string separated by new lines
+                string result = string.Join(Environment.NewLine, cleanedTexts);
+
+                // Write the result to the output file
+                File.WriteAllText(outputPath, result);
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

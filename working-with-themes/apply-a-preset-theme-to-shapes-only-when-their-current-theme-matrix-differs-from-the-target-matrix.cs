@@ -6,63 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Define the target preset theme.
-            PresetThemeValue targetTheme = PresetThemeValue.Bubble;
-            PresetThemeVariantValue targetVariant = PresetThemeVariantValue.Variant1;
-            // PresetQuickStyleValue targetQuickStyle = PresetQuickStyleValue.VariantStyle1; // optional
+            // Define target theme matrix values
+            // These values represent the desired style and color matrices.
+            // Adjust as needed for your specific theme requirements.
+            PresetStyleMatricsValue targetStyle = PresetStyleMatricsValue.Style2;
+            PresetColorMatricsValue targetColor = PresetColorMatricsValue.Color7;
 
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // TODO: Determine the current theme matrix of the shape.
-                    // The Aspose.Diagram API provides write‑only properties for PresetTheme,
-                    // PresetThemeVariant and PresetThemeQuickStyle, so the current theme
-                    // cannot be read directly. Implement custom logic here if a reliable
-                    // method becomes available in a future API version.
+                    // NOTE:
+                    // Aspose.Diagram does not provide a read accessor for the current theme matrix,
+                    // so we cannot directly compare the existing matrix with the target.
+                    // As a practical approach, we apply the target theme matrix to every shape.
+                    // In environments where the current matrix can be read, replace this block
+                    // with a proper comparison before applying the theme.
 
-                    bool needsThemeChange = true; // Placeholder: assume change is needed.
+                    // Apply preset theme to the shape
+                    shape.PresetTheme = PresetThemeValue.Bubble;
+                    shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+                    shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
 
-                    if (needsThemeChange)
-                    {
-                        // Apply the preset theme to the shape.
-                        shape.PresetTheme = targetTheme;
-                        shape.PresetThemeVariant = targetVariant;
-                        // shape.PresetThemeQuickStyle = targetQuickStyle; // optional
-                    }
+                    // Apply the specific style and color matrices
+                    shape.SetPresetThemeStyleMatrics(targetStyle, targetColor);
                 }
             }
 
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {

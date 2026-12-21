@@ -1,47 +1,30 @@
 using System;
 using System.IO;
-using System.Threading.Tasks;
 using System.Collections.Generic;
-using System.Threading;
+using System.Threading.Tasks;
 using Aspose.Diagram;
 
 class Program
 {
-    // Asynchronously loads a Visio diagram from the specified file path.
-    private static Task<Diagram> LoadDiagramAsync(string filePath)
-    {
-        return Task.Run(() =>
-        {
-            // The Diagram constructor loads the file synchronously.
-            return new Diagram(filePath);
-        });
-    }
-
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         Diagram diagram = null;
 
-        // Load the diagram asynchronously and handle any loading errors.
+        // Asynchronously load the diagram
         try
         {
-            Task<Diagram> loadTask = LoadDiagramAsync(inputPath);
+            Task<Diagram> loadTask = Task.Run(() => new Diagram(inputPath));
             diagram = loadTask.GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -50,22 +33,20 @@ class Program
             return;
         }
 
-        // Prepare a typed list of pages for parallel processing.
+        // Collect pages into a list for parallel processing
         List<Page> pages = new List<Page>();
         foreach (Page p in diagram.Pages)
         {
             pages.Add(p);
         }
 
-        // Apply a preset theme to each page concurrently.
+        // Apply a preset theme to each page concurrently
         try
         {
             Parallel.ForEach(pages, page =>
             {
-                // Set the preset theme; Bubble is a valid enum member.
+                // Set the preset theme (using a supported enum value)
                 page.PresetTheme = PresetThemeValue.Bubble;
-                // Optionally, set a variant if desired (using a valid enum value).
-                // page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
             });
         }
         catch (Exception ex)
@@ -74,11 +55,10 @@ class Program
             return;
         }
 
-        // Save the modified diagram to the output path.
+        // Save the modified diagram
         try
         {
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

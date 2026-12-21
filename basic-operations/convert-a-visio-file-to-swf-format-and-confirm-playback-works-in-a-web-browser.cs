@@ -7,62 +7,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input Visio file path
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output SWF file path
+        string outputPath = "output.swf";
+        // Output HTML file that embeds the SWF
+        string outputHtmlPath = "output.html";
 
         // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output directory (default to current directory)
-        string outputDir = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
-
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Error: Output directory does not exist at '{outputDir}'.");
-            return;
-        }
-
-        // Define output SWF and HTML file paths
-        string swfPath = Path.Combine(outputDir, "output.swf");
-        string htmlPath = Path.Combine(outputDir, "preview.html");
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Save the diagram as SWF
-            diagram.Save(swfPath, SaveFileFormat.Swf);
-            Console.WriteLine($"SWF file saved to: {swfPath}");
+            // Configure SWF save options (export first page only)
+            SWFSaveOptions swfOptions = new SWFSaveOptions();
+            swfOptions.PageIndex = 0;               // start from first page
+            swfOptions.PageCount = 1;               // export a single page
+            swfOptions.SaveFormat = SaveFileFormat.Swf;
+            swfOptions.ViewerIncluded = true;       // include the viewer
 
-            // Generate a simple HTML page to embed the SWF for browser playback
-            string htmlContent = $@"
-<!DOCTYPE html>
+            // Save the diagram as SWF
+            diagram.Save(outputPath, swfOptions);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during SWF conversion: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Generate a simple HTML page that embeds the SWF file
+            string htmlContent = $@"<!DOCTYPE html>
 <html>
 <head>
-    <meta charset=""UTF-8"">
-    <title>SWF Preview</title>
+    <meta charset=""utf-8"" />
+    <title>SWF Playback Test</title>
 </head>
 <body>
-    <h2>SWF Preview</h2>
-    <object width=""800"" height=""600"" data=""{Path.GetFileName(swfPath)}"" type=""application/x-shockwave-flash"">
-        <embed src=""{Path.GetFileName(swfPath)}"" width=""800"" height=""600"" type=""application/x-shockwave-flash""></embed>
+    <h2>Visio Diagram Playback (SWF)</h2>
+    <object data=""{outputPath}"" type=""application/x-shockwave-flash"" width=""800"" height=""600"">
+        <param name=""movie"" value=""{outputPath}"" />
         Your browser does not support SWF playback.
     </object>
 </body>
 </html>";
-            File.WriteAllText(htmlPath, htmlContent);
-            Console.WriteLine($"HTML preview file saved to: {htmlPath}");
-            Console.WriteLine("Open the HTML file in a web browser to verify SWF playback.");
+
+            File.WriteAllText(outputHtmlPath, htmlContent);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error writing HTML file: {ex.Message}");
+            return;
         }
+
+        // Indicate successful conversion
+        Console.WriteLine($"Conversion completed. SWF saved to '{outputPath}'.");
+        Console.WriteLine($"Open '{outputHtmlPath}' in a web browser to verify playback.");
     }
 }

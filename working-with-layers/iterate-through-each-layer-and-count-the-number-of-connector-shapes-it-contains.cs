@@ -6,81 +6,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required by the API
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate through each page in the diagram
-                foreach (Page page in diagram.Pages)
+                // Iterate through each layer on the current page
+                foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    // Output basic page information
-                    Console.WriteLine($"Page ID: {page.ID}, Name: {page.Name}");
+                    int connectorCount = 0;
 
-                    // Iterate through each layer on the current page
-                    foreach (Layer layer in page.PageSheet.Layers)
+                    // Iterate through each shape on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        int connectorCount = 0;
-
-                        // Iterate through each shape on the page
-                        foreach (Shape shape in page.Shapes)
+                        // Check if the shape is a connector (1-D shape)
+                        if (shape.OneD)
                         {
-                            // Skip deleted shapes
-                            if (shape.Del == BOOL.True)
-                                continue;
+                            // Get the layer membership string (semicolon-separated indices)
+                            string layerMember = shape.LayerMem?.LayerMember?.Value ?? string.Empty;
 
-                            // Check if the shape is a connector (1‑D shape)
-                            if (shape.OneD)
+                            // Split the membership string into individual indices
+                            string[] indices = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+                            // Determine if the shape belongs to the current layer
+                            foreach (string idx in indices)
                             {
-                                // Retrieve the layer membership string (semicolon‑separated list of layer indexes)
-                                string layerMembership = shape.LayerMem?.LayerMember?.Value ?? string.Empty;
-
-                                if (!string.IsNullOrEmpty(layerMembership))
+                                if (idx.Trim() == layer.IX.ToString())
                                 {
-                                    // Split the membership string into individual indexes
-                                    string[] memberIndexes = layerMembership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-
-                                    // Compare each index with the current layer's IX (index)
-                                    foreach (string idx in memberIndexes)
-                                    {
-                                        if (idx == layer.IX.ToString())
-                                        {
-                                            connectorCount++;
-                                            break; // No need to check other indexes for this shape
-                                        }
-                                    }
+                                    connectorCount++;
+                                    break; // No need to check other indices for this shape
                                 }
                             }
                         }
-
-                        // Output the count for the current layer
-                        Console.WriteLine($"Layer '{layer.Name.Value}' (IX {layer.IX}) contains {connectorCount} connector shape(s).");
                     }
 
-                    Console.WriteLine(); // Blank line between pages
+                    // Output the count for the current layer
+                    Console.WriteLine($"Layer '{layer.Name.Value}' (IX={layer.IX}) contains {connectorCount} connector shape(s).");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,89 +7,86 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (use command‑line arguments or defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the source diagram exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // -----------------------------------------------------------------
-            // Define custom mapping rules:
-            //   External field name  ->  Shape custom property name (Prop.Name)
-            // -----------------------------------------------------------------
-            var fieldMapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            // Define mapping from external field names to shape property names
+            var fieldMap = new Dictionary<string, string>
             {
-                // Example mappings – replace with real mappings as needed
-                { "ExternalField1", "CustomProp1" },
-                { "ExternalField2", "CustomProp2" },
-                { "ExternalField3", "CustomProp3" }
+                { "ExternalName1", "PropName1" },
+                { "ExternalName2", "PropName2" }
             };
 
-            // Simulated external data source (field name -> value)
-            var externalData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            // Simulated external data values for the external field names
+            var externalData = new Dictionary<string, string>
             {
-                { "ExternalField1", "Value for field 1" },
-                { "ExternalField2", "Value for field 2" },
-                { "ExternalField3", "Value for field 3" }
+                { "ExternalName1", "Value1" },
+                { "ExternalName2", "Value2" }
             };
 
-            // -----------------------------------------------------------------
-            // Iterate through all pages and shapes, applying the mapping
-            // -----------------------------------------------------------------
+            // Iterate through all pages and shapes to apply the mapping
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Iterate over the shape's custom properties (Props)
-                    foreach (Prop prop in shape.Props)
+                    foreach (var mapping in fieldMap)
                     {
-                        // Check if this property name is a target of any mapping rule
-                        foreach (KeyValuePair<string, string> map in fieldMapping)
-                        {
-                            // map.Key   = external field name
-                            // map.Value = target shape property name
-                            if (string.Equals(prop.Name, map.Value, StringComparison.OrdinalIgnoreCase))
-                            {
-                                // Retrieve the corresponding external value
-                                if (externalData.TryGetValue(map.Key, out string externalValue))
-                                {
-                                    // Update the shape's custom property value
-                                    prop.Value.Val = externalValue;
-                                }
-                                else
-                                {
-                                    // External data missing – optionally log or handle
-                                    Console.Error.WriteLine($"Warning: No external data found for field \"{map.Key}\".");
-                                }
+                        string externalName = mapping.Key;
+                        string propName = mapping.Value;
 
-                                // Once matched, no need to check other mappings for this property
+                        // Retrieve the value from the simulated external data source
+                        if (!externalData.TryGetValue(externalName, out string externalValue))
+                            continue; // No value to assign
+
+                        // Search for an existing custom property with the target name
+                        Prop existingProp = null;
+                        foreach (Prop prop in shape.Props)
+                        {
+                            if (prop.Name == propName)
+                            {
+                                existingProp = prop;
                                 break;
                             }
+                        }
+
+                        if (existingProp != null)
+                        {
+                            // Update the existing property's value
+                            existingProp.Value.Val = externalValue;
+                        }
+                        else
+                        {
+                            // Create a new custom property and add it to the shape
+                            Prop newProp = new Prop();
+                            newProp.Name = propName;
+                            newProp.Label.Value = propName; // Use the property name as label
+                            newProp.Value.Val = externalValue;
+                            newProp.Type.Value = TypePropValue.String;
+                            shape.Props.Add(newProp);
                         }
                     }
                 }
             }
 
-            // -----------------------------------------------------------------
             // Save the modified diagram
-            // -----------------------------------------------------------------
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

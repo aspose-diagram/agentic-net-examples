@@ -1,114 +1,112 @@
 using System;
 using System.IO;
-using System.Xml.Linq;
+using System.Xml;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments: <inputDiagramPath> <outputDiagramPath> <shapeId> <customRowName> <customRowValue>
-        if (args.Length < 5)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <shapeId> <customRowName> <customRowValue>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-        string customRowName = args[3];
-        string customRowValue = args[4];
-
-        // Guard for input file existence
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram inside a using block as required by the API
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the shape with the specified ID across all pages
+                // Target shape name (replace with the actual shape name as needed)
+                string targetShapeName = "MyShape";
+
+                // Locate the shape by NameU
                 Shape targetShape = null;
                 foreach (Page page in diagram.Pages)
                 {
-                    Shape shape = page.Shapes.GetShape(targetShapeId);
-                    if (shape != null && shape.Del == BOOL.False)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        targetShape = shape;
-                        break;
+                        if (shape.NameU == targetShapeName)
+                        {
+                            targetShape = shape;
+                            break;
+                        }
                     }
+                    if (targetShape != null) break;
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with ID {targetShapeId} not found in the diagram.");
+                    Console.Error.WriteLine($"Shape with name '{targetShapeName}' not found.");
                     return;
                 }
 
-                // Determine the SolutionXML element to modify (by name). Use "CustomData" as default.
-                const string solutionXmlName = "CustomData";
-                SolutionXML solutionXml = null;
+                // Prepare XML that will be stored in SolutionXML
+                XmlDocument xmlDoc = new XmlDocument();
+
+                // Create root element <SolutionXML>
+                XmlElement root = xmlDoc.CreateElement("SolutionXML");
+                xmlDoc.AppendChild(root);
+
+                // Create <Shape> element with the shape's ID
+                XmlElement shapeNode = xmlDoc.CreateElement("Shape");
+                shapeNode.SetAttribute("ID", targetShape.ID.ToString());
+                root.AppendChild(shapeNode);
+
+                // Add a custom data row under the shape node
+                XmlElement dataRow = xmlDoc.CreateElement("DataRow");
+                dataRow.SetAttribute("Name", "CustomRow");
+                dataRow.InnerText = "CustomValue";
+                shapeNode.AppendChild(dataRow);
+
+                // Determine if a SolutionXML with a specific name already exists
+                string solutionXmlName = "CustomData";
+                SolutionXML existing = null;
                 foreach (SolutionXML sxml in diagram.SolutionXMLs)
                 {
                     if (sxml.Name == solutionXmlName)
                     {
-                        solutionXml = sxml;
+                        existing = sxml;
                         break;
                     }
                 }
 
-                // If not found, create a new SolutionXML element and add it to the collection
-                if (solutionXml == null)
+                if (existing != null)
                 {
-                    solutionXml = new SolutionXML();
-                    solutionXml.Name = solutionXmlName;
-                    // Initialize with an empty root element
-                    solutionXml.XmlValue = new XDocument(new XElement("SolutionXML")).ToString();
-                    diagram.SolutionXMLs.Add(solutionXml);
-                }
+                    // Append new XML to the existing SolutionXML's XmlValue
+                    XmlDocument existingDoc = new XmlDocument();
+                    existingDoc.LoadXml(existing.XmlValue);
 
-                // Load existing XML content
-                XDocument xmlDoc;
-                if (string.IsNullOrWhiteSpace(solutionXml.XmlValue))
-                {
-                    xmlDoc = new XDocument(new XElement("SolutionXML"));
+                    // Import the new shape node into the existing document
+                    XmlNode importedNode = existingDoc.ImportNode(shapeNode, true);
+                    existingDoc.DocumentElement?.AppendChild(importedNode);
+
+                    // Update the XmlValue
+                    existing.XmlValue = existingDoc.OuterXml;
                 }
                 else
                 {
-                    xmlDoc = XDocument.Parse(solutionXml.XmlValue);
+                    // Create a new SolutionXML element and add it to the collection
+                    SolutionXML newSolutionXml = new SolutionXML();
+                    newSolutionXml.Name = solutionXmlName;
+                    newSolutionXml.XmlValue = xmlDoc.OuterXml;
+                    diagram.SolutionXMLs.Add(newSolutionXml);
                 }
 
-                // Create a new custom data row element
-                XElement customRow = new XElement("CustomDataRow",
-                    new XAttribute("ShapeId", targetShapeId),
-                    new XAttribute("Name", customRowName),
-                    new XAttribute("Value", customRowValue));
-
-                // Append the new row to the root element
-                xmlDoc.Root.Add(customRow);
-
-                // Update the SolutionXML's XML value
-                solutionXml.XmlValue = xmlDoc.ToString();
-
-                // Save the updated diagram to the specified output path in VSDX format
+                // Save the updated diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,75 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output diagnostic report
+        string outputReportPath = "outputReport.txt";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(filePath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(filePath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Check if any windows are present
-                if (diagram.Windows == null || diagram.Windows.Count == 0)
+                // Prepare the report writer
+                using (StreamWriter writer = new StreamWriter(outputReportPath))
                 {
-                    Console.WriteLine("No window elements found in the diagram.");
-                    return;
-                }
-
-                // Iterate through each window and output its visibility settings
-                foreach (Window window in diagram.Windows)
-                {
-                    Console.WriteLine("--------------------------------------------------");
-                    Console.WriteLine($"Window ID: {window.ID}");
-
-                    // Visibility settings (BOOL properties)
-                    string showGrid = window.ShowGrid == BOOL.True ? "True" : "False";
-                    string showGuides = window.ShowGuides == BOOL.True ? "True" : "False";
-                    string showRulers = window.ShowRulers == BOOL.True ? "True" : "False";
-                    string showPageBreaks = window.ShowPageBreaks == BOOL.True ? "True" : "False";
-                    string dynamicGrid = window.DynamicGridEnabled == BOOL.True ? "True" : "False";
-                    string showConnPoints = window.ShowConnectionPoints == BOOL.True ? "True" : "False";
-
-                    Console.WriteLine(" Visibility Settings:");
-                    Console.WriteLine($"  ShowGrid               : {showGrid}");
-                    Console.WriteLine($"  ShowGuides             : {showGuides}");
-                    Console.WriteLine($"  ShowRulers             : {showRulers}");
-                    Console.WriteLine($"  ShowPageBreaks         : {showPageBreaks}");
-                    Console.WriteLine($"  DynamicGridEnabled     : {dynamicGrid}");
-                    Console.WriteLine($"  ShowConnectionPoints   : {showConnPoints}");
-
-                    // Determine applicable pages.
-                    // The Window element does not expose a direct PageID property.
-                    // According to Aspose.Diagram documentation, window visibility settings are global.
-                    // Therefore, we list all pages in the diagram as the scope of applicability.
-                    Console.WriteLine(" Applies To Pages:");
+                    // Build a string with all page identifiers for reference
+                    string allPagesInfo = "";
                     foreach (Page page in diagram.Pages)
                     {
-                        Console.WriteLine($"  Page ID: {page.ID}, Name: {page.NameU}");
+                        // Page ID and Name
+                        allPagesInfo += $"[ID={page.ID}, Name={page.Name}] ";
+                    }
+
+                    // Iterate through each window in the diagram
+                    foreach (Window window in diagram.Windows)
+                    {
+                        // Retrieve visibility settings as textual values
+                        string showGrid = window.ShowGrid == BOOL.True ? "True" : "False";
+                        string showGuides = window.ShowGuides == BOOL.True ? "True" : "False";
+                        string showRulers = window.ShowRulers == BOOL.True ? "True" : "False";
+                        string showPageBreaks = window.ShowPageBreaks == BOOL.True ? "True" : "False";
+
+                        // Since Window does not expose a direct Page association, assume it applies to all pages
+                        string appliesTo = string.IsNullOrWhiteSpace(allPagesInfo) ? "None" : allPagesInfo.Trim();
+
+                        // Write diagnostic line for the current window
+                        writer.WriteLine($"Window ID={window.ID}: ShowGrid={showGrid}, ShowGuides={showGuides}, ShowRulers={showRulers}, ShowPageBreaks={showPageBreaks}, AppliesTo={appliesTo}");
                     }
                 }
 
-                Console.WriteLine("--------------------------------------------------");
-                Console.WriteLine("Diagnostic report generation completed.");
+                Console.WriteLine($"Diagnostic report generated at {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O exceptions and report them
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

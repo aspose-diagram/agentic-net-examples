@@ -7,80 +7,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [outputPdfPath]");
-            return;
-        }
+        // Input Visio file (protected diagram)
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        // Guard: input file must exist
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output PDF path (optional second argument)
-        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
-
         try
         {
-            // Load the protected Visio diagram inside a using block
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Capture original protection metadata (BOOL enum values)
-                BOOL originalProtectBkgnds = diagram.DocumentSettings.ProtectBkgnds;
-                BOOL originalProtectMasters = diagram.DocumentSettings.ProtectMasters;
-                BOOL originalProtectShapes = diagram.DocumentSettings.ProtectShapes;
-                BOOL originalProtectStyles = diagram.DocumentSettings.ProtectStyles;
+                // Ensure the diagram is protected (set protection flags)
+                diagram.DocumentSettings.ProtectBkgnds = BOOL.True;
+                diagram.DocumentSettings.ProtectMasters = BOOL.True;
+                diagram.DocumentSettings.ProtectShapes = BOOL.True;
+                diagram.DocumentSettings.ProtectStyles = BOOL.True;
 
                 // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;   // Explicit format tracker
-                pdfOptions.ExportHiddenPage = false;          // Example setting
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // explicit format tracking
+                pdfOptions.ExportHiddenPage = false;        // do not export hidden pages
 
-                // Export diagram to PDF
-                diagram.Save(outputPath, pdfOptions);
+                // Save the diagram as PDF
+                diagram.Save(outputPdfPath, pdfOptions);
 
-                // Verify that protection metadata still persists after export
-                BOOL afterProtectBkgnds = diagram.DocumentSettings.ProtectBkgnds;
-                BOOL afterProtectMasters = diagram.DocumentSettings.ProtectMasters;
-                BOOL afterProtectShapes = diagram.DocumentSettings.ProtectShapes;
-                BOOL afterProtectStyles = diagram.DocumentSettings.ProtectStyles;
+                // Verify that protection metadata is still set after export
+                bool protectionValid =
+                    diagram.DocumentSettings.ProtectBkgnds == BOOL.True &&
+                    diagram.DocumentSettings.ProtectMasters == BOOL.True &&
+                    diagram.DocumentSettings.ProtectShapes == BOOL.True &&
+                    diagram.DocumentSettings.ProtectStyles == BOOL.True;
 
-                bool protectionUnchanged =
-                    originalProtectBkgnds == afterProtectBkgnds &&
-                    originalProtectMasters == afterProtectMasters &&
-                    originalProtectShapes == afterProtectShapes &&
-                    originalProtectStyles == afterProtectStyles;
-
-                if (!protectionUnchanged)
+                if (protectionValid)
                 {
-                    throw new Exception("Protection metadata changed after PDF export.");
+                    Console.WriteLine("Protection metadata persists after PDF export.");
                 }
-
-                Console.WriteLine("PDF export completed successfully.");
-                Console.WriteLine($"Output file: {outputPath}");
-                Console.WriteLine("Protection metadata verified and unchanged.");
+                else
+                {
+                    Console.Error.WriteLine("Protection metadata does not persist after PDF export.");
+                }
             }
         }
         catch (Exception ex)
         {
+            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

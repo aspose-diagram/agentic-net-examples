@@ -1,7 +1,8 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Xml.Linq;
+using System.Xml;
+using System.Linq;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -9,100 +10,82 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path
+        // Input Visio file
         string inputPath = "input.vsdx";
+        // Output SVG file
+        string outputPath = "output.svg";
+
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output SVG file path
-        string outputPath = "output.svg";
-
-        // ---------- Collect user-defined cells per shape ----------
-        // Map shape ID to a list of its user-defined cells (must be accessible after diagram disposal)
-        Dictionary<long, List<User>> shapeUserCells = new Dictionary<long, List<User>>();
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ---------- Auto-space shapes before export ----------
-                // Create auto-space options with default distances
-                AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
-                // Apply auto-spacing to each page
-                foreach (Page page in diagram.Pages)
-                {
-                    page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
-                }
+                // Prepare SVG save options
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
+                // Export hidden pages is not required; set to false explicitly
+                svgOptions.ExportHiddenPage = false;
+                // Do not export guide shapes
+                svgOptions.ExportGuideShapes = false;
+                // Fit SVG to viewport
+                svgOptions.SVGFitToViewPort = true;
 
-                // ---------- Gather user-defined cells ----------
+                // Save the diagram as SVG
+                diagram.Save(outputPath, svgOptions);
+
+                // Build a map of shape IDs to their user-defined cells
+                Dictionary<long, List<User>> shapeUserMap = new Dictionary<long, List<User>>();
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
                         if (shape.Users != null && shape.Users.Count > 0)
                         {
-                            List<User> users = new List<User>();
-                            foreach (User userCell in shape.Users)
-                            {
-                                users.Add(userCell);
-                            }
-                            if (users.Count > 0)
-                            {
-                                shapeUserCells[shape.ID] = users;
-                            }
+                            // Store a copy of the user collection for later processing
+                            shapeUserMap[shape.ID] = shape.Users.Cast<User>().ToList();
                         }
                     }
                 }
 
-                // ---------- Export diagram to SVG ----------
-                SVGSaveOptions svgOptions = new SVGSaveOptions
-                {
-                    ExportHiddenPage = false,
-                    SVGFitToViewPort = true
-                };
-                // Save the diagram as SVG using the options
-                diagram.Save(outputPath, svgOptions);
-            }
+                // Load the generated SVG for post‑processing
+                XmlDocument svgDoc = new XmlDocument();
+                svgDoc.Load(outputPath);
 
-            // ---------- Post-process SVG to embed user-defined cells as custom attributes ----------
-            // Load the generated SVG XML
-            XDocument svgDoc = XDocument.Load(outputPath);
-            // Namespace of the SVG root element
-            XNamespace svgNs = svgDoc.Root.Name.Namespace;
+                // Namespace manager to handle default SVG namespace if present
+                XmlNamespaceManager nsmgr = new XmlNamespaceManager(svgDoc.NameTable);
+                nsmgr.AddNamespace("svg", "http://www.w3.org/2000/svg");
 
-            // Iterate over all elements that have an 'id' attribute matching a shape ID
-            foreach (XElement element in svgDoc.Descendants())
-            {
-                XAttribute idAttr = element.Attribute("id");
-                if (idAttr != null && long.TryParse(idAttr.Value, out long shapeId))
+                // Select all elements that have an 'id' attribute (could be in any namespace)
+                XmlNodeList nodesWithId = svgDoc.SelectNodes("//*[@id]");
+                foreach (XmlElement element in nodesWithId)
                 {
-                    if (shapeUserCells.TryGetValue(shapeId, out List<User> users))
+                    string idValue = element.GetAttribute("id");
+                    if (long.TryParse(idValue, out long shapeId) && shapeUserMap.ContainsKey(shapeId))
                     {
-                        // Add each user-defined cell as a data-* attribute
-                        foreach (User user in users)
+                        // Append each user‑defined cell as a custom data attribute
+                        foreach (User userField in shapeUserMap[shapeId])
                         {
-                            // Determine a safe attribute name (use universal name if available)
-                            string rawName = user.NameU ?? user.Name ?? "unknown";
-                            string safeName = rawName.Replace(' ', '_');
-                            string attrName = $"data-{safeName}";
-                            string attrValue = user.Value?.Val ?? string.Empty;
-                            element.SetAttributeValue(attrName, attrValue);
+                            // Use the universal name (NameU) for the attribute key
+                            string attributeName = "data-" + userField.NameU;
+                            // Store the cell value
+                            element.SetAttribute(attributeName, userField.Value.Val);
                         }
                     }
                 }
-            }
 
-            // Save the modified SVG back to the same file
-            svgDoc.Save(outputPath);
+                // Save the modified SVG back to the same file
+                svgDoc.Save(outputPath);
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

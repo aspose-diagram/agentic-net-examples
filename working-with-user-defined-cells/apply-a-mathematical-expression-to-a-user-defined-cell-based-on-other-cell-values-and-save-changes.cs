@@ -7,102 +7,91 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked for deletion.
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has a Users collection.
-                        if (shape.Users == null)
-                            continue;
-
-                        // Locate the user‑defined cells we need.
-                        User widthCell = null;
-                        User heightCell = null;
-                        User resultCell = null;
+                        // Find user-defined cells "Length" and "Width"
+                        User? lengthUser = null;
+                        User? widthUser = null;
 
                         foreach (User user in shape.Users)
                         {
-                            // Compare universal names (NameU) to be case‑insensitive.
-                            string nameU = user.NameU?.Trim();
-                            if (string.Equals(nameU, "Width", StringComparison.OrdinalIgnoreCase))
-                                widthCell = user;
-                            else if (string.Equals(nameU, "Height", StringComparison.OrdinalIgnoreCase))
-                                heightCell = user;
-                            else if (string.Equals(nameU, "Result", StringComparison.OrdinalIgnoreCase))
-                                resultCell = user;
+                            if (user.NameU.Equals("Length", StringComparison.OrdinalIgnoreCase))
+                                lengthUser = user;
+                            else if (user.NameU.Equals("Width", StringComparison.OrdinalIgnoreCase))
+                                widthUser = user;
                         }
 
-                        // Proceed only if both operand cells are present.
-                        if (widthCell != null && heightCell != null)
+                        // Proceed only if both cells are present
+                        if (lengthUser != null && widthUser != null)
                         {
-                            // Try to parse the numeric values.
-                            if (double.TryParse(widthCell.Value.Val, out double width) &&
-                                double.TryParse(heightCell.Value.Val, out double height))
+                            // Parse numeric values safely
+                            if (double.TryParse(lengthUser.Value.Val, out double length) &&
+                                double.TryParse(widthUser.Value.Val, out double width))
                             {
-                                double result = width * height; // Example expression: multiplication.
+                                double area = length * width;
 
-                                // If the Result cell exists, update it; otherwise, create it.
-                                if (resultCell != null)
+                                // Look for existing "Area" cell
+                                User? areaUser = null;
+                                foreach (User user in shape.Users)
                                 {
-                                    resultCell.Value.Val = result.ToString();
+                                    if (user.NameU.Equals("Area", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        areaUser = user;
+                                        break;
+                                    }
+                                }
+
+                                // If "Area" cell exists, update it; otherwise create a new one
+                                if (areaUser != null)
+                                {
+                                    areaUser.Value.Val = area.ToString();
                                 }
                                 else
                                 {
-                                    User newResult = new User
-                                    {
-                                        Name = "Result",
-                                        NameU = "Result",
-                                        Value = { Val = result.ToString() },
-                                        Prompt = { Value = "Calculated result" }
-                                    };
-                                    shape.Users.Add(newResult);
+                                    User newUser = new User();
+                                    newUser.Name = "Area";
+                                    newUser.NameU = "Area";
+                                    newUser.Value.Val = area.ToString();
+                                    // Optional: set a prompt/description
+                                    newUser.Prompt.Value = "Calculated area (Length * Width)";
+                                    shape.Users.Add(newUser);
                                 }
-                            }
-                            else
-                            {
-                                Console.Error.WriteLine($"Failed to parse numeric values on shape ID {shape.ID} (Width: '{widthCell.Value.Val}', Height: '{heightCell.Value.Val}').");
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

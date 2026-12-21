@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Aspose.Diagram;
 
@@ -7,27 +8,21 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a try/catch to handle any loading errors.
-        Diagram diagram;
+        Diagram diagram = null;
         try
         {
+            // Load the Visio diagram
             diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
@@ -36,41 +31,61 @@ class Program
             return;
         }
 
-        // Define the name of the user‑defined cell to update and the new value.
-        const string targetCellName = "MyCustomCell";
-        const string newCellValue = "UpdatedValue";
-
-        // Use Parallel.ForEach to update shapes concurrently for better performance.
         try
         {
-            Parallel.ForEach(diagram.Pages, (Aspose.Diagram.Page page) =>
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate over all shapes on the current page.
-                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                // Collect all shapes on the current page into a list for parallel processing
+                List<Shape> shapes = new List<Shape>();
+                foreach (Shape shp in page.Shapes)
                 {
-                    // Iterate over user‑defined cells of the shape.
-                    foreach (Aspose.Diagram.User userCell in shape.Users)
+                    shapes.Add(shp);
+                }
+
+                // Update user-defined cells concurrently
+                Parallel.ForEach(shapes, shape =>
+                {
+                    // Lock the shape to ensure thread‑safe modifications
+                    lock (shape)
                     {
-                        // Update only the targeted cell.
-                        if (userCell.Name == targetCellName)
+                        bool cellFound = false;
+                        // Search for an existing user‑defined cell named "MyCell"
+                        foreach (User userCell in shape.Users)
                         {
-                            userCell.Value.Val = newCellValue;
+                            if (string.Equals(userCell.NameU, "MyCell", StringComparison.OrdinalIgnoreCase))
+                            {
+                                // Update the cell value
+                                userCell.Value.Val = "Updated";
+                                cellFound = true;
+                                break;
+                            }
+                        }
+
+                        // If the cell does not exist, create and add it
+                        if (!cellFound)
+                        {
+                            User newUser = new User();
+                            newUser.Name = "MyCell";
+                            newUser.NameU = "MyCell";
+                            newUser.Value.Val = "Updated";
+                            // Prompt is optional; leave it empty
+                            shape.Users.Add(newUser);
                         }
                     }
-                }
-            });
+                });
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during parallel update: {ex.Message}");
+            Console.Error.WriteLine($"Error while updating user‑defined cells: {ex.Message}");
             return;
         }
 
-        // Save the modified diagram to the specified output path.
         try
         {
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

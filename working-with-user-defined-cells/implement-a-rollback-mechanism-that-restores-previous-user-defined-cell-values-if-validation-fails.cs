@@ -2,26 +2,19 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -30,100 +23,95 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Backup structure to store original user-defined cell values per shape
-            var backup = new List<(Shape shape, Dictionary<string, string> originalValues)>();
+            // Store original user-defined cell values for rollback
+            var originalValues = new Dictionary<long, Dictionary<string, string>>();
 
-            // Iterate all pages and shapes to capture original values
+            // Iterate all pages and shapes to capture current values
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    var originalValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (User userCell in shape.Users)
+                    if (shape.Users.Count > 0)
                     {
-                        // Store the current value of each user-defined cell
-                        originalValues[userCell.Name] = userCell.Value.Val;
+                        var userDict = new Dictionary<string, string>();
+                        foreach (User user in shape.Users)
+                        {
+                            // Use NameU as the key (universal name)
+                            userDict[user.NameU] = user.Value.Val;
+                        }
+                        originalValues[shape.ID] = userDict;
                     }
-                    // Keep a reference to the shape and its original values
-                    backup.Add((shape, originalValues));
                 }
             }
 
-            // -----------------------------------------------------------------
-            // Example modification: set each user-defined cell to a new value
-            // In a real scenario, these values could come from external input
-            // -----------------------------------------------------------------
+            // Modify user-defined cell values (example modification)
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    foreach (User userCell in shape.Users)
+                    foreach (User user in shape.Users)
                     {
-                        // For demonstration, prepend "New_" to the existing value
-                        userCell.Value.Val = "New_" + userCell.Value.Val;
+                        // Example change: prepend a string to the existing value
+                        user.Value.Val = "Modified-" + user.Value.Val;
                     }
                 }
             }
 
-            // -----------------------------------------------------------------
-            // Validation: ensure that a specific user-defined cell (e.g., "CustomValue")
-            // contains a numeric value. If any validation fails, trigger rollback.
-            // -----------------------------------------------------------------
+            // Validate the modified values (example: ensure they are numeric)
             bool validationFailed = false;
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    foreach (User userCell in shape.Users)
+                    foreach (User user in shape.Users)
                     {
-                        // Example rule: if the cell name is "CustomValue", it must be numeric
-                        if (string.Equals(userCell.Name, "CustomValue", StringComparison.OrdinalIgnoreCase))
+                        // Attempt to parse the value as a double
+                        if (!double.TryParse(user.Value.Val, out _))
                         {
-                            if (!double.TryParse(userCell.Value.Val, out _))
-                            {
-                                Console.Error.WriteLine($"Validation failed for shape ID {shape.ID}, cell '{userCell.Name}' with value '{userCell.Value.Val}'.");
-                                validationFailed = true;
-                                // Break out early if desired; continue to collect all errors
-                            }
+                            validationFailed = true;
+                            break;
                         }
                     }
+                    if (validationFailed) break;
                 }
+                if (validationFailed) break;
             }
 
-            // -----------------------------------------------------------------
-            // Rollback mechanism: if validation failed, restore original values
-            // -----------------------------------------------------------------
+            // If validation fails, rollback to original values
             if (validationFailed)
             {
-                Console.WriteLine("Validation failed. Rolling back changes to user-defined cells.");
+                Console.WriteLine("Validation failed. Rolling back changes...");
 
-                foreach (var entry in backup)
+                foreach (Page page in diagram.Pages)
                 {
-                    Shape shape = entry.shape;
-                    Dictionary<string, string> originalValues = entry.originalValues;
-
-                    foreach (User userCell in shape.Users)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        if (originalValues.TryGetValue(userCell.Name, out string originalVal))
+                        if (originalValues.TryGetValue(shape.ID, out var userDict))
                         {
-                            userCell.Value.Val = originalVal;
+                            foreach (User user in shape.Users)
+                            {
+                                if (userDict.TryGetValue(user.NameU, out string originalVal))
+                                {
+                                    user.Value.Val = originalVal;
+                                }
+                            }
                         }
                     }
                 }
             }
             else
             {
-                Console.WriteLine("All validations passed. Changes will be saved.");
+                Console.WriteLine("Validation succeeded. Changes will be saved.");
             }
 
-            // Save the diagram to the specified output path
+            // Save the diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or IO exceptions and report them
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

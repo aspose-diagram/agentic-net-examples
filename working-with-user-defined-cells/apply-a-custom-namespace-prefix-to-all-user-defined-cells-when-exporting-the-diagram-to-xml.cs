@@ -1,61 +1,59 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputXmlPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define the custom namespace prefix to apply to user‑defined cells.
-        const string prefix = "MyNS_";
+        // Output Visio XML file (VDX format)
+        string outputPath = "output.vsdx";
+
+        // Custom namespace prefix to apply to all user-defined cells
+        string customPrefix = "MyNS";
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Iterate through all user‑defined cells of the shape.
-                        foreach (User user in shape.Users)
+                        // Iterate through all user-defined cells of the shape
+                        foreach (User userCell in shape.Users)
                         {
-                            // Prepend the custom namespace prefix to the universal name of the cell.
-                            // The NameU property is writable in Aspose.Diagram.
-                            user.NameU = prefix + user.NameU;
+                            // Preserve the original cell name (without any existing prefix)
+                            string originalName = userCell.NameU;
+                            // If the original name already contains a dot, take the part after the dot
+                            int dotIndex = originalName.IndexOf('.');
+                            string cellBaseName = dotIndex >= 0 ? originalName.Substring(dotIndex + 1) : originalName;
+                            // Apply the custom namespace prefix
+                            userCell.NameU = $"{customPrefix}.{cellBaseName}";
                         }
                     }
                 }
 
-                // Export the modified diagram to Visio XML (VDX) format.
+                // Save the modified diagram as XML (VDX)
                 diagram.Save(outputPath, SaveFileFormat.Vdx);
             }
+
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

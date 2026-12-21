@@ -1,84 +1,50 @@
 using System;
 using System.IO;
-using System.Data;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path.
-        string inputPath;
-        if (args.Length > 0)
-        {
-            inputPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the Visio file: ");
-            inputPath = Console.ReadLine();
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard against missing file.
-        if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                Console.WriteLine($"Page: {page.NameU}");
-
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    Console.WriteLine($"  Shape ID: {shape.ID}, Name: {shape.NameU}");
-
-                    // Iterate through all user-defined cells (Users collection).
-                    foreach (User userCell in shape.Users)
+                    // Check if the shape contains any user-defined cells
+                    if (shape.Users.Count > 0)
                     {
-                        string cellName = userCell.NameU;
-                        string cellValue = userCell.Value?.Val ?? string.Empty;
-                        string cellPrompt = userCell.Prompt?.Value ?? string.Empty;
+                        Console.WriteLine($"Page: {page.NameU}, Shape ID: {shape.ID}, Shape Name: {shape.NameU}");
 
-                        Console.WriteLine($"    User Cell: {cellName}");
-                        Console.WriteLine($"      Prompt : {cellPrompt}");
-                        Console.WriteLine($"      Formula: {cellValue}");
-
-                        // Attempt to evaluate the formula using .NET's DataTable.Compute.
-                        // This serves as a fallback since Aspose.Diagram does not provide a built‑in evaluator.
-                        string expression = cellValue.Trim();
-
-                        // If the value starts with '=', treat the rest as an expression.
-                        if (expression.StartsWith("="))
+                        // Iterate through each user-defined cell
+                        foreach (User userCell in shape.Users)
                         {
-                            expression = expression.Substring(1);
-                        }
+                            // Extract the formula/value string from the user-defined cell
+                            string cellName = userCell.NameU;
+                            string cellFormula = userCell.Value.Val;
 
-                        // Only attempt evaluation for non‑empty expressions.
-                        if (!string.IsNullOrWhiteSpace(expression))
-                        {
-                            try
-                            {
-                                // DataTable.Compute can evaluate simple arithmetic expressions.
-                                var result = new DataTable().Compute(expression, null);
-                                Console.WriteLine($"      Evaluated Result: {result}");
-                            }
-                            catch (Exception evalEx)
-                            {
-                                Console.WriteLine($"      Evaluation failed: {evalEx.Message}");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("      No formula to evaluate.");
+                            Console.WriteLine($"  User Cell: {cellName}");
+                            Console.WriteLine($"    Formula/Value: {cellFormula}");
+
+                            // TODO: Evaluate the extracted formula using Aspose's built‑in expression engine.
+                            // The current Aspose.Diagram API does not provide a direct method for formula evaluation.
+                            // Implement the evaluation logic here when the appropriate API becomes available.
                         }
                     }
                 }
@@ -86,8 +52,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

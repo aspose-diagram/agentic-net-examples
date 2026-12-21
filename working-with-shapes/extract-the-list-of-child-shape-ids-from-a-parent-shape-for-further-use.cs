@@ -7,73 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and parent shape name
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Guard: ensure the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <parentShapeNameU>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string parentShapeNameU = args[1];
-
-        // Guard: check if the diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // ID of the parent shape whose child IDs we want to extract
+        long parentShapeId = 1L; // adjust as needed
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Locate the parent shape by its NameU (case-sensitive)
-            Shape parentShape = null;
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    if (shape.NameU == parentShapeNameU)
-                    {
-                        parentShape = shape;
-                        break;
-                    }
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
-                if (parentShape != null) break;
-            }
 
-            if (parentShape == null)
-            {
-                Console.Error.WriteLine($"Error: Parent shape with NameU '{parentShapeNameU}' not found.");
-                return;
-            }
+                // Retrieve the first page (or any page where the parent shape resides)
+                Page page = diagram.Pages[0];
 
-            long parentId = parentShape.ID;
+                // Attempt to get the parent shape by ID
+                Shape parentShape = page.Shapes.GetShape(parentShapeId);
+                if (parentShape == null)
+                {
+                    Console.Error.WriteLine($"Parent shape with ID {parentShapeId} not found on page 0.");
+                    return;
+                }
 
-            // Collect IDs of child shapes (shapes whose ParentShape.ID matches the parent ID)
-            List<long> childShapeIds = new List<long>();
-            foreach (Page page in diagram.Pages)
-            {
+                // Collect IDs of direct child shapes
+                List<long> childShapeIds = new List<long>();
+
+                // Iterate all shapes on the page and check their ParentShape reference
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has a parent and compare IDs
-                    if (shape.ParentShape != null && shape.ParentShape.ID == parentId)
+                    // Skip the parent shape itself
+                    if (shape.ID == parentShapeId)
+                        continue;
+
+                    // If the shape has a parent and its ID matches the target parent, record it
+                    Shape? shapeParent = shape.ParentShape;
+                    if (shapeParent != null && shapeParent.ID == parentShapeId)
                     {
                         childShapeIds.Add(shape.ID);
                     }
                 }
-            }
 
-            // Output the result
-            if (childShapeIds.Count == 0)
-            {
-                Console.WriteLine($"No child shapes found for parent shape '{parentShapeNameU}' (ID: {parentId}).");
-            }
-            else
-            {
-                Console.WriteLine($"Child shape IDs for parent shape '{parentShapeNameU}' (ID: {parentId}):");
+                // Output the results
+                Console.WriteLine($"Parent Shape ID: {parentShapeId}");
+                Console.WriteLine("Child Shape IDs:");
                 foreach (long id in childShapeIds)
                 {
                     Console.WriteLine(id);
@@ -82,7 +72,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

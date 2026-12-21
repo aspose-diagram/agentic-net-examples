@@ -1,143 +1,118 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Custom stream provider to write external resources (images, CSS, etc.) to a specified folder
-    class CustomStreamProvider : IStreamProvider
-    {
-        private readonly string _baseFolder;
-        private readonly HashSet<string> _writtenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        public CustomStreamProvider(string baseFolder)
-        {
-            _baseFolder = baseFolder;
-        }
-
-        // Returns the set of files that were written by the provider
-        public IReadOnlyCollection<string> WrittenFiles => _writtenFiles;
-
-        // Called by Aspose.Diagram when a resource stream needs to be created
-        public void InitStream(StreamProviderOptions options)
-        {
-            // Ensure the base folder exists
-            Directory.CreateDirectory(_baseFolder);
-
-            // options.DefaultPath contains the relative file name for the resource
-            string fileName = options.DefaultPath ?? "resource.bin";
-            string fullPath = Path.Combine(_baseFolder, fileName);
-
-            // Create the file stream and assign it back to the options
-            FileStream fs = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
-            options.Stream = fs;
-
-            // Track the written file path for later validation
-            _writtenFiles.Add(fullPath);
-        }
-
-        // Called by Aspose.Diagram after the resource has been written
-        public void CloseStream(StreamProviderOptions options)
-        {
-            if (options.Stream != null)
-            {
-                options.Stream.Close();
-                options.Stream = null;
-            }
-        }
-    }
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output folder for HTML and resources
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output folder exists (will be created if missing)
+        // Ensure output folder exists
         Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare the custom stream provider for HTML export
-                var streamProvider = new CustomStreamProvider(outputFolder);
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                {
-                    // Assign the stream provider to handle external resources
-                    StreamProvider = streamProvider
-                };
+                // Configure HTML export with a custom stream provider to control resource locations
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.StreamProvider = new HtmlStreamProvider(outputFolder);
 
-                // Export each page as a separate HTML file
-                for (int i = 0; i < diagram.Pages.Count; i++)
-                {
-                    htmlOptions.PageIndex = i;
-                    htmlOptions.PageCount = 1; // Export only the current page
-
-                    string htmlFilePath = Path.Combine(outputFolder, $"page_{i + 1}.html");
-                    diagram.Save(htmlFilePath, htmlOptions);
-                }
-
-                // After export, validate that all external resources referenced in HTML exist
-                ValidateHtmlResources(outputFolder);
+                // Save the diagram as HTML (first page)
+                string htmlPath = Path.Combine(outputFolder, "index.html");
+                diagram.Save(htmlPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram conversion: {ex.Message}");
+            return;
         }
-    }
 
-    // Scans all HTML files in the folder and checks that referenced resources exist on disk
-    private static void ValidateHtmlResources(string folderPath)
-    {
-        // Regex to capture src or href attribute values
-        Regex regex = new Regex(@"(?:src|href)\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase);
-
-        // Get all HTML files in the folder
-        string[] htmlFiles = Directory.GetFiles(folderPath, "*.html", SearchOption.TopDirectoryOnly);
-        foreach (string htmlFile in htmlFiles)
+        // Validate that all external resources referenced in generated HTML files exist
+        try
         {
-            string htmlContent = File.ReadAllText(htmlFile);
-            string htmlDir = Path.GetDirectoryName(htmlFile) ?? folderPath;
+            // Regex to capture src and href attribute values
+            Regex resourceRegex = new Regex(@"(?:src|href)\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase);
 
-            foreach (Match match in regex.Matches(htmlContent))
+            // Iterate over all HTML files in the output folder
+            foreach (string htmlFile in Directory.GetFiles(outputFolder, "*.html"))
             {
-                string resourcePath = match.Groups[1].Value;
-
-                // Skip absolute URLs (http, https, data)
-                if (resourcePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                    resourcePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-                    resourcePath.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                string htmlContent = File.ReadAllText(htmlFile);
+                foreach (Match match in resourceRegex.Matches(htmlContent))
                 {
-                    continue;
-                }
+                    string relativePath = match.Groups[1].Value;
 
-                // Resolve relative paths against the HTML file location
-                string resolvedPath = Path.GetFullPath(Path.Combine(htmlDir, resourcePath));
+                    // Skip absolute URLs (http, https, data, etc.)
+                    if (relativePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                        relativePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                        relativePath.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
 
-                if (!File.Exists(resolvedPath))
-                {
-                    Console.Error.WriteLine($"Missing resource referenced in '{Path.GetFileName(htmlFile)}': {resourcePath}");
+                    // Resolve the resource path relative to the HTML file location
+                    string resourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(htmlFile) ?? outputFolder, relativePath));
+
+                    if (!File.Exists(resourcePath))
+                    {
+                        Console.Error.WriteLine($"Missing resource referenced in '{Path.GetFileName(htmlFile)}': {relativePath}");
+                    }
                 }
             }
         }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during resource validation: {ex.Message}");
+        }
+    }
+}
+
+// Custom stream provider to direct HTML resources into a specific folder
+class HtmlStreamProvider : IStreamProvider
+{
+    private readonly string _baseFolder;
+
+    public HtmlStreamProvider(string baseFolder)
+    {
+        _baseFolder = baseFolder;
+    }
+
+    public void InitStream(StreamProviderOptions options)
+    {
+        // Use the default path provided by Aspose as the file name
+        string fileName = options.DefaultPath;
+        string fullPath = Path.Combine(_baseFolder, fileName);
+
+        // Ensure the target directory exists
+        string dir = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        // Assign a writable file stream to the options
+        options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+    }
+
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // Close and dispose the stream if it was created
+        options.Stream?.Close();
+        options.Stream?.Dispose();
     }
 }

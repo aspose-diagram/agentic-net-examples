@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,113 +7,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output HTML file with embedded SVG resources
+        string outputPath = "output.html";
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output HTML file path
-        string outputHtml = "output.html";
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a StringBuilder for the HTML content
-                StringBuilder htmlBuilder = new StringBuilder();
+                // Configure HTML save options to embed all resources into a single file
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.SaveAsSingleFile = true; // Embeds images/SVG as base64
 
-                // Write basic HTML header
-                htmlBuilder.AppendLine("<!DOCTYPE html>");
-                htmlBuilder.AppendLine("<html lang=\"en\">");
-                htmlBuilder.AppendLine("<head>");
-                htmlBuilder.AppendLine("    <meta charset=\"UTF-8\">");
-                htmlBuilder.AppendLine("    <title>Visio Diagram Export</title>");
-                htmlBuilder.AppendLine("</head>");
-                htmlBuilder.AppendLine("<body>");
-                htmlBuilder.AppendLine("    <h1>Visio Diagram Export with Embedded SVG Shapes</h1>");
+                // Assign a stream provider to handle resource streams during HTML export
+                htmlOptions.StreamProvider = new MemoryStreamProvider();
 
-                // Temporary directory for intermediate SVG files
-                string tempDir = Path.Combine(Path.GetTempPath(), "AsposeDiagramSvgExport");
-                if (!Directory.Exists(tempDir))
-                {
-                    Directory.CreateDirectory(tempDir);
-                }
-
-                int pageIndex = 0;
-                // Iterate through each page in the diagram
-                foreach (Page page in diagram.Pages)
-                {
-                    htmlBuilder.AppendLine($"    <h2>Page {pageIndex + 1}: {page.Name}</h2>");
-
-                    // Iterate through each shape on the page
-                    for (int i = 0; i < page.Shapes.Count; i++)
-                    {
-                        Shape shape = page.Shapes[i];
-
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                        {
-                            continue;
-                        }
-
-                        // Build a unique temporary SVG file path for the shape
-                        string svgFileName = $"shape_page{pageIndex}_shape{i}.svg";
-                        string svgPath = Path.Combine(tempDir, svgFileName);
-
-                        // Export the shape to SVG
-                        SVGSaveOptions svgOptions = new SVGSaveOptions();
-                        shape.ToSvg(svgPath, svgOptions);
-
-                        // Read the SVG content
-                        string svgContent = File.ReadAllText(svgPath);
-
-                        // Embed the SVG into the HTML
-                        htmlBuilder.AppendLine("    <div style=\"margin:10px; border:1px solid #ccc; padding:5px;\">");
-                        htmlBuilder.AppendLine($"        <!-- Shape ID: {shape.ID}, Name: {shape.Name} -->");
-                        htmlBuilder.AppendLine(svgContent);
-                        htmlBuilder.AppendLine("    </div>");
-
-                        // Delete the temporary SVG file
-                        try
-                        {
-                            File.Delete(svgPath);
-                        }
-                        catch
-                        {
-                            // If deletion fails, ignore and continue
-                        }
-                    }
-
-                    pageIndex++;
-                }
-
-                // Close HTML body
-                htmlBuilder.AppendLine("</body>");
-                htmlBuilder.AppendLine("</html>");
-
-                // Write the final HTML to the output file
-                File.WriteAllText(outputHtml, htmlBuilder.ToString());
-
-                // Clean up temporary directory
-                try
-                {
-                    Directory.Delete(tempDir, true);
-                }
-                catch
-                {
-                    // If cleanup fails, ignore
-                }
-
-                Console.WriteLine($"Diagram exported to HTML with embedded SVG: {outputHtml}");
+                // Export the diagram to HTML with embedded SVG resources
+                diagram.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Diagram successfully exported to HTML: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            Console.Error.WriteLine($"Error during HTML export: {ex.Message}");
+        }
+    }
+
+    // Simple IStreamProvider implementation that supplies a MemoryStream for each resource
+    private class MemoryStreamProvider : IStreamProvider
+    {
+        public void InitStream(StreamProviderOptions options)
+        {
+            // Provide a new memory stream for the requested resource
+            options.Stream = new MemoryStream();
+        }
+
+        public void CloseStream(StreamProviderOptions options)
+        {
+            // Dispose the stream after use
+            options.Stream?.Dispose();
         }
     }
 }

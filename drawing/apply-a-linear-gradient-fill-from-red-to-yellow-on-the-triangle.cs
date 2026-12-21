@@ -1,77 +1,73 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
-                foreach (Page page in diagram.Pages)
+                // Assume the triangle is the first shape on the first page
+                if (diagram.Pages.Count == 0)
                 {
-                    // Iterate through all shapes on the page.
-                    for (int i = 0; i < page.Shapes.Count; i++)
-                    {
-                        Shape shape = page.Shapes[i];
-
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Apply linear gradient fill from red to yellow.
-                        // Set fill pattern to gradient (value 25).
-                        shape.Fill.FillPattern.Value = 25;
-
-                        // Enable gradient fill.
-                        shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
-
-                        // Set gradient direction (0 = left‑to‑right).
-                        shape.Fill.GradientFill.GradientDir.Value = 0;
-
-                        // Clear any existing gradient stops.
-                        shape.Fill.GradientFill.GradientStops.Clear();
-
-                        // Add gradient stop at position 0 (red).
-                        shape.Fill.GradientFill.GradientStops.Add(
-                            new DoubleValue(0, MeasureConst.NUM),
-                            new ColorValue("#FF0000", MeasureConst.Undefined));
-
-                        // Add gradient stop at position 1 (yellow).
-                        shape.Fill.GradientFill.GradientStops.Add(
-                            new DoubleValue(1, MeasureConst.NUM),
-                            new ColorValue("#FFFF00", MeasureConst.Undefined));
-                    }
+                    Console.Error.WriteLine("Diagram contains no pages.");
+                    return;
                 }
 
-                // Save the modified diagram to the specified output path as VSDX.
+                // Get the first page
+                Page page = diagram.Pages[0];
+
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("Page contains no shapes.");
+                    return;
+                }
+
+                // Retrieve the first shape (expected to be the triangle)
+                Shape triangle = page.Shapes[0];
+
+                // Enable gradient fill
+                triangle.Fill.FillPattern.Value = 25; // Gradient fill pattern
+                triangle.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
+
+                // Set gradient direction (0 = horizontal left to right)
+                triangle.Fill.GradientFill.GradientDir.Value = 0;
+
+                // Clear any existing gradient stops
+                triangle.Fill.GradientFill.GradientStops.Clear();
+
+                // Add gradient stop at position 0 (red)
+                triangle.Fill.GradientFill.GradientStops.Add(
+                    new DoubleValue(0, MeasureConst.NUM),
+                    new ColorValue("#FF0000", MeasureConst.Undefined));
+
+                // Add gradient stop at position 1 (yellow)
+                triangle.Fill.GradientFill.GradientStops.Add(
+                    new DoubleValue(1, MeasureConst.NUM),
+                    new ColorValue("#FFFF00", MeasureConst.Undefined));
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

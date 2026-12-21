@@ -1,52 +1,62 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: RemoveHiddenInfoUtility <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found – \"{inputPath}\"");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Combine the hidden‑information flags that are supported.
-                // DataConnections flag is not available in this version, so we use Shapes, Masters, and Styles.
-                int flags = (int)(RemoveHiddenInfoItem.Shapes |
-                                   RemoveHiddenInfoItem.Masters |
-                                   RemoveHiddenInfoItem.Styles);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-                // Remove hidden information.
-                diagram.RemoveHiddenInformation(flags);
-                Console.WriteLine("Hidden information removed.");
+            // Check if the diagram contains hidden information
+            bool hasHiddenInfo = diagram.HasHiddenInfo();
 
-                // Save the cleaned diagram in VSDX format.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Cleaned diagram saved to \"{outputPath}\".");
-            }
+            // Record original file size for later comparison
+            long originalSize = new FileInfo(inputPath).Length;
+
+            // Combine flags to remove all supported hidden information
+            int removeFlags = (int)(
+                RemoveHiddenInfoItem.PersonalInfo |
+                RemoveHiddenInfoItem.Shapes |
+                RemoveHiddenInfoItem.Masters |
+                RemoveHiddenInfoItem.Styles |
+                RemoveHiddenInfoItem.DataRecordSets);
+
+            // Remove hidden information based on the combined flags
+            diagram.RemoveHiddenInformation(removeFlags);
+
+            // Remove any VBA project data if present
+            diagram.VbProjectData = null;
+
+            // Save the cleaned diagram to the output file in VSDX format
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+
+            // Record cleaned file size
+            long cleanedSize = new FileInfo(outputPath).Length;
+
+            // Log results
+            Console.WriteLine($"Hidden information present before removal: {hasHiddenInfo}");
+            Console.WriteLine($"Original file size: {originalSize} bytes");
+            Console.WriteLine($"Cleaned file size: {cleanedSize} bytes");
+            Console.WriteLine($"Data removed: {originalSize - cleanedSize} bytes");
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing.
+            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

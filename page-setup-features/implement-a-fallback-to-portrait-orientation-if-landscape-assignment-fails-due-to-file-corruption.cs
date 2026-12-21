@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input and output file paths
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,43 +19,48 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram inside a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages to set orientation
-                foreach (Page page in diagram.Pages)
+                try
                 {
-                    try
+                    // Attempt to set page orientation to Landscape for all pages
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Attempt to set Landscape orientation
                         page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                     }
-                    catch (Exception exLandscape)
-                    {
-                        // Log the failure and attempt fallback to Portrait
-                        Console.Error.WriteLine($"Failed to set Landscape orientation for page '{page.Name}': {exLandscape.Message}");
 
-                        try
+                    // Save the diagram with the new orientation
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
+                catch (Exception ex)
+                {
+                    // Log the failure of Landscape assignment
+                    Console.Error.WriteLine($"Failed to set Landscape orientation: {ex.Message}");
+
+                    try
+                    {
+                        // Fallback: set page orientation to Portrait for all pages
+                        foreach (Page page in diagram.Pages)
                         {
-                            // Fallback: set Portrait orientation
                             page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Portrait;
                         }
-                        catch (Exception exPortrait)
-                        {
-                            // Log if even the fallback fails
-                            Console.Error.WriteLine($"Failed to set Portrait orientation for page '{page.Name}': {exPortrait.Message}");
-                        }
+
+                        // Save the diagram with the fallback orientation
+                        diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    }
+                    catch (Exception exFallback)
+                    {
+                        // Log any failure during the fallback attempt
+                        Console.Error.WriteLine($"Failed to set Portrait orientation: {exFallback.Message}");
                     }
                 }
-
-                // Save the modified diagram to the specified output path
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // General error handling for diagram loading/saving
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Log any errors that occur while loading the diagram
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }
 }

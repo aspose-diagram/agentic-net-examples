@@ -6,28 +6,21 @@ using Aspose.Diagram.Saving;
 
 class CustomStreamProvider : IStreamProvider
 {
-    // Initialize a custom stream for each resource during HTML export
+    // Initialize the stream for a given resource during HTML export.
     public void InitStream(StreamProviderOptions options)
     {
-        // Create a folder to store custom resources
-        string resourcesDir = Path.Combine(Directory.GetCurrentDirectory(), "custom_resources");
-        Directory.CreateDirectory(resourcesDir);
+        // Set a custom base path for resources (optional).
+        options.CustomPath = "custom_resources";
 
-        // Use the default file name provided by Aspose
-        string fileName = Path.GetFileName(options.DefaultPath);
-        string fullPath = Path.Combine(resourcesDir, fileName);
-
-        // Set a custom base URL (relative path) for the resources
-        options.CustomPath = "custom_resources/";
-
-        // Open a file stream that Aspose will write the resource into
-        options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+        // Provide a memory stream to capture the resource data.
+        options.Stream = new MemoryStream();
     }
 
-    // Close the stream after Aspose finishes writing the resource
+    // Clean up the stream after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
-        options.Stream?.Close();
+        // Dispose the stream if it was created.
+        options.Stream?.Dispose();
     }
 }
 
@@ -35,79 +28,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
+        // Output HTML files for the two scenarios.
+        string outputHtmlPath = "output.html";
+        string outputHtmlWithProviderPath = "output_with_provider.html";
 
-        // Guard against missing input file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prepare output file paths
-        string outputDirectory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-        string outputNoProvider = Path.Combine(outputDirectory, "output_no_provider.html");
-        string outputWithProvider = Path.Combine(outputDirectory, "output_with_provider.html");
-
-        // Stopwatch for performance measurement
-        Stopwatch stopwatch = new Stopwatch();
-
         // ------------------------------
-        // Conversion without IStreamProvider
+        // Convert without custom IStreamProvider.
         // ------------------------------
         try
         {
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Start timing.
+                Stopwatch stopwatch = Stopwatch.StartNew();
+
+                // Default HTML save options.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                stopwatch.Start();
-                diagram.Save(outputNoProvider, htmlOptions);
-                stopwatch.Stop();
-            }
+                // Save the diagram to HTML.
+                diagram.Save(outputHtmlPath, htmlOptions);
 
-            Console.WriteLine($"Conversion without IStreamProvider took {stopwatch.ElapsedMilliseconds} ms.");
+                // Stop timing.
+                stopwatch.Stop();
+                Console.WriteLine($"HTML conversion without custom IStreamProvider took {stopwatch.ElapsedMilliseconds} ms.");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during conversion without IStreamProvider: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error during HTML conversion without provider: {ex.Message}");
         }
 
-        // Reset stopwatch for the next measurement
-        stopwatch.Reset();
-
         // ------------------------------
-        // Conversion with custom IStreamProvider
+        // Convert with custom IStreamProvider.
         // ------------------------------
         try
         {
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Start timing.
+                Stopwatch stopwatch = Stopwatch.StartNew();
+
+                // HTML save options with custom stream provider.
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions
                 {
-                    // Assign the custom stream provider
                     StreamProvider = new CustomStreamProvider()
                 };
 
-                stopwatch.Start();
-                diagram.Save(outputWithProvider, htmlOptions);
-                stopwatch.Stop();
-            }
+                // Save the diagram to HTML using the custom provider.
+                diagram.Save(outputHtmlWithProviderPath, htmlOptions);
 
-            Console.WriteLine($"Conversion with IStreamProvider took {stopwatch.ElapsedMilliseconds} ms.");
+                // Stop timing.
+                stopwatch.Stop();
+                Console.WriteLine($"HTML conversion with custom IStreamProvider took {stopwatch.ElapsedMilliseconds} ms.");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during conversion with IStreamProvider: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error during HTML conversion with provider: {ex.Message}");
         }
     }
 }

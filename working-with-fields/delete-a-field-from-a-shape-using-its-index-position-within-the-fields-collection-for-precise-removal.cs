@@ -1,97 +1,78 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expecting four arguments: input diagram path, output diagram path, shape ID, field index
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <outputPath> <shapeId> <fieldIndex>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-        string fieldIndexArg = args[3];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID and field index
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        if (!int.TryParse(fieldIndexArg, out int fieldIndex))
-        {
-            Console.Error.WriteLine($"Invalid field index: {fieldIndexArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                Shape targetShape = null;
+                // Define the page and shape indexes (example: first page, first shape)
+                int pageIndex = 0;
+                int shapeIndex = 0;
+                int fieldIndex = 0; // Index of the field to delete within the shape's Fields collection
 
-                // Locate the shape by ID across all pages
-                foreach (Page page in diagram.Pages)
+                // Ensure the page index is valid
+                if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
                 {
-                    // GetShape returns null if not found
-                    Shape shape = page.Shapes.GetShape(shapeId);
-                    if (shape != null)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
+                    Console.Error.WriteLine("Invalid page index.");
                     return;
                 }
 
-                // Ensure the shape is not marked as deleted
-                if (targetShape.Del == BOOL.True)
+                // Retrieve the target page
+                Page page = diagram.Pages[pageIndex];
+
+                // Ensure the shape index is valid
+                if (shapeIndex < 0 || shapeIndex >= page.Shapes.Count)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} is marked as deleted.");
+                    Console.Error.WriteLine("Invalid shape index.");
                     return;
                 }
 
-                // Validate field index range
-                if (fieldIndex < 0 || fieldIndex >= targetShape.Fields.Count)
+                // Retrieve the target shape
+                Shape shape = page.Shapes[shapeIndex];
+
+                // Skip deleted shapes
+                if (shape.Del == BOOL.True)
                 {
-                    Console.Error.WriteLine($"Field index {fieldIndex} is out of range. Shape has {targetShape.Fields.Count} fields.");
+                    Console.Error.WriteLine("Target shape is marked as deleted.");
                     return;
                 }
 
-                // Retrieve the field at the specified index
-                Field fieldToRemove = targetShape.Fields[fieldIndex];
+                // Ensure the field index is within bounds
+                if (fieldIndex < 0 || fieldIndex >= shape.Fields.Count)
+                {
+                    Console.Error.WriteLine("Invalid field index.");
+                    return;
+                }
+
+                // Get the field to remove
+                Field fieldToRemove = shape.Fields[fieldIndex];
 
                 // Remove the field from the shape
-                targetShape.Fields.Remove(fieldToRemove);
+                shape.Fields.Remove(fieldToRemove);
 
-                // Save the modified diagram to the output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Field at index {fieldIndex} removed from shape {shapeId}. Diagram saved to {outputPath}.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

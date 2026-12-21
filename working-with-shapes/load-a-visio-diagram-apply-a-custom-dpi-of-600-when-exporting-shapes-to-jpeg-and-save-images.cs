@@ -7,85 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for JPEG images
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output folder exists (create if necessary).
-        try
-        {
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image export options with a custom DPI of 600.
-                ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Jpeg)
-                {
-                    // Set the resolution (DPI) for the exported image.
-                    Resolution = 600f,
-                    // Set JPEG quality (0‑100). 100 = best quality.
-                    JpegQuality = 100,
-                    // Do not export hidden shapes.
-                    ExportHiddenPage = false
-                };
+                // Configure image save options for JPEG with 600 DPI
+                ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Jpeg);
+                imgOptions.Resolution = 600f;          // Set DPI (resolution)
+                imgOptions.JpegQuality = 90;           // Optional: set JPEG quality
+                imgOptions.ExportHiddenPage = false;   // Do not export hidden pages
 
-                // Iterate through each page.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                int pageIndex = 0;
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate through each shape on the page.
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Build a unique file name for the shape image.
-                        string shapeFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_Page{pageIndex + 1}_Shape{shape.ID}.jpg";
-                        string shapeFilePath = Path.Combine(outputFolder, shapeFileName);
+                        // Build a unique file name for each shape
+                        string shapeFileName = $"shape_page{pageIndex}_id{shape.ID}.jpg";
+                        string outputPath = Path.Combine(outputFolder, shapeFileName);
 
                         try
                         {
-                            // Export the current shape to JPEG using the configured options.
-                            shape.ToImage(shapeFilePath, imgOptions);
-                            Console.WriteLine($"Exported shape ID {shape.ID} to '{shapeFilePath}'.");
+                            // Export the shape to JPEG using the configured DPI
+                            shape.ToImage(outputPath, imgOptions);
                         }
-                        catch (Exception shapeEx)
+                        catch (Exception exShape)
                         {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page {pageIndex + 1}: {shapeEx.Message}");
+                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page {pageIndex}: {exShape.Message}");
                         }
                     }
+                    pageIndex++;
                 }
             }
         }
         catch (Exception ex)
         {
-            // Catch any errors that occur during diagram loading or processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

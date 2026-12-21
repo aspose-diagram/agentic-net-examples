@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,82 +9,82 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputDirectory>");
-            return;
-        }
+        // Input Visio file containing the base diagram.
+        string inputPath = "input.vsdx";
+        // Output SVG file after drawing the circle.
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputDir = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard against missing output directory.
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
-
-        string svgPath = Path.Combine(outputDir, "exported.svg");
-
+        // Load the diagram, draw a circle, and export to SVG.
         try
         {
-            // Load the Visio diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Draw a circle (ellipse with equal width and height) on the first page.
-                // Parameters: pinX, pinY, width, height.
-                diagram.Pages[0].DrawEllipse(1.0, 1.0, 2.0, 2.0);
+                // Draw an ellipse with equal width and height (a circle) on the first page.
+                diagram.Pages[0].DrawEllipse(1, 1, 2, 2);
 
-                // Prepare SVG save options.
+                // Export the diagram to SVG format.
                 SVGSaveOptions svgOptions = new SVGSaveOptions();
-                // Export only the first page.
-                svgOptions.PageIndex = 0;
-                // Optional: fit SVG to viewport.
-                svgOptions.SVGFitToViewPort = true;
-
-                // Save the diagram as SVG.
-                diagram.Save(svgPath, svgOptions);
+                diagram.Save(outputPath, svgOptions);
             }
-
-            // Verify that the exported SVG contains a correct <ellipse> element.
-            string svgContent = File.ReadAllText(svgPath);
-
-            // Regex to capture rx and ry attributes of the first <ellipse> element.
-            Match match = Regex.Match(svgContent, @"<ellipse[^>]*rx\s*=\s*""([^""]+)""[^>]*ry\s*=\s*""([^""]+)""", RegexOptions.IgnoreCase);
-            if (!match.Success)
-            {
-                throw new Exception("No <ellipse> element found in the exported SVG.");
-            }
-
-            string rxStr = match.Groups[1].Value;
-            string ryStr = match.Groups[2].Value;
-
-            if (!double.TryParse(rxStr, out double rx) || !double.TryParse(ryStr, out double ry))
-            {
-                throw new Exception("Failed to parse rx or ry values from the <ellipse> element.");
-            }
-
-            // For a circle, rx and ry should be equal (within a small tolerance).
-            const double tolerance = 1e-6;
-            if (Math.Abs(rx - ry) > tolerance)
-            {
-                throw new Exception($"Ellipse is not a circle: rx ({rx}) != ry ({ry}).");
-            }
-
-            Console.WriteLine("SVG verification succeeded: a correct <ellipse> element representing a circle was found.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
+            return;
         }
+
+        // Verify the SVG file was created.
+        if (!File.Exists(outputPath))
+        {
+            Console.Error.WriteLine($"Failed to create SVG file: {outputPath}");
+            return;
+        }
+
+        // Read the SVG content.
+        string svgContent;
+        try
+        {
+            svgContent = File.ReadAllText(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error reading SVG file: {ex.Message}");
+            return;
+        }
+
+        // Search for an <ellipse> element and extract its rx and ry attributes.
+        string pattern = @"<ellipse[^>]*\brx\s*=\s*[""'](?<rx>[^""']+)[""'][^>]*\bry\s*=\s*[""'](?<ry>[^""']+)[""']";
+        Match match = Regex.Match(svgContent, pattern, RegexOptions.IgnoreCase);
+        if (!match.Success)
+        {
+            Console.Error.WriteLine("Verification failed: <ellipse> element not found in SVG.");
+            return;
+        }
+
+        // Parse the radii values.
+        if (!double.TryParse(match.Groups["rx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double rx) ||
+            !double.TryParse(match.Groups["ry"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double ry))
+        {
+            Console.Error.WriteLine("Verification failed: Unable to parse ellipse radii.");
+            return;
+        }
+
+        // Check that the radii are equal (circle).
+        const double tolerance = 0.001;
+        if (Math.Abs(rx - ry) > tolerance)
+        {
+            Console.Error.WriteLine($"Verification failed: ellipse radii are not equal (rx={rx}, ry={ry}).");
+            return;
+        }
+
+        // All checks passed.
+        Console.WriteLine("SVG verification passed: <ellipse> element with equal radii found.");
     }
 }

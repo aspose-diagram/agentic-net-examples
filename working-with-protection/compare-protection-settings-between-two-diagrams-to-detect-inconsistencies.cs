@@ -6,82 +6,145 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramPath1> <DiagramPath2>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath1 = args[0];
-        string diagramPath2 = args[1];
-
-        // Guard against missing files.
-        if (!File.Exists(diagramPath1))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath1}");
-            return;
-        }
-        if (!File.Exists(diagramPath2))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath2}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the first diagram inside a using block.
-            using (Diagram diagram1 = new Diagram(diagramPath1))
+            // Load first diagram
+            using (Diagram firstDiagram = new Diagram(inputPath))
             {
-                // Load the second diagram inside a nested using block.
-                using (Diagram diagram2 = new Diagram(diagramPath2))
+                // Load second diagram
+                using (Diagram secondDiagram = new Diagram(secondPath))
                 {
-                    // Retrieve global protection settings from both diagrams.
-                    BOOL protectBkgnds1 = diagram1.DocumentSettings.ProtectBkgnds;
-                    BOOL protectBkgnds2 = diagram2.DocumentSettings.ProtectBkgnds;
+                    // Compare document-level protection settings
+                    CompareDocumentProtection(firstDiagram, secondDiagram);
 
-                    BOOL protectMasters1 = diagram1.DocumentSettings.ProtectMasters;
-                    BOOL protectMasters2 = diagram2.DocumentSettings.ProtectMasters;
-
-                    BOOL protectShapes1 = diagram1.DocumentSettings.ProtectShapes;
-                    BOOL protectShapes2 = diagram2.DocumentSettings.ProtectShapes;
-
-                    BOOL protectStyles1 = diagram1.DocumentSettings.ProtectStyles;
-                    BOOL protectStyles2 = diagram2.DocumentSettings.ProtectStyles;
-
-                    bool anyMismatch = false;
-
-                    // Compare each protection flag and report mismatches.
-                    anyMismatch |= ReportMismatch("ProtectBkgnds", protectBkgnds1, protectBkgnds2);
-                    anyMismatch |= ReportMismatch("ProtectMasters", protectMasters1, protectMasters2);
-                    anyMismatch |= ReportMismatch("ProtectShapes", protectShapes1, protectShapes2);
-                    anyMismatch |= ReportMismatch("ProtectStyles", protectStyles1, protectStyles2);
-
-                    if (!anyMismatch)
-                    {
-                        Console.WriteLine("All global protection settings match between the two diagrams.");
-                    }
+                    // Compare shape-level protection settings page by page
+                    CompareShapeProtection(firstDiagram, secondDiagram);
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
             Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
         }
     }
 
-    /// <summary>
-    /// Compares two BOOL protection values and writes a message if they differ.
-    /// Returns true if a mismatch was found.
-    /// </summary>
-    private static bool ReportMismatch(string settingName, BOOL value1, BOOL value2)
+    // Compare global document protection flags
+    private static void CompareDocumentProtection(Diagram first, Diagram second)
     {
-        if (value1 != value2)
+        // ProtectBkgnds
+        if (first.DocumentSettings.ProtectBkgnds != second.DocumentSettings.ProtectBkgnds)
         {
-            Console.WriteLine($"Mismatch in {settingName}: Diagram1 = {value1}, Diagram2 = {value2}");
-            return true;
+            Console.WriteLine($"ProtectBkgnds mismatch: first={first.DocumentSettings.ProtectBkgnds}, second={second.DocumentSettings.ProtectBkgnds}");
         }
-        return false;
+
+        // ProtectMasters
+        if (first.DocumentSettings.ProtectMasters != second.DocumentSettings.ProtectMasters)
+        {
+            Console.WriteLine($"ProtectMasters mismatch: first={first.DocumentSettings.ProtectMasters}, second={second.DocumentSettings.ProtectMasters}");
+        }
+
+        // ProtectShapes
+        if (first.DocumentSettings.ProtectShapes != second.DocumentSettings.ProtectShapes)
+        {
+            Console.WriteLine($"ProtectShapes mismatch: first={first.DocumentSettings.ProtectShapes}, second={second.DocumentSettings.ProtectShapes}");
+        }
+
+        // ProtectStyles
+        if (first.DocumentSettings.ProtectStyles != second.DocumentSettings.ProtectStyles)
+        {
+            Console.WriteLine($"ProtectStyles mismatch: first={first.DocumentSettings.ProtectStyles}, second={second.DocumentSettings.ProtectStyles}");
+        }
+    }
+
+    // Compare shape-level protection settings
+    private static void CompareShapeProtection(Diagram first, Diagram second)
+    {
+        // Iterate through pages by index
+        for (int pageIndex = 0; pageIndex < first.Pages.Count; pageIndex++)
+        {
+            // Ensure second diagram has the same number of pages
+            if (pageIndex >= second.Pages.Count)
+            {
+                Console.WriteLine($"Second diagram missing page index {pageIndex}");
+                continue;
+            }
+
+            Page firstPage = first.Pages[pageIndex];
+            Page secondPage = second.Pages[pageIndex];
+
+            // Iterate through shapes in the first page
+            foreach (Shape firstShape in firstPage.Shapes)
+            {
+                // Skip deleted shapes
+                if (firstShape.Del == BOOL.True)
+                    continue;
+
+                // Try to find matching shape by ID in the second page
+                Shape? secondShape = null;
+                try
+                {
+                    secondShape = secondPage.Shapes.GetShape(firstShape.ID);
+                }
+                catch
+                {
+                    // Shape not found
+                }
+
+                if (secondShape == null || secondShape.Del == BOOL.True)
+                {
+                    Console.WriteLine($"Shape ID {firstShape.ID} on page {pageIndex} missing or deleted in second diagram.");
+                    continue;
+                }
+
+                // Compare each lock property
+                CompareLockProperty("LockAspect", firstShape, secondShape, s => s.Protection.LockAspect.Value);
+                CompareLockProperty("LockBegin", firstShape, secondShape, s => s.Protection.LockBegin.Value);
+                CompareLockProperty("LockCalcWH", firstShape, secondShape, s => s.Protection.LockCalcWH.Value);
+                CompareLockProperty("LockCrop", firstShape, secondShape, s => s.Protection.LockCrop.Value);
+                CompareLockProperty("LockCustProp", firstShape, secondShape, s => s.Protection.LockCustProp.Value);
+                CompareLockProperty("LockDelete", firstShape, secondShape, s => s.Protection.LockDelete.Value);
+                CompareLockProperty("LockEnd", firstShape, secondShape, s => s.Protection.LockEnd.Value);
+                CompareLockProperty("LockFormat", firstShape, secondShape, s => s.Protection.LockFormat.Value);
+                CompareLockProperty("LockFromGroupFormat", firstShape, secondShape, s => s.Protection.LockFromGroupFormat.Value);
+                CompareLockProperty("LockGroup", firstShape, secondShape, s => s.Protection.LockGroup.Value);
+                CompareLockProperty("LockHeight", firstShape, secondShape, s => s.Protection.LockHeight.Value);
+                CompareLockProperty("LockMoveX", firstShape, secondShape, s => s.Protection.LockMoveX.Value);
+                CompareLockProperty("LockMoveY", firstShape, secondShape, s => s.Protection.LockMoveY.Value);
+                CompareLockProperty("LockRotate", firstShape, secondShape, s => s.Protection.LockRotate.Value);
+                CompareLockProperty("LockSelect", firstShape, secondShape, s => s.Protection.LockSelect.Value);
+                CompareLockProperty("LockTextEdit", firstShape, secondShape, s => s.Protection.LockTextEdit.Value);
+                CompareLockProperty("LockThemeColors", firstShape, secondShape, s => s.Protection.LockThemeColors.Value);
+                CompareLockProperty("LockThemeEffects", firstShape, secondShape, s => s.Protection.LockThemeEffects.Value);
+                CompareLockProperty("LockVtxEdit", firstShape, secondShape, s => s.Protection.LockVtxEdit.Value);
+                CompareLockProperty("LockWidth", firstShape, secondShape, s => s.Protection.LockWidth.Value);
+            }
+        }
+    }
+
+    // Helper to compare a specific lock property and report mismatches
+    private static void CompareLockProperty(string propertyName, Shape firstShape, Shape secondShape, Func<Shape, BOOL> getter)
+    {
+        BOOL firstValue = getter(firstShape);
+        BOOL secondValue = getter(secondShape);
+        if (firstValue != secondValue)
+        {
+            Console.WriteLine($"Shape ID {firstShape.ID} property {propertyName} mismatch: first={firstValue}, second={secondValue}");
+        }
     }
 }

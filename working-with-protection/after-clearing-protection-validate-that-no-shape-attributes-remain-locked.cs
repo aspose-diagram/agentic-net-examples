@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,24 +19,29 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // -----------------------------------------------------------------
-            // Step 1: Clear all shape protection flags.
+            // Clear document‑level protection flags
             // -----------------------------------------------------------------
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
-            {
-                var page = diagram.Pages[pageIndex];
+            diagram.DocumentSettings.ProtectBkgnds = BOOL.False;
+            diagram.DocumentSettings.ProtectMasters = BOOL.False;
+            diagram.DocumentSettings.ProtectShapes = BOOL.False;
+            diagram.DocumentSettings.ProtectStyles = BOOL.False;
 
-                // Iterate through each shape on the page.
+            // -----------------------------------------------------------------
+            // Iterate through all pages and shapes to clear shape protection
+            // -----------------------------------------------------------------
+            foreach (Page page in diagram.Pages)
+            {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Clear each protection flag by setting it to FALSE.
+                    // Clear each lock property on the shape
                     shape.Protection.LockAspect.Value = BOOL.False;
                     shape.Protection.LockBegin.Value = BOOL.False;
                     shape.Protection.LockCalcWH.Value = BOOL.False;
@@ -67,72 +66,75 @@ class Program
             }
 
             // -----------------------------------------------------------------
-            // Step 2: Validate that no protection flags remain set to TRUE.
+            // Validation: ensure no protection flags remain set
             // -----------------------------------------------------------------
             bool anyLocked = false;
 
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Validate document‑level protection
+            if (diagram.DocumentSettings.ProtectBkgnds != BOOL.False ||
+                diagram.DocumentSettings.ProtectMasters != BOOL.False ||
+                diagram.DocumentSettings.ProtectShapes != BOOL.False ||
+                diagram.DocumentSettings.ProtectStyles != BOOL.False)
             {
-                var page = diagram.Pages[pageIndex];
+                Console.Error.WriteLine("Document-level protection flags are not fully cleared.");
+                anyLocked = true;
+            }
 
+            // Validate each shape's lock properties
+            foreach (Page page in diagram.Pages)
+            {
                 foreach (Shape shape in page.Shapes)
                 {
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Helper local function to test a flag.
-                    void CheckFlag(string flagName, BOOL flagValue)
+                    // Helper local function to check a lock property
+                    void CheckLock(string name, BOOL value)
                     {
-                        if (flagValue == BOOL.True)
+                        if (value != BOOL.False)
                         {
+                            Console.Error.WriteLine($"Shape ID {shape.ID} on page {page.Name} has lock '{name}' still enabled.");
                             anyLocked = true;
-                            Console.Error.WriteLine($"Shape ID {shape.ID} on page {pageIndex} still has locked flag: {flagName}");
                         }
                     }
 
-                    // Evaluate each protection flag.
-                    CheckFlag(nameof(shape.Protection.LockAspect), shape.Protection.LockAspect.Value);
-                    CheckFlag(nameof(shape.Protection.LockBegin), shape.Protection.LockBegin.Value);
-                    CheckFlag(nameof(shape.Protection.LockCalcWH), shape.Protection.LockCalcWH.Value);
-                    CheckFlag(nameof(shape.Protection.LockCrop), shape.Protection.LockCrop.Value);
-                    CheckFlag(nameof(shape.Protection.LockCustProp), shape.Protection.LockCustProp.Value);
-                    CheckFlag(nameof(shape.Protection.LockDelete), shape.Protection.LockDelete.Value);
-                    CheckFlag(nameof(shape.Protection.LockEnd), shape.Protection.LockEnd.Value);
-                    CheckFlag(nameof(shape.Protection.LockFormat), shape.Protection.LockFormat.Value);
-                    CheckFlag(nameof(shape.Protection.LockFromGroupFormat), shape.Protection.LockFromGroupFormat.Value);
-                    CheckFlag(nameof(shape.Protection.LockGroup), shape.Protection.LockGroup.Value);
-                    CheckFlag(nameof(shape.Protection.LockHeight), shape.Protection.LockHeight.Value);
-                    CheckFlag(nameof(shape.Protection.LockMoveX), shape.Protection.LockMoveX.Value);
-                    CheckFlag(nameof(shape.Protection.LockMoveY), shape.Protection.LockMoveY.Value);
-                    CheckFlag(nameof(shape.Protection.LockRotate), shape.Protection.LockRotate.Value);
-                    CheckFlag(nameof(shape.Protection.LockSelect), shape.Protection.LockSelect.Value);
-                    CheckFlag(nameof(shape.Protection.LockTextEdit), shape.Protection.LockTextEdit.Value);
-                    CheckFlag(nameof(shape.Protection.LockThemeColors), shape.Protection.LockThemeColors.Value);
-                    CheckFlag(nameof(shape.Protection.LockThemeEffects), shape.Protection.LockThemeEffects.Value);
-                    CheckFlag(nameof(shape.Protection.LockVtxEdit), shape.Protection.LockVtxEdit.Value);
-                    CheckFlag(nameof(shape.Protection.LockWidth), shape.Protection.LockWidth.Value);
+                    CheckLock("LockAspect", shape.Protection.LockAspect.Value);
+                    CheckLock("LockBegin", shape.Protection.LockBegin.Value);
+                    CheckLock("LockCalcWH", shape.Protection.LockCalcWH.Value);
+                    CheckLock("LockCrop", shape.Protection.LockCrop.Value);
+                    CheckLock("LockCustProp", shape.Protection.LockCustProp.Value);
+                    CheckLock("LockDelete", shape.Protection.LockDelete.Value);
+                    CheckLock("LockEnd", shape.Protection.LockEnd.Value);
+                    CheckLock("LockFormat", shape.Protection.LockFormat.Value);
+                    CheckLock("LockFromGroupFormat", shape.Protection.LockFromGroupFormat.Value);
+                    CheckLock("LockGroup", shape.Protection.LockGroup.Value);
+                    CheckLock("LockHeight", shape.Protection.LockHeight.Value);
+                    CheckLock("LockMoveX", shape.Protection.LockMoveX.Value);
+                    CheckLock("LockMoveY", shape.Protection.LockMoveY.Value);
+                    CheckLock("LockRotate", shape.Protection.LockRotate.Value);
+                    CheckLock("LockSelect", shape.Protection.LockSelect.Value);
+                    CheckLock("LockTextEdit", shape.Protection.LockTextEdit.Value);
+                    CheckLock("LockThemeColors", shape.Protection.LockThemeColors.Value);
+                    CheckLock("LockThemeEffects", shape.Protection.LockThemeEffects.Value);
+                    CheckLock("LockVtxEdit", shape.Protection.LockVtxEdit.Value);
+                    CheckLock("LockWidth", shape.Protection.LockWidth.Value);
                 }
             }
 
-            if (!anyLocked)
+            if (anyLocked)
             {
-                Console.WriteLine("All shape protection flags have been successfully cleared.");
-            }
-            else
-            {
-                Console.Error.WriteLine("Some shape protection flags remain set. See messages above.");
+                throw new Exception("Validation failed: some protection flags remain set.");
             }
 
             // -----------------------------------------------------------------
-            // Step 3: Save the modified diagram.
+            // Save the cleaned diagram
             // -----------------------------------------------------------------
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

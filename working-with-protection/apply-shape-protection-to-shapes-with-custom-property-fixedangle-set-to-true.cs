@@ -6,67 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
                 foreach (Shape shape in page.Shapes)
                 {
-                    bool hasFixedAngleTrue = false;
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                    // Examine each custom property (Prop) of the shape.
+                    // Check each custom property of the shape
                     foreach (Prop prop in shape.Props)
                     {
-                        // Look for a property named "FixedAngle".
+                        // Look for the "FixedAngle" property
                         if (prop.Name == "FixedAngle")
                         {
-                            // Ensure the value cell is present and compare its string value.
-                            if (prop.Value != null && prop.Value.Val != null &&
-                                string.Equals(prop.Value.Val, "true", StringComparison.OrdinalIgnoreCase))
+                            // If the property value is true (case-insensitive), apply protection
+                            if (string.Equals(prop.Value.Val, "True", StringComparison.OrdinalIgnoreCase))
                             {
-                                hasFixedAngleTrue = true;
-                                break;
+                                // Lock rotation to prevent angle changes
+                                shape.Protection.LockRotate.Value = BOOL.True;
                             }
+                            // No need to check other properties once found
+                            break;
                         }
-                    }
-
-                    // If the shape has FixedAngle = true, apply rotation lock protection.
-                    if (hasFixedAngleTrue && shape.Protection != null)
-                    {
-                        // Lock the rotation of the shape.
-                        shape.Protection.LockRotate.Value = BOOL.True;
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

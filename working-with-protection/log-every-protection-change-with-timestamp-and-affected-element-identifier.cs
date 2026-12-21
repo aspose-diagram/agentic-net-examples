@@ -6,71 +6,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load the diagram inside a using block
         try
         {
-            // Load the Visio diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ---------- Global diagram protection ----------
-                // Example: protect backgrounds.
-                diagram.DocumentSettings.ProtectBkgnds = BOOL.True;
-                LogProtectionChange("Document", "ProtectBkgnds", BOOL.True);
+                // ----- Document-level protection changes -----
+                // Protect shapes
+                diagram.DocumentSettings.ProtectShapes = BOOL.True;
+                Console.WriteLine($"{DateTime.Now:O} - Document protection changed: ProtectShapes = TRUE");
 
-                // ---------- Shape‑level protection ----------
-                // Ensure there is at least one page and one shape.
+                // Protect masters
+                diagram.DocumentSettings.ProtectMasters = BOOL.True;
+                Console.WriteLine($"{DateTime.Now:O} - Document protection changed: ProtectMasters = TRUE");
+
+                // Protect backgrounds
+                diagram.DocumentSettings.ProtectBkgnds = BOOL.True;
+                Console.WriteLine($"{DateTime.Now:O} - Document protection changed: ProtectBkgnds = TRUE");
+
+                // Protect styles
+                diagram.DocumentSettings.ProtectStyles = BOOL.True;
+                Console.WriteLine($"{DateTime.Now:O} - Document protection changed: ProtectStyles = TRUE");
+
+                // ----- Shape-level protection changes -----
+                // Ensure there is at least one page and one shape
                 if (diagram.Pages.Count > 0 && diagram.Pages[0].Shapes.Count > 0)
                 {
-                    // Retrieve the first shape on the first page.
-                    Shape shape = diagram.Pages[0].Shapes.GetShape(0);
-                    long shapeId = shape.ID;
+                    // Get the first shape on the first page
+                    long shapeId = diagram.Pages[0].Shapes[0].ID;
+                    Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
 
-                    // Lock the aspect ratio of the shape.
+                    // Lock aspect ratio
                     shape.Protection.LockAspect.Value = BOOL.True;
-                    LogProtectionChange($"Shape ID {shapeId}", "LockAspect", BOOL.True);
+                    Console.WriteLine($"{DateTime.Now:O} - Shape protection changed: Shape ID {shapeId}, LockAspect = TRUE");
 
-                    // Lock movement on the X axis.
+                    // Lock deletion
+                    shape.Protection.LockDelete.Value = BOOL.True;
+                    Console.WriteLine($"{DateTime.Now:O} - Shape protection changed: Shape ID {shapeId}, LockDelete = TRUE");
+
+                    // Lock movement in X direction
                     shape.Protection.LockMoveX.Value = BOOL.True;
-                    LogProtectionChange($"Shape ID {shapeId}", "LockMoveX", BOOL.True);
+                    Console.WriteLine($"{DateTime.Now:O} - Shape protection changed: Shape ID {shapeId}, LockMoveX = TRUE");
+
+                    // Lock movement in Y direction
+                    shape.Protection.LockMoveY.Value = BOOL.True;
+                    Console.WriteLine($"{DateTime.Now:O} - Shape protection changed: Shape ID {shapeId}, LockMoveY = TRUE");
+
+                    // Lock rotation
+                    shape.Protection.LockRotate.Value = BOOL.True;
+                    Console.WriteLine($"{DateTime.Now:O} - Shape protection changed: Shape ID {shapeId}, LockRotate = TRUE");
                 }
                 else
                 {
-                    Console.Error.WriteLine("The diagram does not contain any pages or shapes to modify.");
+                    Console.WriteLine($"{DateTime.Now:O} - No pages or shapes found to apply shape-level protection.");
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"{DateTime.Now:O} - Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any Aspose or I/O errors.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Logs a protection change with a timestamp, the affected element, the property name, and the new value.
-    /// </summary>
-    static void LogProtectionChange(string elementIdentifier, string propertyName, BOOL newValue)
-    {
-        string timestamp = DateTime.Now.ToString("u"); // Universal sortable format.
-        Console.WriteLine($"{timestamp} - Protection changed: {elementIdentifier}, {propertyName} = {newValue}");
     }
 }

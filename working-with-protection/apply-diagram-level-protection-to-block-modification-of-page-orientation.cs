@@ -6,41 +6,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (provide via command line or use defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output_protected.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // TODO: Apply diagram‑level protection to block page orientation changes.
-                // The Aspose.Diagram API does not expose a direct property for locking page orientation.
-                // When such a property becomes available (e.g., a LockPageSetup cell on the page sheet),
-                // set its value to BOOL.True here.
+                // Apply diagram-level protection (available protections)
+                diagram.DocumentSettings.ProtectShapes = BOOL.True;
+                diagram.DocumentSettings.ProtectMasters = BOOL.True;
+                diagram.DocumentSettings.ProtectStyles = BOOL.True;
+                diagram.DocumentSettings.ProtectBkgnds = BOOL.True;
 
-                // Example placeholder (uncomment and adjust when the correct API is known):
-                // foreach (Page page in diagram.Pages)
-                // {
-                //     page.PageSheet.LockPageSetup.Value = BOOL.True;
-                // }
+                // Inform that page orientation locking is not supported
+                Console.WriteLine("Page orientation locking is not supported by Aspose.Diagram API.");
 
-                // Save the diagram with (potential) protection applied
+                // Save the protected diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

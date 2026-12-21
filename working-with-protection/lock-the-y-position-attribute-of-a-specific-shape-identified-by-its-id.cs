@@ -6,74 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file, shape ID, output file
-        if (args.Length != 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <shapeId> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the input Visio file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the shape ID (expected to be a numeric value)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Shape ID \"{shapeIdArg}\" is not a valid integer.");
-            return;
-        }
+        // ID of the shape whose Y‑position should be locked
+        long shapeId = 12345; // TODO: replace with the actual shape ID
 
         try
         {
-            // Load the diagram
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with the specified ID across all pages
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Assume the shape is on the first page; adjust if necessary
+            Page page = diagram.Pages[0];
+
+            // Retrieve the shape by its structural ID
+            Shape shape = page.Shapes.GetShape(shapeId);
+            if (shape == null)
             {
-                try
-                {
-                    // GetShape expects an int; cast the long ID safely
-                    Shape shape = page.Shapes.GetShape((int)shapeId);
-                    if (shape != null)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                catch
-                {
-                    // GetShape throws if the ID is not present on this page – ignore and continue
-                }
+                Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                return;
             }
 
-            if (targetShape == null)
+            // Ensure the shape is not marked for deletion
+            if (shape.Del == BOOL.True)
             {
-                Console.Error.WriteLine($"Error: No shape with ID {shapeId} was found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {shapeId} is marked for deletion.");
                 return;
             }
 
             // Lock the Y‑position (vertical movement) of the shape
-            // The corresponding protection property is LockMoveY
-            targetShape.Protection.LockMoveY.Value = BOOL.True;
+            shape.Protection.LockMoveY.Value = BOOL.True;
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape ID {shapeId} Y‑position locked successfully. Saved to \"{outputPath}\".");
+            Console.WriteLine($"Shape Y‑position locked and diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any Aspose or I/O errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,54 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages and shapes.
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram within a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all pages in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // Identify connector shapes (One‑dimensional shapes).
-                    if (shape.OneD)
+                    // Iterate through all shapes on the current page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Apply protection to the connector shape.
-                        shape.Protection.LockMoveX.Value = BOOL.True;
-                        shape.Protection.LockMoveY.Value = BOOL.True;
-                        shape.Protection.LockWidth.Value = BOOL.True;
-                        shape.Protection.LockHeight.Value = BOOL.True;
-                        shape.Protection.LockRotate.Value = BOOL.True;
-                        shape.Protection.LockVtxEdit.Value = BOOL.True;
+                        // Apply protection only to connector shapes (1‑D shapes)
+                        if (shape.OneD)
+                        {
+                            // Lock various aspects of the connector shape
+                            shape.Protection.LockAspect.Value = BOOL.True;
+                            shape.Protection.LockMoveX.Value = BOOL.True;
+                            shape.Protection.LockMoveY.Value = BOOL.True;
+                            shape.Protection.LockWidth.Value = BOOL.True;
+                            shape.Protection.LockHeight.Value = BOOL.True;
+                            shape.Protection.LockRotate.Value = BOOL.True;
+                            shape.Protection.LockVtxEdit.Value = BOOL.True;
+                        }
                     }
                 }
-            }
 
-            // Save the modified diagram.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

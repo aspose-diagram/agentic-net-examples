@@ -6,70 +6,79 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <areaThreshold>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string thresholdArg = args[2];
-
-        // Guard: ensure the input file exists.
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the area threshold.
-        if (!double.TryParse(thresholdArg, out double areaThreshold))
+        // Define the area threshold (in square inches)
+        double areaThreshold = 1.0;
+
+        Diagram diagram = null;
+
+        try
         {
-            Console.Error.WriteLine($"Invalid area threshold: {thresholdArg}");
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve shape dimensions (in inches).
+                    // Calculate shape area using width and height (in inches)
                     double width = shape.XForm.Width.Value;
                     double height = shape.XForm.Height.Value;
-
-                    // Compute the shape's area.
                     double area = width * height;
 
-                    // Apply protection if the area exceeds the threshold.
+                    // Apply protection if area exceeds the threshold
                     if (area > areaThreshold)
                     {
-                        // Lock various aspects of the shape using BOOL enum values.
+                        // Lock various shape aspects
                         shape.Protection.LockAspect.Value = BOOL.True;
+                        shape.Protection.LockBegin.Value = BOOL.True;
+                        shape.Protection.LockCalcWH.Value = BOOL.True;
+                        shape.Protection.LockCrop.Value = BOOL.True;
+                        shape.Protection.LockCustProp.Value = BOOL.True;
+                        shape.Protection.LockDelete.Value = BOOL.True;
+                        shape.Protection.LockEnd.Value = BOOL.True;
+                        shape.Protection.LockFormat.Value = BOOL.True;
+                        shape.Protection.LockFromGroupFormat.Value = BOOL.True;
+                        shape.Protection.LockGroup.Value = BOOL.True;
+                        shape.Protection.LockHeight.Value = BOOL.True;
                         shape.Protection.LockMoveX.Value = BOOL.True;
                         shape.Protection.LockMoveY.Value = BOOL.True;
-                        shape.Protection.LockWidth.Value = BOOL.True;
-                        shape.Protection.LockHeight.Value = BOOL.True;
                         shape.Protection.LockRotate.Value = BOOL.True;
+                        shape.Protection.LockSelect.Value = BOOL.True;
+                        shape.Protection.LockTextEdit.Value = BOOL.True;
+                        shape.Protection.LockThemeColors.Value = BOOL.True;
+                        shape.Protection.LockThemeEffects.Value = BOOL.True;
                         shape.Protection.LockVtxEdit.Value = BOOL.True;
+                        shape.Protection.LockWidth.Value = BOOL.True;
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

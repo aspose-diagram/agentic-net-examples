@@ -6,29 +6,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
+                // Ensure the diagram contains at least one page.
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
@@ -38,33 +32,26 @@ class Program
                 // Get the first page.
                 Page page = diagram.Pages[0];
 
-                // Find the first shape on the page to associate the comment with.
-                Shape targetShape = null;
-                foreach (Shape shape in page.Shapes)
+                // Ensure the page contains at least one shape.
+                if (page.Shapes.Count == 0)
                 {
-                    targetShape = shape;
-                    break;
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine("No shapes found on the first page to attach a comment.");
+                    Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Add a comment linked to the selected shape.
-                // The AddComment method associates the comment with the shape.
-                string commentText = "This is a new comment added via Aspose.Diagram.";
-                page.AddComment(targetShape, commentText);
+                // Retrieve the first shape on the page.
+                Shape shape = page.Shapes[0];
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Add a new comment associated with the selected shape.
+                page.AddComment(shape, "This is a new comment added via Aspose.Diagram.");
+
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
+            // Write any errors that occur during processing.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

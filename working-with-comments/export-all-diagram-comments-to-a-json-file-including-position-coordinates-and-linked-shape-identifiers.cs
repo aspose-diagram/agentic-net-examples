@@ -6,80 +6,71 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Simple DTO for JSON serialization
-    private class CommentInfo
-    {
-        public string Comment { get; set; }
-        public double X { get; set; }
-        public double Y { get; set; }
-        public int ShapeId { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "comments.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                var allComments = new List<CommentInfo>();
+                // Prepare a list to hold comment information for JSON serialization
+                var commentList = new List<object>();
 
-                // Iterate through each page in the diagram
+                // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Access page-level annotations (comments)
+                    // Access page-level annotations (comments) via the PageSheet
                     foreach (Annotation ann in page.PageSheet.Annotations)
                     {
-                        // Extract comment text safely
-                        string commentText = ann.Comment?.Value ?? string.Empty;
+                        // Retrieve the comment text; handle possible nulls safely
+                        string text = ann.Comment?.Value ?? string.Empty;
 
-                        // Extract position coordinates (X, Y) if available
-                        double x = ann.X?.Value ?? 0.0;
-                        double y = ann.Y?.Value ?? 0.0;
+                        // Position coordinates are not directly available on Annotation;
+                        // default to 0.0 for both X and Y as placeholders.
+                        double x = 0.0;
+                        double y = 0.0;
 
-                        // Extract linked shape identifier (0 if not linked)
+                        // ShapeID links the comment to a shape (0 if not linked)
                         int shapeId = ann.ShapeID;
 
-                        // Add to the collection
-                        allComments.Add(new CommentInfo
+                        // Build an anonymous object representing the comment data
+                        var commentInfo = new
                         {
-                            Comment = commentText,
+                            PageName = page.Name ?? "Unnamed",
+                            Text = text,
                             X = x,
                             Y = y,
-                            ShapeId = shapeId
-                        });
+                            ShapeID = shapeId
+                        };
+
+                        commentList.Add(commentInfo);
                     }
                 }
 
-                // Serialize the comments list to JSON with indentation
-                string json = JsonSerializer.Serialize(allComments, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize the comment list to JSON with indentation for readability
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(commentList, jsonOptions);
 
-                // Write JSON to the specified output file
+                // Write the JSON output to the specified file
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Exported {allComments.Count} comments to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -7,43 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
-        string visioPath = "input.vsdx";
-        if (!System.IO.File.Exists(visioPath))
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // Prepare an in‑memory DataTable to simulate a relational database table
+        // DataTable to simulate relational database table for comments
         DataTable commentTable = new DataTable("Comments");
         commentTable.Columns.Add("CommentText", typeof(string));
         commentTable.Columns.Add("ShapeID", typeof(int));
         commentTable.Columns.Add("ReviewerID", typeof(int));
-        commentTable.Columns.Add("PageIndex", typeof(int));
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(visioPath);
+            Diagram diagram = new Diagram(inputPath);
 
             // Iterate through each page in the diagram
-            int pageIndex = 0;
             foreach (Page page in diagram.Pages)
             {
-                // Access page‑level annotations (comments)
+                // Iterate through page-level annotations (comments)
                 foreach (Annotation annotation in page.PageSheet.Annotations)
                 {
-                    // Extract comment metadata
+                    // Extract comment text; fallback to empty string if null
                     string commentText = annotation.Comment?.Value ?? string.Empty;
+
+                    // ShapeID is stored as an integer; default to 0 if not set
                     int shapeId = annotation.ShapeID;
+
+                    // ReviewerID may be null; default to 0
                     int reviewerId = annotation.ReviewerID?.Value ?? 0;
 
                     // Add a row to the simulated database table
@@ -51,41 +48,35 @@ class Program
                     row["CommentText"] = commentText;
                     row["ShapeID"] = shapeId;
                     row["ReviewerID"] = reviewerId;
-                    row["PageIndex"] = pageIndex;
                     commentTable.Rows.Add(row);
                 }
-
-                pageIndex++;
             }
 
-            // Output the collected comment data to the console
-            Console.WriteLine("Exported comment metadata:");
+            // Output the collected comment metadata to the console
+            Console.WriteLine("Exported Comment Metadata:");
             foreach (DataRow row in commentTable.Rows)
             {
-                Console.WriteLine($"Page {row["PageIndex"]}, ShapeID {row["ShapeID"]}, ReviewerID {row["ReviewerID"]}, Comment: {row["CommentText"]}");
+                Console.WriteLine($"ShapeID: {row["ShapeID"]}, ReviewerID: {row["ReviewerID"]}, Comment: {row["CommentText"]}");
             }
 
             // -----------------------------------------------------------------
-            // Real database insertion example (commented out because external
-            // database drivers are not available in this environment):
-            //
+            // Real database insertion example (commented out):
+            // -----------------------------------------------------------------
             // using (var connection = new System.Data.SqlClient.SqlConnection("your-connection-string"))
             // {
             //     connection.Open();
             //     foreach (DataRow row in commentTable.Rows)
             //     {
             //         using (var command = new System.Data.SqlClient.SqlCommand(
-            //             "INSERT INTO Comments (CommentText, ShapeID, ReviewerID, PageIndex) VALUES (@text, @shape, @reviewer, @page)", connection))
+            //             "INSERT INTO Comments (CommentText, ShapeID, ReviewerID) VALUES (@text, @shapeId, @reviewerId)", connection))
             //         {
             //             command.Parameters.AddWithValue("@text", row["CommentText"]);
-            //             command.Parameters.AddWithValue("@shape", row["ShapeID"]);
-            //             command.Parameters.AddWithValue("@reviewer", row["ReviewerID"]);
-            //             command.Parameters.AddWithValue("@page", row["PageIndex"]);
+            //             command.Parameters.AddWithValue("@shapeId", row["ShapeID"]);
+            //             command.Parameters.AddWithValue("@reviewerId", row["ReviewerID"]);
             //             command.ExecuteNonQuery();
             //         }
             //     }
             // }
-            // -----------------------------------------------------------------
         }
         catch (Exception ex)
         {

@@ -6,42 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all annotations (comments) on the current page
+                    // Iterate through all annotations (comments) on the page
                     foreach (Annotation annotation in page.PageSheet.Annotations)
                     {
-                        // Retrieve the comment text; use empty string if null
+                        // Retrieve the comment text; handle possible nulls
                         string commentText = annotation.Comment?.Value ?? string.Empty;
 
-                        // Check if the comment text is empty or whitespace
+                        // Check for empty or whitespace-only comments
                         if (string.IsNullOrWhiteSpace(commentText))
                         {
-                            // Report a warning with page name and marker ID
-                            Console.WriteLine(
-                                $"Warning: Empty comment found on page '{page.Name}' (Marker ID: {annotation.MarkerIndex?.Value ?? 0}).");
+                            // Report a warning for the offending comment
+                            Console.WriteLine($"Warning: Empty comment found on page {page.Name} (MarkerIndex: {annotation.MarkerIndex?.Value})");
                         }
                     }
                 }

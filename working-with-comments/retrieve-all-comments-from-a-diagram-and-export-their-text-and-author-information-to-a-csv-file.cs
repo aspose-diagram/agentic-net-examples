@@ -1,22 +1,18 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "comments.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,50 +21,55 @@ class Program
 
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare to write CSV
-                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                // Build a map of reviewer IDs to reviewer names
+                Dictionary<int, string> reviewerMap = new Dictionary<int, string>();
+                foreach (Reviewer reviewer in diagram.DocumentSheet.Reviewers)
                 {
-                    // Write CSV header
-                    writer.WriteLine("\"PageName\",\"CommentText\",\"ReviewerID\",\"Date\"");
-
-                    // Iterate through all pages
-                    foreach (Page page in diagram.Pages)
+                    // Reviewer ID is stored in the IX property
+                    int reviewerId = reviewer.IX;
+                    string reviewerName = reviewer.Name?.Value ?? string.Empty;
+                    if (!reviewerMap.ContainsKey(reviewerId))
                     {
-                        // Page name may be null; use empty string if so
-                        string pageName = page.Name ?? string.Empty;
-
-                        // Iterate through annotations (comments) on the page
-                        foreach (Annotation annotation in page.PageSheet.Annotations)
-                        {
-                            // Retrieve comment text; fallback to empty string if null
-                            string commentText = annotation.Comment?.Value ?? string.Empty;
-
-                            // Retrieve reviewer ID; fallback to 0 if null
-                            int reviewerId = annotation.ReviewerID?.Value ?? 0;
-
-                            // Retrieve comment date; fallback to DateTime.MinValue if null
-                            DateTime date = annotation.Date?.Value ?? DateTime.MinValue;
-
-                            // Escape double quotes in fields
-                            string escPageName = $"\"{pageName.Replace("\"", "\"\"")}\"";
-                            string escComment = $"\"{commentText.Replace("\"", "\"\"")}\"";
-                            string escReviewer = reviewerId.ToString();
-                            string escDate = date == DateTime.MinValue ? "" : date.ToString("o");
-
-                            // Write CSV line
-                            writer.WriteLine($"{escPageName},{escComment},{escReviewer},{escDate}");
-                        }
+                        reviewerMap.Add(reviewerId, reviewerName);
                     }
                 }
-            }
 
-            Console.WriteLine($"Comments exported successfully to: {outputPath}");
+                // Prepare a list of CSV lines
+                List<string> csvLines = new List<string>();
+                // Header row
+                csvLines.Add("\"Comment\",\"Author\"");
+
+                // Iterate through all pages and their annotations (comments)
+                foreach (Page page in diagram.Pages)
+                {
+                    // Annotations collection holds comments on the page
+                    foreach (Annotation annotation in page.PageSheet.Annotations)
+                    {
+                        // Retrieve comment text
+                        string commentText = annotation.Comment?.Value ?? string.Empty;
+                        // Retrieve reviewer ID and map to author name
+                        int reviewerId = annotation.ReviewerID?.Value ?? 0;
+                        string authorName = reviewerMap.ContainsKey(reviewerId) ? reviewerMap[reviewerId] : string.Empty;
+
+                        // Escape double quotes in CSV fields
+                        string escapedComment = commentText.Replace("\"", "\"\"");
+                        string escapedAuthor = authorName.Replace("\"", "\"\"");
+
+                        // Add CSV line
+                        csvLines.Add($"\"{escapedComment}\",\"{escapedAuthor}\"");
+                    }
+                }
+
+                // Write all lines to the output CSV file
+                File.WriteAllLines(outputPath, csvLines);
+            }
         }
         catch (Exception ex)
         {
+            // Output any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

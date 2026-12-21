@@ -1,11 +1,11 @@
 {
   "category": "working-with-comments",
   "display_name": "Working With Comments",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 35,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -21,6 +21,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -80,7 +81,6 @@
       "task": "Copy comments from one diagram to another preserving their original author and creation dates",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -101,8 +101,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "StyleSheet",
-        "StyleSheets"
+        "Shapes",
+        "StyleSheet"
       ]
     },
     {
@@ -111,6 +111,7 @@
       "task": "Create a macro that removes all comments older than a specified number of days from a diagram",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -150,9 +151,7 @@
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -195,12 +194,12 @@
       "task": "Develop a script to migrate comments from legacy diagram files to the latest file format version",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "diagram"
       ]
@@ -229,8 +228,9 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO",
-        "System.Net"
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -261,7 +261,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Properties",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -279,7 +278,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -332,7 +330,6 @@
       ],
       "key_apis": [
         "Diagram",
-        "Page",
         "Pages",
         "Save",
         "diagram"
@@ -360,12 +357,15 @@
       "task": "Implement error handling to gracefully skip diagrams that lack comment support during batch operations",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "PdfSaveOptions",
+        "Save",
         "diagram"
       ]
     },
@@ -395,7 +395,8 @@
         "Aspose.Diagram",
         "System",
         "System.Collections.Generic",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -476,6 +477,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -492,6 +494,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -532,9 +535,7 @@
       ],
       "key_apis": [
         "Diagram",
-        "ImageSaveOptions",
-        "Save",
-        "diagram"
+        "ImageSaveOptions"
       ]
     },
     {
@@ -565,7 +566,6 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
         "diagram"
       ]
     },

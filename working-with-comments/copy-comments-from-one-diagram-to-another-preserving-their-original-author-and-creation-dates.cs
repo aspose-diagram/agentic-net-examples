@@ -1,90 +1,86 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: source diagram path, target diagram path, output diagram path
-        if (args.Length != 3)
-        {
-            Console.Error.WriteLine("Usage: Program <sourceDiagramPath> <targetDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Path to the source diagram containing the original comments.
+        string sourcePath = "source.vsdx";
+        // Path to the target diagram that will receive the copied comments.
+        string targetPath = "target.vsdx";
+        // Path for the resulting diagram with copied comments.
+        string outputPath = "output.vsdx";
 
-        string sourcePath = args[0];
-        string targetPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
+        // Verify that the source file exists.
         if (!File.Exists(sourcePath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
+            Console.Error.WriteLine($"Input file does not exist: {sourcePath}");
             return;
         }
+
+        // Verify that the target file exists.
         if (!File.Exists(targetPath))
         {
-            Console.Error.WriteLine($"Target file not found: {targetPath}");
+            Console.Error.WriteLine($"Input file does not exist: {targetPath}");
             return;
         }
 
         try
         {
-            // Load source diagram
+            // Load the source diagram.
             using (Diagram sourceDiagram = new Diagram(sourcePath))
             {
-                // Load target diagram
+                // Load the target diagram.
                 using (Diagram targetDiagram = new Diagram(targetPath))
                 {
-                    // Determine the number of pages to process (use the minimum count to avoid out‑of‑range errors)
-                    int pageCount = Math.Min(sourceDiagram.Pages.Count, targetDiagram.Pages.Count);
-
-                    for (int i = 0; i < pageCount; i++)
+                    // Iterate through each page in the source diagram.
+                    foreach (Page sourcePage in sourceDiagram.Pages)
                     {
-                        Page srcPage = sourceDiagram.Pages[i];
-                        Page tgtPage = targetDiagram.Pages[i];
-
-                        // Iterate over each annotation (comment) on the source page
-                        foreach (Annotation srcAnn in srcPage.PageSheet.Annotations)
+                        // Find a page in the target diagram with the same name.
+                        Page targetPage = null;
+                        foreach (Page tp in targetDiagram.Pages)
                         {
-                            // Retrieve comment text (fallback to empty string if null)
-                            string commentText = srcAnn.Comment?.Value ?? string.Empty;
-
-                            // Retrieve position (fallback to 0.0 if null)
-                            double posX = srcAnn.X?.Value ?? 0.0;
-                            double posY = srcAnn.Y?.Value ?? 0.0;
-
-                            // Add a new comment to the target page at the same coordinates
-                            tgtPage.AddComment(posX, posY, commentText);
-
-                            // The newly added annotation is the last one in the collection
-                            if (tgtPage.PageSheet.Annotations.Count > 0)
+                            if (tp.Name == sourcePage.Name)
                             {
-                                Annotation newAnn = tgtPage.PageSheet.Annotations[tgtPage.PageSheet.Annotations.Count - 1];
-
-                                // Preserve the shape association if any (ShapeID is writable)
-                                newAnn.ShapeID = srcAnn.ShapeID;
-
-                                // NOTE: ReviewerID and Date properties are read‑only in the Aspose.Diagram API.
-                                // Therefore they cannot be set on the newly created annotation.
-                                // // TODO: If future API versions expose setters for ReviewerID and Date,
-                                // // assign them here to fully preserve author and creation date.
+                                targetPage = tp;
+                                break;
                             }
+                        }
+
+                        // If no matching page is found, skip this source page.
+                        if (targetPage == null)
+                            continue;
+
+                        // Iterate through all annotations (comments) on the source page.
+                        foreach (Annotation sourceAnn in sourcePage.PageSheet.Annotations)
+                        {
+                            // Retrieve the comment text.
+                            string commentText = sourceAnn.Comment?.Value ?? string.Empty;
+
+                            // Retrieve the comment position (X, Y). These are read‑only but can be read.
+                            double x = sourceAnn.X?.Value ?? 0.0;
+                            double y = sourceAnn.Y?.Value ?? 0.0;
+
+                            // Add the comment to the target page at the same coordinates.
+                            // AddComment returns void; only the comment text can be set.
+                            targetPage.AddComment(x, y, commentText);
+
+                            // NOTE: ReviewerID, creation Date, and other metadata are read‑only
+                            // in the Annotation class and cannot be set programmatically.
+                            // Therefore only the comment text and position are copied.
                         }
                     }
 
-                    // Save the modified target diagram to the specified output path
+                    // Save the modified target diagram to the output file.
                     targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Comments copied successfully. Output saved to: {outputPath}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
         }
     }
 }

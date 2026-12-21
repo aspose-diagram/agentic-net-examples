@@ -2,89 +2,66 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Properties;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Collect all comment texts from all pages
-                var allComments = new System.Text.StringBuilder();
+                var commentBuilder = new System.Text.StringBuilder();
 
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over annotations (comments) on the page
+                    // Iterate annotations (comments) on the page
                     foreach (Annotation annotation in page.PageSheet.Annotations)
                     {
+                        // Retrieve the comment text
                         string commentText = annotation.Comment?.Value ?? string.Empty;
-                        if (!string.IsNullOrWhiteSpace(commentText))
+                        if (!string.IsNullOrEmpty(commentText))
                         {
-                            allComments.AppendLine(commentText);
+                            // Append comment with a delimiter
+                            commentBuilder.AppendLine(commentText);
                         }
                     }
                 }
 
-                // Prepare the combined comment string (trim trailing newline)
-                string combinedComments = allComments.ToString().TrimEnd();
+                // Prepare hidden metadata as a custom property
+                string allComments = commentBuilder.ToString().TrimEnd('\r', '\n');
 
-                // Embed the combined comments as a custom document property
-                const string propertyName = "EmbeddedComments";
-
-                // Check if the custom property already exists
-                bool propertyExists = false;
-                foreach (CustomProp prop in diagram.DocumentProps.CustomProps)
+                // Create a custom property to store the comments
+                CustomProp hiddenProp = new CustomProp
                 {
-                    if (string.Equals(prop.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Update existing property's value
-                        prop.CustomValue.ValueString = combinedComments;
-                        propertyExists = true;
-                        break;
-                    }
-                }
+                    Name = "HiddenComments",
+                    PropType = PropType.String
+                };
+                hiddenProp.CustomValue.ValueString = allComments;
 
-                if (!propertyExists)
-                {
-                    // Create a new custom property
-                    CustomProp newProp = new CustomProp();
-                    newProp.Name = propertyName;
-                    newProp.PropType = PropType.String;
-                    newProp.CustomValue.ValueString = combinedComments;
+                // Add the custom property to the document properties collection
+                diagram.DocumentProps.CustomProps.Add(hiddenProp);
 
-                    // Add the new property to the diagram
-                    diagram.DocumentProps.CustomProps.Add(newProp);
-                }
-
-                // Save the modified diagram to the output path using VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with embedded comments to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

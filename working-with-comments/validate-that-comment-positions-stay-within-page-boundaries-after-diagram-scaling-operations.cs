@@ -6,71 +6,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath>");
-            return;
-        }
+        // Input diagram file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load diagram inside a using block as required
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Example scaling factors (can be adjusted as needed)
-                double scaleX = 1.5;
-                double scaleY = 1.5;
-
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Apply scaling to the page
-                    page.PageSheet.PrintProps.ScaleX.Value = scaleX;
-                    page.PageSheet.PrintProps.ScaleY.Value = scaleY;
+                    // Retrieve original page dimensions
+                    double pageWidth = page.PageSheet.PageProps.PageWidth?.Value ?? 0.0;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight?.Value ?? 0.0;
 
-                    // Retrieve page dimensions
-                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                    // Retrieve scaling factors (default to 1 if not set)
+                    double scaleX = page.PageSheet.PrintProps.ScaleX?.Value ?? 1.0;
+                    double scaleY = page.PageSheet.PrintProps.ScaleY?.Value ?? 1.0;
+
+                    // Calculate scaled page boundaries
+                    double scaledWidth = pageWidth * scaleX;
+                    double scaledHeight = pageHeight * scaleY;
 
                     // Iterate through all annotations (comments) on the page
-                    foreach (Annotation ann in page.PageSheet.Annotations)
+                    foreach (Annotation annotation in page.PageSheet.Annotations)
                     {
-                        // Retrieve comment coordinates
-                        double x = ann.X.Value;
-                        double y = ann.Y.Value;
+                        // Get comment position
+                        double x = annotation.X?.Value ?? 0.0;
+                        double y = annotation.Y?.Value ?? 0.0;
+                        string commentText = annotation.Comment?.Value ?? string.Empty;
 
-                        // Validate that the comment lies within page boundaries
-                        bool isWithinBounds = x >= 0 && x <= pageWidth && y >= 0 && y <= pageHeight;
+                        // Validate X coordinate
+                        bool xValid = x >= 0 && x <= scaledWidth;
+                        // Validate Y coordinate
+                        bool yValid = y >= 0 && y <= scaledHeight;
 
-                        if (!isWithinBounds)
+                        if (xValid && yValid)
                         {
-                            Console.WriteLine($"Comment ID {ann.MarkerIndex.Value} on page '{page.Name ?? "Unnamed"}' is out of bounds: X={x}, Y={y}, PageSize=({pageWidth}, {pageHeight})");
+                            Console.WriteLine($"Page '{page.Name ?? "Unnamed"}' - Comment '{commentText}' is within bounds at ({x}, {y}).");
                         }
                         else
                         {
-                            Console.WriteLine($"Comment ID {ann.MarkerIndex.Value} on page '{page.Name ?? "Unnamed"}' is within bounds.");
+                            Console.Error.WriteLine($"Page '{page.Name ?? "Unnamed"}' - Comment '{commentText}' is OUT OF BOUNDS at ({x}, {y}). Scaled page size: {scaledWidth} x {scaledHeight}.");
                         }
                     }
                 }
-
-                // Optional: Save the scaled diagram (commented out as not required for validation)
-                // string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "scaled_output.vsdx");
-                // diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
+            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,56 +7,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output report file
+        string outputReportPath = "outputReport.txt";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
             // Dictionary to hold comment counts per shape type
             Dictionary<string, int> commentCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            // Iterate through all pages in the diagram
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Ensure the page has annotations (comments)
+                // Ensure the page has annotations collection
                 if (page.PageSheet?.Annotations == null)
                     continue;
 
-                // Iterate over each annotation (comment) on the page
-                foreach (Annotation annotation in page.PageSheet.Annotations)
+                // Iterate through each comment (annotation) on the page
+                foreach (Annotation ann in page.PageSheet.Annotations)
                 {
-                    // Retrieve the shape associated with the comment using ShapeID
+                    // Determine the shape associated with the comment
                     Shape shape = null;
                     try
                     {
-                        shape = page.Shapes.GetShape(annotation.ShapeID);
+                        // ShapeID is an int; GetShape expects a long ID
+                        shape = page.Shapes.GetShape((long)ann.ShapeID);
                     }
                     catch
                     {
-                        // If the shape cannot be retrieved, skip this annotation
-                        continue;
+                        // If shape retrieval fails, leave shape as null
                     }
 
-                    // Determine the shape type via its master name; fallback to "Unknown"
-                    string shapeType = shape?.Master?.Name ?? "Unknown";
+                    // Determine a readable shape type name
+                    string shapeType;
+                    if (shape != null && shape.Master != null && !string.IsNullOrEmpty(shape.Master.Name))
+                    {
+                        shapeType = shape.Master.Name;
+                    }
+                    else if (shape != null)
+                    {
+                        // Fallback to generic shape type identifier
+                        shapeType = "Shape_" + shape.ID;
+                    }
+                    else
+                    {
+                        shapeType = "NoShape";
+                    }
 
-                    // Increment the count for this shape type
+                    // Increment count for this shape type
                     if (commentCounts.ContainsKey(shapeType))
                         commentCounts[shapeType]++;
                     else
@@ -64,16 +73,20 @@ class Program
                 }
             }
 
-            // Output the report
-            Console.WriteLine("Comments grouped by shape type:");
-            foreach (var kvp in commentCounts)
+            // Write the report to the output file
+            using (StreamWriter writer = new StreamWriter(outputReportPath, false))
             {
-                Console.WriteLine($"{kvp.Key}: {kvp.Value}");
+                writer.WriteLine("Comments grouped by shape type:");
+                foreach (var kvp in commentCounts)
+                {
+                    writer.WriteLine($"Shape Type: {kvp.Key}, Comments: {kvp.Value}");
+                }
             }
+
+            Console.WriteLine($"Report generated successfully at: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,90 +6,89 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // ------------------------------------------------------------
-                // Create a custom StyleSheet that defines the desired font and background color
+                // Create a custom style sheet for comments (font + background)
                 // ------------------------------------------------------------
-                StyleSheet customStyle = new StyleSheet();
+                StyleSheet commentStyle = new StyleSheet();
+                commentStyle.ID = diagram.StyleSheets.Count + 1;
 
-                // Assign a unique ID and a name for the style sheet
-                customStyle.ID = diagram.StyleSheets.Count + 1;
-                customStyle.Name = "CustomCommentStyle";
-
-                // Define character (font) formatting
+                // Configure character formatting: Arial font, white text
                 Aspose.Diagram.Char charFormat = new Aspose.Diagram.Char();
-                charFormat.FontName.Value = "Calibri";               // Desired font
-                charFormat.Style.Value = StyleValue.Bold;            // Example: bold text
-                customStyle.Chars.Add(charFormat);
+                charFormat.IX = 0; // first character run
+                charFormat.FontName.Value = "Arial";
+                charFormat.Color.Value = "#FFFFFF"; // white font color
+                commentStyle.Chars.Add(charFormat);
 
-                // Define fill (background) formatting
-                customStyle.Fill.FillForegnd.Value = "#FFCC00";       // Desired background color (orange)
-                customStyle.Fill.FillPattern.Value = 1;              // Solid fill pattern
+                // Configure fill formatting: red background, solid fill
+                commentStyle.Fill.FillForegnd.Value = "#FF0000"; // red background
+                commentStyle.Fill.FillPattern.Value = 1; // solid fill
 
-                // Add the custom style sheet to the diagram
-                diagram.StyleSheets.Add(customStyle);
+                // Add the style sheet to the diagram
+                diagram.StyleSheets.Add(commentStyle);
 
                 // ------------------------------------------------------------
-                // Apply the custom style to selected comments (annotations)
-                // For demonstration, apply to all comments on the first page
+                // Iterate through pages and apply the style to selected comments
                 // ------------------------------------------------------------
-                if (diagram.Pages.Count > 0)
+                foreach (Page page in diagram.Pages)
                 {
-                    Page firstPage = diagram.Pages[0];
-
-                    // Iterate through all annotations (comments) on the page
-                    foreach (Annotation annotation in firstPage.PageSheet.Annotations)
+                    // Collect annotations that contain the word "apply"
+                    var selectedAnnotations = new System.Collections.Generic.List<Annotation>();
+                    foreach (Annotation ann in page.PageSheet.Annotations)
                     {
-                        // Only process annotations that are linked to a shape
-                        if (annotation.ShapeID > 0)
+                        if (ann.Comment != null && ann.Comment.Value != null && ann.Comment.Value.Contains("apply"))
                         {
-                            // Retrieve the associated shape by its ID
-                            Shape shape = firstPage.Shapes.GetShape(annotation.ShapeID);
-                            if (shape != null)
-                            {
-                                // Apply the custom style to the shape's text and fill
-                                shape.TextStyle = customStyle;
-                                shape.FillStyle = customStyle;
-
-                                // Optionally, update the comment text to indicate styling was applied
-                                annotation.Comment.Value = "[Styled] " + annotation.Comment.Value;
-                            }
+                            selectedAnnotations.Add(ann);
                         }
+                    }
+
+                    // Create a shape for each selected comment and apply the style
+                    for (int i = 0; i < selectedAnnotations.Count; i++)
+                    {
+                        Annotation ann = selectedAnnotations[i];
+
+                        // Position the shape (simple layout: staggered horizontally)
+                        double pinX = 1.0 + i * 3.0;
+                        double pinY = 1.0;
+                        double width = 2.5;
+                        double height = 1.0;
+
+                        // Add a rectangle shape at the calculated position
+                        long shapeId = page.DrawRectangle(pinX, pinY, width, height);
+                        Shape shape = page.Shapes.GetShape(shapeId);
+
+                        // Clear any existing text and add the comment text
+                        shape.Text.Value.Clear();
+                        shape.Text.Value.Add(new Txt(ann.Comment.Value));
+
+                        // Apply the custom style sheet to the shape's text and fill
+                        shape.TextStyle = commentStyle;
+                        shape.FillStyle = commentStyle;
                     }
                 }
 
-                // ------------------------------------------------------------
-                // Save the modified diagram to the specified output path
-                // ------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

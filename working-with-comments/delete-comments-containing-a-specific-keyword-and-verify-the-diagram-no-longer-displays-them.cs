@@ -7,18 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file path, keyword, optional output path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <keyword> [outputDiagramPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+        // Keyword to identify comments to delete
+        string keyword = "TODO";
 
-        string inputPath = args[0];
-        string keyword = args[1];
-        string outputPath = args.Length >= 3 ? args[2] : "output.vsdx";
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,7 +23,7 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
@@ -44,15 +40,15 @@ class Program
                         }
                     }
 
-                    // Remove the collected annotations from the page
+                    // Remove the identified annotations from the page
                     foreach (Annotation annotation in toRemove)
                     {
                         page.PageSheet.Annotations.Remove(annotation);
                     }
                 }
 
-                // Verify that no remaining annotations contain the keyword
-                bool keywordFound = false;
+                // Verify that no remaining comments contain the keyword
+                bool anyRemaining = false;
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Annotation annotation in page.PageSheet.Annotations)
@@ -60,31 +56,28 @@ class Program
                         string commentText = annotation.Comment?.Value ?? string.Empty;
                         if (commentText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            keywordFound = true;
+                            anyRemaining = true;
                             break;
                         }
                     }
-                    if (keywordFound) break;
+                    if (anyRemaining) break;
                 }
 
-                if (keywordFound)
+                if (anyRemaining)
                 {
-                    Console.Error.WriteLine($"Error: Some comments containing the keyword \"{keyword}\" still exist after deletion.");
-                    return;
+                    Console.Error.WriteLine("Failed to delete all comments containing the keyword.");
                 }
                 else
                 {
-                    Console.WriteLine($"All comments containing the keyword \"{keyword}\" have been successfully removed.");
+                    Console.WriteLine("All comments containing the keyword have been successfully deleted.");
                 }
 
-                // Save the modified diagram to the output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Modified diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

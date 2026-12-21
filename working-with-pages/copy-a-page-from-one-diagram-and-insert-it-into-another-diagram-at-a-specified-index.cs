@@ -1,91 +1,118 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 5)
-        {
-            Console.Error.WriteLine("Usage: <sourceDiagramPath> <targetDiagramPath> <outputDiagramPath> <sourcePageIndex> <insertIndex>");
-            return;
-        }
+        // Input diagram paths
+        string sourcePath = "source.vsdx";
+        string targetPath = "target.vsdx";
+        // Output diagram path
+        string outputPath = "output.vsdx";
+        // Index at which the copied page should be inserted (0‑based)
+        int insertIndex = 1;
 
-        string sourcePath = args[0];
-        string targetPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files.
+        // Verify input files exist
         if (!File.Exists(sourcePath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
+            Console.Error.WriteLine($"Input file does not exist: {sourcePath}");
             return;
         }
         if (!File.Exists(targetPath))
         {
-            Console.Error.WriteLine($"Target file not found: {targetPath}");
-            return;
-        }
-
-        // Parse page indices.
-        if (!int.TryParse(args[3], out int sourcePageIndex))
-        {
-            Console.Error.WriteLine("Invalid source page index.");
-            return;
-        }
-        if (!int.TryParse(args[4], out int insertIndex))
-        {
-            Console.Error.WriteLine("Invalid insert index.");
+            Console.Error.WriteLine($"Input file does not exist: {targetPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram.
+            // Load source diagram
             using (Diagram sourceDiagram = new Diagram(sourcePath))
             {
-                // Validate source page index.
-                if (sourcePageIndex < 0 || sourcePageIndex >= sourceDiagram.Pages.Count)
-                {
-                    Console.Error.WriteLine("Source page index is out of range.");
-                    return;
-                }
-
-                // Retrieve the page to be copied.
-                Page sourcePage = sourceDiagram.Pages[sourcePageIndex];
-
-                // Load the target diagram.
+                // Load target diagram
                 using (Diagram targetDiagram = new Diagram(targetPath))
                 {
-                    // Create a new page and copy contents from the source page.
-                    Page newPage = new Page();
-                    newPage.Copy(sourcePage);
+                    // ------------------------------------------------------------
+                    // Copy masters from source to target (avoid duplicates)
+                    // ------------------------------------------------------------
+                    foreach (Master srcMaster in sourceDiagram.Masters)
+                    {
+                        bool exists = false;
+                        foreach (Master tgtMaster in targetDiagram.Masters)
+                        {
+                            if (tgtMaster.NameU == srcMaster.NameU)
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+                        if (!exists)
+                        {
+                            targetDiagram.Masters.Add(srcMaster);
+                        }
+                    }
 
-                    // Ensure the new page has a unique ID within the target diagram.
-                    int maxId = 0; // Changed to int to match Page.ID type.
+                    // ------------------------------------------------------------
+                    // Ensure the source diagram has at least one page
+                    // ------------------------------------------------------------
+                    if (sourceDiagram.Pages.Count == 0)
+                    {
+                        Console.Error.WriteLine("Source diagram contains no pages to copy.");
+                        return;
+                    }
+
+                    // ------------------------------------------------------------
+                    // Get the first page from the source diagram
+                    // ------------------------------------------------------------
+                    Page srcPage = sourceDiagram.Pages[0];
+
+                    // ------------------------------------------------------------
+                    // Create a new page and copy the source page into it
+                    // ------------------------------------------------------------
+                    Page newPage = new Page();
+                    newPage.Copy(srcPage);
+
+                    // ------------------------------------------------------------
+                    // Assign a unique ID to the new page
+                    // ------------------------------------------------------------
+                    long maxId = 0;
                     foreach (Page p in targetDiagram.Pages)
                     {
                         if (p.ID > maxId)
                             maxId = p.ID;
                     }
-                    newPage.ID = maxId + 1;
+                    // ID property is int, cast from long
+                    newPage.ID = (int)(maxId + 1);
 
-                    // Add the new page to the target diagram (appended at the end).
+                    // ------------------------------------------------------------
+                    // Optionally copy the page name (ensure uniqueness if needed)
+                    // ------------------------------------------------------------
+                    newPage.Name = srcPage.Name;
+
+                    // ------------------------------------------------------------
+                    // Add the new page to the target diagram (adds at the end)
+                    // ------------------------------------------------------------
                     targetDiagram.Pages.Add(newPage);
 
-                    // If the requested insert index is within the valid range, move the page.
-                    if (insertIndex >= 0 && insertIndex < targetDiagram.Pages.Count)
-                    {
-                        // MoveTo repositions the page within the collection.
-                        newPage.MoveTo(insertIndex);
-                    }
+                    // ------------------------------------------------------------
+                    // Move the newly added page to the requested index
+                    // ------------------------------------------------------------
+                    // Adjust index to be within valid range
+                    if (insertIndex < 0) insertIndex = 0;
+                    if (insertIndex >= targetDiagram.Pages.Count)
+                        insertIndex = targetDiagram.Pages.Count - 1;
 
-                    // Save the modified diagram to the output path.
+                    // MoveTo repositions the page within the diagram
+                    newPage.MoveTo(insertIndex);
+
+                    // ------------------------------------------------------------
+                    // Save the modified target diagram
+                    // ------------------------------------------------------------
                     targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Page copied from '{sourcePath}' (index {sourcePageIndex}) and inserted into '{targetPath}' at index {insertIndex}.");
-                    Console.WriteLine($"Result saved to: {outputPath}");
+                    Console.WriteLine($"Page copied and inserted successfully. Output saved to {outputPath}");
                 }
             }
         }

@@ -7,52 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the collection of custom document properties.
-                CustomPropCollection customProps = diagram.DocumentProps.CustomProps;
+                // Iterate over all custom document properties
+                foreach (CustomProp prop in diagram.DocumentProps.CustomProps)
+                {
+                    string value = string.Empty;
 
-                // If there are no custom properties, inform the user.
-                if (customProps == null || customProps.Count == 0)
-                {
-                    Console.WriteLine("No custom properties found in the diagram.");
-                }
-                else
-                {
-                    // Enumerate each custom property and output its name‑value pair.
-                    for (int i = 0; i < customProps.Count; i++)
+                    // Determine the property type and extract its value accordingly
+                    switch (prop.PropType)
                     {
-                        CustomProp prop = customProps[i];
-                        string name = prop.Name ?? string.Empty;
-                        // Retrieve the custom value; handle possible nulls gracefully.
-                        string value = prop.CustomValue != null ? prop.CustomValue.ValueString : string.Empty;
-                        Console.WriteLine($"{name}: {value}");
+                        case PropType.String:
+                            value = prop.CustomValue.ValueString;
+                            break;
+                        case PropType.Bool:
+                            // BOOL values should be compared using standard bool logic
+                            value = prop.CustomValue.ValueBool ? "True" : "False";
+                            break;
+                        case PropType.Date:
+                            value = prop.CustomValue.ValueDate.ToString();
+                            break;
+                        case PropType.Number:
+                            value = prop.CustomValue.ValueNumber.ToString();
+                            break;
+                        default:
+                            value = string.Empty;
+                            break;
                     }
+
+                    // Output the name‑value pair to the console
+                    Console.WriteLine($"{prop.Name}: {value}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

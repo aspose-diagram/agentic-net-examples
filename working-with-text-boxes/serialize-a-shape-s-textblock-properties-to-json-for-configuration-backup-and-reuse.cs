@@ -5,117 +5,85 @@ using Aspose.Diagram;
 
 class Program
 {
-    // DTO representing the serializable TextBlock configuration
-    public class TextBlockConfig
-    {
-        public string? VerticalAlign { get; set; }
-        public double? LeftMargin { get; set; }
-        public double? RightMargin { get; set; }
-        public double? TopMargin { get; set; }
-        public double? BottomMargin { get; set; }
-        public string? BackgroundColor { get; set; }
-        public double? BackgroundTransparency { get; set; }
-        public double? DefaultTabStop { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Validate arguments: diagram path, shape ID, optional output JSON path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: <program> <diagramPath> <shapeId> [outputJsonPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON configuration file path
+        string outputPath = "output.json";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args.Length >= 3 ? args[2] : "textblock_config.json";
-
-        // Guard: ensure diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required by API)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the shape with the specified ID across all pages
-                Shape targetShape = null;
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram contains at least one page and one shape
+                if (diagram.Pages.Count == 0)
                 {
-                    try
-                    {
-                        Shape shape = page.Shapes.GetShape(shapeId);
-                        if (shape != null)
-                        {
-                            targetShape = shape;
-                            break;
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore pages where the shape ID is not present
-                    }
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Extract TextBlock properties
-                TextBlock textBlock = targetShape.TextBlock;
+                Page page = diagram.Pages[0];
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The first page contains no shapes.");
+                    return;
+                }
 
-                // Prepare configuration DTO
+                // Retrieve the first shape on the first page
+                Shape shape = page.Shapes[0];
+
+                // Access the TextBlock section of the shape
+                TextBlock textBlock = shape.TextBlock;
+
+                // Build a configuration object with the desired TextBlock properties
                 var config = new TextBlockConfig
                 {
-                    // Vertical alignment (enum to string)
-                    VerticalAlign = textBlock.VerticalAlign != null
-                        ? textBlock.VerticalAlign.Value.ToString()
-                        : null,
-
-                    // Margin values (DoubleValue -> double)
-                    LeftMargin = textBlock.LeftMargin?.Value,
-                    RightMargin = textBlock.RightMargin?.Value,
-                    TopMargin = textBlock.TopMargin?.Value,
-                    BottomMargin = textBlock.BottomMargin?.Value,
-
-                    // Background color (formula string, if set)
-                    BackgroundColor = (textBlock.TextBkgnd != null && textBlock.TextBkgnd.Ufe != null)
-                        ? textBlock.TextBkgnd.Ufe.F
-                        : null,
-
-                    // Background transparency (percentage as double)
-                    BackgroundTransparency = textBlock.TextBkgndTrans?.Value,
-
-                    // Default tab stop (in inches)
-                    DefaultTabStop = textBlock.DefaultTabStop?.Value
+                    LeftMargin = textBlock.LeftMargin.Value,
+                    RightMargin = textBlock.RightMargin.Value,
+                    TopMargin = textBlock.TopMargin.Value,
+                    BottomMargin = textBlock.BottomMargin.Value,
+                    VerticalAlign = textBlock.VerticalAlign.Value.ToString(),
+                    TextBackgroundColor = textBlock.TextBkgnd.Ufe.F,
+                    TextBackgroundTransparency = textBlock.TextBkgndTrans.Value,
+                    DefaultTabStop = textBlock.DefaultTabStop.Value,
+                    TextDirection = textBlock.TextDirection.Value.ToString()
                 };
 
-                // Serialize configuration to JSON with indentation
-                string json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize the configuration to JSON with indentation
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(config, jsonOptions);
 
-                // Write JSON to the output file
+                // Write the JSON to the output file
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"TextBlock configuration saved to: {outputPath}");
+                Console.WriteLine($"TextBlock configuration saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // DTO class representing the TextBlock configuration
+    private class TextBlockConfig
+    {
+        public double LeftMargin { get; set; }
+        public double RightMargin { get; set; }
+        public double TopMargin { get; set; }
+        public double BottomMargin { get; set; }
+        public string VerticalAlign { get; set; }
+        public string TextBackgroundColor { get; set; }
+        public double TextBackgroundTransparency { get; set; }
+        public double DefaultTabStop { get; set; }
+        public string TextDirection { get; set; }
     }
 }

@@ -6,17 +6,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,31 +23,34 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare CSV writer
-            using (StreamWriter writer = new StreamWriter(outputPath, false))
+            // Open a StreamWriter for the CSV output
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
                 // Write CSV header
-                writer.WriteLine("ShapeId,ShapeName,UserName,UserValue,UserPrompt");
+                writer.WriteLine("ShapeID,UserName,UserValue,UserPrompt");
 
-                // Iterate through all pages
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Iterate through all user-defined cells of the shape
-                        foreach (User user in shape.Users)
-                        {
-                            // Retrieve required values
-                            string shapeId = shape.ID.ToString();
-                            string shapeName = shape.NameU ?? string.Empty;
-                            string userName = user.NameU ?? string.Empty;
-                            string userValue = user.Value?.Val ?? string.Empty;
-                            string userPrompt = user.Prompt?.Value ?? string.Empty;
+                        // Retrieve the shape identifier
+                        long shapeId = shape.ID;
 
-                            // Write a CSV line (escape commas if needed)
-                            string line = $"{Escape(shapeId)},{Escape(shapeName)},{Escape(userName)},{Escape(userValue)},{Escape(userPrompt)}";
-                            writer.WriteLine(line);
+                        // Ensure the Users collection is not null
+                        if (shape.Users != null)
+                        {
+                            // Iterate over each user-defined cell
+                            foreach (User user in shape.Users)
+                            {
+                                // Extract name, value, and prompt
+                                string name = user.NameU ?? string.Empty;
+                                string value = user.Value?.Val ?? string.Empty;
+                                string prompt = user.Prompt?.Value ?? string.Empty;
+
+                                // Write a CSV line for this user-defined cell
+                                writer.WriteLine($"{shapeId},{EscapeCsv(name)},{EscapeCsv(value)},{EscapeCsv(prompt)}");
+                            }
                         }
                     }
                 }
@@ -62,17 +60,20 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 
-    // Simple CSV field escaper to handle commas and quotes
-    private static string Escape(string field)
+    // Helper method to escape CSV fields containing commas or quotes
+    private static string EscapeCsv(string field)
     {
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
+        if (field.Contains("\""))
         {
             field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
+        }
+        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+        {
+            field = $"\"{field}\"";
         }
         return field;
     }

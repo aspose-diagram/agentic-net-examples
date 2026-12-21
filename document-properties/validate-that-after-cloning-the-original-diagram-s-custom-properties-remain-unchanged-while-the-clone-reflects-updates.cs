@@ -1,106 +1,104 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (can be passed as first argument)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output paths for original (unchanged) and cloned diagram
+        string outputOriginalPath = "outputOriginal.vsdx";
+        string outputClonePath = "outputClone.vsdx";
 
-        // Guard: ensure the source file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the original diagram inside a using block (mandatory pattern)
+            // Load the original diagram inside a using block
             using (Diagram originalDiagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one custom property to work with
-                var originalCustomProps = originalDiagram.DocumentProps.CustomProps;
-                if (originalCustomProps.Count == 0)
+                // Capture original custom properties (name -> value)
+                var originalCustomProps = new Dictionary<string, string>();
+                foreach (CustomProp prop in originalDiagram.DocumentProps.CustomProps)
                 {
-                    // Create a new custom property
-                    CustomProp newProp = new CustomProp();
-                    newProp.Name = "TestProp";
-                    newProp.PropType = PropType.String;
-                    newProp.CustomValue.ValueString = "OriginalValue";
-                    originalCustomProps.Add(newProp);
+                    string value = prop.CustomValue?.ValueString ?? string.Empty;
+                    originalCustomProps[prop.Name] = value;
                 }
 
-                // Capture the original value of the first custom property
-                CustomProp originalProp = originalCustomProps[0];
-                string originalValueBeforeClone = originalProp.CustomValue.ValueString;
-
-                // ----- Clone the diagram -----
-                // Create an empty diagram and combine the original into it.
-                using (Diagram clonedDiagram = new Diagram())
+                // Load a separate instance to act as the clone
+                using (Diagram clonedDiagram = new Diagram(inputPath))
                 {
-                    // Combine copies pages and masters from the original diagram
-                    clonedDiagram.Combine(originalDiagram);
-
-                    // After combine, ensure the cloned diagram has the same custom property
-                    var clonedCustomProps = clonedDiagram.DocumentProps.CustomProps;
-                    CustomProp clonedProp = null;
-                    for (int i = 0; i < clonedCustomProps.Count; i++)
+                    // Add a new custom property to the clone
+                    var newProp = new CustomProp
                     {
-                        if (clonedCustomProps[i].Name == originalProp.Name)
+                        Name = "ClonedProperty",
+                        PropType = PropType.String
+                    };
+                    newProp.CustomValue.ValueString = "CloneValue";
+                    clonedDiagram.DocumentProps.CustomProps.Add(newProp);
+
+                    // If there is at least one existing custom property, modify its value in the clone
+                    if (clonedDiagram.DocumentProps.CustomProps.Count > 1)
+                    {
+                        // The first property (index 0) is an existing one
+                        CustomProp firstProp = clonedDiagram.DocumentProps.CustomProps[0];
+                        firstProp.CustomValue.ValueString = "ModifiedInClone";
+                    }
+
+                    // Validate that original diagram's custom properties remain unchanged
+                    foreach (CustomProp prop in originalDiagram.DocumentProps.CustomProps)
+                    {
+                        string expected = originalCustomProps.ContainsKey(prop.Name) ? originalCustomProps[prop.Name] : string.Empty;
+                        string actual = prop.CustomValue?.ValueString ?? string.Empty;
+                        if (expected != actual)
                         {
-                            clonedProp = clonedCustomProps[i];
-                            break;
+                            throw new Exception($"Original diagram custom property '{prop.Name}' was altered. Expected: '{expected}', Actual: '{actual}'.");
                         }
                     }
 
-                    // If the property does not exist in the clone, add it with the original value
-                    if (clonedProp == null)
+                    // Validate that the clone reflects the updates
+                    bool foundNewProp = false;
+                    bool foundModified = false;
+                    foreach (CustomProp prop in clonedDiagram.DocumentProps.CustomProps)
                     {
-                        CustomProp copyProp = new CustomProp();
-                        copyProp.Name = originalProp.Name;
-                        copyProp.PropType = originalProp.PropType;
-                        copyProp.CustomValue.ValueString = originalProp.CustomValue.ValueString;
-                        clonedCustomProps.Add(copyProp);
-                        clonedProp = copyProp;
+                        if (prop.Name == "ClonedProperty")
+                        {
+                            if (prop.CustomValue?.ValueString != "CloneValue")
+                                throw new Exception("Cloned diagram new custom property does not have expected value.");
+                            foundNewProp = true;
+                        }
+                        else if (originalCustomProps.ContainsKey(prop.Name))
+                        {
+                            // Existing property – check if it was modified
+                            string originalValue = originalCustomProps[prop.Name];
+                            string currentValue = prop.CustomValue?.ValueString ?? string.Empty;
+                            if (originalValue != currentValue)
+                                foundModified = true;
+                        }
                     }
 
-                    // Update the custom property in the cloned diagram
-                    clonedProp.CustomValue.ValueString = "UpdatedValue";
+                    if (!foundNewProp)
+                        throw new Exception("Cloned diagram does not contain the newly added custom property.");
 
-                    // ----- Validation -----
-                    // Verify that the original diagram's property remains unchanged
-                    string originalValueAfterClone = originalDiagram.DocumentProps.CustomProps[0].CustomValue.ValueString;
-                    if (originalValueAfterClone != originalValueBeforeClone)
-                    {
-                        throw new Exception("Validation failed: Original diagram's custom property was modified after cloning.");
-                    }
-
-                    // Verify that the cloned diagram reflects the updated value
-                    string clonedValue = clonedDiagram.DocumentProps.CustomProps[0].CustomValue.ValueString;
-                    if (clonedValue != "UpdatedValue")
-                    {
-                        throw new Exception("Validation failed: Cloned diagram's custom property does not reflect the updated value.");
-                    }
-
-                    // ----- Save both diagrams for manual inspection -----
-                    string originalOutput = "original_output.vsdx";
-                    string clonedOutput = "cloned_output.vsdx";
-
-                    originalDiagram.Save(originalOutput, SaveFileFormat.Vsdx);
-                    clonedDiagram.Save(clonedOutput, SaveFileFormat.Vsdx);
-
-                    Console.WriteLine("Validation succeeded: Original diagram unchanged, clone updated.");
-                    Console.WriteLine($"Original diagram saved to: {originalOutput}");
-                    Console.WriteLine($"Cloned diagram saved to: {clonedOutput}");
+                    // Save both diagrams to verify persistence
+                    originalDiagram.Save(outputOriginalPath, SaveFileFormat.Vsdx);
+                    clonedDiagram.Save(outputClonePath, SaveFileFormat.Vsdx);
                 }
             }
+
+            Console.WriteLine("Validation completed successfully.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,26 +1,19 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -35,55 +28,61 @@ class Program
                 // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip connectors (1-D shapes) – we only format regular shapes
-                    if (shape.OneD)
+                    // Skip shapes without user-defined cells
+                    if (shape.Users == null || shape.Users.Count == 0)
                         continue;
 
-                    // Look for a user-defined cell named "Status"
-                    User statusCell = null;
+                    // Look for a specific user-defined cell, e.g., "Status"
+                    User? statusUser = null;
                     foreach (User user in shape.Users)
                     {
+                        // Compare the universal name (NameU) to identify the cell
                         if (string.Equals(user.NameU, "Status", StringComparison.OrdinalIgnoreCase))
                         {
-                            statusCell = user;
+                            statusUser = user;
                             break;
                         }
                     }
 
-                    // If the "Status" cell exists, apply color based on its value
-                    if (statusCell != null)
+                    // If the "Status" cell is not present, continue to next shape
+                    if (statusUser == null)
+                        continue;
+
+                    // Retrieve the cell value as a string
+                    string cellValue = statusUser.Value.Val ?? string.Empty;
+
+                    // Apply conditional color formatting based on the cell value
+                    // High -> Red, Medium -> Orange, Low -> Green, otherwise -> Light Gray
+                    string rgbColor;
+                    if (string.Equals(cellValue, "High", StringComparison.OrdinalIgnoreCase))
                     {
-                        string value = statusCell.Value.Val?.Trim() ?? string.Empty;
-
-                        // Determine fill color
-                        string rgb;
-                        if (string.Equals(value, "Critical", StringComparison.OrdinalIgnoreCase))
-                        {
-                            rgb = "RGB(255,0,0)"; // Red
-                        }
-                        else if (string.Equals(value, "Warning", StringComparison.OrdinalIgnoreCase))
-                        {
-                            rgb = "RGB(255,255,0)"; // Yellow
-                        }
-                        else
-                        {
-                            rgb = "RGB(0,255,0)"; // Green (default)
-                        }
-
-                        // Apply the fill color to the shape
-                        shape.Fill.FillForegnd.Ufe.F = rgb;
+                        rgbColor = "RGB(255,0,0)"; // Red
                     }
+                    else if (string.Equals(cellValue, "Medium", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rgbColor = "RGB(255,165,0)"; // Orange
+                    }
+                    else if (string.Equals(cellValue, "Low", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rgbColor = "RGB(0,128,0)"; // Green
+                    }
+                    else
+                    {
+                        rgbColor = "RGB(211,211,211)"; // Light Gray for unknown values
+                    }
+
+                    // Set the shape's fill foreground color using the determined RGB value
+                    shape.Fill.FillForegnd.Ufe.F = rgbColor;
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

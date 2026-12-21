@@ -6,34 +6,21 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, page name, comma‑separated shape IDs
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <pageName> <shapeId1,shapeId2,...>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+        // Page name to operate on
+        string pageName = "Page-1";
+        // IDs of shapes to be grouped
+        long shapeId1 = 7;
+        long shapeId2 = 494;
 
-        string inputPath = args[0];
-        string pageName = args[1];
-        string shapeIdsArg = args[2];
-
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Parse shape IDs
-        string[] idTokens = shapeIdsArg.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-        long[] shapeIds = new long[idTokens.Length];
-        for (int i = 0; i < idTokens.Length; i++)
-        {
-            if (!long.TryParse(idTokens[i].Trim(), out shapeIds[i]))
-            {
-                Console.Error.WriteLine($"Error: Invalid shape ID '{idTokens[i]}'");
-                return;
-            }
         }
 
         try
@@ -41,43 +28,33 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the requested page
+            // Retrieve the target page by name
             Page page = diagram.Pages.GetPage(pageName);
             if (page == null)
             {
-                Console.Error.WriteLine($"Error: Page '{pageName}' not found in the diagram.");
+                Console.Error.WriteLine($"Page not found: {pageName}");
                 return;
             }
 
-            // Collect Shape objects for the provided IDs
-            Shape[] shapesToGroup = new Shape[shapeIds.Length];
-            for (int i = 0; i < shapeIds.Length; i++)
+            // Retrieve the shapes to be grouped
+            Shape shape1 = page.Shapes.GetShape(shapeId1);
+            Shape shape2 = page.Shapes.GetShape(shapeId2);
+            if (shape1 == null || shape2 == null)
             {
-                Shape shape = page.Shapes.GetShape(shapeIds[i]);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine($"Error: Shape with ID {shapeIds[i]} not found on page '{pageName}'.");
-                    return;
-                }
-                shapesToGroup[i] = shape;
+                Console.Error.WriteLine("One or more shape IDs were not found on the page.");
+                return;
             }
 
-            // Group the selected shapes; the method returns the new group shape
+            // Group the selected shapes
+            Shape[] shapesToGroup = new Shape[] { shape1, shape2 };
             Shape groupShape = page.Shapes.Group(shapesToGroup);
-            Console.WriteLine($"Grouped {shapesToGroup.Length} shapes into a new group with ID {groupShape.ID}.");
-
-            // Prepare output path (same directory, suffix "_grouped.vsdx")
-            string dir = Path.GetDirectoryName(inputPath);
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            string outputPath = Path.Combine(dir, $"{fileNameWithoutExt}_grouped.vsdx");
+            // Optionally, you can work with the returned groupShape here
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

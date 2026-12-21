@@ -6,44 +6,29 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file and output CSV file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Ensure the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the diagram (including shape data) to CSV.
+            // Export the diagram's shape data to a CSV file
             diagram.Save(outputPath, SaveFileFormat.Csv);
-
-            Console.WriteLine($"Diagram shape data successfully exported to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error exporting to CSV: {ex.Message}");
         }
     }
 }

@@ -1,136 +1,89 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.AutoLayout;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Add a custom property to the first shape on the first page (if any)
+            if (diagram.Pages.Count > 0)
             {
-                // Define the name, label and value of the custom property to preserve.
-                const string customPropName = "MyCustomProp";
-                const string customPropLabel = "My Custom Property";
-                const string customPropValue = "TestValue";
-
-                // Iterate through all pages and shapes to add the custom property if it does not exist.
-                foreach (Page page in diagram.Pages)
+                Page firstPage = diagram.Pages[0];
+                if (firstPage.Shapes.Count > 0)
                 {
-                    // Collect shape IDs first because we may modify the collection while iterating.
-                    List<long> shapeIds = new List<long>();
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        shapeIds.Add(shape.ID);
-                    }
+                    Shape firstShape = firstPage.Shapes[0];
 
-                    foreach (long shapeId in shapeIds)
-                    {
-                        Shape shape = page.Shapes.GetShape(shapeId);
-                        bool propExists = false;
-                        foreach (Prop existingProp in shape.Props)
-                        {
-                            if (existingProp.Name == customPropName)
-                            {
-                                propExists = true;
-                                break;
-                            }
-                        }
+                    // Create and configure the custom property
+                    Prop customProp = new Prop();
+                    customProp.Name = "MyCustomProp";
+                    customProp.Value.Val = "InitialValue";
+                    customProp.Label.Value = "My Label";
+                    customProp.Type.Value = TypePropValue.String;
 
-                        if (!propExists)
-                        {
-                            // Create and configure a new custom property.
-                            Prop prop = new Prop();
-                            prop.Name = customPropName;
-                            prop.Label.Value = customPropLabel;          // Label uses Str2Value.Value
-                            prop.Value.Val = customPropValue;            // Value uses StrValue.Val
-                            prop.Type.Value = TypePropValue.String;      // Set data type to string
-                            shape.Props.Add(prop);
-                        }
-                    }
+                    // Add the property to the shape
+                    firstShape.Props.Add(customProp);
                 }
-
-                // Prepare auto‑spacing options using the correct property names.
-                AutoSpaceOptions options = new AutoSpaceOptions();
-                // Set desired horizontal and vertical spacing (in inches).
-                options.DistanceInHorizontal = 0.5; // 0.5 inches between shapes horizontally
-                options.DistanceInVertical = 0.5;   // 0.5 inches between shapes vertically
-
-                // Apply auto‑spacing to each page.
-                foreach (Page page in diagram.Pages)
-                {
-                    // AutoSpaceShapes expects a ShapeCollection and AutoSpaceOptions.
-                    page.AutoSpaceShapes(page.Shapes, options);
-                }
-
-                // Verify that the custom property is still present and unchanged after auto‑spacing.
-                bool allPreserved = true;
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        bool found = false;
-                        foreach (Prop prop in shape.Props)
-                        {
-                            if (prop.Name == customPropName)
-                            {
-                                found = true;
-                                if (prop.Value.Val != customPropValue)
-                                {
-                                    Console.Error.WriteLine($"Shape ID {shape.ID} on page {page.ID} has altered property value: '{prop.Value.Val}'");
-                                    allPreserved = false;
-                                }
-                                break;
-                            }
-                        }
-                        if (!found)
-                        {
-                            Console.Error.WriteLine($"Shape ID {shape.ID} on page {page.ID} lost the custom property.");
-                            allPreserved = false;
-                        }
-                    }
-                }
-
-                if (allPreserved)
-                {
-                    Console.WriteLine("All custom properties were preserved after auto‑spacing.");
-                }
-                else
-                {
-                    Console.Error.WriteLine("One or more custom properties were not preserved.");
-                }
-
-                // Save the modified diagram with the required second argument.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
+
+            // Configure auto-spacing options
+            AutoSpaceOptions autoOptions = new AutoSpaceOptions();
+            autoOptions.DistanceInHorizontal = 0.5;
+            autoOptions.DistanceInVertical = 0.5;
+
+            // Apply auto-spacing to each page
+            foreach (Page page in diagram.Pages)
+            {
+                page.AutoSpaceShapes(page.Shapes, autoOptions);
+            }
+
+            // Verify that the custom property still exists after auto-spacing
+            bool propExists = false;
+            if (diagram.Pages.Count > 0)
+            {
+                Page firstPage = diagram.Pages[0];
+                if (firstPage.Shapes.Count > 0)
+                {
+                    Shape firstShape = firstPage.Shapes[0];
+                    foreach (Prop prop in firstShape.Props)
+                    {
+                        if (prop.Name == "MyCustomProp")
+                        {
+                            propExists = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!propExists)
+            {
+                Console.Error.WriteLine("Custom property was lost after auto-spacing.");
+            }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Log any Aspose or runtime errors.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

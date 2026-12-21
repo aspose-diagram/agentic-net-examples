@@ -6,52 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Count total number of shapes across all pages.
-            int totalShapeCount = 0;
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                totalShapeCount += page.Shapes.Count;
+                // Count the number of shapes on the current page
+                int shapeCount = page.Shapes.Count;
+
+                // Define base height (in inches) and height increment per shape
+                double baseHeight = 11.0;      // example base page height
+                double incrementPerShape = 0.5; // additional height per shape
+
+                // Calculate the new page height
+                double newHeight = baseHeight + (shapeCount * incrementPerShape);
+
+                // Set the page height using PageProps
+                page.PageSheet.PageProps.PageHeight.Value = newHeight;
             }
 
-            // Determine new page height. Example: 0.5 inches per shape.
-            double newPageHeight = totalShapeCount * 0.5;
-
-            // Apply the new height to each page in the diagram.
-            foreach (Page page in diagram.Pages)
-            {
-                // Page height is stored in inches.
-                page.PageSheet.PageProps.PageHeight.Value = newPageHeight;
-            }
-
-            // Save the modified diagram to the output path in VSDX format.
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

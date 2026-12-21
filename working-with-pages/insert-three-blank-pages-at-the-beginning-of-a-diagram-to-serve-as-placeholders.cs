@@ -6,63 +6,89 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block as required.
+            // Load the source diagram
             using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Create a new empty diagram that will receive the blank pages and then the source pages.
-                using (Diagram targetDiagram = new Diagram())
+                // Create a new empty diagram
+                Diagram targetDiagram = new Diagram();
+
+                // Copy masters from source to target
+                foreach (Master master in sourceDiagram.Masters)
                 {
-                    // Insert three blank pages at the beginning of the target diagram.
-                    for (int i = 0; i < 3; i++)
+                    targetDiagram.Masters.Add(master);
+                }
+
+                // Copy style sheets from source to target
+                foreach (StyleSheet styleSheet in sourceDiagram.StyleSheets)
+                {
+                    targetDiagram.StyleSheets.Add(styleSheet);
+                }
+
+                // Determine the current maximum page ID (if any)
+                int maxPageId = 0;
+                foreach (Page page in targetDiagram.Pages)
+                {
+                    if (page.ID > maxPageId)
+                        maxPageId = page.ID;
+                }
+
+                // Insert three blank pages at the beginning
+                for (int i = 1; i <= 3; i++)
+                {
+                    Page blankPage = new Page();
+                    blankPage.Name = $"BlankPage{i}";
+                    maxPageId++;
+                    blankPage.ID = maxPageId;
+                    targetDiagram.Pages.Add(blankPage);
+                }
+
+                // Append original pages after the blank pages
+                foreach (Page srcPage in sourceDiagram.Pages)
+                {
+                    // Clone the source page by creating a new Page and copying its content
+                    Page newPage = new Page();
+                    // Copy page properties
+                    newPage.Name = srcPage.Name;
+                    newPage.PageSheet.Copy(srcPage.PageSheet);
+                    // Copy shapes
+                    foreach (Shape shape in srcPage.Shapes)
                     {
-                        // Create a new blank page.
-                        Page blankPage = new Page();
-
-                        // Assign a unique ID. IDs start at 1 and must be unique within the diagram.
-                        // Since the target diagram is empty, we can simply use i + 1.
-                        blankPage.ID = i + 1;
-
-                        // Give the page a descriptive name.
-                        blankPage.Name = $"BlankPage{i + 1}";
-
-                        // Add the blank page to the diagram.
-                        targetDiagram.Pages.Add(blankPage);
+                        // Add shape to the new page (preserving the shape ID)
+                        long shapeId = newPage.Shapes.Add(shape);
+                        // Retrieve the added shape to ensure it's part of the page
+                        Shape addedShape = newPage.Shapes.GetShape(shapeId);
+                        // Copy shape's geometry and other properties if needed (basic copy)
+                        addedShape.Copy(shape);
                     }
 
-                    // Combine the source diagram into the target diagram.
-                    // This appends all pages (and masters) from the source after the existing pages.
-                    targetDiagram.Combine(sourceDiagram);
+                    // Assign a new unique ID
+                    maxPageId++;
+                    newPage.ID = maxPageId;
 
-                    // Save the resulting diagram to the specified output path in VSDX format.
-                    targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    // Add the copied page to the target diagram
+                    targetDiagram.Pages.Add(newPage);
                 }
-            }
 
-            Console.WriteLine("Successfully inserted three blank pages and saved the diagram.");
+                // Save the modified diagram with the inserted blank pages
+                targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,45 +20,32 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // Set header to display the diagram title (document property Title)
-                // -----------------------------------------------------------------
-                string title = diagram.DocumentProps.Title;
-                diagram.HeaderFooter.HeaderCenter = title ?? string.Empty;
+                // Set header text to the document title (centered)
+                diagram.HeaderFooter.HeaderCenter = diagram.DocumentProps.Title ?? string.Empty;
 
-                // -----------------------------------------------------------------
-                // Set footer to display dynamic page number and total pages
-                // Visio field codes: &p = current page number, &P = total pages
-                // -----------------------------------------------------------------
+                // Set footer text to display page number and total pages (right side)
                 diagram.HeaderFooter.FooterRight = "Page &p of &P";
 
-                // -----------------------------------------------------------------
-                // Adjust margins (in inches) for header and footer
-                // -----------------------------------------------------------------
-                diagram.HeaderFooter.HeaderMargin.Value = 0.5; // half inch from top
-                diagram.HeaderFooter.FooterMargin.Value = 0.5; // half inch from bottom
+                // Configure header and footer margins (in inches)
+                diagram.HeaderFooter.HeaderMargin.Value = 0.5;
+                diagram.HeaderFooter.FooterMargin.Value = 0.5;
 
-                // -----------------------------------------------------------------
-                // Configure header/footer font (Arial, 12pt, bold)
-                // -----------------------------------------------------------------
-                HeaderFooterFont font = diagram.HeaderFooter.HeaderFooterFont;
-                font.FaceName = "Arial";
-                font.Height = 12;               // Font size in points
-                font.Weight = 700;              // 700 = bold
-                font.Italic = BOOL.False;
-                font.Underline = BOOL.False;
+                // Configure header/footer font
+                var headerFooterFont = diagram.HeaderFooter.HeaderFooterFont;
+                headerFooterFont.FaceName = "Arial";
+                headerFooterFont.Height = 12;          // Font size in points
+                headerFooterFont.Weight = 700;        // Bold weight
+                headerFooterFont.Italic = BOOL.False;
+                headerFooterFont.Underline = BOOL.False;
+                headerFooterFont.StrikeOut = BOOL.False;
 
-                // -----------------------------------------------------------------
-                // Set header/footer text color (black)
-                // -----------------------------------------------------------------
+                // Set header/footer text color
                 diagram.HeaderFooter.HeaderFooterColor = Color.Black;
 
-                // -----------------------------------------------------------------
-                // Save the modified diagram to the specified output path
-                // -----------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }

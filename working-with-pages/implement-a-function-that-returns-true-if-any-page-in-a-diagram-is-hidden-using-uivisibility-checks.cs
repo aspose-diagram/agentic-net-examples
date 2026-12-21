@@ -6,57 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect a single argument: path to the Visio file
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the file exists before proceeding
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                bool hidden = AnyPageHidden(diagram);
-                Console.WriteLine($"Any hidden page: {hidden}");
+                // Determine if any page is hidden.
+                bool hasHidden = AnyPageHidden(diagram);
+
+                // Output the result.
+                Console.WriteLine($"Any hidden page: {hasHidden}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or IO exceptions and report them
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Report any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Checks all pages in the provided diagram and returns true if any page is hidden.
-    /// A page is considered hidden when its UIVisibility cell value equals UIVisibilityValue.Hidden.
+    /// Returns true if any page in the diagram has UIVisibility set to Hidden.
     /// </summary>
-    /// <param name="diagram">The loaded Aspose.Diagram.Diagram instance.</param>
+    /// <param name="diagram">The loaded Diagram instance.</param>
     /// <returns>True if at least one page is hidden; otherwise, false.</returns>
     static bool AnyPageHidden(Diagram diagram)
     {
-        // Iterate over each page using explicit type to avoid var issues
-        foreach (Page page in diagram.Pages)
+        try
         {
-            // UIVisibility.Value indicates hidden state (UIVisibilityValue.Hidden means hidden)
-            if (page.PageSheet.PageProps.UIVisibility.Value == UIVisibilityValue.Hidden)
+            // Iterate through all pages in the diagram.
+            foreach (Page page in diagram.Pages)
             {
-                return true;
+                // Check the UIVisibility property; Hidden indicates the page is hidden.
+                if (page.PageSheet.PageProps.UIVisibility.Value == UIVisibilityValue.Hidden)
+                    return true;
             }
-        }
 
-        // No hidden pages found
-        return false;
+            // No hidden pages were found.
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // Report any errors encountered while checking pages.
+            Console.Error.WriteLine($"Error checking hidden pages: {ex.Message}");
+            return false;
+        }
     }
 }

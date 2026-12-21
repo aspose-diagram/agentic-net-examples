@@ -6,56 +6,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Verify that the diagram has at least three pages (zero‑based index 2).
-            if (diagram.Pages.Count < 3)
+            // Ensure the diagram has at least three pages (zero‑based index 2)
+            if (diagram.Pages.Count <= 2)
             {
-                Console.Error.WriteLine("Error: The diagram contains fewer than three pages; nothing to delete.");
+                Console.Error.WriteLine("The diagram does not contain a third page to delete.");
+                // Save the original diagram unchanged
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 return;
             }
 
-            // Retrieve the third page (index 2).
-            Page pageThree = diagram.Pages[2];
+            // Retrieve the third page (index 2)
+            Page pageToDelete = diagram.Pages[2];
 
-            // Confirm the page contains no shapes.
-            if (pageThree.Shapes.Count > 0)
+            // Check if the page contains any shapes
+            if (pageToDelete.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("Error: Page three contains shapes and cannot be deleted to preserve data integrity.");
-                return;
+                // Create a new diagram that will contain all pages except the third one
+                Diagram newDiagram = new Diagram();
+
+                // Copy masters from the source diagram
+                foreach (Master master in diagram.Masters)
+                {
+                    newDiagram.Masters.Add(master);
+                }
+
+                // Copy pages except the third page
+                for (int i = 0; i < diagram.Pages.Count; i++)
+                {
+                    if (i == 2)
+                        continue; // Skip the page we want to delete
+
+                    Page srcPage = diagram.Pages[i];
+                    Page newPage = new Page();
+                    newPage.Copy(srcPage);
+                    newDiagram.Pages.Add(newPage);
+                }
+
+                // Save the resulting diagram without the third page
+                newDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine("Third page was empty and has been removed.");
             }
-
-            // Delete the empty third page.
-            // PageCollection supports removal via the Remove method.
-            diagram.Pages.Remove(pageThree);
-
-            // Save the modified diagram to the specified output path.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Page three successfully deleted and diagram saved to \"{outputPath}\".");
+            else
+            {
+                // Page contains shapes; do not delete to preserve data integrity
+                Console.WriteLine("Third page contains shapes and will not be deleted.");
+                // Save the original diagram unchanged
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

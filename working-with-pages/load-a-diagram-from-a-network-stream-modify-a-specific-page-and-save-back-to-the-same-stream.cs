@@ -7,86 +7,79 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input URL of the Visio diagram (network source)
+        string url = "http://example.com/input.vsdx";
+        if (!System.IO.File.Exists(url))
         {
-            Console.Error.WriteLine("Usage: <program> <diagramUrl> <pageIndex>");
+            Console.Error.WriteLine($"File not found: {url}");
             return;
         }
 
-        string diagramUrl = args[0];
-        if (!int.TryParse(args[1], out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Invalid page index.");
-            return;
-        }
+        // Output file path to store the modified diagram
+        string outputPath = "output.vsdx";
 
-        // Download the diagram into a writable MemoryStream.
-        MemoryStream diagramStream = new MemoryStream();
+        // Download the diagram into a memory stream
+        MemoryStream memoryStream = new MemoryStream();
         try
         {
             using (HttpClient client = new HttpClient())
-            using (HttpResponseMessage response = client.GetAsync(diagramUrl).Result)
+            using (Stream networkStream = client.GetStreamAsync(url).Result)
             {
-                if (!response.IsSuccessStatusCode)
-                {
-                    Console.Error.WriteLine($"Failed to download diagram. HTTP {(int)response.StatusCode}");
-                    return;
-                }
-
-                using (Stream responseStream = response.Content.ReadAsStreamAsync().Result)
-                {
-                    responseStream.CopyTo(diagramStream);
-                }
+                networkStream.CopyTo(memoryStream);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error downloading diagram: {ex.Message}");
+            Console.Error.WriteLine($"Failed to download diagram: {ex.Message}");
             return;
         }
 
-        // Ensure the stream position is at the beginning before loading.
-        diagramStream.Position = 0;
+        // Reset stream position for reading
+        memoryStream.Position = 0;
 
-        // Load the diagram from the stream, modify the specified page, and save back to the same stream.
+        // Load, modify, and save the diagram using Aspose.Diagram
         try
         {
-            using (Diagram diagram = new Diagram(diagramStream))
+            using (Diagram diagram = new Diagram(memoryStream))
             {
-                // Guard against out‑of‑range page index.
-                if (pageIndex >= diagram.Pages.Count)
+                // Modify the first page (index 0)
+                if (diagram.Pages.Count > 0)
                 {
-                    Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram has {diagram.Pages.Count} pages.");
-                    return;
+                    Page page = diagram.Pages[0];
+                    // Change page name
+                    page.NameU = "ModifiedPage";
+                    page.Name = "ModifiedPage";
                 }
 
-                // Retrieve the target page.
-                Page targetPage = diagram.Pages[pageIndex];
+                // Prepare the same memory stream for saving
+                memoryStream.SetLength(0);
+                memoryStream.Position = 0;
 
-                // Example modification: rename the page.
-                targetPage.NameU = "ModifiedPage";
-
-                // Example modification: ensure the page is not marked as background.
-                targetPage.Background = Aspose.Diagram.BOOL.False;
-
-                // Reset the stream to overwrite the original content.
-                diagramStream.Position = 0;
-                diagramStream.SetLength(0);
-
-                // Save the modified diagram back into the same stream.
-                diagram.Save(diagramStream, SaveFileFormat.Vsdx);
+                // Save the modified diagram back to the memory stream in VSDX format
+                diagram.Save(memoryStream, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
             return;
         }
 
-        // At this point, diagramStream contains the updated diagram.
-        // For demonstration purposes, you could write it to a local file.
-        // string outputPath = "modified_diagram.vsdx";
-        // File.WriteAllBytes(outputPath, diagramStream.ToArray());
+        // Write the updated diagram from the memory stream to the output file
+        try
+        {
+            memoryStream.Position = 0;
+            using (FileStream fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            {
+                memoryStream.CopyTo(fileStream);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to write output file: {ex.Message}");
+            return;
+        }
+
+        Console.WriteLine("Diagram successfully modified and saved.");
     }
 }

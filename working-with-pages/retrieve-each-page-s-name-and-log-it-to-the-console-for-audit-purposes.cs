@@ -6,43 +6,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that a file path argument was provided.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No diagram file path provided.");
-            Console.Error.WriteLine("Usage: Program <path-to-visio-file>");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the specified file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram.
+            // Iterate through each page in the diagram and log its name.
             foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Retrieve page ID and name (NameU is the universal name of the page).
-                int pageId = page.ID;
-                string pageName = page.NameU;
-
-                // Log page information to the console.
-                Console.WriteLine($"Page ID: {pageId}, Name: {pageName}");
+                // Page.NameU contains the universal name of the page.
+                Console.WriteLine($"Page Name: {page.NameU}");
             }
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during loading or processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

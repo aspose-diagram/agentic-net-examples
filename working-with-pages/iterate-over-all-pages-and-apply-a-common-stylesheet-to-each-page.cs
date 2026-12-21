@@ -1,78 +1,66 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        try
+        // Load the diagram inside a using block
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
+            try
             {
-                // ------------------------------------------------------------
-                // Create a common stylesheet that will be applied to every page.
-                // ------------------------------------------------------------
+                // Create a new stylesheet that will be applied to all pages
                 StyleSheet commonStyle = new StyleSheet();
 
-                // Assign a unique ID based on the current count.
+                // Assign a unique ID for the stylesheet
                 commonStyle.ID = diagram.StyleSheets.Count + 1;
 
-                // Example style settings – adjust as needed.
-                // Set fill foreground color.
-                commonStyle.Fill.FillForegnd.Value = "#D3E4CD"; // light greenish
-
-                // Set line color and weight.
-                commonStyle.Line.LineColor.Value = "#5B9BD5"; // blue
-                commonStyle.Line.LineWeight.Value = 0.5;      // points (in inches)
-
-                // Set character (text) color.
+                // Define character (text) style
                 Aspose.Diagram.Char charStyle = new Aspose.Diagram.Char();
-                charStyle.IX = 0;
-                charStyle.Color.Value = "#000000"; // black
+                charStyle.IX = 0; // character index
+                charStyle.FontName.Value = "Arial";
+                charStyle.Color.Value = "#000000"; // Black text
                 commonStyle.Chars.Add(charStyle);
 
-                // Add the stylesheet to the diagram's collection.
+                // Define line style by modifying the read‑only Line object
+                commonStyle.Line.LineColor.Value = "#FF0000"; // Red line color
+                commonStyle.Line.LineWeight.Value = 0.5; // Thin line (in inches)
+
+                // Define fill style by modifying the read‑only Fill object
+                commonStyle.Fill.FillForegnd.Value = "#FFFF00"; // Yellow fill
+
+                // Add the stylesheet to the diagram's collection
                 diagram.StyleSheets.Add(commonStyle);
 
-                // ------------------------------------------------------------
-                // Iterate over all pages and apply the common stylesheet.
-                // ------------------------------------------------------------
+                // Iterate over all pages and apply the common stylesheet
                 foreach (Page page in diagram.Pages)
                 {
-                    // Apply the stylesheet to characters, paragraphs, and lines.
+                    // Apply the same style IDs for character, line, and fill
                     page.ApplyStyle(commonStyle.ID, commonStyle.ID, commonStyle.ID);
                 }
 
-                // ------------------------------------------------------------
-                // Save the modified diagram to the specified output path.
-                // ------------------------------------------------------------
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-        }
-        catch (Exception ex)
-        {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Write any errors that occur during processing
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

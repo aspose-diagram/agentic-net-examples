@@ -1,11 +1,11 @@
 {
   "category": "working-with-pages",
   "display_name": "Working With Pages",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 168,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -73,7 +73,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -148,6 +148,7 @@
       "task": "After resizing recalculate connector routes to maintain diagram integrity throughout",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -189,8 +190,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "StyleSheet",
+        "StyleSheets"
       ]
     },
     {
@@ -232,7 +233,6 @@
       "task": "Apply a theme stylesheet that changes the font family across all pages to arial for consistency",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -240,8 +240,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "StyleSheet",
-        "StyleSheets"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -250,6 +250,7 @@
       "task": "Apply a watermark text to every page in a diagram with adjustable opacity and rotation",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -274,8 +275,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "StyleSheet",
-        "StyleSheets"
+        "StyleSheets",
+        "diagram"
       ]
     },
     {
@@ -338,7 +339,7 @@
       "task": "Apply dependency injection to provide autospaceoptions to services handling diagram manipulation for testability",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -374,6 +375,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -424,17 +426,17 @@
       "task": "Benchmark auto spacing performance on diagrams containing thousands of shapes to identify bottlenecks",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.Diagnostics",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "AutoSpaceOptions",
         "AutoSpaceShapes",
         "Diagram",
-        "Pages"
+        "Pages",
+        "Save"
       ]
     },
     {
@@ -452,7 +454,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -461,7 +463,6 @@
       "task": "Cache autospaceoptions instances for reuse across multiple diagrams to improve performance significantly",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -480,17 +481,16 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.AutoLayout",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Reflection"
+        "System.Collections.Generic",
+        "System.IO"
       ],
       "key_apis": [
+        "AutoSpaceOptions",
+        "AutoSpaceShapes",
         "Diagram",
-        "Layout",
-        "LayoutOptions",
         "Pages",
-        "Save"
+        "Shapes"
       ]
     },
     {
@@ -517,23 +517,6 @@
       "task": "Change the background color of a specific page to light gray using page formatting options",
       "namespaces": [
         "Aspose.Diagram",
-        "System",
-        "System.IO"
-      ],
-      "key_apis": [
-        "Diagram",
-        "Page",
-        "Pages",
-        "Save",
-        "diagram"
-      ]
-    },
-    {
-      "slug": "check-whether-auto-expand-is-enabled-on-a-page-before-applying-custom-page-size-adjustments",
-      "file": "check-whether-auto-expand-is-enabled-on-a-page-before-applying-custom-page-size-adjustments.cs",
-      "task": "Check whether auto expand is enabled on a page before applying custom page size adjustments",
-      "namespaces": [
-        "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -542,8 +525,24 @@
         "Diagram",
         "Pages",
         "Save",
-        "diagram",
-        "page"
+        "StyleSheet",
+        "StyleSheets"
+      ]
+    },
+    {
+      "slug": "check-whether-auto-expand-is-enabled-on-a-page-before-applying-custom-page-size-adjustments",
+      "file": "check-whether-auto-expand-is-enabled-on-a-page-before-applying-custom-page-size-adjustments.cs",
+      "task": "Check whether auto expand is enabled on a page before applying custom page size adjustments",
+      "namespaces": [
+        "Aspose.Diagram",
+        "System",
+        "System.IO"
+      ],
+      "key_apis": [
+        "Diagram",
+        "Pages",
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -552,6 +551,7 @@
       "task": "Clone page two into a new page rename it and apply a different stylesheet to the clone",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -569,6 +569,7 @@
       "task": "Compare performance of resizing pages individually versus applying a uniform size to all pages",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Diagnostics",
         "System.IO"
@@ -587,7 +588,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -617,6 +617,7 @@
       "task": "Configure page margins to 0 5 inches on all sides for page zero before adding shapes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -625,7 +626,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -690,11 +691,11 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "SVGSaveOptions",
         "Save",
         "diagram"
@@ -721,6 +722,7 @@
       "task": "Copy a page from one diagram and insert it into another diagram at a specified index",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -752,6 +754,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -773,8 +776,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -800,12 +802,12 @@
       "task": "Create a macro that iterates pages setting height to match width for square layout",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Vba",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -816,7 +818,6 @@
       "task": "Create a new blank page instance and insert it at index two within the diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -856,10 +857,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "StyleSheet",
-        "StyleSheets"
+        "StyleSheets",
+        "diagram"
       ]
     },
     {
@@ -881,7 +882,6 @@
       "task": "Create a utility that duplicates every page renames copies with a copy suffix and saves diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -916,6 +916,7 @@
       "task": "Create an autospaceoptions instance with default spacing values for quick layout improvement",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -989,9 +990,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Masters",
+        "Page",
         "Pages",
-        "Save",
-        "diagram"
+        "Save"
       ]
     },
     {
@@ -1104,9 +1106,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.AutoLayout",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1133,7 +1133,7 @@
         "AutoSpaceShapes",
         "Diagram",
         "Pages",
-        "SVGSaveOptions"
+        "Save"
       ]
     },
     {
@@ -1167,7 +1167,6 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -1179,8 +1178,9 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",
@@ -1194,14 +1194,13 @@
       "task": "Export resized pages to separate vsdx files naming each file after its page index",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Page",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -1229,7 +1228,6 @@
       "task": "Export the auto spaced diagram to xps format to enable high quality printing capabilities",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.AutoLayout",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -1255,7 +1253,6 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -1284,6 +1281,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1341,7 +1339,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "diagram"
+        "Save",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -1351,6 +1351,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1403,14 +1404,12 @@
       "task": "Hide a background page by setting its uivisibility property to false preventing export",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -1471,6 +1470,7 @@
       "task": "Implement error handling to catch exceptions when applying a stylesheet to a non existent page index",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1541,7 +1541,8 @@
       ],
       "key_apis": [
         "Diagram",
-        "Page"
+        "Page",
+        "page"
       ]
     },
     {
@@ -1550,7 +1551,6 @@
       "task": "Iterate over all pages and apply a common stylesheet to each page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1686,7 +1686,6 @@
       "task": "Load a diagram temporarily disable page auto expand modify size then re enable auto expand",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1770,7 +1769,6 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
         "diagram"
       ]
     },
@@ -1816,10 +1814,10 @@
       ],
       "key_apis": [
         "AutoSpaceOptions",
+        "AutoSpaceShapes",
         "Diagram",
         "Pages",
-        "Save",
-        "diagram"
+        "Save"
       ]
     },
     {
@@ -1832,9 +1830,7 @@
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -1896,6 +1892,7 @@
       "task": "Merge multiple diagrams by appending all pages from each source into a single target diagram",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1909,14 +1906,12 @@
       "task": "Mock diagram and page objects to isolate and test auto spacing logic without loading actual files",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
-        "AutoSpaceShapes",
-        "Shapes",
+        "AutoSpaceOptions",
         "page"
       ]
     },
@@ -2066,7 +2061,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.AutoLayout",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2075,7 +2069,7 @@
         "AutoSpaceShapes",
         "Diagram",
         "Layout",
-        "LayoutOptions"
+        "Pages"
       ]
     },
     {
@@ -2141,11 +2135,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
+        "Page",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -2178,9 +2172,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -2195,7 +2189,6 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
         "diagram"
       ]
     },
@@ -2260,9 +2253,8 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
+        "Page",
         "PdfSaveOptions",
-        "Save",
         "diagram"
       ]
     },
@@ -2289,6 +2281,7 @@
       "task": "Save the modified diagram to a memory stream for further processing or transmission",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2319,16 +2312,17 @@
       "task": "Select a shape collection by shape ids to prepare for custom spacing adjustments",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
+        "AutoSpaceOptions",
+        "AutoSpaceShapes",
         "Diagram",
         "Pages",
-        "Save",
-        "Shapes",
-        "diagram"
+        "Save"
       ]
     },
     {
@@ -2338,7 +2332,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.AutoLayout",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2362,7 +2355,9 @@
       ],
       "key_apis": [
         "AutoSpaceOptions",
-        "Diagram"
+        "Diagram",
+        "Pages",
+        "diagram"
       ]
     },
     {
@@ -2389,7 +2384,6 @@
       "task": "Set horizontaldistance to zero in autospaceoptions to align shapes vertically without horizontal gaps",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -2407,6 +2401,7 @@
       "task": "Set page orientation to landscape for page four using the page orientation property",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2488,6 +2483,7 @@
       "task": "Set the orientation of all pages to landscape then generate a pdf and verify page dimensions reflect rotation",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Printing",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -2506,7 +2502,6 @@
       "task": "Set the page background color to white for all pages using a loop and a single stylesheet",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2542,7 +2537,6 @@
       "task": "Translate page metadata into a localized language using a resource dictionary before saving",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -2613,6 +2607,7 @@
       "task": "Use a try catch block around the auto spacing call to gracefully handle runtime errors",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -2654,10 +2649,7 @@
         "System.Threading.Tasks"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "Save",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -2817,7 +2809,7 @@
       "task": "Verify that all connectors stay attached to their source and target shapes after spacing operation",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
@@ -2862,8 +2854,8 @@
         "AutoSpaceOptions",
         "AutoSpaceShapes",
         "Diagram",
-        "Shapes",
-        "page"
+        "Pages",
+        "Shapes"
       ]
     }
   ]

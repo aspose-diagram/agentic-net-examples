@@ -9,88 +9,105 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFilePath> <outputFilePath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a cancellation token source that can be triggered by the user.
-        CancellationTokenSource cts = new CancellationTokenSource();
-
-        // Start a background task that waits for the user to type 'c' to cancel.
-        Task.Run(() =>
-        {
-            Console.WriteLine("Press 'c' then Enter to cancel the auto‑spacing operation...");
-            string line = Console.ReadLine();
-            if (!string.IsNullOrEmpty(line) && line.Equals("c", StringComparison.OrdinalIgnoreCase))
-            {
-                cts.Cancel();
-            }
-        });
-
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram contains at least one page.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Work with the first page (adjust as needed).
-            Page page = diagram.Pages[0];
-
-            // Configure auto‑spacing options.
-            AutoSpaceOptions options = new AutoSpaceOptions();
-            // Set horizontal and vertical distances (example values).
-            options.DistanceInHorizontal = 0.5;
-            options.DistanceInVertical = 0.5;
-
-            // Check for cancellation before starting the operation.
-            if (cts.Token.IsCancellationRequested)
-            {
-                Console.WriteLine("Operation cancelled before auto‑spacing started.");
-                return;
-            }
-
-            // Perform auto‑spacing on all shapes of the page.
-            // Aspose.Diagram does not support mid‑operation cancellation,
-            // so we only honor cancellation before the call.
-            page.AutoSpaceShapes(page.Shapes, options);
-
-            // Check for cancellation before saving.
-            if (cts.Token.IsCancellationRequested)
-            {
-                Console.WriteLine("Operation cancelled before saving the diagram.");
-                return;
-            }
-
-            // Save the modified diagram in VSDX format.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Auto‑spacing completed. Diagram saved to: {outputPath}");
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine("Auto‑spacing operation was cancelled by the user.");
+            // Load the diagram.
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Ensure there is at least one page.
+        if (diagram.Pages.Count == 0)
+        {
+            Console.Error.WriteLine("The diagram contains no pages.");
+            return;
+        }
+
+        // Get the first page.
+        Page page = diagram.Pages[0];
+
+        // Configure auto-space options using correct property names.
+        AutoSpaceOptions options = new AutoSpaceOptions
+        {
+            DistanceInHorizontal = 0.5,
+            DistanceInVertical = 0.5
+        };
+
+        // Create a cancellation token source.
+        CancellationTokenSource cts = new CancellationTokenSource();
+
+        // Start a background task to listen for user cancellation.
+        Task.Run(() =>
+        {
+            Console.WriteLine("Press 'c' to cancel the auto-spacing operation...");
+            var key = Console.ReadKey(true);
+            if (key.KeyChar == 'c' || key.KeyChar == 'C')
+            {
+                cts.Cancel();
+                Console.WriteLine("Cancellation requested.");
+            }
+        });
+
+        // Perform auto-spacing with cancellation support.
+        try
+        {
+            Task autoSpaceTask = Task.Run(() =>
+            {
+                // Throw if cancellation was already requested.
+                cts.Token.ThrowIfCancellationRequested();
+
+                // Execute the auto-spacing operation.
+                page.AutoSpaceShapes(page.Shapes, options);
+            }, cts.Token);
+
+            // Wait for the task to complete, observing cancellation.
+            autoSpaceTask.Wait(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Console.WriteLine("Auto-spacing operation was cancelled by the user.");
+            return;
+        }
+        catch (AggregateException aggEx)
+        {
+            // Unwrap aggregate exceptions.
+            foreach (var ex in aggEx.InnerExceptions)
+            {
+                Console.Error.WriteLine($"Error during auto-spacing: {ex.Message}");
+            }
+            return;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during auto-spacing: {ex.Message}");
+            return;
+        }
+
+        // Save the modified diagram.
+        try
+        {
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

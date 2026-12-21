@@ -7,33 +7,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Output image file path (second argument or default)
-        string outputPath = args.Length > 1 ? args[1] : "output.png";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output image file path
+        string outputPath = "output.png";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image save options for PNG output
+                // Configure image save options for PNG with anti‑aliasing
                 ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
-
-                // Enable anti-aliasing for smoother rendering
+                // Enable anti‑aliasing (transparent background is not supported in Aspose.Diagram)
                 options.SmoothingMode = Aspose.Diagram.Saving.SmoothingMode.AntiAlias;
-
-                // Transparent background is not supported by Aspose.Diagram ImageSaveOptions.
-                // If a transparent background is required, additional post‑processing would be needed.
-
-                // Render only the first page (index 0)
+                // Render only the first page
                 options.PageIndex = 0;
                 options.PageCount = 1;
 
@@ -41,12 +36,11 @@ class Program
                 diagram.Save(outputPath, options);
             }
 
-            Console.WriteLine($"Page rendered successfully to: {outputPath}");
+            Console.WriteLine($"Page rendered and saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during rendering: {ex.Message}");
         }
     }
 }

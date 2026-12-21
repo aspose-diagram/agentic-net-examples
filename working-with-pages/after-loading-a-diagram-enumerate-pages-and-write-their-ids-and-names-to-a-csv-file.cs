@@ -6,57 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Output CSV file for page information
+        string outputPath = "pages.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare to write CSV output.
-            using (StreamWriter writer = new StreamWriter(outputPath, false))
+            // Open a StreamWriter to create the CSV file
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                // Write CSV header.
+                // Write CSV header
                 writer.WriteLine("PageID,PageName");
 
-                // Enumerate pages explicitly using the Page type (no var).
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Enumerate each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[i];
+                    // Retrieve page ID and name
+                    long pageId = page.ID;
+                    string pageName = page.Name;
 
-                    // Retrieve page ID and name.
-                    // Page.ID is an integer; convert to string for CSV.
-                    string idString = page.ID.ToString();
-                    // Page.Name may contain commas; enclose in double quotes and escape existing quotes.
-                    string name = page.Name ?? string.Empty;
-                    string escapedName = $"\"{name.Replace("\"", "\"\"")}\"";
-
-                    // Write a CSV line.
-                    writer.WriteLine($"{idString},{escapedName}");
+                    // Write the page information as a CSV line
+                    writer.WriteLine($"{pageId},{pageName}");
                 }
             }
 
-            Console.WriteLine($"Page information successfully written to: {outputPath}");
+            Console.WriteLine($"Page information written to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

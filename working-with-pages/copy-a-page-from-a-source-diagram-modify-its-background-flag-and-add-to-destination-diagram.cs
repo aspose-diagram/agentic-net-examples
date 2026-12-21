@@ -6,86 +6,91 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <sourceDiagramPath> <destinationDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string sourcePath = "source.vsdx";
+        string destinationPath = "destination.vsdx";
+        string outputPath = "output.vsdx";
 
-        string sourcePath = args[0];
-        string destinationPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files.
+        // Verify source file exists
         if (!File.Exists(sourcePath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
+            Console.Error.WriteLine($"Input file does not exist: {sourcePath}");
             return;
         }
 
+        // Verify destination file exists
         if (!File.Exists(destinationPath))
         {
-            Console.Error.WriteLine($"Destination file not found: {destinationPath}");
+            Console.Error.WriteLine($"Input file does not exist: {destinationPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block.
+            // Load source diagram inside a using block
             using (Diagram sourceDiagram = new Diagram(sourcePath))
             {
-                // Load the destination diagram inside a using block.
+                // Load destination diagram inside a using block
                 using (Diagram destDiagram = new Diagram(destinationPath))
                 {
-                    // ------------------------------------------------------------
-                    // Copy masters from source to destination (required for page copy).
-                    // ------------------------------------------------------------
+                    // Copy all masters from source to destination (avoid duplicates)
                     foreach (Master srcMaster in sourceDiagram.Masters)
                     {
-                        // Add the master to the destination diagram.
-                        // If a master with the same name already exists, Aspose.Diagram will handle duplication internally.
-                        destDiagram.Masters.Add(srcMaster);
+                        // Check if master already exists in destination by name
+                        bool exists = false;
+                        foreach (Master dstMaster in destDiagram.Masters)
+                        {
+                            if (dstMaster.NameU == srcMaster.NameU)
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+                        if (!exists)
+                        {
+                            destDiagram.Masters.Add(srcMaster);
+                        }
                     }
 
-                    // ------------------------------------------------------------
-                    // Retrieve the first page from the source diagram.
-                    // ------------------------------------------------------------
+                    // Retrieve the first page from the source diagram
                     if (sourceDiagram.Pages.Count == 0)
                     {
                         Console.Error.WriteLine("Source diagram contains no pages to copy.");
                         return;
                     }
-
                     Page srcPage = sourceDiagram.Pages[0];
 
-                    // ------------------------------------------------------------
-                    // Create a new page instance and copy the source page content.
-                    // ------------------------------------------------------------
+                    // Create a new page and copy the source page's content
                     Page newPage = new Page();
-                    newPage.Copy(srcPage); // Copies PageSheet, shapes, and other page data.
+                    newPage.Copy(srcPage);
 
-                    // ------------------------------------------------------------
-                    // Modify the background flag of the copied page.
-                    // ------------------------------------------------------------
-                    newPage.Background = BOOL.True; // Mark the page as a background page.
+                    // Assign a unique ID to the new page
+                    int maxId = 0;
+                    foreach (Page p in destDiagram.Pages)
+                    {
+                        if (p.ID > maxId)
+                            maxId = p.ID;
+                    }
+                    newPage.ID = maxId + 1;
 
-                    // ------------------------------------------------------------
-                    // Add the modified page to the destination diagram.
-                    // ------------------------------------------------------------
+                    // Optionally give the copied page a new name
+                    newPage.Name = srcPage.Name + "_Copy";
+
+                    // Modify the background flag of the copied page
+                    newPage.Background = BOOL.True;
+
+                    // Add the new page to the destination diagram
                     destDiagram.Pages.Add(newPage);
 
-                    // ------------------------------------------------------------
-                    // Save the updated destination diagram to the specified output path.
-                    // ------------------------------------------------------------
+                    // Save the modified destination diagram to the output file
                     destDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Page copied and background flag set. Output saved to: {outputPath}");
                 }
             }
+
+            Console.WriteLine("Page copied, background flag modified, and saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -7,56 +7,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Optional page index (second argument), default to first page (0)
-        int pageIndex = 0;
-        if (args.Length > 1 && int.TryParse(args[1], out int parsedIndex))
+        Diagram diagram = null;
+        try
         {
-            pageIndex = parsedIndex;
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Validate page index range
-            if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
-            {
-                Console.Error.WriteLine($"Error: Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} pages.");
-                return;
-            }
-
-            // Retrieve the selected page
-            Page page = diagram.Pages[pageIndex];
-
-            // Set page orientation to Landscape
-            // PrintPageOrientationValue is defined in Aspose.Diagram.Printing namespace
+            // Select the first page (index 0) and set its orientation to Landscape
+            Page page = diagram.Pages[0];
             page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
-
-            // Prepare output file path (append suffix before extension)
-            string directory = Path.GetDirectoryName(inputPath) ?? "";
-            string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_landscape.vsdx");
-
-            // Save the modified diagram in VSDX format
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Page orientation set to Landscape and saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to set page orientation: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

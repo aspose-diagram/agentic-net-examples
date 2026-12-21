@@ -1,59 +1,49 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: at least one output path and one input diagram.
-        if (args.Length < 2)
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify that input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: MergeDiagrams <output.vsdx> <input1.vsdx> [<input2.vsdx> ...]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string outputPath = args[0];
-
-        // Collect input file paths.
-        string[] inputPaths = new string[args.Length - 1];
-        Array.Copy(args, 1, inputPaths, 0, inputPaths.Length);
-
-        // Verify each input file exists.
-        foreach (string path in inputPaths)
+        if (!File.Exists(secondPath))
         {
-            if (!File.Exists(path))
-            {
-                Console.Error.WriteLine($"Input file not found: {path}");
-                return;
-            }
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
+            return;
         }
 
         try
         {
-            // Load the first diagram as the target diagram.
-            using (Diagram targetDiagram = new Diagram(inputPaths[0]))
+            // Load the first diagram as the target diagram
+            using (Diagram targetDiagram = new Diagram(inputPath))
             {
-                // Iterate over remaining source diagrams and combine them into the target.
-                for (int i = 1; i < inputPaths.Length; i++)
+                // Load the second diagram to be merged into the target
+                using (Diagram sourceDiagram = new Diagram(secondPath))
                 {
-                    string srcPath = inputPaths[i];
-                    using (Diagram sourceDiagram = new Diagram(srcPath))
-                    {
-                        // Combine pages and masters from sourceDiagram into targetDiagram.
-                        targetDiagram.Combine(sourceDiagram);
-                    }
+                    // Combine all pages and masters from source into target
+                    targetDiagram.Combine(sourceDiagram);
                 }
 
-                // Save the merged diagram to the specified output path.
+                // Save the merged diagram to the output file
                 targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Merged diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"An error occurred during merging: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error during diagram merge: {ex.Message}");
         }
     }
 }

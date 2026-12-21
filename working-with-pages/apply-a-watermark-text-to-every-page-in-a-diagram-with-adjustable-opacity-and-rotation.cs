@@ -1,54 +1,40 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expecting: inputPath outputPath watermarkText opacity rotation
-        if (args.Length < 5)
-        {
-            Console.Error.WriteLine("Usage: <inputPath> <outputPath> <watermarkText> <opacity(0-1)> <rotationDegrees>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string watermarkText = args[2];
-        string opacityStr = args[3];
-        string rotationStr = args[4];
+        // Watermark settings
+        string watermarkText = "CONFIDENTIAL";
+        string fontName = "Arial";
+        string fontColor = "#C0C0C0"; // Light gray
+        double fontSizePoints = 72; // Points
+        double opacity = 0.2; // 0.0 = fully opaque, 1.0 = fully transparent
+        double rotationDegrees = 45; // Rotation angle
 
-        // Guard for input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Parse opacity
-        if (!double.TryParse(opacityStr, out double opacity) || opacity < 0.0 || opacity > 1.0)
-        {
-            Console.Error.WriteLine("Opacity must be a number between 0 and 1.");
-            return;
-        }
-
-        // Parse rotation
-        if (!double.TryParse(rotationStr, out double rotation))
-        {
-            Console.Error.WriteLine("Rotation must be a valid number (degrees).");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve page dimensions
+                    // Retrieve page dimensions (in inches)
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
@@ -56,38 +42,41 @@ class Program
                     double pinX = pageWidth / 2.0;
                     double pinY = pageHeight / 2.0;
 
-                    // Add a full‑page text shape as watermark
-                    // Using a light gray color and a reasonable font size
+                    // Add a full‑page text shape as the watermark
                     Shape watermarkShape = page.AddText(
-                        pinX,               // PinX (center X)
-                        pinY,               // PinY (center Y)
-                        pageWidth,          // Width (covers full page)
-                        pageHeight,         // Height (covers full page)
-                        watermarkText,      // Text content
-                        "Arial",            // Font name
-                        "#C0C0C0",          // Font color (light gray)
-                        36);                // Font size
+                        pinX: pinX,
+                        pinY: pinY,
+                        width: pageWidth,
+                        height: pageHeight,
+                        text: watermarkText);
 
-                    // Apply rotation (degrees)
-                    watermarkShape.XForm.Angle.Value = rotation;
+                    // Clear any existing text runs and add the watermark text
+                    watermarkShape.Text.Value.Clear();
+                    watermarkShape.Text.Value.Add(new Txt(watermarkText));
 
-                    // Apply opacity by setting fill transparency.
-                    // FillForegndTrans: 0.0 = fully opaque, 1.0 = fully transparent.
-                    // Desired opacity => transparency = 1 - opacity
-                    watermarkShape.Fill.FillForegndTrans.Value = 1.0 - opacity;
+                    // Configure character formatting (font name, color, size)
+                    watermarkShape.Chars.Clear();
+                    Aspose.Diagram.Char ch = new Aspose.Diagram.Char();
+                    ch.IX = 0; // character index
+                    ch.FontName.Value = fontName;
+                    ch.Color.Value = fontColor;
+                    // Convert points to inches (1 point = 1/72 inch)
+                    ch.Size.Value = fontSizePoints / 72.0;
+                    watermarkShape.Chars.Add(ch);
 
-                    // Optional: ensure the text is centered (horizontal and vertical alignment)
-                    // Alignment is controlled via the shape's text style; using default centering here.
+                    // Apply rotation to the watermark shape (degrees)
+                    watermarkShape.XForm.Angle.Value = rotationDegrees;
+
+                    // Apply opacity to the shape's fill (foreground transparency)
+                    watermarkShape.Fill.FillForegndTrans.Value = opacity;
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Watermark applied and diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -2,76 +2,62 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Diagram.Printing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define output PDF path (same folder, same name with .pdf extension)
-        string outputPdfPath = Path.ChangeExtension(inputPath, ".pdf");
-
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Set orientation of every page to Landscape
+                // Set orientation of all pages to Landscape
                 foreach (Page page in diagram.Pages)
                 {
-                    // PrintPageOrientationValue.Landscape sets the page orientation
                     page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                 }
 
-                // Prepare PDF save options and explicitly set the format
+                // Prepare PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
                 // Save the diagram as PDF
                 diagram.Save(outputPdfPath, pdfOptions);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
-            return;
-        }
 
-        try
-        {
-            // Open the generated PDF using Aspose.Pdf (fully qualified to avoid namespace conflicts)
-            Aspose.Pdf.Document pdfDocument = new Aspose.Pdf.Document(outputPdfPath);
+            // Verify the PDF page dimensions reflect landscape orientation
+            Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPdfPath);
+            // Aspose.Pdf pages are 1‑based
+            Aspose.Pdf.Page pdfPage = pdfDoc.Pages[1];
+            double width = pdfPage.PageInfo.Width;
+            double height = pdfPage.PageInfo.Height;
 
-            // Verify each PDF page dimensions reflect Landscape orientation (width > height)
-            foreach (Aspose.Pdf.Page pdfPage in pdfDocument.Pages)
+            if (width <= height)
             {
-                double width = pdfPage.PageInfo.Width;   // Width in points
-                double height = pdfPage.PageInfo.Height; // Height in points
-
-                Console.WriteLine($"PDF Page {pdfPage.Number}: Width = {width} pt, Height = {height} pt");
-
-                if (width <= height)
-                {
-                    Console.Error.WriteLine($"Verification failed: Page {pdfPage.Number} is not landscape (width <= height).");
-                }
-                else
-                {
-                    Console.WriteLine($"Verification passed: Page {pdfPage.Number} is landscape.");
-                }
+                Console.Error.WriteLine("PDF page is not landscape as expected.");
+            }
+            else
+            {
+                Console.WriteLine("PDF page orientation verified as landscape.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error verifying PDF file: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

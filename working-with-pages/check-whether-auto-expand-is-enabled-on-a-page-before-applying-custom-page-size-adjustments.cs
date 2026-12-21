@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,47 +19,34 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram.
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Read the auto‑expand setting.
-                var resizeType = page.PageSheet.PageProps.DrawingResizeType.Value;
+                // Check if auto‑expand is enabled for the current page
+                bool isAutoExpandEnabled = page.PageSheet.PageProps.DrawingResizeType.Value == DrawingResizeTypeValue.Automatically;
+                Console.WriteLine($"Page \"{page.Name}\" auto‑expand enabled: {isAutoExpandEnabled}");
 
-                // Determine if auto‑expand is enabled (Automatically).
-                bool isAutoExpandEnabled = resizeType == DrawingResizeTypeValue.Automatically;
-
-                Console.WriteLine($"Page \"{page.Name}\" (ID: {page.ID}) auto‑expand enabled: {isAutoExpandEnabled}");
-
-                // Apply custom page size only when auto‑expand is enabled.
+                // If auto‑expand is enabled, disable it before changing page size
                 if (isAutoExpandEnabled)
                 {
-                    // Example custom dimensions (in inches).
-                    double customWidth = 10.0;   // Width in inches
-                    double customHeight = 8.0;   // Height in inches
-
-                    // Set the new page dimensions.
-                    page.PageSheet.PageProps.PageWidth.Value = customWidth;
-                    page.PageSheet.PageProps.PageHeight.Value = customHeight;
-
-                    Console.WriteLine($"  -> Custom size applied: {customWidth}\" x {customHeight}\"");
+                    page.PageSheet.PageProps.DrawingResizeType.Value = DrawingResizeTypeValue.NotAutomatically;
                 }
-                else
-                {
-                    Console.WriteLine("  -> Skipping size adjustment because auto‑expand is disabled.");
-                }
+
+                // Apply custom page size adjustments (example: 10 inches width, 8 inches height)
+                page.PageSheet.PageProps.PageWidth.Value = 10.0;
+                page.PageSheet.PageProps.PageHeight.Value = 8.0;
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

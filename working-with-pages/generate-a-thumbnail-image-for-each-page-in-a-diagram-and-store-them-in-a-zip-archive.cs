@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputZipPath>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Output ZIP archive containing thumbnails
+        string outputPath = "thumbnails.zip";
 
-        string inputPath = args[0];
-        string outputZipPath = args[1];
-
-        // Guard: ensure the input diagram file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,45 +22,42 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create the ZIP archive for thumbnails.
-                using (FileStream zipStream = new FileStream(outputZipPath, FileMode.Create))
+                // Create the ZIP archive for output
+                using (FileStream zipStream = new FileStream(outputPath, FileMode.Create))
                 using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
                 {
-                    // Iterate over each page in the diagram.
+                    // Iterate over each page by index
                     for (int i = 0; i < diagram.Pages.Count; i++)
                     {
-                        // Configure image export options for a single page.
+                        // Prepare image save options for a single page PNG
                         ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                        imgOptions.PageIndex = i;      // Zero‑based page index.
-                        imgOptions.PageCount = 1;      // Export only this page.
+                        imgOptions.PageIndex = i;
+                        imgOptions.PageCount = 1;
 
-                        // Export the page to a memory stream.
-                        using (MemoryStream imgStream = new MemoryStream())
+                        // Export the page to a memory stream
+                        using (MemoryStream ms = new MemoryStream())
                         {
-                            diagram.Save(imgStream, imgOptions);
-                            imgStream.Position = 0; // Reset stream position for reading.
+                            diagram.Save(ms, imgOptions);
+                            ms.Position = 0;
 
-                            // Create a ZIP entry for the thumbnail.
+                            // Add the PNG as an entry in the ZIP archive
                             string entryName = $"page_{i + 1}.png";
-                            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                            ZipArchiveEntry entry = archive.CreateEntry(entryName);
                             using (Stream entryStream = entry.Open())
                             {
-                                imgStream.CopyTo(entryStream);
+                                ms.CopyTo(entryStream);
                             }
                         }
                     }
                 }
             }
-
-            Console.WriteLine($"Thumbnails successfully saved to: {outputZipPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

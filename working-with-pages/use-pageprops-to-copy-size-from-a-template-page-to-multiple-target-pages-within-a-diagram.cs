@@ -6,55 +6,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (can be provided via command line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "template_diagram.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "updated_diagram.vsdx";
+        // Input Visio file containing the template page and target pages
+        string inputPath = "input.vsdx";
+        // Output Visio file after copying page sizes
+        string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page to act as the template
-            if (diagram.Pages.Count == 0)
+            // Find the template page by name (e.g., "Template")
+            Page templatePage = null;
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram does not contain any pages.");
+                if (string.Equals(page.Name, "Template", StringComparison.OrdinalIgnoreCase))
+                {
+                    templatePage = page;
+                    break;
+                }
+            }
+
+            if (templatePage == null)
+            {
+                Console.Error.WriteLine("Template page named 'Template' was not found in the diagram.");
                 return;
             }
 
-            // Use the first page as the template for size copying
-            Page templatePage = diagram.Pages[0];
+            // Retrieve width and height from the template page
             double templateWidth = templatePage.PageSheet.PageProps.PageWidth.Value;
             double templateHeight = templatePage.PageSheet.PageProps.PageHeight.Value;
 
-            // Iterate over all pages and copy the size from the template page
-            for (int i = 0; i < diagram.Pages.Count; i++)
+            // Copy the size to all other pages
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[i];
-
-                // Skip the template page itself (optional; remove if you want to set it as well)
+                // Skip the template page itself
                 if (page == templatePage)
                     continue;
 
-                // Copy width and height values
+                // Set the page width and height to match the template
                 page.PageSheet.PageProps.PageWidth.Value = templateWidth;
                 page.PageSheet.PageProps.PageHeight.Value = templateHeight;
             }
 
-            // Save the modified diagram to the output file in VSDX format
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

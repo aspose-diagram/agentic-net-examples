@@ -5,87 +5,78 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Model class matching the JSON structure for AutoSpaceOptions settings
-    private class AutoSpaceConfig
-    {
-        public double DistanceInHorizontal { get; set; }
-        public double DistanceInVertical { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, JSON config path, output diagram path
-        if (args.Length < 3)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // JSON file containing AutoSpaceOptions settings
+        string jsonPath = "autoSpaceSettings.json";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+
+        // Verify input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <configJsonPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string jsonPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
+        // Verify JSON settings file exists
         if (!File.Exists(jsonPath))
         {
-            Console.Error.WriteLine($"Configuration JSON file not found: {jsonPath}");
+            Console.Error.WriteLine($"Settings file does not exist: {jsonPath}");
             return;
         }
 
-        // Load AutoSpaceOptions settings from JSON
-        AutoSpaceConfig config;
+        // Define a class to match the JSON structure
+        // Expected JSON: { "DistanceInHorizontal": 2, "DistanceInVertical": 2 }
+        AutoSpaceSettings? settings = null;
         try
         {
             string jsonContent = File.ReadAllText(jsonPath);
-            config = JsonSerializer.Deserialize<AutoSpaceConfig>(jsonContent);
-            if (config == null)
+            settings = JsonSerializer.Deserialize<AutoSpaceSettings>(jsonContent);
+            if (settings == null)
             {
-                Console.Error.WriteLine("Failed to deserialize JSON configuration.");
+                Console.Error.WriteLine("Failed to deserialize AutoSpace settings.");
                 return;
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading JSON configuration: {ex.Message}");
+            Console.Error.WriteLine($"Error reading JSON settings: {ex.Message}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page
-            if (diagram.Pages.Count == 0)
+            // Create AutoSpaceOptions and apply settings from JSON
+            AutoSpaceOptions options = new AutoSpaceOptions();
+            options.DistanceInHorizontal = settings.DistanceInHorizontal;
+            options.DistanceInVertical = settings.DistanceInVertical;
+
+            // Apply auto-spacing to each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Auto-space all shapes on the current page using the configured options
+                page.AutoSpaceShapes(page.Shapes, options);
             }
 
-            // Prepare AutoSpaceOptions with values from the JSON config
-            AutoSpaceOptions options = new AutoSpaceOptions
-            {
-                DistanceInHorizontal = config.DistanceInHorizontal,
-                DistanceInVertical = config.DistanceInVertical
-            };
-
-            // Apply auto-spacing to the first page's shape collection
-            Page firstPage = diagram.Pages[0];
-            firstPage.AutoSpaceShapes(firstPage.Shapes, options);
-
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
+            Console.Error.WriteLine($"Aspose operation failed: {ex.Message}");
         }
+    }
+
+    // Helper class matching the JSON structure for auto-space settings
+    private class AutoSpaceSettings
+    {
+        public double DistanceInHorizontal { get; set; }
+        public double DistanceInVertical { get; set; }
     }
 }

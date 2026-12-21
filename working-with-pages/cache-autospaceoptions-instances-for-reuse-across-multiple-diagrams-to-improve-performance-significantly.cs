@@ -1,71 +1,76 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.AutoLayout;
 
 class Program
 {
-    // Cached AutoSpaceOptions instance reused for all diagrams
-    private static readonly AutoSpaceOptions CachedOptions = CreateAutoSpaceOptions();
-
-    // Configure the AutoSpaceOptions once
-    private static AutoSpaceOptions CreateAutoSpaceOptions()
-    {
-        var options = new AutoSpaceOptions();
-        // Set desired horizontal and vertical distances (in inches)
-        options.DistanceInHorizontal = 2.0;
-        options.DistanceInVertical = 2.0;
-        return options;
-    }
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args == null || args.Length == 0)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        string outputPath = "output.vsdx";
+        string outputSecondPath = "output2.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath1> [<inputDiagramPath2> ...]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(secondPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
-        // Process each diagram file supplied via command‑line arguments
-        foreach (string inputPath in args)
+        // Create a reusable AutoSpaceOptions instance
+        AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+        autoSpaceOptions.DistanceInHorizontal = 0.5; // horizontal spacing in inches
+        autoSpaceOptions.DistanceInVertical = 0.5;   // vertical spacing in inches
+
+        // Process the first diagram
+        try
         {
-            // Guard: ensure the file exists before attempting to load
-            if (!File.Exists(inputPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine($"File not found: {inputPath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the diagram inside a using block as required
-                using (Diagram diagram = new Diagram(inputPath))
+                // Apply auto-spacing to each page using the cached options
+                foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over all pages explicitly typed as Page
-                    foreach (Page page in diagram.Pages)
-                    {
-                        // Auto‑space all shapes on the current page using the cached options
-                        page.AutoSpaceShapes(page.Shapes, CachedOptions);
-                    }
-
-                    // Build output file name (original name with "_spaced" suffix)
-                    string directory = Path.GetDirectoryName(inputPath) ?? string.Empty;
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                    string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_spaced.vsdx");
-
-                    // Save the modified diagram using the required overload
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                    Console.WriteLine($"Successfully processed: {inputPath}");
-                    Console.WriteLine($"Saved spaced diagram to: {outputPath}");
+                    page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
                 }
-            }
-            catch (Exception ex)
-            {
-                // Report any errors that occur during processing
-                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing {inputPath}: {ex.Message}");
+            return;
+        }
+
+        // Process the second diagram
+        try
+        {
+            using (Diagram diagram = new Diagram(secondPath))
+            {
+                // Apply the same auto-spacing options
+                foreach (Page page in diagram.Pages)
+                {
+                    page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
+                }
+
+                // Save the modified diagram
+                diagram.Save(outputSecondPath, SaveFileFormat.Vsdx);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing {secondPath}: {ex.Message}");
+            return;
+        }
+
+        Console.WriteLine("Auto-spacing completed for both diagrams.");
     }
 }

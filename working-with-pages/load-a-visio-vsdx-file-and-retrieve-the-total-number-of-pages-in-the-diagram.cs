@@ -6,37 +6,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the input Visio VSDX file.
+        // Define the input Visio file path.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
 
-        // Verify that the file exists before attempting to load.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block to ensure proper disposal.
+            // Load the Visio diagram from the specified file.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Retrieve the total number of pages in the diagram.
                 int pageCount = diagram.Pages.Count;
 
                 // Output the page count to the console.
-                Console.WriteLine($"Total number of pages: {pageCount}");
+                Console.WriteLine($"Total pages in the diagram: {pageCount}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or processing to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during loading or processing.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

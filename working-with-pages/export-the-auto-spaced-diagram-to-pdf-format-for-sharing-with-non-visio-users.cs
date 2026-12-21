@@ -1,64 +1,50 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using Aspose.Diagram.AutoLayout;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputPdfFile]");
-            return;
-        }
+        // Input Visio file (auto-spaced diagram source)
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine output PDF path.
-        string outputPath;
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            // Replace original extension with .pdf in the same folder.
-            outputPath = Path.ChangeExtension(inputPath, ".pdf");
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Perform auto‑spacing on each page before export.
+                // Configure auto-spacing options
                 AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
-                // Example spacing values; adjust as needed.
+                // Example distances (in inches); adjust as needed
                 autoSpaceOptions.DistanceInHorizontal = 0.5;
                 autoSpaceOptions.DistanceInVertical = 0.5;
 
+                // Apply auto-spacing to each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Auto‑space all shapes on the current page.
                     page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
                 }
 
-                // Configure PDF save options.
+                // Prepare PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;          // Explicitly set format tracker.
-                pdfOptions.ExportHiddenPage = false;                // Do not export hidden pages.
-                pdfOptions.DefaultFont = "Arial";                   // Fallback font if needed.
+                // Explicitly set the target format (required by Aspose.Diagram)
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // Example: do not export hidden pages
+                pdfOptions.ExportHiddenPage = false;
 
-                // Save the diagram as PDF using the configured options.
+                // Save the auto-spaced diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
             }
 
@@ -66,8 +52,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

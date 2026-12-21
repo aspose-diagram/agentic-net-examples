@@ -6,72 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments:
-        // args[0] - input Visio file path
-        // args[1] - page index (0‑based)
-        // args[2] - new page width (in inches)
-        // args[3] - new page height (in inches)
-        // args[4] - output Visio file path
-        if (args.Length != 5)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <pageIndex> <width> <height> <outputPath>");
-            return;
-        }
+        // Input Visio file (fallback to default name)
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string pageIndexStr = args[1];
-        string widthStr = args[2];
-        string heightStr = args[3];
-        string outputPath = args[4];
-
-        // Guard against missing input file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse numeric arguments
-        if (!int.TryParse(pageIndexStr, out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Invalid page index. It must be a non‑negative integer.");
-            return;
-        }
+        // Output Visio file
+        string outputPath = "output.vsdx";
 
-        if (!double.TryParse(widthStr, out double newWidth) || newWidth <= 0)
-        {
-            Console.Error.WriteLine("Invalid width. It must be a positive number.");
-            return;
-        }
-
-        if (!double.TryParse(heightStr, out double newHeight) || newHeight <= 0)
-        {
-            Console.Error.WriteLine("Invalid height. It must be a positive number.");
-            return;
-        }
+        // Parse width and height arguments with defaults
+        double newWidth = args.Length > 0 && double.TryParse(args[0], out double w) ? w : 8.5;
+        double newHeight = args.Length > 1 && double.TryParse(args[1], out double h) ? h : 11.0;
 
         try
         {
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Validate page index
-            if (pageIndex >= diagram.Pages.Count)
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine($"Page index out of range. Diagram contains {diagram.Pages.Count} pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Access the specified page
-            Page page = diagram.Pages[pageIndex];
-
-            // Resize the page using PageProps
+            // Resize the first page (index 0)
+            Page page = diagram.Pages[0];
             page.PageSheet.PageProps.PageWidth.Value = newWidth;
             page.PageSheet.PageProps.PageHeight.Value = newHeight;
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Page {pageIndex} resized to {newWidth} x {newHeight} inches and saved to {outputPath}");
         }
         catch (Exception ex)
         {

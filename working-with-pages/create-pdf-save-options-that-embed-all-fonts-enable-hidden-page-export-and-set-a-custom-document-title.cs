@@ -7,71 +7,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the Visio diagram and save it as PDF with the required options.
         try
         {
-            // Load the diagram from the specified file.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure PDF save options.
+            // Set a custom document title (PDF title will be taken from this property)
+            diagram.DocumentProps.Title = "Custom Document Title";
+
+            // Create PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Enable export of hidden pages.
+            // NOTE: Aspose.Diagram does not provide a direct property to embed all fonts.
+            // The closest alternative is to rely on the default behavior or set a fallback font.
+            pdfOptions.DefaultFont = "Arial";
+
+            // Enable export of hidden pages
             pdfOptions.ExportHiddenPage = true;
 
-            // Set the format tracker explicitly (required by Aspose.Diagram).
-            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-
-            // Apply text compression to reduce file size (optional but useful).
+            // Optional: apply text compression to reduce file size
             pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-            // NOTE: Aspose.Diagram's PdfSaveOptions does not provide a property to embed all fonts.
-            // Font embedding is handled automatically by the library where possible.
+            // Explicitly set the format tracker
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-            // Save the diagram as PDF using the configured options.
-            diagram.Save(outputPath, pdfOptions);
+            // Save the diagram as PDF with the configured options
+            diagram.Save(outputPdfPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during diagram loading or PDF export: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        // After the PDF is created, set a custom document title using Aspose.Pdf.
-        try
-        {
-            // Load the generated PDF (fully qualified type to avoid namespace ambiguity).
-            Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPath);
-
-            // Set the custom title in the PDF metadata.
-            pdfDoc.Info.Title = "Custom Document Title";
-
-            // Overwrite the existing PDF with the updated metadata.
-            pdfDoc.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error setting PDF title: {ex.Message}");
-            return;
-        }
-
-        Console.WriteLine("PDF saved successfully with hidden pages exported and custom title applied.");
     }
 }

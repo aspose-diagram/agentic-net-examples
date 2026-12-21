@@ -7,25 +7,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.vsdx";
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Output Visio file path
-        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the diagram from the input file
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Ensure there is at least one page to work with
@@ -35,22 +30,19 @@ class Program
                 return;
             }
 
-            // Get the first page (you can select any page as needed)
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Create AutoSpaceOptions and set custom distances
-            AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
-            // Horizontal distance between shapes (in inches)
-            autoSpaceOptions.DistanceInHorizontal = 2;
-            // Vertical distance between shapes (in inches)
-            autoSpaceOptions.DistanceInVertical = 2;
+            // Create auto-space options with custom distances
+            AutoSpaceOptions options = new AutoSpaceOptions();
+            options.DistanceInHorizontal = 2; // Horizontal distance between shapes
+            options.DistanceInVertical = 2;   // Vertical distance between shapes
 
-            // Perform auto-spacing on all shapes in the page
-            page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
+            // Auto-space all shapes on the page using the specified options
+            page.AutoSpaceShapes(page.Shapes, options);
 
-            // Save the modified diagram to the output file
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

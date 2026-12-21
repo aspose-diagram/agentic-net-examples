@@ -6,58 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
+                // Ensure there is at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram does not contain any pages.");
                     return;
                 }
 
-                // Get the first page (page index 0).
-                Page page = diagram.Pages[0];
+                // Add a rectangle shape to the first page (page index 0)
+                // PinX and PinY are the coordinates of the shape's center (in inches)
+                double pinX = 2.0;
+                double pinY = 2.0;
+                double width = 2.0;   // Desired width in inches
+                double height = 1.0;  // Arbitrary height
 
-                // Define the master name for a rectangle shape.
-                string rectangleMasterName = "Rectangle";
+                // Use the built‑in "Rectangle" master
+                long shapeId = diagram.AddShape(pinX, pinY, width, height, "Rectangle", 0);
 
-                // Add a rectangle shape at an arbitrary position (e.g., PinX=2, PinY=2).
-                // The fourth argument 'isCalculate' is set to false to avoid automatic layout.
-                long shapeId = page.AddShape(2.0, 2.0, rectangleMasterName, false);
+                // Retrieve the shape to confirm or adjust its width if needed
+                Shape rectShape = diagram.Pages[0].Shapes.GetShape(shapeId);
+                if (rectShape != null && rectShape.XForm != null && rectShape.XForm.Width != null)
+                {
+                    rectShape.XForm.Width.Value = width; // Ensure width is exactly 2 inches
+                }
 
-                // Retrieve the newly added shape using its ID.
-                Shape rectangleShape = page.Shapes.GetShape(shapeId);
-
-                // Set the width of the rectangle to 2 inches.
-                rectangleShape.XForm.Width.Value = 2.0;
-
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -2,23 +2,16 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,17 +20,10 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal
+            // Load the diagram from the input file
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect original pages to avoid modifying the collection while iterating
-                List<Page> originalPages = new List<Page>();
-                foreach (Page page in diagram.Pages)
-                {
-                    originalPages.Add(page);
-                }
-
-                // Determine the current maximum page ID
+                // Determine the current maximum page ID to assign unique IDs to new pages
                 int maxPageId = 0;
                 foreach (Page page in diagram.Pages)
                 {
@@ -45,38 +31,37 @@ class Program
                         maxPageId = page.ID;
                 }
 
+                // Collect original pages to avoid modifying the collection during iteration
+                List<Page> originalPages = new List<Page>();
+                foreach (Page page in diagram.Pages)
+                {
+                    originalPages.Add(page);
+                }
+
                 // Duplicate each original page
-                foreach (Page srcPage in originalPages)
+                foreach (Page originalPage in originalPages)
                 {
                     // Create a new page with a unique ID
-                    int newPageId = ++maxPageId;
-                    Page copyPage = new Page(newPageId);
+                    int newId = ++maxPageId;
+                    Page copiedPage = new Page(newId);
 
-                    // Copy the contents of the source page into the new page
-                    copyPage.Copy(srcPage);
+                    // Copy the contents of the original page into the new page
+                    copiedPage.Copy(originalPage);
 
-                    // Rename the copied page with a "_Copy" suffix
-                    copyPage.Name = srcPage.Name + "_Copy";
+                    // Rename the copied page
+                    copiedPage.Name = originalPage.Name + "_Copy";
 
                     // Add the copied page to the diagram
-                    diagram.Pages.Add(copyPage);
+                    diagram.Pages.Add(copiedPage);
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified diagram in VSDX format
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,55 +6,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file, page ID, output file
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <pageId> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string pageIdArg = args[1];
-        string outputPath = args[2];
+        // Numeric ID of the page to retrieve
+        int pageId = 1;
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
-            return;
-        }
-
-        // Parse the page ID
-        if (!int.TryParse(pageIdArg, out int pageId))
-        {
-            Console.Error.WriteLine($"Error: Invalid page ID '{pageIdArg}'. It must be an integer.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Retrieve the page by its numeric ID
-                Page targetPage = diagram.Pages.GetPage(pageId);
-                if (targetPage == null)
-                {
-                    Console.Error.WriteLine($"Error: No page found with ID {pageId}.");
-                    return;
-                }
+                Page page = diagram.Pages.GetPage(pageId);
 
-                // Store the reference for later modifications (example: rename the page)
-                targetPage.Name = "ModifiedPage";
+                // Store the reference for later modifications (example: change the page name)
+                page.Name = "ModifiedPageName";
 
-                // Save the modified diagram to the specified output path
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Page ID {pageId} retrieved and modified. Diagram saved to '{outputPath}'.");
+                // Output some information about the retrieved page
+                Console.WriteLine($"Retrieved page ID: {page.ID}, Name: {page.Name}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

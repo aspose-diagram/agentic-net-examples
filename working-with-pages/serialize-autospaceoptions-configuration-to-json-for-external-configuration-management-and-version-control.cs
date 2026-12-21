@@ -1,52 +1,54 @@
 using System;
 using System.IO;
-using Aspose.Diagram;
 using System.Text.Json;
+using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> <outputJsonFilePath>");
-            return;
-        }
+        // Define input Visio file and output JSON configuration file.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.json";
 
-        string diagramPath = args[0];
-        string jsonOutputPath = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input Visio file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: The diagram file \"{diagramPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
             // Create and configure AutoSpaceOptions.
             AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
-            autoSpaceOptions.DistanceInHorizontal = 2.0; // horizontal spacing
-            autoSpaceOptions.DistanceInVertical = 2.0;   // vertical spacing
+            autoSpaceOptions.DistanceInHorizontal = 2; // Horizontal spacing.
+            autoSpaceOptions.DistanceInVertical = 2;   // Vertical spacing.
+
+            // (Optional) Apply auto-spacing to the first page's shapes.
+            if (diagram.Pages.Count > 0)
+            {
+                Page firstPage = diagram.Pages[0];
+                firstPage.AutoSpaceShapes(firstPage.Shapes, autoSpaceOptions);
+            }
 
             // Serialize the AutoSpaceOptions configuration to JSON.
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+            {
+                WriteIndented = true
+            };
             string json = JsonSerializer.Serialize(autoSpaceOptions, jsonOptions);
 
-            // Write JSON to the specified output file.
-            File.WriteAllText(jsonOutputPath, json);
-
-            Console.WriteLine($"AutoSpaceOptions configuration has been saved to \"{jsonOutputPath}\".");
+            // Write the JSON to the output file.
+            File.WriteAllText(outputPath, json);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

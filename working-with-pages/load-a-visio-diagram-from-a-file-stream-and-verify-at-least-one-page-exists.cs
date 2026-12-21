@@ -6,44 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Open the file as a stream and load the Visio diagram.
-            using (FileStream stream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
-            using (Diagram diagram = new Diagram(stream))
+            // Open a file stream for the Visio document.
+            using (FileStream stream = new FileStream(inputPath, FileMode.Open))
             {
-                // Verify that the diagram contains at least one page.
-                int pageCount = diagram.Pages.Count;
-                if (pageCount > 0)
+                // Load the diagram from the stream.
+                using (Diagram diagram = new Diagram(stream))
                 {
-                    Console.WriteLine($"Success: Diagram loaded with {pageCount} page(s).");
-                }
-                else
-                {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
+                    // Verify that the diagram contains at least one page.
+                    if (diagram.Pages.Count > 0)
+                    {
+                        Console.WriteLine($"Diagram loaded successfully. Page count: {diagram.Pages.Count}");
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine("Diagram loaded but contains no pages.");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any exceptions that occur during loading or verification.
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            // Output any errors that occur during loading or verification.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

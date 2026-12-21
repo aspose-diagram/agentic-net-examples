@@ -6,91 +6,84 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+        // Configuration file containing page size
+        string configPath = "pageconfig.txt";
+
+        // Verify input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <configPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string configPath = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard: ensure the configuration file exists.
+        // Verify configuration file exists
         if (!File.Exists(configPath))
         {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
+            Console.Error.WriteLine($"Configuration file does not exist: {configPath}");
             return;
         }
 
-        // Read page size configuration (expected format: Width=8.5  Height=11)
-        double pageWidth = 0;
-        double pageHeight = 0;
+        // Default page size values (in inches)
+        double pageWidth = 8.5;
+        double pageHeight = 11.0;
+
+        // Read and parse configuration file (expected format: width=8.5;height=11)
         try
         {
-            foreach (var line in File.ReadAllLines(configPath))
+            string[] lines = File.ReadAllLines(configPath);
+            foreach (string line in lines)
             {
-                var trimmed = line.Trim();
-                if (trimmed.StartsWith("Width=", StringComparison.OrdinalIgnoreCase))
-                {
-                    var valuePart = trimmed.Substring("Width=".Length);
-                    if (!double.TryParse(valuePart, out pageWidth))
-                    {
-                        Console.Error.WriteLine($"Invalid width value in config: {valuePart}");
-                        return;
-                    }
-                }
-                else if (trimmed.StartsWith("Height=", StringComparison.OrdinalIgnoreCase))
-                {
-                    var valuePart = trimmed.Substring("Height=".Length);
-                    if (!double.TryParse(valuePart, out pageHeight))
-                    {
-                        Console.Error.WriteLine($"Invalid height value in config: {valuePart}");
-                        return;
-                    }
-                }
-            }
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
 
-            // Ensure both dimensions were read.
-            if (pageWidth <= 0 || pageHeight <= 0)
-            {
-                Console.Error.WriteLine("Both Width and Height must be positive numbers in the configuration file.");
-                return;
+                string[] parts = line.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string part in parts)
+                {
+                    string[] kv = part.Split(new[] { '=' }, 2);
+                    if (kv.Length != 2)
+                        continue;
+
+                    string key = kv[0].Trim().ToLowerInvariant();
+                    string value = kv[1].Trim();
+
+                    if (key == "width" && double.TryParse(value, out double w))
+                        pageWidth = w;
+                    else if (key == "height" && double.TryParse(value, out double h))
+                        pageHeight = h;
+                }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading configuration file: {ex.Message}");
+            Console.Error.WriteLine($"Error reading configuration: {ex.Message}");
             return;
         }
 
-        // Load the diagram and apply the page size to every page.
+        // Load diagram and apply page size to each page
         try
         {
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and set the new dimensions (values are in inches).
             foreach (Page page in diagram.Pages)
             {
+                // Set page width and height (values are in inches)
                 page.PageSheet.PageProps.PageWidth.Value = pageWidth;
                 page.PageSheet.PageProps.PageHeight.Value = pageHeight;
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
+            Console.Error.WriteLine($"Aspose operation failed: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine("Page size applied and diagram saved successfully.");
     }
 }

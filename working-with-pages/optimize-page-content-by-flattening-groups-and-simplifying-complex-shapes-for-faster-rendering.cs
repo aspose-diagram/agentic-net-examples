@@ -6,65 +6,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Collect group shapes on the current page.
-                    System.Collections.Generic.List<Shape> groupShapes = new System.Collections.Generic.List<Shape>();
+                    // Collect IDs of group shapes on the current page
+                    var groupIds = new System.Collections.Generic.List<long>();
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Identify a group shape by its TypeValue.
-                        if (shape.Type == TypeValue.Group && shape.Del == BOOL.False)
+                        // Detect group shapes using Type property
+                        if (shape.Type == TypeValue.Group)
                         {
-                            groupShapes.Add(shape);
+                            groupIds.Add(shape.ID);
                         }
                     }
 
-                    // Flatten each identified group.
-                    foreach (Shape groupShape in groupShapes)
+                    // Process each group: flatten its children and remove the group
+                    foreach (long groupId in groupIds)
                     {
-                        // Move each child shape out of the group onto the page.
+                        Shape groupShape = page.Shapes.GetShape(groupId);
+                        if (groupShape == null)
+                            continue;
+
+                        // Move each child shape out of the group to absolute page coordinates
                         foreach (Shape child in groupShape.Shapes)
                         {
-                            // Add the child shape directly to the page's shape collection.
+                            // Compute absolute PinX/Y based on group and child offsets
+                            double absolutePinX = groupShape.XForm.PinX.Value + child.XForm.PinX.Value - groupShape.XForm.LocPinX.Value;
+                            double absolutePinY = groupShape.XForm.PinY.Value + child.XForm.PinY.Value - groupShape.XForm.LocPinY.Value;
+
+                            // Update child's position to absolute coordinates
+                            child.XForm.PinX.Value = absolutePinX;
+                            child.XForm.PinY.Value = absolutePinY;
+
+                            // Add the child shape directly to the page (outside the group)
                             page.Shapes.Add(child);
                         }
 
-                        // Mark the original group shape as deleted so it will not be saved.
+                        // Mark the original group shape as deleted
                         groupShape.Del = BOOL.True;
+                    }
+
+                    // Simplify remaining shapes for faster rendering
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Set a standard line weight (in inches) to reduce rendering complexity
+                        shape.Line.LineWeight.Value = 0.05;
                     }
                 }
 
-                // Save the optimized diagram to the specified output path.
+                // Save the optimized diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram optimized and saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

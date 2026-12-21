@@ -6,66 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file after resizing
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: check if the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output path (original name with suffix)
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_resized.vsdx");
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the auto‑expand setting
-                    bool isAutoExpand = page.PageSheet.PageProps.DrawingResizeType.Value == DrawingResizeTypeValue.Automatically;
-
-                    if (isAutoExpand)
+                    // Check if auto‑expand is enabled for the page
+                    if (page.PageSheet.PageProps.DrawingResizeType.Value == DrawingResizeTypeValue.Automatically)
                     {
-                        // Log original dimensions (values are in inches)
+                        // Retrieve original dimensions (in inches)
                         double originalWidth = page.PageSheet.PageProps.PageWidth.Value;
                         double originalHeight = page.PageSheet.PageProps.PageHeight.Value;
-                        Console.WriteLine($"Page ID {page.ID} has Auto‑Expand enabled. Original size: {originalWidth}in x {originalHeight}in");
 
-                        // Example resizing: increase dimensions by 10%
-                        double newWidth = originalWidth * 1.10;
-                        double newHeight = originalHeight * 1.10;
+                        // Log page identifier and original size
+                        Console.WriteLine($"Page ID {page.ID} has auto‑expand enabled. Original size: {originalWidth}in x {originalHeight}in.");
+
+                        // Example resizing: increase width and height by 1 inch
+                        double newWidth = originalWidth + 1.0;
+                        double newHeight = originalHeight + 1.0;
 
                         // Apply new dimensions
                         page.PageSheet.PageProps.PageWidth.Value = newWidth;
                         page.PageSheet.PageProps.PageHeight.Value = newHeight;
-
-                        // Optionally, disable auto‑expand after resizing
-                        page.PageSheet.PageProps.DrawingResizeType.Value = DrawingResizeTypeValue.NotAutomatically;
                     }
                 }
 
-                // Save the modified diagram to the output file
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

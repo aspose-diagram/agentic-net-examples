@@ -6,49 +6,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that a file path argument was provided
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input_vsdx_path>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the specified file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required by the API
+            // Load the diagram using the constructor inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Retrieve and display the total number of pages
                 int pageCount = diagram.Pages.Count;
-                Console.WriteLine($"Diagram loaded successfully. Total pages: {pageCount}");
+                Console.WriteLine($"Diagram loaded successfully. Page count: {pageCount}");
 
-                // Iterate over each page to confirm accessibility
-                for (int i = 0; i < pageCount; i++)
+                // Iterate through each page to ensure they are accessible
+                foreach (Page page in diagram.Pages)
                 {
-                    // Access the page by index
-                    Aspose.Diagram.Page page = diagram.Pages[i];
-
-                    // Extract page details (ID and name)
-                    long pageId = page.ID;
+                    // Display page ID and name (if available)
                     string pageName = page.NameU ?? "(no name)";
-
-                    // Output page information
-                    Console.WriteLine($"Page {i + 1}: ID = {pageId}, Name = {pageName}");
+                    Console.WriteLine($"Page ID: {page.ID}, Name: {pageName}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or processing
+            // Output any errors that occur during loading or processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

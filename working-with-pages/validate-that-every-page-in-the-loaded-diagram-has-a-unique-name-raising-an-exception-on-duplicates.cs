@@ -7,42 +7,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure a file path argument is provided.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input diagram file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the file exists before attempting to load.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Validate that each page has a unique name.
+                // HashSet to track unique page names (case-insensitive)
                 var pageNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+                // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the page name; handle possible nulls gracefully.
-                    string name = page.Name ?? string.Empty;
+                    // Retrieve the page name (no .Value accessor)
+                    string name = page.Name;
 
-                    // If the name already exists in the set, a duplicate is found.
-                    if (pageNames.Contains(name))
+                    // Attempt to add the name to the set; if it already exists, a duplicate is found
+                    if (!pageNames.Add(name))
                     {
-                        throw new Exception($"Duplicate page name detected: '{name}'.");
+                        // Duplicate page name detected – raise an exception
+                        throw new Exception($"Duplicate page name found: {name}");
                     }
-
-                    pageNames.Add(name);
                 }
 
                 Console.WriteLine("All page names are unique.");
@@ -50,7 +44,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Output any errors encountered during loading or validation.
+            // Output any errors encountered during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

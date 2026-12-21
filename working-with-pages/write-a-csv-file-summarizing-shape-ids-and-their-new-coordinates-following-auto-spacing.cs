@@ -7,102 +7,81 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string csvPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(csvPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
-
-        // Load the Visio diagram inside a using block.
+        Diagram diagram;
         try
         {
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Configure auto-spacing options (default distances)
+        AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+        // Example distances; adjust as needed
+        autoSpaceOptions.DistanceInHorizontal = 0.5;
+        autoSpaceOptions.DistanceInVertical = 0.5;
+
+        try
+        {
+            // Apply auto-spacing to each page
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate through all pages and apply auto‑spacing.
+                // Auto-space all shapes on the page using the configured options
+                page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Auto-spacing failed: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Write CSV header and shape data
+            using (StreamWriter writer = new StreamWriter(outputPath))
+            {
+                // CSV header
+                writer.WriteLine("ShapeID,PinX,PinY");
+
+                // Iterate through pages and shapes to capture new coordinates
                 foreach (Page page in diagram.Pages)
                 {
-                    // Prepare auto‑spacing options (example distances in inches).
-                    AutoSpaceOptions options = new AutoSpaceOptions();
-                    options.DistanceInHorizontal = 0.5; // 0.5 inch horizontal gap
-                    options.DistanceInVertical = 0.5;   // 0.5 inch vertical gap
-
-                    try
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Auto‑space the shapes on the current page.
-                        page.AutoSpaceShapes(page.Shapes, options);
+                        // Retrieve shape ID and coordinates
+                        long shapeId = shape.ID;
+                        double pinX = shape.XForm.PinX.Value;
+                        double pinY = shape.XForm.PinY.Value;
+
+                        // Write a CSV line
+                        writer.WriteLine($"{shapeId},{pinX},{pinY}");
                     }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Auto‑spacing failed on page '{page.Name}': {ex.Message}");
-                        // Continue with next page instead of aborting the whole process.
-                        continue;
-                    }
-                }
-
-                // Write the CSV file with shape IDs and their new coordinates.
-                try
-                {
-                    using (StreamWriter writer = new StreamWriter(csvPath))
-                    {
-                        // CSV header.
-                        writer.WriteLine("ShapeID,PinX,PinY");
-
-                        // Process each page and each shape.
-                        foreach (Page page in diagram.Pages)
-                        {
-                            foreach (Shape shape in page.Shapes)
-                            {
-                                // Skip deleted shapes.
-                                if (shape.Del == BOOL.True)
-                                    continue;
-
-                                long shapeId = shape.ID;
-                                double pinX = shape.XForm.PinX.Value;
-                                double pinY = shape.XForm.PinY.Value;
-
-                                // Write a CSV line.
-                                writer.WriteLine($"{shapeId},{pinX},{pinY}");
-                            }
-                        }
-                    }
-
-                    Console.WriteLine($"CSV summary written to: {csvPath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to write CSV file: {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Failed to write CSV file: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine($"CSV file created successfully at: {outputPath}");
     }
 }

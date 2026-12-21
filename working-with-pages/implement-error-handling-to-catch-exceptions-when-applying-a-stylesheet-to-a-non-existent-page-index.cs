@@ -1,77 +1,68 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> [pageIndex]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        int pageIndex = 0;
-
-        // Optional page index argument
-        if (args.Length >= 3 && !int.TryParse(args[2], out pageIndex))
-        {
-            Console.Error.WriteLine("Invalid page index argument.");
-            return;
-        }
-
-        // Guard: ensure input file exists
+        // Guard: ensure the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Target page index (intentionally set to a value that may be out of range)
+        int targetPageIndex = 10;
+
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            // Load the Visio diagram inside a using block (mandatory pattern)
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Create a new stylesheet and assign a unique ID
+                StyleSheet style = new StyleSheet();
+                style.ID = diagram.StyleSheets.Count + 1;
 
-            // Create a simple stylesheet
-            StyleSheet style = new StyleSheet();
-            style.ID = diagram.StyleSheets.Count + 1;
+                // Configure line color for the stylesheet (read-only Line property, modify its members)
+                style.Line.LineColor.Value = "#FF0000"; // Red line color
 
-            // Example: set character color to green
-            Aspose.Diagram.Char charProp = new Aspose.Diagram.Char();
-            charProp.Color.Value = "#00FF00";
-            style.Chars.Add(charProp);
+                // Add the stylesheet to the diagram
+                diagram.StyleSheets.Add(style);
 
-            // Example: set line color to red
-            style.Line.LineColor.Value = "#FF0000";
+                // Attempt to retrieve the page at the specified index
+                // This may throw an exception if the index is invalid
+                Page page;
+                try
+                {
+                    page = diagram.Pages[targetPageIndex];
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to retrieve page at index {targetPageIndex}: {ex.Message}");
+                    return;
+                }
 
-            // Example: set fill foreground color to blue
-            style.Fill.FillForegnd.Value = "#0000FF";
+                // Apply the stylesheet to the page
+                // ApplyStyle takes three style IDs: line, fill, and text
+                page.ApplyStyle(style.ID, style.ID, style.ID);
 
-            // Add the stylesheet to the diagram
-            diagram.StyleSheets.Add(style);
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
 
-            // Attempt to apply the stylesheet to the specified page index
-            // This may throw if the page index is out of range
-            Page targetPage = diagram.Pages[pageIndex];
-            targetPage.ApplyStyle(style.ID, style.ID, style.ID);
-
-            // Save the modified diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            // Specific handling for non‑existent page index
-            Console.Error.WriteLine($"Error: The specified page index {pageIndex} does not exist. {ex.Message}");
+                Console.WriteLine("Stylesheet applied and diagram saved successfully.");
+            }
         }
         catch (Exception ex)
         {
-            // General error handling for any other Aspose or I/O issues
-            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Handle any errors that occur during loading, styling, or saving
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

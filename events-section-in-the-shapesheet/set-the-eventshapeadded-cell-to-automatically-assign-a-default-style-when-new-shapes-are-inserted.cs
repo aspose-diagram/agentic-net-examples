@@ -6,46 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes.
+            // NOTE: The EventShapeAdded cell is not supported in Aspose.Diagram.
+            // As a closest alternative, we set the EventDrop formula for each shape,
+            // which is evaluated when a shape is dropped (added) onto the page.
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Set the EventDrop formula to apply a default fill colour
-                    // when the shape is added (closest approximation to EventShapeAdded).
-                    // The formula uses Visio's SETFILLFOREGND function to set a blue fill.
-                    shape.Event.EventDrop.Ufe.F = "SETFILLFOREGND(0,0,255)";
+                    // Assign a default style when the shape is added.
+                    // Adjust the formula as needed to match the desired style.
+                    shape.Event.EventDrop.Ufe.F = "SETSTYLE(\"Default\")";
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

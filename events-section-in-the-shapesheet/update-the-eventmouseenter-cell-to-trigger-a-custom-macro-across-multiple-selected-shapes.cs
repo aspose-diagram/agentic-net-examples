@@ -1,70 +1,63 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Vba;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument is the diagram file, remaining are shape IDs.
-        if (args.Length < 2)
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId1> [<shapeId2> ...]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Output Visio file (macro‑enabled)
+        string outputPath = "output.vsdm";
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate over each provided shape ID and update its EventXFMod cell
-            // to call a custom macro named "MyMacro".
-            for (int i = 1; i < args.Length; i++)
+            // Load the diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                if (!long.TryParse(args[i], out long shapeId))
+                // -----------------------------------------------------------------
+                // Add a VBA module that contains the custom macro to be invoked.
+                // -----------------------------------------------------------------
+                int moduleIndex = diagram.VbaProject.Modules.Add(VbaModuleType.Procedural, "MacroModule");
+                var vbaModule = diagram.VbaProject.Modules[moduleIndex];
+                vbaModule.Codes = "Sub ShapeMouseEnter()\n    MsgBox \"Mouse entered shape\"\nEnd Sub";
+
+                // -----------------------------------------------------------------
+                // Iterate over all pages and shapes to assign an event formula.
+                // The requested EventMouseEnter cell does not exist in Aspose.Diagram.
+                // As a substitution, we use the supported EventDrop cell to call the macro.
+                // -----------------------------------------------------------------
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine($"Warning: Invalid shape ID '{args[i]}'. Skipping.");
-                    continue;
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                    {
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Assign the macro call to the EventDrop cell.
+                        shape.Event.EventDrop.Ufe.F = "CALLTHIS(\"ShapeMouseEnter\")";
+                    }
                 }
 
-                // Retrieve the shape from the first page (index 0).
-                // Note: Shapes are accessed via the GetShape method using the long ID.
-                Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine($"Warning: Shape with ID {shapeId} not found. Skipping.");
-                    continue;
-                }
+                // Inform the user that EventMouseEnter is not supported and was substituted.
+                Console.WriteLine("EventMouseEnter cell is not supported; EventDrop was used as a substitute.");
 
-                // Set the EventXFMod cell formula to invoke the macro.
-                // Using the Visio CALLTHIS function to run "MyMacro".
-                shape.Event.EventXFMod.Ufe.F = "CALLTHIS(\"MyMacro\", \"\")";
+                // Save the modified diagram in a macro‑enabled format.
+                diagram.Save(outputPath, SaveFileFormat.Vsdm);
             }
-
-            // Define output path by appending "_modified.vsdm" to the original file name.
-            string outputPath = Path.Combine(
-                Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(diagramPath) + "_modified.vsdm");
-
-            // Save the modified diagram in macro-enabled format.
-            diagram.Save(outputPath, SaveFileFormat.Vsdm);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

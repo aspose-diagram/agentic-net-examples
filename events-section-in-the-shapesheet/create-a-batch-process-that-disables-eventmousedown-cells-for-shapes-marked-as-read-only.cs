@@ -1,100 +1,62 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument is the input folder, second optional is the output folder.
-        if (args.Length == 0)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputFolder> [outputFolder]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputFolder = args[0];
-        if (!Directory.Exists(inputFolder))
+        try
         {
-            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
-
-        string outputFolder = args.Length > 1 ? args[1] : Path.Combine(inputFolder, "Modified");
-        if (!Directory.Exists(outputFolder))
-        {
-            try
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {outputFolder}. Error: {ex.Message}");
-                return;
-            }
-        }
-
-        // Process each Visio file in the input folder (common extensions).
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vssx", ".vss", ".vstx", ".vst", ".vtx" };
-        foreach (string ext in extensions)
-        {
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*" + ext, SearchOption.TopDirectoryOnly))
-            {
-                // Guard: ensure the file exists.
-                if (!File.Exists(filePath))
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine($"File not found: {filePath}");
-                    continue;
-                }
-
-                try
-                {
-                    // Load the diagram inside a using block as required.
-                    using (Diagram diagram = new Diagram(filePath))
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Iterate all pages.
-                        foreach (Page page in diagram.Pages)
+                        // Determine if the shape is marked as read‑only via the LockSelect protection flag
+                        if (shape.Protection != null &&
+                            shape.Protection.LockSelect != null &&
+                            shape.Protection.LockSelect.Value == BOOL.True)
                         {
-                            // Iterate all shapes on the page.
-                            foreach (Shape shape in page.Shapes)
+                            // EventMouseDown cell does not exist in Aspose.Diagram.
+                            // As a substitute, clear the supported event cells for the shape.
+                            if (shape.Event != null)
                             {
-                                // Determine if the shape is marked as read‑only via a user‑defined cell named "ReadOnly".
-                                bool isReadOnly = false;
-                                foreach (User userCell in shape.Users)
-                                {
-                                    if (string.Equals(userCell.NameU, "ReadOnly", StringComparison.OrdinalIgnoreCase) &&
-                                        string.Equals(userCell.Value.Val, "TRUE", StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        isReadOnly = true;
-                                        break;
-                                    }
-                                }
-
-                                if (isReadOnly)
-                                {
-                                    // Disable the EventMouseDown cell. In Aspose.Diagram the closest equivalent is EventDrop.
-                                    if (shape.Event != null && shape.Event.EventDrop != null && shape.Event.EventDrop.Ufe != null)
-                                    {
-                                        shape.Event.EventDrop.Ufe.F = string.Empty; // Clear the formula to disable the event.
-                                    }
-                                }
+                                shape.Event.EventDrop.Ufe.F = "";
+                                shape.Event.EventDblClick.Ufe.F = "";
+                                shape.Event.EventXFMod.Ufe.F = "";
+                                shape.Event.EventMultiDrop.Ufe.F = "";
                             }
+
+                            // Log that the requested EventMouseDown cell is not supported
+                            Console.WriteLine($"Shape ID {shape.ID} is read‑only; EventMouseDown not supported, other events cleared.");
                         }
-
-                        // Prepare output file path.
-                        string fileName = Path.GetFileNameWithoutExtension(filePath);
-                        string outputPath = Path.Combine(outputFolder, fileName + "_modified.vsdx");
-
-                        // Save the modified diagram as VSDX.
-                        diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                        Console.WriteLine($"Processed and saved: {outputPath}");
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-                }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,62 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputLogFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output text file path for logging EventDrop values
+        string outputPath = "events.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare the log file for writing.
-                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                // Prepare the writer for the output log file
+                using (StreamWriter writer = new StreamWriter(outputPath))
                 {
-                    // Iterate through all pages.
+                    // Iterate through all pages
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through all shapes on the current page.
+                        // Iterate through all shapes on the current page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Skip deleted shapes.
+                            // Skip logically deleted shapes
                             if (shape.Del == BOOL.True)
                                 continue;
 
-                            // Retrieve the EventDrop formula string.
-                            // According to the API, the formula is accessed via shape.Event.EventDrop.Ufe.F
-                            string eventDropFormula = shape.Event?.EventDrop?.Ufe?.F;
+                            // Ensure the shape has an Event section
+                            if (shape.Event == null)
+                                continue;
 
-                            // If the formula is null, treat it as empty.
-                            if (eventDropFormula == null)
-                                eventDropFormula = string.Empty;
+                            // Retrieve the EventDrop formula (Ufe.F)
+                            string eventDropFormula = shape.Event.EventDrop?.Ufe?.F ?? string.Empty;
 
-                            // Log shape ID and its EventDrop value.
-                            writer.WriteLine($"Shape ID: {shape.ID}, EventDrop: {eventDropFormula}");
+                            // Log the shape ID and its EventDrop value
+                            writer.WriteLine($"Shape ID {shape.ID}: {eventDropFormula}");
                         }
                     }
                 }
             }
-
-            Console.WriteLine($"EventDrop values have been logged to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,56 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file path and regex pattern.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <regexPattern>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string pattern = args[1];
-
-        // Guard against missing input file.
+        // Guard to ensure the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Keyword to search for in the event cell
+        string keyword = "Important";
+
+        // Compile a case‑insensitive regular expression for the keyword
+        Regex regex = new Regex(Regex.Escape(keyword), RegexOptions.IgnoreCase);
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Compile the regular expression once for efficiency.
-            Regex regex = new Regex(pattern, RegexOptions.Compiled);
-
-            Console.WriteLine($"Shapes with EventComment matching pattern \"{pattern}\":");
-
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Aspose.Diagram does not expose an EventComment cell directly.
-                    // Use the closest available event cell (EventDrop) as a substitute.
-                    // This retrieves the formula stored in the EventDrop cell.
-                    string eventCommentFormula = shape.Event.EventDrop.Ufe.F ?? string.Empty;
+                    // NOTE: The EventComment cell does not exist in Aspose.Diagram.
+                    // As a substitute, we use the TheText event cell which is available.
+                    // This demonstrates how to apply a regex filter to an event cell.
 
-                    // Apply the regular expression to the formula text.
-                    if (regex.IsMatch(eventCommentFormula))
+                    string formula = shape.Event.TheText.Ufe.F;
+
+                    if (formula != null && regex.IsMatch(formula))
                     {
-                        // Output shape identification details.
-                        Console.WriteLine($"Page {page.ID}, Shape ID {shape.ID}, Name \"{shape.NameU}\"");
+                        // Shape matches the keyword in the event formula
+                        Console.WriteLine($"Shape ID {shape.ID} on page {page.ID} matches the keyword.");
                     }
                 }
             }
+
+            // Optionally, save the diagram unchanged (demonstration of saving)
+            string outputPath = "output.vsdx";
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

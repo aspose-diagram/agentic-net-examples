@@ -1,58 +1,58 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes.
+            bool validationFailed = false;
+
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // TODO: The Aspose.Diagram API does not expose an EventValidate cell.
-                    // If such a cell exists, it would be accessed via the shape.Event object.
-                    // Replace the following placeholder with the correct property when available.
-                    // Example (hypothetical):
-                    // string formula = shape.Event.EventValidate.Ufe.F;
-                    // if (string.IsNullOrWhiteSpace(formula))
-                    // {
-                    //     Console.Error.WriteLine($"Shape ID {shape.ID} on page {page.ID} has an empty EventValidate formula.");
-                    // }
+                    // The EventValidate cell is not part of the Aspose.Diagram API.
+                    // As a substitute, we validate the EventDrop cell which is available.
+                    // Adjust this logic if a different event cell is required.
+                    string eventFormula = shape.Event?.EventDrop?.Ufe?.F;
 
-                    // Since the API reference does not define EventValidate, validation cannot be performed here.
+                    if (string.IsNullOrWhiteSpace(eventFormula))
+                    {
+                        Console.Error.WriteLine($"Shape ID {shape.ID} ('{shape.Name}') has an empty EventDrop formula (used as substitute for EventValidate).");
+                        validationFailed = true;
+                    }
                 }
             }
 
-            // Save the diagram after (hypothetical) validation.
+            if (validationFailed)
+            {
+                Console.Error.WriteLine("Validation failed. Diagram will not be saved.");
+                return;
+            }
+
+            // Save the diagram after successful validation
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)

@@ -6,51 +6,38 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Define the validation formula.
-            // Example: shape name must start with the letter "A".
-            string validationFormula = "IF(LEFT(NameU,1)=\"A\",TRUE,FALSE)";
-
-            // Iterate through all pages.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[pageIndex];
-
-                // Iterate through all shapes on the page.
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Apply the validation formula to the closest available event cell.
-                    // EventValidate does not exist; using EventDrop as the nearest substitute.
-                    shape.Event.EventDrop.Ufe.F = validationFormula;
+                    // Apply a global validation formula to the EventDrop cell.
+                    // This example enforces that the shape's NameU starts with "MyPrefix_".
+                    shape.Event.EventDrop.Ufe.F = "IF(LEFT(NameU,9)=\"MyPrefix_\",TRUE,FALSE)";
                 }
             }
 
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)

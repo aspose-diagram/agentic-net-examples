@@ -6,70 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Determine if the shape has an associated master.
-                    bool hasMaster = shape.Master != null;
+                    // Process only shapes that have a master (i.e., can inherit formatting)
+                    if (shape.Master == null)
+                        continue;
 
-                    // Default inheritance flags.
                     bool fillInherited = false;
                     bool lineInherited = false;
 
-                    if (hasMaster)
+                    // ----- Fill inheritance check -----
+                    // Compare foreground color, background color, and pattern
+                    bool foregndMatch = shape.Fill.FillForegnd.Value == shape.InheritFill.FillForegnd.Value;
+                    bool bkgndMatch = shape.Fill.FillBkgnd.Value == shape.InheritFill.FillBkgnd.Value;
+                    bool patternMatch = shape.Fill.FillPattern.Value == shape.InheritFill.FillPattern.Value;
+
+                    // If all fill components match, the fill is inherited
+                    fillInherited = foregndMatch && bkgndMatch && patternMatch;
+
+                    // ----- Line inheritance check -----
+                    // Compare line color, weight, and pattern
+                    bool lineColorMatch = shape.Line.LineColor.Value == shape.InheritLine.LineColor.Value;
+                    bool lineWeightMatch = shape.Line.LineWeight.Value == shape.InheritLine.LineWeight.Value;
+                    bool linePatternMatch = shape.Line.LinePattern.Value == shape.InheritLine.LinePattern.Value;
+
+                    // If all line components match, the line is inherited
+                    lineInherited = lineColorMatch && lineWeightMatch && linePatternMatch;
+
+                    // Determine if both fill and line are fully inherited
+                    if (fillInherited && lineInherited)
                     {
-                        // ----- Fill inheritance check -----
-                        // Ensure Fill and InheritFill objects are available.
-                        if (shape.Fill != null && shape.InheritFill != null)
-                        {
-                            // Compare the foreground fill color with the inherited fill color.
-                            // Matching values indicate inheritance.
-                            fillInherited = shape.Fill.FillForegnd.Value == shape.InheritFill.FillForegnd.Value;
-                        }
-
-                        // ----- Line inheritance check -----
-                        // Ensure Line and InheritLine objects are available.
-                        if (shape.Line != null && shape.InheritLine != null)
-                        {
-                            // Compare the line color with the inherited line color.
-                            lineInherited = shape.Line.LineColor.Value == shape.InheritLine.LineColor.Value;
-                        }
+                        Console.WriteLine($"Shape ID {shape.ID} fully inherits formatting from its master.");
                     }
-
-                    // A shape fully inherits formatting when both fill and line are inherited from its master.
-                    bool fullyInherits = hasMaster && fillInherited && lineInherited;
-
-                    // Output the result for the current shape.
-                    Console.WriteLine($"Shape ID {shape.ID} on page \"{page.Name}\" fully inherits formatting: {fullyInherits}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

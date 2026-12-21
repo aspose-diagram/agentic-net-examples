@@ -1,86 +1,62 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder containing diagram files.
-        string folderPath;
-        if (args.Length > 0)
-        {
-            folderPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the folder path containing Visio diagrams: ");
-            folderPath = Console.ReadLine();
-        }
+        // Input and output folder paths
+        string inputFolder = "input";
+        string outputFolder = "output";
 
-        // Guard: ensure the folder exists.
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Folder does not exist: " + folderPath);
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Get all Visio files (VSDX) in the folder.
-        string[] diagramFiles = Directory.GetFiles(folderPath, "*.vsdx");
-        if (diagramFiles.Length == 0)
-        {
-            Console.WriteLine("No .vsdx files found in the specified folder.");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
         foreach (string filePath in diagramFiles)
         {
-            // Guard: ensure the file exists before processing.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine("File not found: " + filePath);
-                continue;
-            }
-
             try
             {
-                // Load the diagram.
+                // Load the diagram
                 Diagram diagram = new Diagram(filePath);
 
-                // Iterate through all pages and shapes.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Identify title shapes by their NameU property.
-                        if (!string.IsNullOrEmpty(shape.NameU) &&
-                            shape.NameU.Equals("Title", StringComparison.OrdinalIgnoreCase))
+                        // Identify title shapes (by name)
+                        if (shape.NameU == "Title")
                         {
-                            // Rotate the text of the title shape by 180 degrees.
-                            // TextXForm.TxtAngle controls the orientation of the shape's text.
+                            // Rotate the text of the title shape by 180 degrees
                             shape.TextXForm.TxtAngle.Value = 180.0;
                         }
                     }
                 }
 
-                // Prepare output file name (original name with "_rotated" suffix).
-                string directory = Path.GetDirectoryName(filePath);
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                string outputPath = Path.Combine(directory, fileNameWithoutExt + "_rotated.vsdx");
+                // Build output file path
+                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
 
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

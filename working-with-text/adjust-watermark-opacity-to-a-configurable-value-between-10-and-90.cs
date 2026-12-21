@@ -6,87 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, optional opacity (percent)
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> [opacityPercent]");
-            Console.Error.WriteLine("opacityPercent should be a number between 10 and 90.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+        // Configurable watermark opacity (10% to 90%)
+        double watermarkOpacity = 0.5; // Example value; adjust as needed
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        double opacityPercent = 30.0; // default opacity 30%
-
-        // Guard: ensure input file exists
+        // Validate input file existence
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse optional opacity argument
-        if (args.Length >= 3)
-        {
-            if (!double.TryParse(args[2], out opacityPercent))
-            {
-                Console.Error.WriteLine("Invalid opacity value. It must be a number between 10 and 90.");
-                return;
-            }
-        }
-
-        // Clamp opacity to allowed range (10% - 90%)
-        if (opacityPercent < 10) opacityPercent = 10;
-        if (opacityPercent > 90) opacityPercent = 90;
-
-        // Convert percent to opacity (0.0 - 1.0) and then to transparency
-        double opacity = opacityPercent / 100.0;
-        double transparency = 1.0 - opacity; // 0 = opaque, 1 = fully transparent
+        // Clamp opacity to allowed range (0.1 = 10%, 0.9 = 90%)
+        if (watermarkOpacity < 0.1) watermarkOpacity = 0.1;
+        if (watermarkOpacity > 0.9) watermarkOpacity = 0.9;
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages
-            foreach (Page page in diagram.Pages)
-            {
-                // Retrieve page dimensions (in inches)
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+            // Work with the first page
+            Page page = diagram.Pages[0];
 
-                // Position the watermark at the top‑left corner (covers full page)
-                double pinX = 0.0;
-                double pinY = 0.0;
+            // Retrieve page dimensions (in inches)
+            double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+            double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Font size: convert points to inches (1 point = 1/72 inch)
-                double fontSizePoints = 36.0;
-                double fontSizeInches = fontSizePoints / 72.0;
+            // Center position for the watermark
+            double pinX = pageWidth / 2.0;
+            double pinY = pageHeight / 2.0;
 
-                // Add a full‑page watermark text shape
-                Shape watermarkShape = page.AddText(
-                    pinX,
-                    pinY,
-                    pageWidth,
-                    pageHeight,
-                    "Watermark",          // watermark text
-                    "Calibri",            // font name
-                    "#808080",            // font color (gray)
-                    fontSizeInches);      // font size in inches
+            // Add a full‑page text shape as the watermark
+            // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize (in inches)
+            Shape watermarkShape = page.AddText(pinX, pinY, pageWidth, pageHeight,
+                "CONFIDENTIAL", "Calibri", "#808080", 0.25);
 
-                // Apply transparency to simulate the desired opacity
-                // ShdwForegndTrans expects a value between 0.0 (opaque) and 1.0 (fully transparent)
-                watermarkShape.Fill.ShdwForegndTrans.Value = transparency;
+            // Set fill foreground transparency to simulate opacity
+            // Transparency = 1 - opacity (0 = opaque, 1 = fully transparent)
+            double transparency = 1.0 - watermarkOpacity;
+            watermarkShape.Fill.FillForegndTrans.Value = transparency;
 
-                // Optionally, send the watermark to the background layer
-                // This can be done by moving the shape to a background layer if needed.
-                // Example (commented out):
-                // watermarkShape.LayerMember.Value = "Background";
-            }
+            // Optionally set a simple shadow to make the watermark more visible
+            watermarkShape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;
+            watermarkShape.Fill.ShdwForegnd.Value = "#000000";
+            watermarkShape.Fill.ShdwForegndTrans.Value = 0.5; // 50% shadow transparency
 
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Watermark applied with {opacityPercent}% opacity and saved to: {outputPath}");
         }
         catch (Exception ex)
         {

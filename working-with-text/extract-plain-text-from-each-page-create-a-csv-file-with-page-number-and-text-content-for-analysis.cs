@@ -1,92 +1,78 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputCsvPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the Visio diagram inside a using block (required pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a StringBuilder for CSV content.
-                StringBuilder csvBuilder = new StringBuilder();
-
-                // Write CSV header.
-                csvBuilder.AppendLine("PageNumber,TextContent");
-
-                int pageNumber = 1; // 1‑based page counter.
-
-                // Iterate through each page in the diagram.
-                foreach (Page page in diagram.Pages)
+                // Prepare to write CSV output
+                using (StreamWriter writer = new StreamWriter(outputPath, false, Encoding.UTF8))
                 {
-                    // Accumulate plain text from all shapes on the current page.
-                    StringBuilder pageTextBuilder = new StringBuilder();
+                    // Write CSV header
+                    writer.WriteLine("PageNumber,Text");
 
-                    foreach (Shape shape in page.Shapes)
+                    int pageNumber = 0; // 1‑based page counter
+
+                    // Iterate over each page in the diagram
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Retrieve the plain text of the shape.
-                        // According to the API, shape.Text.Value.Text provides the text.
-                        string shapeText = shape.Text?.Value?.Text ?? string.Empty;
+                        pageNumber++;
 
-                        if (!string.IsNullOrWhiteSpace(shapeText))
+                        // Accumulate text from all shapes on the current page
+                        StringBuilder pageTextBuilder = new StringBuilder();
+
+                        // Iterate over each shape on the page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            // Append a space to separate texts from different shapes.
-                            if (pageTextBuilder.Length > 0)
-                                pageTextBuilder.Append(' ');
-                            pageTextBuilder.Append(shapeText);
+                            // Retrieve plain text from the shape
+                            string shapeText = shape.Text.Value.Text;
+
+                            // Skip empty or whitespace‑only text
+                            if (!string.IsNullOrWhiteSpace(shapeText))
+                            {
+                                // Append a space separator if needed
+                                if (pageTextBuilder.Length > 0)
+                                    pageTextBuilder.Append(' ');
+                                pageTextBuilder.Append(shapeText);
+                            }
                         }
+
+                        // Get the concatenated text for the page
+                        string pageText = pageTextBuilder.ToString();
+
+                        // Escape double quotes for CSV compliance
+                        string escapedText = pageText.Replace("\"", "\"\"");
+
+                        // Write the CSV line: page number and escaped text
+                        writer.WriteLine($"{pageNumber},\"{escapedText}\"");
                     }
-
-                    // Combine the collected text and strip any HTML tags (if present).
-                    string rawPageText = pageTextBuilder.ToString();
-                    string plainPageText = Regex.Replace(rawPageText, "<.*?>", string.Empty);
-
-                    // Escape double quotes for CSV compliance.
-                    string escapedText = plainPageText.Replace("\"", "\"\"");
-
-                    // Write the CSV line: page number (1‑based) and escaped text enclosed in quotes.
-                    csvBuilder.AppendLine($"{pageNumber},\"{escapedText}\"");
-
-                    pageNumber++;
                 }
 
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputCsvPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Write the CSV content to the specified file.
-                File.WriteAllText(outputCsvPath, csvBuilder.ToString(), Encoding.UTF8);
-                Console.WriteLine($"CSV file successfully created at \"{outputCsvPath}\".");
+                Console.WriteLine($"Text extraction completed. CSV saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

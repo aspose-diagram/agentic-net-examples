@@ -1,11 +1,11 @@
 {
   "category": "working-with-text",
   "display_name": "Working With Text",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 89,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -62,17 +62,14 @@
       "task": "Allow users to specify watermark rotation angle in degrees via configuration",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Text.Json"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Page",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -98,6 +95,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -114,23 +112,6 @@
       "task": "Apply a custom stylesheet that defines paragraph spacing then verify spacing changes on target shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "System",
-        "System.IO"
-      ],
-      "key_apis": [
-        "Diagram",
-        "Pages",
-        "Save",
-        "Shapes",
-        "StyleSheet"
-      ]
-    },
-    {
-      "slug": "apply-a-custom-stylesheet-that-defines-text-alignment-then-align-all-paragraph-texts-to-center-on-page-two",
-      "file": "apply-a-custom-stylesheet-that-defines-text-alignment-then-align-all-paragraph-texts-to-center-on-page-two.cs",
-      "task": "Apply a custom stylesheet that defines text alignment then align all paragraph texts to center on page two",
-      "namespaces": [
-        "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -144,12 +125,28 @@
       ]
     },
     {
+      "slug": "apply-a-custom-stylesheet-that-defines-text-alignment-then-align-all-paragraph-texts-to-center-on-page-two",
+      "file": "apply-a-custom-stylesheet-that-defines-text-alignment-then-align-all-paragraph-texts-to-center-on-page-two.cs",
+      "task": "Apply a custom stylesheet that defines text alignment then align all paragraph texts to center on page two",
+      "namespaces": [
+        "Aspose.Diagram",
+        "System",
+        "System.IO"
+      ],
+      "key_apis": [
+        "Diagram",
+        "Pages",
+        "Save",
+        "Shapes",
+        "StyleSheet"
+      ]
+    },
+    {
       "slug": "apply-a-custom-stylesheet-that-defines-underline-style-then-underline-all-headings-in-the-diagram",
       "file": "apply-a-custom-stylesheet-that-defines-underline-style-then-underline-all-headings-in-the-diagram.cs",
       "task": "Apply a custom stylesheet that defines underline style then underline all headings in the diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -167,7 +164,6 @@
       "task": "Apply a custom stylesheet that sets line height then verify line spacing on multi line text shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -221,6 +217,7 @@
       "task": "Apply built in caption style to all shapes on page five to ensure consistent footnote formatting",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -228,8 +225,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "StyleSheets",
-        "diagram"
+        "StyleSheet",
+        "StyleSheets"
       ]
     },
     {
@@ -384,7 +381,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -394,7 +390,6 @@
       "task": "Create a batch job that loads diagrams updates footer text with the current timestamp and saves them",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -410,7 +405,6 @@
       "task": "Create a batch operation that loads diagrams rotates all title shape texts by 180 degrees and saves",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -444,6 +438,7 @@
       "task": "Create a batch script that loads diagrams applies a custom stylesheet and saves them as updated files",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -462,7 +457,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -495,15 +489,16 @@
       "task": "Create a new diagram and add a text shape at coordinates 2 3 with specified dimensions and content",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Window",
-        "Windows"
+        "Windows",
+        "diagram"
       ]
     },
     {
@@ -529,12 +524,12 @@
       "task": "Create a semi transparent text watermark layer for the current page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "diagram"
       ]
@@ -545,6 +540,7 @@
       "task": "Create a utility that adds a legend text shape describing color codes used in styled shapes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -585,7 +581,6 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -603,7 +598,7 @@
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Masters",
+        "Page",
         "Pages",
         "Save"
       ]
@@ -665,9 +660,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO",
-        "System.Text",
-        "System.Text.RegularExpressions"
+        "System.Collections.Generic",
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -687,6 +681,7 @@
         "System.Collections.Generic",
         "System.IO",
         "System.Linq",
+        "System.Text",
         "System.Text.RegularExpressions"
       ],
       "key_apis": [
@@ -743,8 +738,7 @@
         "Aspose.Diagram",
         "System",
         "System.IO",
-        "System.Text",
-        "System.Text.RegularExpressions"
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -839,6 +833,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -953,7 +948,6 @@
       "task": "Implement batch processing to add watermarks to all vsdx files in a folder",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1038,6 +1032,7 @@
       "task": "Load a custom vss file and apply the customstyle stylesheet to shape id 12 for unique appearance",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1045,8 +1040,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "StyleSheets"
+        "StyleSheets",
+        "diagram"
       ]
     },
     {
@@ -1153,7 +1148,9 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO"
+        "System.Collections.Generic",
+        "System.IO",
+        "System.Threading.Tasks"
       ],
       "key_apis": [
         "Diagram",
@@ -1200,7 +1197,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1217,7 +1213,6 @@
       "task": "Read watermark text and opacity settings from a configuration file",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1287,7 +1282,6 @@
       "task": "Replace all occurrences of todo with an empty string and log affected shape ids",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1339,7 +1333,6 @@
       "task": "Replace placeholder text name with actual user names in every shape on the diagram page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1357,7 +1350,6 @@
       "task": "Rotate text of all footer shapes by one hundred eighty degrees to display upside down information on printed pages",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1382,6 +1374,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -1408,13 +1401,11 @@
       "task": "Save a backup copy of the original diagram before applying any watermark changes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -1443,7 +1434,6 @@
       "task": "Set text rotation to 90 degrees for all shapes on page three to create vertical labels",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1461,7 +1451,6 @@
       "task": "Set watermark transparency to match corporate branding guidelines for consistent appearance",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1469,7 +1458,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -1496,7 +1484,6 @@
       "task": "Use a diagonal watermark pattern that repeats across the page background",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],

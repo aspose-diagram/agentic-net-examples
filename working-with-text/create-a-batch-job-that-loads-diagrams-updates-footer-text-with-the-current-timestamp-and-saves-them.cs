@@ -1,77 +1,49 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input folder containing diagrams to process
+        string inputFolder = "input";
+        // Output folder where updated diagrams will be saved
+        string outputFolder = "output";
+
+        // Verify the input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide the directory path containing Visio files as the first argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Verify the directory exists
-        if (!Directory.Exists(folderPath))
+        // Get all Visio files in the input folder (VSDX format)
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in diagramFiles)
         {
-            Console.Error.WriteLine($"Directory does not exist: {folderPath}");
-            return;
-        }
-
-        // Get all Visio files in the directory (common extensions)
-        string[] visioFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in visioFiles)
-        {
-            // Process only known Visio extensions
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".vsdx" && ext != ".vsd" && ext != ".vdx" && ext != ".vssx" && ext != ".vss" && ext != ".vstx" && ext != ".vst")
-            {
-                continue;
-            }
-
-            // Guard against missing file (should not happen after GetFiles, but added per rules)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            // Determine the output file path (same file name in the output folder)
+            string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
             try
             {
-                // Load the diagram
-                Diagram diagram = new Diagram(filePath);
+                // Load the diagram from the input file
+                Diagram diagram = new Diagram(inputPath);
 
-                // Update footer text with the current timestamp
-                string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                diagram.HeaderFooter.FooterRight = $"Generated: {timestamp}";
+                // Update the right footer with the current timestamp
+                diagram.HeaderFooter.FooterRight = $"Generated on {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
 
-                // Optionally set left/footer margin (example value)
-                diagram.HeaderFooter.FooterMargin.Value = 0.2; // inches from page edge
-
-                // Configure footer font
-                var footerFont = diagram.HeaderFooter.HeaderFooterFont;
-                footerFont.FaceName = "Arial";
-                footerFont.Weight = 700;               // Bold
-                footerFont.Height = 12;                // Font size (points)
-                footerFont.Italic = BOOL.False;
-                footerFont.Underline = BOOL.False;
-
-                // Set footer text color
-                diagram.HeaderFooter.HeaderFooterColor = Color.Black;
-
-                // Save the diagram back in VSDX format (overwrites original)
-                diagram.Save(filePath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Processed and saved: {filePath}");
+                // Save the updated diagram to the output path in VSDX format
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Log any errors that occur during processing of this file
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

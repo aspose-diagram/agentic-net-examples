@@ -7,58 +7,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input Visio file and output text file.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputTextPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output text file path
+        string outputPath = "output.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load the diagram inside a try/catch block
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            return;
+        }
 
-            // Collect plain text from every shape in all pages.
-            List<string> texts = new List<string>();
-
-            // Iterate through each page.
+        // Collect plain text from each shape
+        List<string> texts = new List<string>();
+        try
+        {
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through each shape on the page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve the concatenated plain text of the shape.
-                    string shapeText = shape.Text.Value.ToString();
-
-                    // Add non‑empty text to the list.
-                    if (!string.IsNullOrWhiteSpace(shapeText))
+                    // Ensure the shape has a Text object
+                    if (shape.Text != null && shape.Text.Value != null)
                     {
-                        texts.Add(shapeText);
+                        // Retrieve concatenated plain text
+                        string text = shape.Text.Value.Text;
+                        // Skip empty or whitespace-only texts
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            texts.Add(text);
+                        }
                     }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error extracting text: {ex.Message}");
+            return;
+        }
 
-            // Sort the collected texts alphabetically (case‑sensitive, ordinal).
-            texts.Sort(StringComparer.Ordinal);
+        // Sort the collected texts alphabetically (case-insensitive)
+        texts.Sort(StringComparer.OrdinalIgnoreCase);
 
-            // Write the ordered list to the output file.
+        // Write the sorted list to the output file
+        try
+        {
             File.WriteAllLines(outputPath, texts);
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error writing output file: {ex.Message}");
+            return;
         }
+
+        // Indicate successful completion
+        Console.WriteLine($"Extracted {texts.Count} text items and saved to {outputPath}");
     }
 }

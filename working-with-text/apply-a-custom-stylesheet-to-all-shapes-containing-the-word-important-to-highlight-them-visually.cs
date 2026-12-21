@@ -7,58 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as the first argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: check if the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path (same folder with suffix)
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_highlighted.vsdx");
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Create a custom StyleSheet to highlight shapes
-                // ------------------------------------------------------------
+                // Create a new stylesheet for highlighting shapes
                 StyleSheet highlightStyle = new StyleSheet();
-
-                // Assign a unique ID (next available)
                 highlightStyle.ID = diagram.StyleSheets.Count + 1;
 
-                // Configure text color (blue)
-                Aspose.Diagram.Char textChar = new Aspose.Diagram.Char();
-                textChar.Color.Value = "#0000FF"; // Blue text
-                textChar.IX = 0;
-                highlightStyle.Chars.Add(textChar);
+                // Define character (text) style – red color
+                Aspose.Diagram.Char charStyle = new Aspose.Diagram.Char();
+                charStyle.IX = 0;
+                charStyle.Color.Value = "#FF0000"; // Red text
+                highlightStyle.Chars.Add(charStyle);
 
-                // Configure line color (red)
-                highlightStyle.Line.LineColor.Value = "#FF0000"; // Red border
+                // Define line style – red border with weight
+                highlightStyle.Line.LineColor.Value = "#FF0000"; // Red line
+                highlightStyle.Line.LineWeight.Value = 2.0; // 2 pt weight
 
-                // Configure fill color (yellow)
+                // Define fill style – yellow background
                 highlightStyle.Fill.FillForegnd.Value = "#FFFF00"; // Yellow fill
 
-                // Add the stylesheet to the diagram's collection
+                // Add the stylesheet to the diagram
                 diagram.StyleSheets.Add(highlightStyle);
 
-                // ------------------------------------------------------------
-                // Iterate through all pages and shapes to apply the style
-                // ------------------------------------------------------------
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
@@ -67,30 +52,27 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve the shape's plain text
-                        string shapeText = shape.Text.Value.Text ?? string.Empty;
+                        // Retrieve plain text from the shape safely
+                        string shapeText = shape.Text?.Value?.Text ?? string.Empty;
 
-                        // Check if the text contains the keyword "Important"
-                        if (shapeText.Contains("Important"))
+                        // Check if the text contains the word "Important" (case‑insensitive)
+                        if (shapeText.IndexOf("Important", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            // Apply the custom stylesheet to text, fill, and line
+                            // Apply the highlight stylesheet to the shape
                             shape.TextStyle = highlightStyle;
-                            shape.FillStyle = highlightStyle;
                             shape.LineStyle = highlightStyle;
+                            shape.FillStyle = highlightStyle;
                         }
                     }
                 }
 
-                // ------------------------------------------------------------
-                // Save the modified diagram to a new file
-                // ------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

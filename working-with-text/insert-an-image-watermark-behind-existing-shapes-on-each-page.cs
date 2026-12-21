@@ -6,68 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Watermark image file
+        string imagePath = "watermark.png";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: <inputVisioPath> <watermarkImagePath> <outputVisioPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string inputVisioPath = args[0];
-        string watermarkImagePath = args[1];
-        string outputVisioPath = args[2];
-
-        // Guard: check input Visio file exists
-        if (!File.Exists(inputVisioPath))
+        if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Input Visio file not found: {inputVisioPath}");
-            return;
-        }
-
-        // Guard: check watermark image file exists
-        if (!File.Exists(watermarkImagePath))
-        {
-            Console.Error.WriteLine($"Watermark image file not found: {watermarkImagePath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputVisioPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram
+            // Iterate through each page to add the watermark
             foreach (Page page in diagram.Pages)
             {
                 // Retrieve page dimensions (in inches)
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Calculate center position for the watermark shape
+                // Calculate center position for the shape (PinX, PinY)
                 double pinX = pageWidth / 2.0;
                 double pinY = pageHeight / 2.0;
 
-                // Insert the watermark image as a shape covering the full page
-                using (FileStream imgStream = new FileStream(watermarkImagePath, FileMode.Open, FileAccess.Read))
+                // Insert the image as a shape covering the full page
+                long shapeId;
+                using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
                 {
-                    // AddShape returns the shape ID (long)
-                    long watermarkShapeId = page.AddShape(pinX, pinY, pageWidth, pageHeight, imgStream);
-
-                    // Retrieve the shape object using the ID
-                    Shape watermarkShape = page.Shapes.GetShape(watermarkShapeId);
-
-                    // Send the watermark shape to the back so it appears behind existing content
-                    watermarkShape.SendToBack();
+                    shapeId = page.AddShape(pinX, pinY, pageWidth, pageHeight, fs);
                 }
+
+                // Retrieve the newly added shape
+                Shape watermarkShape = page.Shapes.GetShape(shapeId);
+
+                // Send the watermark to the back so it appears behind existing shapes
+                watermarkShape.SendToBack();
             }
 
-            // Save the modified diagram to the specified output path (VSDX format)
-            diagram.Save(outputVisioPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Watermark added and diagram saved to: {outputVisioPath}");
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

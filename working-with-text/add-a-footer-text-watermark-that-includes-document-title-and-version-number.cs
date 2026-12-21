@@ -7,57 +7,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve document title and version.
+                // Retrieve the document title and version (fallback to empty strings if null)
                 string title = diagram.DocumentProps.Title ?? string.Empty;
                 string version = diagram.Version ?? string.Empty;
 
-                // Compose the footer watermark text.
-                string footerText = $"{title} - {version}";
+                // Compose the footer watermark text (e.g., "My Diagram v1.0")
+                string footerText = $"{title} v{version}";
 
-                // Set the footer text (centered) for the whole document.
+                // Set the centered footer text
                 diagram.HeaderFooter.FooterCenter = footerText;
 
-                // Optional: configure footer font appearance.
-                HeaderFooterFont footerFont = diagram.HeaderFooter.HeaderFooterFont;
-                footerFont.FaceName = "Arial";          // Font family.
-                footerFont.Height = 12;                 // Font size in points.
-                footerFont.Weight = 700;                // Bold weight.
-                footerFont.Underline = BOOL.False;      // No underline.
+                // Adjust the distance of the footer from the bottom edge (in inches)
+                diagram.HeaderFooter.FooterMargin.Value = 0.2;
 
-                // Optional: set footer text color (black).
-                diagram.HeaderFooter.HeaderFooterColor = Color.FromArgb(0, 0, 0);
+                // Configure the footer font appearance
+                var footerFont = diagram.HeaderFooter.HeaderFooterFont;
+                footerFont.FaceName = "Arial";   // Font family
+                footerFont.Height = 12;          // Font size in points
+                footerFont.Weight = 700;         // 700 = bold
+                footerFont.Underline = BOOL.False; // No underline
 
-                // Save the modified diagram. Using VSDX format for broad compatibility.
+                // Set the footer text color to a light gray
+                diagram.HeaderFooter.HeaderFooterColor = Color.FromArgb(200, 200, 200);
+                
+                // Save the modified diagram in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Footer watermark added successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,65 +7,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least three pages (page index is zero‑based).
+                // Ensure the diagram has at least three pages.
                 if (diagram.Pages.Count < 3)
                 {
                     Console.Error.WriteLine("The diagram does not contain a third page.");
                     return;
                 }
 
-                // Retrieve page three (index 2).
-                Page pageThree = diagram.Pages[2];
+                // Access the third page (zero‑based index 2).
+                Page page = diagram.Pages[2];
 
-                // Iterate all shapes on page three.
-                foreach (Shape shape in pageThree.Shapes)
+                // Prepare the replacement text: current system date.
+                string currentDate = DateTime.Now.ToString("yyyy-MM-dd");
+                string placeholder = "[Date]";
+
+                // Iterate over all shapes on the page.
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip deleted shapes.
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Iterate all text fragments within the shape.
-                    foreach (var txt in shape.Text.Value)
+                    // Ensure the shape has a Text collection.
+                    if (shape.Text == null || shape.Text.Value == null)
+                        continue;
+
+                    // Iterate over each text segment within the shape.
+                    foreach (FormatTxt fmt in shape.Text.Value)
                     {
-                        // Only process Txt objects (actual text runs).
-                        if (txt is Txt tx && tx.Text != null && tx.Text.Contains("[Date]"))
+                        // Cast to Txt to access the actual text string.
+                        if (fmt is Txt txt && txt.Text != null && txt.Text.Contains(placeholder))
                         {
-                            // Replace the placeholder with the current system date.
-                            string currentDate = DateTime.Now.ToString("d");
-                            tx.Text = tx.Text.Replace("[Date]", currentDate);
+                            // Replace the placeholder with the current date.
+                            txt.Text = txt.Text.Replace(placeholder, currentDate);
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

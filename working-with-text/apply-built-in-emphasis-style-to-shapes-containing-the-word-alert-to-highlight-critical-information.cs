@@ -6,35 +6,27 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the built‑in "Emphasis" style sheet.
+                // Locate the built‑in 'Emphasis' style sheet
                 StyleSheet emphasisStyle = null;
                 foreach (StyleSheet ss in diagram.StyleSheets)
                 {
-                    // StyleSheet.Name is a plain string.
-                    if (!string.IsNullOrEmpty(ss.Name) &&
-                        ss.Name.Equals("Emphasis", StringComparison.OrdinalIgnoreCase))
+                    if (ss.Name != null && ss.Name.Equals("Emphasis", StringComparison.OrdinalIgnoreCase))
                     {
                         emphasisStyle = ss;
                         break;
@@ -44,41 +36,36 @@ class Program
                 if (emphasisStyle == null)
                 {
                     Console.Error.WriteLine("Emphasis style sheet not found in the diagram.");
-                    // Continue without applying style.
+                    return;
                 }
 
-                // Iterate through all pages and shapes.
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
-                    // ShapeCollection implements IEnumerable, iterate directly.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Retrieve the shape's text content safely.
+                        // Retrieve shape text safely
                         string shapeText = shape.Text?.Value?.ToString() ?? string.Empty;
 
-                        // Check if the text contains the word "Alert" (case‑insensitive).
+                        // Check if the text contains the word 'Alert'
                         if (shapeText.IndexOf("Alert", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            if (emphasisStyle != null)
-                            {
-                                // Apply the Emphasis style to text, fill, and line.
-                                shape.TextStyle = emphasisStyle;
-                                shape.FillStyle = emphasisStyle;
-                                shape.LineStyle = emphasisStyle;
-                            }
+                            // Apply the Emphasis style to text, fill, and line
+                            shape.TextStyle = emphasisStyle;
+                            shape.FillStyle = emphasisStyle;
+                            shape.LineStyle = emphasisStyle;
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

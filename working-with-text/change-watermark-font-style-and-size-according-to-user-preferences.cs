@@ -7,113 +7,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Prompt user for input diagram path
-        Console.Write("Enter the path to the input Visio diagram: ");
-        string inputPath = Console.ReadLine();
+        // Input and output diagram paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prompt user for output diagram path
-        Console.Write("Enter the desired output path (including file name): ");
-        string outputPath = Console.ReadLine();
-
-        // Prompt for watermark text
-        Console.Write("Enter the watermark text: ");
-        string watermarkText = Console.ReadLine();
-
-        // Prompt for font name
-        Console.Write("Enter the font name for the watermark (e.g., Calibri): ");
-        string fontName = Console.ReadLine();
-
-        // Prompt for font size in points and convert to inches (Aspose expects inches)
-        Console.Write("Enter the font size in points (e.g., 24): ");
-        if (!double.TryParse(Console.ReadLine(), out double fontSizePoints) || fontSizePoints <= 0)
-        {
-            Console.Error.WriteLine("Invalid font size.");
-            return;
-        }
-        double fontSizeInches = fontSizePoints / 72.0;
-
-        // Prompt for font color (hex string)
-        Console.Write("Enter the font color as a hex string (e.g., #A5A5A5) or press Enter for default: ");
-        string fontColor = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(fontColor))
-        {
-            fontColor = "#A5A5A5"; // default light gray
-        }
-
-        // Prompt for style flags
-        Console.Write("Enter style flags (comma separated: Bold, Italic, Underline) or press Enter for none: ");
-        string styleInput = Console.ReadLine();
-        StyleValue style = StyleValue.Undefined;
-        if (!string.IsNullOrWhiteSpace(styleInput))
-        {
-            string[] parts = styleInput.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string part in parts)
-            {
-                string trimmed = part.Trim().ToLowerInvariant();
-                if (trimmed == "bold")
-                    style |= StyleValue.Bold;
-                else if (trimmed == "italic")
-                    style |= StyleValue.Italic;
-                else if (trimmed == "underline")
-                    style |= StyleValue.Underline;
-            }
-        }
+        // User preferences for the watermark
+        string watermarkText = "Sample Watermark";
+        string fontName = "Calibri";
+        double fontSizePoints = 24; // size in points
+        double fontSizeInches = fontSizePoints / 72.0; // convert points to inches
+        // Combine desired styles (Bold and Italic as an example)
+        StyleValue fontStyle = StyleValue.Bold | StyleValue.Italic;
+        // Watermark color (light gray)
+        string fontColor = "#A5A5A5";
 
         try
         {
-            // Load the diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block (required pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page and add the watermark
-                foreach (Page page in diagram.Pages)
+                // Iterate through all pages to add/modify watermark
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    // Retrieve full page dimensions (in inches)
+                    Page page = diagram.Pages[pageIndex];
+
+                    // Calculate page dimensions (in inches)
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Add watermark text covering the full page.
-                    // Note: AddText overload does not support named parameters.
-                    page.AddText(
-                        0,                     // pinX
-                        0,                     // pinY
-                        pageWidth,             // width
-                        pageHeight,            // height
-                        watermarkText,         // text
-                        fontName,              // font name
-                        fontColor,             // font color (hex)
-                        fontSizeInches);       // font size (in inches)
+                    // Center position for the watermark
+                    double pinX = pageWidth / 2.0;
+                    double pinY = pageHeight / 2.0;
 
-                    // The newly added shape is the last one in the collection
-                    Shape watermarkShape = page.Shapes[page.Shapes.Count - 1];
+                    // Add watermark text covering the full page area
+                    // This overload returns a Shape object
+                    Shape watermarkShape = page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSizeInches);
 
-                    // Apply style to all characters if a style was specified
-                    if (style != StyleValue.Undefined)
+                    // Apply font style to the first character (the whole text)
+                    if (watermarkShape.Chars.Count > 0)
                     {
-                        for (int i = 0; i < watermarkShape.Chars.Count; i++)
-                        {
-                            // Use fully qualified Aspose.Diagram.Char to avoid ambiguity
-                            Aspose.Diagram.Char ch = watermarkShape.Chars[i];
-                            ch.Style.Value = style;
-                        }
+                        // Set font name (already set by AddText, but ensure)
+                        watermarkShape.Chars[0].FontName.Value = fontName;
+                        // Set font size (in inches)
+                        watermarkShape.Chars[0].Size.Value = fontSizeInches;
+                        // Apply combined style while preserving any existing style bits
+                        watermarkShape.Chars[0].Style.Value |= fontStyle;
                     }
                 }
 
-                // Save the modified diagram using the correct SaveFileFormat enum member
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Watermark applied and diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

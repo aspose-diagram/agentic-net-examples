@@ -6,29 +6,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the built‑in "Subtitle" style sheet.
+            // Locate the built‑in "Subtitle" style sheet
             StyleSheet subtitleStyle = null;
             foreach (StyleSheet ss in diagram.StyleSheets)
             {
@@ -41,34 +35,41 @@ class Program
 
             if (subtitleStyle == null)
             {
-                Console.Error.WriteLine("Error: \"Subtitle\" style sheet not found in the diagram.");
-                return;
+                Console.Error.WriteLine("Subtitle style sheet not found in the diagram.");
+                // Continue without applying style
             }
 
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve plain text of the shape.
-                    string shapeText = shape.Text?.Value?.ToString() ?? string.Empty;
+                    // Retrieve plain text of the shape
+                    string text = shape.Text.Value.ToString();
 
-                    // Check if the text starts with a numeric prefix.
-                    if (!string.IsNullOrWhiteSpace(shapeText) && char.IsDigit(shapeText.TrimStart()[0]))
+                    // Check if text starts with a numeric character (after trimming leading whitespace)
+                    if (!string.IsNullOrWhiteSpace(text))
                     {
-                        // Apply the "Subtitle" style to the shape's text.
-                        shape.TextStyle = subtitleStyle;
+                        string trimmed = text.TrimStart();
+                        if (trimmed.Length > 0 && char.IsDigit(trimmed[0]))
+                        {
+                            // Apply the Subtitle style to the shape's text if the style was found
+                            if (subtitleStyle != null)
+                            {
+                                shape.TextStyle = subtitleStyle;
+                            }
+                        }
                     }
                 }
             }
 
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

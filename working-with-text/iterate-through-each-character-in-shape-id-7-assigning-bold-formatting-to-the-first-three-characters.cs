@@ -6,66 +6,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths.
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with ID 7 across all pages.
+            // Shape ID to modify
+            long targetShapeId = 7L;
+
+            // Iterate through pages to find the shape with the specified ID
             Shape targetShape = null;
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Retrieve the shape by ID; GetShape returns null if not found
+                Shape shape = page.Shapes.GetShape(targetShapeId);
+                if (shape != null)
                 {
-                    if (shape.ID == 7L)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                if (targetShape != null)
+                    targetShape = shape;
                     break;
+                }
             }
 
             if (targetShape == null)
             {
-                Console.Error.WriteLine("Shape with ID 7 was not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} not found.");
                 return;
             }
 
-            // Iterate over the characters in the shape and apply bold formatting
-            // to the first three characters (or fewer if the shape has less than three).
+            // Ensure the shape has character runs
             int charCount = targetShape.Chars.Count;
-            int limit = Math.Min(3, charCount);
-            for (int i = 0; i < limit; i++)
+            if (charCount == 0)
             {
-                // Set the style of the character to Bold.
+                Console.Error.WriteLine("The target shape contains no characters.");
+                return;
+            }
+
+            // Apply bold formatting to the first three characters (or fewer if less exist)
+            int charsToFormat = Math.Min(3, charCount);
+            for (int i = 0; i < charsToFormat; i++)
+            {
+                // Set the style to Bold
                 targetShape.Chars[i].Style.Value = StyleValue.Bold;
             }
 
-            // Save the modified diagram to the output file.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

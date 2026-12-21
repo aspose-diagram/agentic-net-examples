@@ -1,51 +1,48 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, config file path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagram> <outputDiagram> <configFile>");
-            return;
-        }
+        // Define file paths.
+        string configPath = "config.txt";
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string configPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input diagram file not found: {inputPath}");
-            return;
-        }
+        // Verify configuration file exists.
         if (!File.Exists(configPath))
         {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
+            Console.Error.WriteLine($"Input file does not exist: {configPath}");
             return;
         }
 
-        // Read configuration (simple key=value format)
+        // Verify input Visio file exists.
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
+        // Default watermark settings.
         string watermarkText = "Sample Watermark";
-        double opacityPercent = 50.0; // default 50%
+        double opacity = 1.0; // Fully opaque by default.
+
+        // Read and parse configuration file (simple key=value format).
         try
         {
             foreach (var line in File.ReadAllLines(configPath))
             {
                 if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#"))
-                    continue; // skip empty lines and comments
+                    continue; // Skip empty lines and comments.
 
                 var parts = line.Split(new[] { '=' }, 2);
                 if (parts.Length != 2)
-                    continue;
+                    continue; // Invalid line, ignore.
 
-                string key = parts[0].Trim();
-                string value = parts[1].Trim();
+                var key = parts[0].Trim();
+                var value = parts[1].Trim();
 
                 if (key.Equals("Text", StringComparison.OrdinalIgnoreCase))
                 {
@@ -53,9 +50,10 @@ class Program
                 }
                 else if (key.Equals("Opacity", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (double.TryParse(value, out double parsed))
+                    if (double.TryParse(value, out double parsedOpacity))
                     {
-                        opacityPercent = parsed;
+                        // Clamp opacity between 0 and 1.
+                        opacity = Math.Max(0.0, Math.Min(1.0, parsedOpacity));
                     }
                 }
             }
@@ -66,53 +64,53 @@ class Program
             return;
         }
 
-        // Validate opacity range
-        if (opacityPercent < 0.0) opacityPercent = 0.0;
-        if (opacityPercent > 100.0) opacityPercent = 100.0;
-
-        // Convert opacity percent to FillForegndTrans value (0 = opaque, 1 = transparent)
-        double fillTransparency = 1.0 - (opacityPercent / 100.0);
-
+        // Load the Visio diagram.
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            return;
+        }
 
-            // Iterate through all pages and add watermark to each
+        // Add watermark to each page.
+        try
+        {
             foreach (Page page in diagram.Pages)
             {
-                // Calculate center position
+                // Retrieve page dimensions.
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                // Center position for the watermark.
                 double pinX = pageWidth / 2.0;
                 double pinY = pageHeight / 2.0;
 
-                // Use full page dimensions for the watermark shape
-                double width = pageWidth;
-                double height = pageHeight;
+                // Add full‑page text shape as watermark.
+                Shape watermarkShape = page.AddText(pinX, pinY, pageWidth, pageHeight,
+                                                   watermarkText, "Calibri", "#A5A5A5", 0.25);
 
-                // Add the watermark text shape
-                Shape watermarkShape = page.AddText(
-                    pinX,               // PinX (center X)
-                    pinY,               // PinY (center Y)
-                    width,              // Width
-                    height,             // Height
-                    watermarkText,      // Text
-                    "Calibri",          // Font name
-                    "#a5a5a5",          // Font color (light gray)
-                    0.25);              // Font size (in inches)
-
-                // Apply fill transparency to achieve the desired opacity
-                // 0.0 = fully opaque, 1.0 = fully transparent
-                watermarkShape.Fill.FillForegndTrans.Value = fillTransparency;
+                // Set fill transparency based on opacity (transparency = 1 - opacity).
+                watermarkShape.Fill.FillForegndTrans.Value = 1.0 - opacity;
             }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error applying watermark: {ex.Message}");
+            return;
+        }
 
-            // Save the modified diagram
+        // Save the modified diagram.
+        try
+        {
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Aspose operation failed: {ex.Message}");
+            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
         }
     }
 }

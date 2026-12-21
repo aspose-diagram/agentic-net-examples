@@ -1,108 +1,91 @@
 using System;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output summary text file path
+        string outputPath = "output.txt";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // List to collect raw text from all shapes
-                List<string> extractedTexts = new List<string>();
+                // Collect raw text from all shapes
+                List<string> shapeTexts = new List<string>();
 
-                // Iterate through each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
                         // Retrieve plain text from the shape
-                        string shapeText = shape.Text?.Value?.Text ?? string.Empty;
-
-                        // Skip empty or whitespace-only text
-                        if (string.IsNullOrWhiteSpace(shapeText))
-                            continue;
-
-                        // Remove any HTML tags that might be present
-                        string cleanedText = Regex.Replace(shapeText, "<.*?>", string.Empty);
-
-                        // Add cleaned text to the collection
-                        extractedTexts.Add(cleanedText);
+                        string rawText = shape.Text?.Value?.Text;
+                        if (!string.IsNullOrWhiteSpace(rawText))
+                        {
+                            // Remove any HTML tags that might be present
+                            string cleaned = Regex.Replace(rawText, "<.*?>", string.Empty);
+                            shapeTexts.Add(cleaned);
+                        }
                     }
                 }
 
                 // Combine all extracted texts into a single string
-                string allText = string.Join(" ", extractedTexts);
+                string allText = string.Join(" ", shapeTexts);
 
-                // Simple stopword list (can be extended as needed)
+                // Split into words using non‑word characters as delimiters
+                string[] words = Regex.Split(allText, @"\W+");
+
+                // Define a simple stop‑word list
                 HashSet<string> stopwords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    "a","an","the","and","or","but","if","while","of","at","by","for","with","about",
-                    "against","between","into","through","during","before","after","above","below",
-                    "to","from","up","down","in","out","on","off","over","under","again","further",
-                    "then","once","here","there","when","where","why","how","all","any","both",
-                    "each","few","more","most","other","some","such","no","nor","not","only",
-                    "own","same","so","than","too","very","can","will","just","don","should","now"
+                    "the","and","a","an","of","to","in","for","on","with","at","by","from","up","out",
+                    "as","is","it","this","that","these","those","be","or","if","but","not","are",
+                    "was","were","has","have","had","do","does","did","so","such","its","into",
+                    "than","then","when","while","where","who","whom","which","what","how","why",
+                    "can","could","should","would","may","might","must","will","just","also","about",
+                    "after","before","over","under","again","once","here","there","now","more","most",
+                    "some","no","nor","only","own","same","too","very"
                 };
 
-                // Split text into words, filter stopwords, and count frequencies
-                var wordFrequencies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                foreach (Match match in Regex.Matches(allText, @"\b\w+\b"))
-                {
-                    string word = match.Value.ToLowerInvariant();
-                    if (stopwords.Contains(word))
-                        continue;
-
-                    if (wordFrequencies.ContainsKey(word))
-                        wordFrequencies[word]++;
-                    else
-                        wordFrequencies[word] = 1;
-                }
-
-                // Select top N frequent words for the summary
-                int topN = 10;
-                var topWords = wordFrequencies
-                               .OrderByDescending(kvp => kvp.Value)
-                               .Take(topN)
-                               .Select(kvp => kvp.Key)
-                               .ToList();
+                // Filter out stopwords and take the first 30 significant words
+                var filteredWords = words
+                    .Where(w => !string.IsNullOrWhiteSpace(w) && !stopwords.Contains(w))
+                    .Take(30)
+                    .ToArray();
 
                 // Build a concise summary paragraph
-                string summary = topWords.Count > 0
-                                 ? $"Summary: {string.Join(", ", topWords)}."
-                                 : "No significant text content found to generate a summary.";
+                string summary = filteredWords.Length > 0
+                    ? string.Join(" ", filteredWords) + "..."
+                    : string.Empty;
 
-                // Output the summary
+                // Write the summary to the output file
+                File.WriteAllText(outputPath, summary, Encoding.UTF8);
+
+                // Optionally display the summary
+                Console.WriteLine("Summary:");
                 Console.WriteLine(summary);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

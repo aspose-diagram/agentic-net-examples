@@ -6,94 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file with added page numbers
+        string outputPath = "output.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Guard: input folder must exist.
-        if (!Directory.Exists(inputFolder))
+        try
         {
-            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
-
-        // Guard: ensure output folder exists (create if necessary).
-        if (!Directory.Exists(outputFolder))
-        {
-            try
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+                // Counter for page numbers (starting at 1)
+                int pageNumber = 1;
 
-        // Collect Visio files (VSDX and VSD) from the input folder.
-        string[] vsdxFiles = Directory.GetFiles(inputFolder, "*.vsdx");
-        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd");
-        string[] allFiles = new string[vsdxFiles.Length + vsdFiles.Length];
-        vsdxFiles.CopyTo(allFiles, 0);
-        vsdFiles.CopyTo(allFiles, vsdxFiles.Length);
-
-        // Process each file individually.
-        foreach (string filePath in allFiles)
-        {
-            // Guard: ensure the file still exists.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the diagram inside a using block (mandatory pattern).
-                using (Diagram diagram = new Diagram(filePath))
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    int pageNumber = 1; // 1‑based page label.
+                    // Define position and size for the text shape
+                    double pinX = 1.0;   // Horizontal position
+                    double pinY = 1.0;   // Vertical position
+                    double width = 2.0;  // Width of the text box
+                    double height = 0.5; // Height of the text box
 
-                    // Iterate through all pages in the diagram.
-                    foreach (Aspose.Diagram.Page page in diagram.Pages)
-                    {
-                        // Define position and size for the new text shape (in inches).
-                        double pinX = 1.0;   // Horizontal position.
-                        double pinY = 1.0;   // Vertical position.
-                        double width = 2.0;  // Shape width.
-                        double height = 0.5; // Shape height.
+                    // Create the label using the current page index
+                    string label = pageNumber.ToString();
 
-                        // Use the page index as the label text.
-                        string label = pageNumber.ToString();
+                    // Add a text shape to the current page
+                    Shape textShape = page.AddText(pinX, pinY, width, height, label);
 
-                        // Insert the text shape onto the current page.
-                        page.AddText(pinX, pinY, width, height, label);
+                    // (Optional) Additional formatting can be applied to textShape here
 
-                        pageNumber++;
-                    }
-
-                    // Determine the output file path.
-                    string fileName = Path.GetFileName(filePath);
-                    string outputPath = Path.Combine(outputFolder, fileName);
-
-                    // Save the modified diagram as VSDX.
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    pageNumber++;
                 }
 
-                Console.WriteLine($"Processed and saved: {filePath}");
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-            catch (Exception ex)
-            {
-                // Report any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Write any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

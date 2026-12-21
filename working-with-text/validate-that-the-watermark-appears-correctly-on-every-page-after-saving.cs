@@ -7,45 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Guard: ensure the input file exists
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file after adding watermark
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output file path for the diagram with watermarks
-        string outputPath = "output_with_watermark.vsdx";
-
-        // Load the source diagram inside a using block (required pattern)
+        // Add watermark to every page and save the diagram
         try
         {
+            // Load the source diagram inside a using block (mandatory disposal pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Add watermark text to every page
+                // Watermark properties
+                string watermarkText = "Watermark";
+                string fontName = "Calibri";
+                string fontColor = "#a5a5a5";
+                double fontSize = 0.25; // size in inches
+
+                // Iterate through all pages and add a full‑page text shape as watermark
                 foreach (Page page in diagram.Pages)
                 {
                     // Retrieve page dimensions (in inches)
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Position at (0,0) covering the full page
-                    double pinX = 0;
-                    double pinY = 0;
-
-                    // Watermark properties
-                    string watermarkText = "Watermark";
-                    string fontName = "Calibri";
-                    string fontColor = "#a5a5a5"; // light gray
-                    double fontSize = 0.25; // size in inches
-
-                    // Add the watermark as a full‑page text shape
-                    page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSize);
+                    // Add the watermark text shape covering the whole page
+                    // AddText returns a Shape object; we do not need to keep a reference here
+                    page.AddText(0, 0, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSize);
                 }
 
-                // Save the diagram with watermarks (must specify format)
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
@@ -55,7 +53,7 @@ class Program
             return;
         }
 
-        // Validate that the watermark exists on every page after saving
+        // Validate that the watermark appears on every page of the saved diagram
         try
         {
             using (Diagram savedDiagram = new Diagram(outputPath))
@@ -66,15 +64,12 @@ class Program
                 {
                     bool watermarkFound = false;
 
-                    // Iterate through all shapes on the page
+                    // Scan all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Ensure the shape has text and compare plain text
-                        if (shape.Text != null && shape.Text.Value != null && shape.Text.Value.Text == "Watermark")
+                        // Ensure the shape has text and compare the plain text value
+                        if (shape.Text != null && shape.Text.Value != null &&
+                            shape.Text.Value.Text == "Watermark")
                         {
                             watermarkFound = true;
                             break;
@@ -90,17 +85,17 @@ class Program
 
                 if (allPagesValid)
                 {
-                    Console.WriteLine("Validation succeeded: Watermark appears on every page.");
+                    Console.WriteLine("Watermark validation succeeded: present on all pages.");
                 }
                 else
                 {
-                    throw new Exception("Validation failed: One or more pages are missing the watermark.");
+                    throw new Exception("Watermark validation failed on one or more pages.");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during validation: {ex.Message}");
+            Console.Error.WriteLine($"Error during watermark validation: {ex.Message}");
         }
     }
 }

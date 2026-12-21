@@ -7,30 +7,24 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the built‑in "Title" style sheet.
-                StyleSheet titleStyle = null;
+                // Find the built‑in "Title" style sheet
+                StyleSheet? titleStyle = null;
                 foreach (StyleSheet ss in diagram.StyleSheets)
                 {
                     if (ss.Name != null && ss.Name.Equals("Title", StringComparison.OrdinalIgnoreCase))
@@ -42,22 +36,22 @@ class Program
 
                 if (titleStyle == null)
                 {
-                    Console.Error.WriteLine("The 'Title' style sheet was not found in the diagram.");
+                    Console.Error.WriteLine("Title style sheet not found in the diagram.");
                     return;
                 }
 
-                // Define a regular expression that matches typical date formats (e.g., 12/31/2023).
-                Regex dateRegex = new Regex(@"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", RegexOptions.Compiled);
+                // Regular expression to match dates (e.g., 12/31/2023 or 2023-12-31)
+                Regex dateRegex = new Regex(@"\b(\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{4}[\/\-]\d{2}[\/\-]\d{2})\b", RegexOptions.Compiled);
 
-                // Iterate through all pages and shapes.
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Retrieve the plain text of the shape.
+                        // Retrieve the plain text of the shape
                         string shapeText = shape.Text?.Value?.Text ?? string.Empty;
 
-                        // If the text matches the date pattern, apply the Title style.
+                        // Apply the Title style if the text matches the date pattern
                         if (dateRegex.IsMatch(shapeText))
                         {
                             shape.TextStyle = titleStyle;
@@ -65,13 +59,12 @@ class Program
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

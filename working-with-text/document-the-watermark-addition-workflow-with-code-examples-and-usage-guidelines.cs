@@ -6,65 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // ------------------------------------------------------------
-        // Usage guidelines:
-        //   1. Provide the input Visio file path as the first argument.
-        //   2. Provide the output Visio file path as the second argument (optional).
-        //   3. The program adds a full‑page watermark text to each page.
-        // ------------------------------------------------------------
+        // Input Visio file and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Error: Input file path is required.");
-            Console.Error.WriteLine("Usage: WatermarkDemo <inputVisioPath> [outputVisioPath]");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Watermarked_" + Path.GetFileName(inputPath));
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file does not exist: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages and add a watermark
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block to ensure proper disposal.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve page dimensions (in inches)
+                // Work with the active page (the page that is currently displayed).
+                Page page = diagram.ActivePage;
+
+                // Retrieve the page dimensions (in inches).
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Center position for the watermark
+                // Calculate the center point of the page where the watermark will be placed.
                 double pinX = pageWidth / 2.0;
                 double pinY = pageHeight / 2.0;
 
-                // Watermark text and appearance
+                // Define watermark appearance.
                 string watermarkText = "CONFIDENTIAL";
-                string fontName = "Arial";
-                string fontColor = "#C0C0C0"; // Light gray
-                double fontSize = 0.5; // Size in inches
+                string fontName = "Calibri";
+                string fontColor = "#a5a5a5";
+                double fontSize = 0.5; // Size in inches.
 
-                // Add the watermark as a full‑page text shape
-                // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize
-                page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSize);
+                // Add a text shape that spans the full page. This shape will act as the watermark.
+                Shape watermarkShape = page.AddText(pinX, pinY, pageWidth, pageHeight,
+                    watermarkText, fontName, fontColor, fontSize);
+
+                // Set the watermark opacity (0.0 = fully opaque, 1.0 = fully transparent).
+                watermarkShape.Fill.FillForegndTrans.Value = 0.5; // 50% transparent.
+
+                // Rotate the watermark to create a diagonal effect.
+                watermarkShape.XForm.Angle.Value = 45.0;
+
+                // Save the modified diagram to the output file.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // Save the modified diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Watermark added successfully. Output saved to: {outputPath}");
+            Console.WriteLine($"Watermark added successfully. Saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

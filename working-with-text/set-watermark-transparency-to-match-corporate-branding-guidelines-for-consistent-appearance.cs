@@ -1,89 +1,66 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern)
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Iterate through all pages to add a watermark
-                foreach (Page page in diagram.Pages)
-                {
-                    // Get page dimensions (in inches)
-                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                    // Define rectangle covering the whole page
-                    double left = 0;
-                    double bottom = 0;
-                    double right = pageWidth;
-                    double top = pageHeight;
+            // Access the first page (assumes at least one page exists)
+            Page page = diagram.Pages[0];
 
-                    // Add a rectangle shape that will serve as the watermark background
-                    long rectShapeId = page.DrawRectangle(left, bottom, right, top);
-                    Shape watermarkShape = page.Shapes.GetShape(rectShapeId);
+            // Retrieve page dimensions (in inches)
+            double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+            double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Set the shape's fill color (light gray) and transparency (30% transparent)
-                    watermarkShape.Fill.FillForegnd.Value = "#CCCCCC";          // Light gray fill
-                    watermarkShape.Fill.FillForegndTrans.Value = 0.30;        // 30% transparent (0.0 = opaque)
+            // Add a full‑page text shape to act as a watermark
+            // Position at (0,0) with the same width and height as the page
+            Shape watermark = page.AddText(0, 0, pageWidth, pageHeight, "CONFIDENTIAL");
 
-                    // Make the line invisible
-                    watermarkShape.Line.LineWeight.Value = 0.0;
-                    watermarkShape.Line.LineColorTrans.Value = 1.0;          // Fully transparent line
+            // Ensure the text is present (in case AddText does not set it)
+            watermark.Text.Value.Clear();
+            watermark.Text.Value.Add(new Txt("CONFIDENTIAL"));
 
-                    // Add watermark text
-                    watermarkShape.Text.Value.Clear();                       // Ensure no existing text
-                    watermarkShape.Text.Value.Add(new Txt("CONFIDENTIAL"));
+            // Set fill color to a light gray
+            watermark.Fill.FillForegnd.Value = "#CCCCCC";
 
-                    // Create a character run to format the text
-                    Aspose.Diagram.Char ch = new Aspose.Diagram.Char();
-                    ch.IX = 0;                                              // Index of the first character run
-                    ch.FontName.Value = "Arial";
-                    ch.Size.Value = 72.0 / 72.0;                            // 72 points = 1 inch
-                    ch.Color.Value = "#FF0000";                            // Red color
-                    watermarkShape.Chars.Add(ch);
+            // Set fill transparency (0.0 = opaque, 1.0 = fully transparent)
+            // 0.5 corresponds to 50 % transparency
+            watermark.Fill.FillForegndTrans.Value = 0.5;
 
-                    // Center the shape on the page
-                    watermarkShape.XForm.PinX.Value = pageWidth / 2.0;
-                    watermarkShape.XForm.PinY.Value = pageHeight / 2.0;
-                    watermarkShape.XForm.Width.Value = pageWidth;
-                    watermarkShape.XForm.Height.Value = pageHeight;
+            // Set line color to match fill color
+            watermark.Line.LineColor.Value = "#CCCCCC";
 
-                    // Rotate the watermark for visual effect (45 degrees)
-                    watermarkShape.XForm.Angle.Value = 45.0;
-                }
+            // Set line transparency to match fill transparency
+            watermark.Line.LineColorTrans.Value = 0.5;
 
-                // Save the modified diagram with the watermark
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Watermark applied and diagram saved to: {outputPath}");
-            }
+            // Optionally rotate the watermark for a typical diagonal style
+            // Uncomment the following line to rotate 45 degrees
+            // watermark.XForm.Angle.Value = 45.0;
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

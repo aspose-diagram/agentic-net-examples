@@ -6,58 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input VDX file path (adjust as needed)
+        // Input and output file paths
         string inputPath = "input.vdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.vdx";
 
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Output VDX file path
-        string outputPath = "output.vdx";
 
         try
         {
-            // Load the existing Visio diagram
+            // Load the VDX diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Assume we work with the first page
+            // Assume the shape is on the first page
             Page page = diagram.Pages[0];
 
-            // Retrieve shape with ID 5
-            long targetShapeId = 5L;
-            Shape shape = page.Shapes.GetShape(targetShapeId);
+            // Shape ID to modify (as a long)
+            long shapeId = 5;
 
+            // Retrieve the shape by ID
+            Shape shape = page.Shapes.GetShape(shapeId);
             if (shape == null)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {targetShapeId} not found.");
+                Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
                 return;
             }
 
             // Create a dynamic string to replace the shape's text
-            string newText = $"Updated at {DateTime.Now}";
+            string newText = $"Updated at {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
 
-            // Clear existing text and add the new text
+            // Clear existing text and set the new text
             shape.Text.Value.Clear();
             shape.Text.Value.Add(new Txt(newText));
 
-            // Save the modified diagram back to VDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vdx);
-
-            Console.WriteLine($"Shape ID {targetShapeId} text updated and diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

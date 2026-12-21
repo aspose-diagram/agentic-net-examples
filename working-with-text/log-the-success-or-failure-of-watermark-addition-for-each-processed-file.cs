@@ -6,63 +6,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // If no file paths are provided, inform the user and exit.
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed files
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide at least one Visio file path as an argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Process each file path supplied via command line arguments.
-        foreach (string inputPath in args)
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Get all Visio files in the input folder
+        string[] files = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in files)
         {
-            // Guard: ensure the file exists before attempting to load.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"File not found: {inputPath}");
-                continue;
-            }
+            string fileName = Path.GetFileName(inputPath);
+            string outputPath = Path.Combine(outputFolder, fileName);
 
             try
             {
-                // Load the Visio diagram.
+                // Load the diagram
                 Diagram diagram = new Diagram(inputPath);
 
-                // Add a full‑page watermark to every page in the diagram.
+                // Add watermark to each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve page dimensions.
+                    // Retrieve page dimensions
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Add watermark text that spans the entire page.
-                    // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize
+                    // Add watermark text covering the full page
+                    // Note: Use positional arguments as per Aspose.Diagram API
                     page.AddText(
-                        0,                     // pinX (left)
-                        0,                     // pinY (bottom)
-                        pageWidth,             // width
-                        pageHeight,            // height
-                        "Watermark",           // watermark text
-                        "Calibri",             // font name
-                        "#a5a5a5",             // font color (light gray)
-                        0.25);                 // font size
+                        0,               // pinX
+                        0,               // pinY
+                        pageWidth,       // width
+                        pageHeight,      // height
+                        "Watermark",     // text
+                        "Calibri",       // fontName
+                        "#a5a5a5",       // fontColor
+                        0.25);           // fontSize (in inches)
                 }
 
-                // Determine output file path (original name with a suffix).
-                string directory = Path.GetDirectoryName(inputPath);
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_watermarked.vsdx");
-
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
 
-                // Log success.
-                Console.WriteLine($"Processed '{inputPath}': Success. Watermarked file saved as '{outputPath}'.");
+                // Log success
+                Console.WriteLine($"Watermark added to {fileName}: Success");
             }
             catch (Exception ex)
             {
-                // Log failure with the exception message.
-                Console.Error.WriteLine($"Processed '{inputPath}': Failure. Error: {ex.Message}");
+                // Log failure with error details
+                Console.Error.WriteLine($"Watermark added to {fileName}: Failed - {ex.Message}");
             }
         }
     }

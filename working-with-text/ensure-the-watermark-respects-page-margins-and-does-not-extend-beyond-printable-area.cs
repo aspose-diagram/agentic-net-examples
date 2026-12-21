@@ -6,21 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, watermark text
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> <watermark text>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string watermarkText = args[2];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -29,7 +22,7 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Process each page in the diagram
+            // Iterate through each page to add a watermark within printable margins
             foreach (Page page in diagram.Pages)
             {
                 // Retrieve page dimensions (in inches)
@@ -42,36 +35,29 @@ class Program
                 double topMargin = page.PageSheet.PrintProps.PageTopMargin.Value;
                 double bottomMargin = page.PageSheet.PrintProps.PageBottomMargin.Value;
 
-                // Calculate printable area dimensions
+                // Calculate printable area
                 double printableWidth = pageWidth - leftMargin - rightMargin;
                 double printableHeight = pageHeight - topMargin - bottomMargin;
 
-                // Ensure printable dimensions are positive
-                if (printableWidth <= 0 || printableHeight <= 0)
-                {
-                    Console.Error.WriteLine($"Page {page.Name} has invalid margins resulting in non‑positive printable area.");
-                    continue;
-                }
-
-                // Position the watermark at the top‑left corner of the printable area
-                double pinX = leftMargin;
-                double pinY = topMargin;
-
-                // Define watermark appearance
+                // Define watermark properties
+                string watermarkText = "CONFIDENTIAL";
                 string fontName = "Calibri";
-                string fontColor = "#a5a5a5"; // Light gray
-                double fontSize = 0.25; // In inches (approx. 18 pt)
+                string fontColor = "#A5A5A5"; // Light gray
+                double fontSize = 0.25; // In inches
 
-                // Add the watermark text confined to the printable area
+                // Position the watermark to start at the printable area's lower‑left corner
+                double pinX = leftMargin;
+                double pinY = bottomMargin;
+
+                // Add the watermark text covering the printable area
                 page.AddText(pinX, pinY, printableWidth, printableHeight, watermarkText, fontName, fontColor, fontSize);
             }
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

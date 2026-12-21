@@ -1,79 +1,58 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define file paths.
+        string inputPath = "input.vsdx";
+        string backupPath = "backup.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify the input diagram exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a backup file path by inserting "_backup" before the extension
-        string backupPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_backup" + Path.GetExtension(inputPath));
-
         try
         {
-            // Load the original diagram inside a using block (mandatory pattern)
+            // Load the original diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Save a backup copy of the original diagram (same format as input)
+                // Save a backup copy before any modifications.
                 diagram.Save(backupPath, SaveFileFormat.Vsdx);
 
-                // ------------------------------------------------------------
-                // Apply watermark changes: add a full‑page text shape as a watermark
-                // ------------------------------------------------------------
+                // Get the active page where the watermark will be added.
+                Page page = diagram.ActivePage;
 
-                // Ensure the diagram has at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages to add a watermark.");
-                    return;
-                }
-
-                // Use the first page for the watermark
-                Page page = diagram.Pages[0];
-
-                // Retrieve page dimensions (in inches)
+                // Retrieve page dimensions (in inches).
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Add a text shape that covers the whole page.
-                // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize (in inches)
-                page.AddText(
+                // Add a full‑page text shape as a watermark.
+                // Parameters: pinX, pinY, width, height, text, fontName, fontColor (hex), fontSize (in inches).
+                Shape watermark = page.AddText(
                     0.0,
                     0.0,
                     pageWidth,
                     pageHeight,
                     "Watermark",
                     "Calibri",
-                    "#A5A5A5",
-                    0.25); // 0.25 inches ≈ 18 points
+                    "#a5a5a5",
+                    0.25); // ~18pt
 
-                // Save the modified diagram to the specified output path
+                // Optionally, you could modify the watermark shape further here (e.g., rotation, transparency).
+
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

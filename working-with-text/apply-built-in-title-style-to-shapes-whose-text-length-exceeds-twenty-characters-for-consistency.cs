@@ -6,41 +6,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine output path
-        string outputPath;
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            // Append suffix if no output path provided
-            string dir = Path.GetDirectoryName(inputPath);
-            string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            outputPath = Path.Combine(dir, $"{nameWithoutExt}_TitleStyled.vsdx");
         }
 
         try
         {
-            // Load the diagram
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Find the built‑in "Title" style sheet
+            // Locate the built‑in "Title" style sheet
             StyleSheet titleStyle = null;
             foreach (StyleSheet ss in diagram.StyleSheets)
             {
@@ -53,8 +35,8 @@ class Program
 
             if (titleStyle == null)
             {
-                Console.Error.WriteLine("Error: \"Title\" style sheet not found in the diagram.");
-                return;
+                Console.Error.WriteLine("The 'Title' style sheet was not found in the diagram.");
+                // Continue without applying style if not found
             }
 
             // Iterate through all pages and shapes
@@ -63,10 +45,10 @@ class Program
                 foreach (Shape shape in page.Shapes)
                 {
                     // Retrieve plain text of the shape
-                    string shapeText = shape.Text?.Value?.Text ?? string.Empty;
+                    string text = shape.Text?.Value?.Text ?? string.Empty;
 
-                    // Apply the Title style if text length exceeds 20 characters
-                    if (shapeText.Length > 20)
+                    // Apply the "Title" style if text length exceeds 20 characters
+                    if (text.Length > 20 && titleStyle != null)
                     {
                         shape.TextStyle = titleStyle;
                     }
@@ -75,11 +57,9 @@ class Program
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

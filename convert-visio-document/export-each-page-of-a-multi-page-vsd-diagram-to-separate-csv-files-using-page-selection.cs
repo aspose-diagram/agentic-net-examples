@@ -1,45 +1,31 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file (multi‑page diagram)
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
+        // Output folder where per‑page CSV files will be written
+        string outputFolder = "output";
 
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output folder exists or create it
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {outputFolder}. Error: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the source Visio diagram inside a using block
+            // Load the source diagram inside a using block
             using (Diagram sourceDiagram = new Diagram(inputPath))
             {
                 int pageCount = sourceDiagram.Pages.Count;
@@ -47,43 +33,41 @@ class Program
                 // Iterate over each page in the source diagram
                 for (int i = 0; i < pageCount; i++)
                 {
-                    // Retrieve the current page
-                    Page srcPage = sourceDiagram.Pages[i];
-
-                    // Create a new empty diagram for the single page export
-                    using (Diagram singlePageDiagram = new Diagram())
+                    try
                     {
-                        // Copy all masters from the source diagram to the new diagram
-                        foreach (Master master in sourceDiagram.Masters)
+                        // Create a new empty diagram for the current page
+                        using (Diagram pageDiagram = new Diagram())
                         {
-                            singlePageDiagram.Masters.Add(master);
+                            // Copy all masters from the source diagram (required for shapes on the page)
+                            foreach (Master master in sourceDiagram.Masters)
+                            {
+                                pageDiagram.Masters.Add(master);
+                            }
+
+                            // Retrieve the source page
+                            Page srcPage = sourceDiagram.Pages[i];
+
+                            // Add the source page to the new diagram
+                            // This adds the page with its shapes, connectors, etc.
+                            pageDiagram.Pages.Add(srcPage);
+
+                            // Build output CSV file path (e.g., output/page_1.csv)
+                            string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.csv");
+
+                            // Save the single‑page diagram as CSV
+                            pageDiagram.Save(outputPath, SaveFileFormat.Csv);
                         }
-
-                        // Create a new page and copy the source page content into it
-                        Page newPage = new Page();
-                        newPage.Copy(srcPage);
-                        singlePageDiagram.Pages.Add(newPage);
-
-                        // Remove the default empty page if it exists
-                        if (singlePageDiagram.Pages.Count > 1 && singlePageDiagram.Pages[0].ID == 0)
-                        {
-                            singlePageDiagram.Pages.Remove(singlePageDiagram.Pages[0]);
-                        }
-
-                        // Build the output CSV file path
-                        string outputCsvPath = Path.Combine(outputFolder, $"Page_{i + 1}.csv");
-
-                        // Save the single-page diagram as CSV
-                        singlePageDiagram.Save(outputCsvPath, SaveFileFormat.Csv);
-                        Console.WriteLine($"Exported page {i + 1} to CSV: {outputCsvPath}");
+                    }
+                    catch (Exception exPage)
+                    {
+                        Console.Error.WriteLine($"Error processing page {i + 1}: {exPage.Message}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
         }
     }
 }

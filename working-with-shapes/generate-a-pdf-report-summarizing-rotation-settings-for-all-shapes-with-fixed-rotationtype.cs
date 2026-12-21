@@ -8,97 +8,92 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF report file
+        string outputPdfPath = "output.pdf";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+        // List to hold rotation info for shapes with Fixed (Parallel) RotationType
+        var rotationInfos = new List<string>();
 
-        // Guard against missing input file.
-        if (!File.Exists(inputPath))
+        try
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
+                {
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Check if the shape has a Fixed RotationType (interpreted as Parallel)
+                        if (shape.ThreeDFormat.RotationType.Value == RotationTypeValue.Parallel)
+                        {
+                            // Retrieve rotation angles (default to 0 if null)
+                            double rotX = shape.ThreeDFormat.RotationXAngle.Value;
+                            double rotY = shape.ThreeDFormat.RotationYAngle.Value;
+                            double rotZ = shape.ThreeDFormat.RotationZAngle.Value;
+
+                            // Build a summary line for this shape
+                            string info = $"Shape ID: {shape.ID}, Name: {shape.Name}, RotationX: {rotX}, RotationY: {rotY}, RotationZ: {rotZ}, Type: Parallel";
+                            rotationInfos.Add(info);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new PDF document using Aspose.Pdf (fully qualified names)
+            Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document();
+
+            // Add a page to the PDF
+            Aspose.Pdf.Page pdfPage = pdfDoc.Pages.Add();
+
+            // Add a title fragment
+            Aspose.Pdf.Text.TextFragment title = new Aspose.Pdf.Text.TextFragment("Rotation Settings Report");
+            title.TextState.FontSize = 16;
+            title.TextState.FontStyle = Aspose.Pdf.Text.FontStyles.Bold;
+            pdfPage.Paragraphs.Add(title);
+
+            // Add a blank line after the title
+            pdfPage.Paragraphs.Add(new Aspose.Pdf.Text.TextFragment(Environment.NewLine));
+
+            // Add each shape's rotation info as a separate text fragment
+            foreach (string line in rotationInfos)
             {
-                // Collect report lines.
-                List<string> reportLines = new List<string>();
-                reportLines.Add("Rotation Settings Report");
-                reportLines.Add($"Generated on: {DateTime.Now}");
-                reportLines.Add(string.Empty);
-
-                // Iterate through all pages and shapes.
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip logically deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Check if the shape has a fixed RotationType (i.e., not Undefined).
-                        var rotationType = shape.ThreeDFormat.RotationType.Value;
-                        if (rotationType != RotationTypeValue.Undefined)
-                        {
-                            // Retrieve rotation angles.
-                            double angleX = shape.ThreeDFormat.RotationXAngle.Value;
-                            double angleY = shape.ThreeDFormat.RotationYAngle.Value;
-                            double angleZ = shape.ThreeDFormat.RotationZAngle.Value;
-
-                            // Add shape information to the report.
-                            reportLines.Add($"Page ID {page.ID}, Shape ID {shape.ID}, Name \"{shape.Name}\":");
-                            reportLines.Add($"  RotationType = {rotationType}");
-                            reportLines.Add($"  RotationX = {angleX}°, RotationY = {angleY}°, RotationZ = {angleZ}°");
-                            reportLines.Add(string.Empty);
-                        }
-                    }
-                }
-
-                // Create a PDF document using Aspose.Pdf (fully qualified names to avoid ambiguity).
-                var pdfDoc = new Aspose.Pdf.Document();
-                var pdfPage = pdfDoc.Pages.Add();
-
-                // Positioning variables for text layout.
-                float cursorY = 800f;
-                const float startX = 50f;
-                const float lineHeight = 15f;
-                const float marginBottom = 50f;
-
-                // Add each line as a TextFragment.
-                foreach (string line in reportLines)
-                {
-                    // If we run out of space on the current page, add a new one.
-                    if (cursorY < marginBottom)
-                    {
-                        pdfPage = pdfDoc.Pages.Add();
-                        cursorY = 800f;
-                    }
-
-                    var textFragment = new Aspose.Pdf.Text.TextFragment(line);
-                    textFragment.Position = new Aspose.Pdf.Text.Position(startX, cursorY);
-                    textFragment.TextState.FontSize = 12;
-                    pdfPage.Paragraphs.Add(textFragment);
-
-                    cursorY -= lineHeight;
-                }
-
-                // Save the PDF report.
-                pdfDoc.Save(outputPath);
+                Aspose.Pdf.Text.TextFragment fragment = new Aspose.Pdf.Text.TextFragment(line);
+                fragment.TextState.FontSize = 12;
+                pdfPage.Paragraphs.Add(fragment);
             }
+
+            // Save the PDF report
+            pdfDoc.Save(outputPdfPath);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error generating PDF report: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine($"PDF report generated successfully: {outputPdfPath}");
     }
 }

@@ -2,63 +2,55 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Diagram.Properties;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input Visio file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Report the number of custom document properties (they are retained automatically on save).
-                int customPropCount = diagram.DocumentProps.CustomProps.Count;
-                Console.WriteLine($"Diagram contains {customPropCount} custom property(ies).");
+                // Output the number of custom properties (optional diagnostic)
+                Console.WriteLine($"Custom properties count: {diagram.DocumentProps.CustomProps.Count}");
 
-                // List each custom property: Name, Type, and Value.
-                for (int i = 0; i < customPropCount; i++)
+                // Iterate through custom properties and display their names and values
+                foreach (CustomProp prop in diagram.DocumentProps.CustomProps)
                 {
-                    CustomProp prop = diagram.DocumentProps.CustomProps[i];
                     string name = prop.Name;
-                    string type = prop.PropType.ToString();
                     string value = prop.CustomValue?.ValueString ?? string.Empty;
-                    Console.WriteLine($"Custom Property - Name: {name}, Type: {type}, Value: {value}");
+                    Console.WriteLine($"Custom Property - Name: {name}, Value: {value}");
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Set the target format explicitly.
+                // Explicitly set the target format
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Optionally set a default font to avoid missing‑font warnings.
+                // Optionally specify a default font
                 pdfOptions.DefaultFont = "Arial";
 
-                // Save the diagram as PDF. Custom properties are preserved by default.
+                // Save the diagram to PDF, preserving custom properties
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
+                Console.WriteLine($"Diagram exported to PDF successfully: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
         }
     }
 }

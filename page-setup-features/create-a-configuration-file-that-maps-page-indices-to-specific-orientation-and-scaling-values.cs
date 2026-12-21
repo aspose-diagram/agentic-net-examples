@@ -3,106 +3,67 @@ using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.Diagram;
-using Aspose.Diagram.Printing;
 
 class Program
 {
-    // Represents a single page configuration entry.
+    static void Main(string[] args)
+    {
+        // Output configuration file path
+        string outputPath = "pageConfig.json";
+
+        // Prepare a list of configuration entries mapping page indices to orientation and scaling
+        var configEntries = new List<PageConfig>();
+
+        // Example mapping for page 0: Landscape orientation, 100% scaling
+        configEntries.Add(new PageConfig
+        {
+            PageIndex = 0,
+            Orientation = PrintPageOrientationValue.Landscape.ToString(),
+            ScaleX = 1.0,
+            ScaleY = 1.0
+        });
+
+        // Example mapping for page 1: Portrait orientation, 80% scaling
+        configEntries.Add(new PageConfig
+        {
+            PageIndex = 1,
+            Orientation = PrintPageOrientationValue.Portrait.ToString(),
+            ScaleX = 0.8,
+            ScaleY = 0.8
+        });
+
+        // Example mapping for page 2: Landscape orientation, 120% scaling
+        configEntries.Add(new PageConfig
+        {
+            PageIndex = 2,
+            Orientation = PrintPageOrientationValue.Landscape.ToString(),
+            ScaleX = 1.2,
+            ScaleY = 1.2
+        });
+
+        try
+        {
+            // Serialize the configuration to JSON with indentation for readability
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(configEntries, jsonOptions);
+
+            // Write the JSON content to the output file
+            File.WriteAllText(outputPath, json);
+            Console.WriteLine($"Configuration file created successfully at: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any errors that occur during file writing
+            Console.Error.WriteLine($"Error creating configuration file: {ex.Message}");
+        }
+    }
+
+    // Helper class representing a single page configuration entry
     private class PageConfig
     {
         public int PageIndex { get; set; }
-        public string Orientation { get; set; } = "Portrait";
-        public double ScaleX { get; set; } = 1.0;
-        public double ScaleY { get; set; } = 1.0;
-    }
-
-    static void Main(string[] args)
-    {
-        // Expect three arguments: input diagram, config file, output diagram.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <configJsonPath> <outputDiagramPath>");
-            return;
-        }
-
-        string diagramPath = args[0];
-        string configPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Input diagram file not found: {diagramPath}");
-            return;
-        }
-
-        if (!File.Exists(configPath))
-        {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
-            return;
-        }
-
-        // Load configuration.
-        List<PageConfig> configs;
-        try
-        {
-            string json = File.ReadAllText(configPath);
-            configs = JsonSerializer.Deserialize<List<PageConfig>>(json);
-            if (configs == null)
-            {
-                Console.Error.WriteLine("Configuration file is empty or invalid.");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to read configuration: {ex.Message}");
-            return;
-        }
-
-        // Load the Visio diagram and apply settings.
-        try
-        {
-            Diagram diagram = new Diagram(diagramPath);
-
-            foreach (PageConfig cfg in configs)
-            {
-                // Validate page index.
-                if (cfg.PageIndex < 0 || cfg.PageIndex >= diagram.Pages.Count)
-                {
-                    Console.Error.WriteLine($"Page index {cfg.PageIndex} is out of range. Skipping.");
-                    continue;
-                }
-
-                // Retrieve the page.
-                Page page = diagram.Pages[cfg.PageIndex];
-
-                // Set orientation.
-                if (string.Equals(cfg.Orientation, "Landscape", StringComparison.OrdinalIgnoreCase))
-                {
-                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
-                }
-                else if (string.Equals(cfg.Orientation, "Portrait", StringComparison.OrdinalIgnoreCase))
-                {
-                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Portrait;
-                }
-                else
-                {
-                    Console.Error.WriteLine($"Invalid orientation '{cfg.Orientation}' for page {cfg.PageIndex}. Using default.");
-                }
-
-                // Set scaling factors.
-                page.PageSheet.PrintProps.ScaleX.Value = cfg.ScaleX;
-                page.PageSheet.PrintProps.ScaleY.Value = cfg.ScaleY;
-            }
-
-            // Save the modified diagram.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-        }
+        public string Orientation { get; set; }
+        public double ScaleX { get; set; }
+        public double ScaleY { get; set; }
     }
 }

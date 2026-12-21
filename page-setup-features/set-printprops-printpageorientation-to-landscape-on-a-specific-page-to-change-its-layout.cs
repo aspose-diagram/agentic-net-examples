@@ -7,25 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, optional page index
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile> [pageIndex]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+        // Index of the page to modify (0‑based)
         int pageIndex = 0;
 
-        // Optional page index argument
-        if (args.Length >= 3 && !int.TryParse(args[2], out pageIndex))
-        {
-            Console.Error.WriteLine("Invalid page index argument.");
-            return;
-        }
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -37,27 +26,26 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Validate requested page index
+            // Ensure the requested page index is within range
             if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
             {
-                Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} pages.");
+                Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram has {diagram.Pages.Count} pages.");
                 return;
             }
 
             // Retrieve the specific page
             Page page = diagram.Pages[pageIndex];
 
-            // Set the print orientation to Landscape
-            // This changes the layout for printing and export
+            // Set the page orientation to Landscape
             page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

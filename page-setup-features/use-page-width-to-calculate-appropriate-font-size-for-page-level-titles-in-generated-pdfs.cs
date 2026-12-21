@@ -7,81 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over each page to add a title based on page width.
-            for (int i = 0; i < diagram.Pages.Count; i++)
+            // Iterate through all pages to add a title based on page width
+            foreach (Page page in diagram.Pages)
             {
-                // Retrieve the current page.
-                Page page = diagram.Pages[i];
-
-                // Get page dimensions (in inches).
+                // Retrieve page dimensions (in inches)
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Calculate a font size proportional to the page width.
-                // Example: 10 points per inch of page width.
-                double titleFontSize = pageWidth * 10.0;
+                // Calculate font size as a proportion of page width (e.g., 5%)
+                double fontSize = pageWidth * 0.05;
 
-                // Define title text.
-                string titleText = $"Page {i + 1} Title";
+                // Define title text
+                string titleText = "Page Title";
 
-                // Position the title near the top centre of the page.
-                // PinX = 0 (left edge), PinY = pageHeight - 0.5 inches (margin from top).
+                // Define text box dimensions: full page width, 10% of page height
+                double textBoxWidth = pageWidth;
+                double textBoxHeight = pageHeight * 0.10;
+
+                // Position the text box at the top of the page
                 double pinX = 0.0;
-                double pinY = pageHeight - 0.5; // 0.5 inch margin from top.
-                double titleWidth = pageWidth;   // Full page width.
-                double titleHeight = 0.5;        // Height allocated for the title.
+                double pinY = pageHeight - textBoxHeight; // top margin
 
-                // Add the title text shape.
-                // Parameters: pinX, pinY, width, height, text, fontName, fontColor (hex), fontSize.
-                Shape titleShape = page.AddText(pinX, pinY, titleWidth, titleHeight,
-                                                titleText, "Arial", "#000000", titleFontSize);
-                // Optional: center the text horizontally.
-                // The AddText method respects the width parameter; centering can be handled via alignment if needed.
+                // Add the title text shape with calculated font size
+                page.AddText(pinX, pinY, textBoxWidth, textBoxHeight, titleText, "Arial", "#000000", fontSize);
             }
 
-            // Configure PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Export hidden pages if any (set to false for typical use).
-                ExportHiddenPage = false,
-                // Set high resolution for raster images embedded in the PDF.
-                HorizontalResolution = 300,
-                VerticalResolution = 300,
-                // Use Flate compression to reduce PDF size.
-                TextCompression = PdfTextCompression.Flate
-            };
+            // Configure PDF save options (default settings)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the diagram as a PDF using the configured options.
-            diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            // Save the diagram as PDF
+            diagram.Save(outputPdfPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

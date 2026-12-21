@@ -7,96 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
+        // Simulated revision identifier (in a real scenario this could be derived from version control or a timestamp)
+        int revisionId = 1;
 
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Prepare an in‑memory DataTable to simulate a relational database table
+        // Create an in‑memory DataTable to represent the relational database table
         DataTable pageDimensionsTable = new DataTable("PageDimensions");
-        pageDimensionsTable.Columns.Add("DiagramPath", typeof(string));
-        pageDimensionsTable.Columns.Add("RevisionTimestamp", typeof(DateTime));
-        pageDimensionsTable.Columns.Add("PageIndex", typeof(int));
-        pageDimensionsTable.Columns.Add("PageWidthInches", typeof(double));
-        pageDimensionsTable.Columns.Add("PageHeightInches", typeof(double));
-
-        // Capture the current timestamp as the revision identifier
-        DateTime revisionTimestamp = DateTime.Now;
+        pageDimensionsTable.Columns.Add("RevisionId", typeof(int));
+        pageDimensionsTable.Columns.Add("PageNumber", typeof(int));
+        pageDimensionsTable.Columns.Add("WidthInches", typeof(double));
+        pageDimensionsTable.Columns.Add("HeightInches", typeof(double));
+        pageDimensionsTable.Columns.Add("CapturedAt", typeof(DateTime));
 
         try
         {
-            // Load the Visio diagram inside a using block as required by Aspose.Diagram
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block as required by the API
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram
-                int pageIndex = 0;
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
                     // Retrieve page dimensions (values are in inches)
                     double width = page.PageSheet.PageProps.PageWidth.Value;
                     double height = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Add a new row to the DataTable
+                    // Create a new DataRow with the captured information
                     DataRow row = pageDimensionsTable.NewRow();
-                    row["DiagramPath"] = diagramPath;
-                    row["RevisionTimestamp"] = revisionTimestamp;
-                    row["PageIndex"] = pageIndex;
-                    row["PageWidthInches"] = width;
-                    row["PageHeightInches"] = height;
+                    row["RevisionId"] = revisionId;
+                    // Use the page ID as the page number (PageProps does not have a PageNumber property)
+                    row["PageNumber"] = page.ID;
+                    row["WidthInches"] = width;
+                    row["HeightInches"] = height;
+                    row["CapturedAt"] = DateTime.UtcNow;
+
+                    // Add the row to the DataTable (simulating a DB insert)
                     pageDimensionsTable.Rows.Add(row);
-
-                    pageIndex++;
                 }
             }
 
-            // ----- Real database insertion (commented out) -----
-            // The following illustrates how you would insert the collected data
-            // into a relational database using ADO.NET. Replace the connection
-            // string and table/column names with those matching your schema.
-            /*
-            using (var connection = new System.Data.SqlClient.SqlConnection("your-connection-string"))
+            // Output the captured data to the console for verification
+            Console.WriteLine("Captured page dimensions:");
+            foreach (DataRow dr in pageDimensionsTable.Rows)
             {
-                connection.Open();
-                foreach (DataRow row in pageDimensionsTable.Rows)
-                {
-                    using (var command = new System.Data.SqlClient.SqlCommand(
-                        "INSERT INTO PageDimensions (DiagramPath, RevisionTimestamp, PageIndex, PageWidthInches, PageHeightInches) " +
-                        "VALUES (@DiagramPath, @RevisionTimestamp, @PageIndex, @PageWidthInches, @PageHeightInches)", connection))
-                    {
-                        command.Parameters.AddWithValue("@DiagramPath", row["DiagramPath"]);
-                        command.Parameters.AddWithValue("@RevisionTimestamp", row["RevisionTimestamp"]);
-                        command.Parameters.AddWithValue("@PageIndex", row["PageIndex"]);
-                        command.Parameters.AddWithValue("@PageWidthInches", row["PageWidthInches"]);
-                        command.Parameters.AddWithValue("@PageHeightInches", row["PageHeightInches"]);
-                        command.ExecuteNonQuery();
-                    }
-                }
-            }
-            */
-
-            // For demonstration purposes, output the collected data to the console
-            Console.WriteLine("Page dimensions captured:");
-            foreach (DataRow row in pageDimensionsTable.Rows)
-            {
-                Console.WriteLine($"Diagram: {row["DiagramPath"]}, Revision: {row["RevisionTimestamp"]}, " +
-                                  $"Page {row["PageIndex"]}: {row["PageWidthInches"]}in x {row["PageHeightInches"]}in");
+                Console.WriteLine($"Revision {dr["RevisionId"]}, Page {dr["PageNumber"]}: {dr["WidthInches"]}in x {dr["HeightInches"]}in (Captured at {dr["CapturedAt"]})");
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during diagram processing
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors that occur during processing to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

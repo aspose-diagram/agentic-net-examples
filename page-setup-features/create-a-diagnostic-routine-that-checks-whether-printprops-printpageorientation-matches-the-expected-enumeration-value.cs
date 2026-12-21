@@ -7,63 +7,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and expected orientation string.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramFilePath> <expectedOrientation>");
-            Console.Error.WriteLine("expectedOrientation values: Landscape, Portrait, SameAsPrinter");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string expectedOrientationStr = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the expected orientation string to the enum.
-        if (!Enum.TryParse<PrintPageOrientationValue>(expectedOrientationStr, true, out var expectedOrientation))
-        {
-            Console.Error.WriteLine($"Error: Invalid orientation value '{expectedOrientationStr}'.");
-            Console.Error.WriteLine("Valid values are: Landscape, Portrait, SameAsPrinter");
-            return;
-        }
+        // Expected page orientation value
+        PrintPageOrientationValue expectedOrientation = PrintPageOrientationValue.Landscape;
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Access the first page (or you could iterate all pages as needed).
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: Diagram contains no pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
+            // Retrieve the first page (index 0)
             Page page = diagram.Pages[0];
 
-            // Retrieve the current print page orientation.
+            // Get the actual print page orientation from the page's PrintProps
             PrintPageOrientationValue actualOrientation = page.PageSheet.PrintProps.PrintPageOrientation.Value;
 
-            // Compare with the expected value and output the result.
+            // Compare the actual orientation with the expected value
             if (actualOrientation == expectedOrientation)
             {
-                Console.WriteLine($"Success: PrintPageOrientation is '{actualOrientation}' as expected.");
+                Console.WriteLine($"Print page orientation matches expected value: {expectedOrientation}");
             }
             else
             {
-                Console.WriteLine($"Mismatch: PrintPageOrientation is '{actualOrientation}', expected '{expectedOrientation}'.");
+                Console.WriteLine($"Mismatch in print page orientation. Expected: {expectedOrientation}, Actual: {actualOrientation}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

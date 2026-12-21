@@ -6,55 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <diagram-file-path> [page-index]");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Optional page index argument; default to the first page (index 0).
-        int pageIndex = 0;
-        if (args.Length > 1 && !int.TryParse(args[1], out pageIndex))
-        {
-            Console.Error.WriteLine("Error: Invalid page index argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Validate the requested page index.
-            if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
+            // Ensure the diagram contains at least one page.
+            if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine($"Error: Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} page(s).");
+                Console.Error.WriteLine("The diagram does not contain any pages.");
                 return;
             }
 
-            // Access the selected page.
-            Page page = diagram.Pages[pageIndex];
+            // Access the first page (selected page) in the diagram.
+            Page page = diagram.Pages[0];
 
-            // Read the PageHeight property (value is in inches).
+            // Read the page height from PageProps.
             double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-            // Output the retrieved height.
-            Console.WriteLine($"Page {pageIndex} Height: {pageHeight} inches");
+            // Output the retrieved page height.
+            Console.WriteLine($"Page Height: {pageHeight}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

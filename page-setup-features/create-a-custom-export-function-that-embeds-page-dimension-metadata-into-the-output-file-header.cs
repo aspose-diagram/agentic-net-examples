@@ -7,77 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output PDF file path
-        if (args.Length != 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file with embedded page dimension metadata in header
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Variables to hold page dimensions (in inches)
-        double pageWidth = 0;
-        double pageHeight = 0;
+        // Perform export with metadata
+        ExportDiagramWithPageMetadata(inputPath, outputPath);
+    }
 
-        // Load diagram, extract dimensions, and export to PDF
+    /// <summary>
+    /// Loads a Visio diagram, embeds page width/height information into the header,
+    /// and saves the diagram as a PDF.
+    /// </summary>
+    static void ExportDiagramWithPageMetadata(string inputPath, string outputPath)
+    {
         try
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
+
+            // Ensure there is at least one page to extract dimensions from
+            if (diagram.Pages.Count == 0)
             {
-                // Ensure the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Access the first page to retrieve its dimensions (in inches)
-                Page firstPage = diagram.Pages[0];
-                pageWidth = firstPage.PageSheet.PageProps.PageWidth.Value;
-                pageHeight = firstPage.PageSheet.PageProps.PageHeight.Value;
-
-                // Prepare PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format tracker (required by Aspose.Diagram)
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Example: do not export hidden pages
-                pdfOptions.ExportHiddenPage = false;
-
-                // Save the diagram to PDF using the specified options
-                diagram.Save(outputPath, pdfOptions);
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
             }
+
+            // Retrieve dimensions of the first page (in inches)
+            Page firstPage = diagram.Pages[0];
+            double pageWidth = firstPage.PageSheet.PageProps.PageWidth.Value;
+            double pageHeight = firstPage.PageSheet.PageProps.PageHeight.Value;
+
+            // Compose header text with page dimension metadata
+            string headerText = $"Page Size: {pageWidth:F2} in × {pageHeight:F2} in";
+
+            // Set the header (centered) for the diagram
+            diagram.HeaderFooter.HeaderCenter = headerText;
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            pdfOptions.ExportHiddenPage = false;                     // Do not export hidden pages
+            pdfOptions.TextCompression = PdfTextCompression.Flate;   // Enable text compression
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf;              // Explicitly set format
+
+            // Save the diagram as PDF with the configured options
+            diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during diagram loading or PDF export: {ex.Message}");
-            return;
-        }
-
-        // Embed page dimension metadata into the generated PDF
-        try
-        {
-            // Load the generated PDF using fully qualified Aspose.Pdf type to avoid namespace conflicts
-            Aspose.Pdf.Document pdfDocument = new Aspose.Pdf.Document(outputPath);
-
-            // Set custom metadata: embed page dimensions into the PDF title field
-            pdfDocument.Info.Title = $"Page Dimensions: {pageWidth:0.##} x {pageHeight:0.##} inches";
-
-            // Save the PDF back, overwriting the previous file
-            pdfDocument.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error during PDF metadata embedding: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error during export: {ex.Message}");
         }
     }
 }

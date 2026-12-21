@@ -1,95 +1,51 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required by Aspose)
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Access the first page (adjust index if needed)
-                Page page = diagram.Pages[0];
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                // Retrieve the page height (in inches)
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+            // Access the first page (assumes at least one page exists)
+            Page page = diagram.Pages[0];
 
-                // Compute vertical spacing based on page height (example: 5% of page height)
-                double verticalSpacing = pageHeight * 0.05;
+            // Retrieve the page height (in inches)
+            double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // -----------------------------------------------------------------
-                // Create sample legend sections (text shapes) on the page
-                // -----------------------------------------------------------------
-                double startX = 1.0; // inches from left
-                double startY = 1.0; // inches from top
-                int legendCount = 3;
+            // Calculate vertical spacing as 10% of the page height
+            double verticalSpacing = pageHeight * 0.10;
 
-                // Store created legend shapes for possible further processing
-                Shape[] legendShapes = new Shape[legendCount];
+            // Configure auto-space options with the calculated vertical distance
+            AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+            autoSpaceOptions.DistanceInHorizontal = 0.0; // No horizontal spacing
+            autoSpaceOptions.DistanceInVertical = verticalSpacing;
 
-                for (int i = 0; i < legendCount; i++)
-                {
-                    // Add a text shape for each legend entry
-                    // Parameters: pinX, pinY, width, height, text
-                    // Width and height are arbitrary; using 2 inches width and 0.5 inches height
-                    Shape legendShape = page.AddText(
-                        startX,
-                        startY + i * (verticalSpacing + 0.5), // position each entry with spacing
-                        2.0,
-                        0.5,
-                        $"Legend Item {i + 1}");
+            // Apply auto-spacing to all shapes on the page
+            page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
 
-                    // Store the shape reference
-                    legendShapes[i] = legendShape;
-                }
-
-                // -----------------------------------------------------------------
-                // Prepare AutoSpaceOptions using the calculated vertical spacing
-                // -----------------------------------------------------------------
-                AutoSpaceOptions spaceOptions = new AutoSpaceOptions
-                {
-                    // No horizontal spacing needed for vertical legend layout
-                    DistanceInHorizontal = 0.0,
-                    // Apply the computed vertical spacing
-                    DistanceInVertical = verticalSpacing
-                };
-
-                // -----------------------------------------------------------------
-                // Auto-space the shapes on the page (including the legend shapes)
-                // -----------------------------------------------------------------
-                // Using the page's existing ShapeCollection; this will auto-space all shapes.
-                page.AutoSpaceShapes(page.Shapes, spaceOptions);
-
-                // Save the modified diagram to the specified output path
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-            }
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -2,38 +2,36 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Diagram.Printing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Output PDF path (used as a printable representation)
+        string outputPath = "output.pdf";
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page to set dynamic margins based on page size
-            foreach (Page page in diagram.Pages)
+            // Iterate through each page to adjust margins based on page size
+            for (int i = 0; i < diagram.Pages.Count; i++)
             {
-                // Retrieve page dimensions (in inches)
+                // Retrieve the current page
+                Page page = diagram.Pages[i];
+
+                // Get page dimensions (in inches)
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
@@ -43,24 +41,30 @@ class Program
                 double topMargin = pageHeight * 0.05;
                 double bottomMargin = pageHeight * 0.05;
 
-                // Apply margins to the page's print properties
+                // Set the printer margins for the page
                 page.PageSheet.PrintProps.PageLeftMargin.Value = leftMargin;
                 page.PageSheet.PrintProps.PageRightMargin.Value = rightMargin;
                 page.PageSheet.PrintProps.PageTopMargin.Value = topMargin;
                 page.PageSheet.PrintProps.PageBottomMargin.Value = bottomMargin;
+
+                // Optionally set page orientation based on dimensions
+                if (pageWidth > pageHeight)
+                {
+                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+                }
+                else
+                {
+                    page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Portrait;
+                }
             }
 
-            // Prepare PDF save options (optional: configure additional settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.ExportHiddenPage = false; // Do not export hidden pages
-
-            // Save the diagram as PDF with the configured margins
-            diagram.Save(outputPath, pdfOptions);
+            // Save the diagram as PDF (printable format) with the updated margins
+            diagram.Save(outputPath, SaveFileFormat.Pdf);
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

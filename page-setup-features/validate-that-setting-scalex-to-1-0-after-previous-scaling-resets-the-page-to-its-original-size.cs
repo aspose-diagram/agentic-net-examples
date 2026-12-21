@@ -1,65 +1,66 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect the input Visio file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
-                return;
-            }
-
-            // Access the first page.
+            // Access the first page
             Page page = diagram.Pages[0];
 
-            // Store the original ScaleX value.
+            // Store original scaling values
             double originalScaleX = page.PageSheet.PrintProps.ScaleX.Value;
+            double originalScaleY = page.PageSheet.PrintProps.ScaleY.Value;
 
-            // Apply a different scaling factor (e.g., 0.5).
+            // Apply a different scaling factor
             page.PageSheet.PrintProps.ScaleX.Value = 0.5;
+            page.PageSheet.PrintProps.ScaleY.Value = 0.5;
 
-            // Now reset ScaleX to 1.0.
+            // Reset scaling back to 1.0 (original size)
             page.PageSheet.PrintProps.ScaleX.Value = 1.0;
+            page.PageSheet.PrintProps.ScaleY.Value = 1.0;
 
-            // Validate that resetting restores the original value.
-            double resetScaleX = page.PageSheet.PrintProps.ScaleX.Value;
+            // Validate that the scaling has been reset to the original values
+            bool scaleXMatches = Math.Abs(page.PageSheet.PrintProps.ScaleX.Value - originalScaleX) < 1e-6;
+            bool scaleYMatches = Math.Abs(page.PageSheet.PrintProps.ScaleY.Value - originalScaleY) < 1e-6;
 
-            if (Math.Abs(resetScaleX - originalScaleX) > 1e-6)
+            if (scaleXMatches && scaleYMatches)
             {
-                throw new Exception($"Validation failed: ScaleX after reset ({resetScaleX}) does not match original ({originalScaleX}).");
+                Console.WriteLine("ScaleX and ScaleY have been successfully reset to original values.");
+            }
+            else
+            {
+                Console.Error.WriteLine("Scale reset validation failed.");
+                Console.Error.WriteLine($"Expected ScaleX: {originalScaleX}, Actual: {page.PageSheet.PrintProps.ScaleX.Value}");
+                Console.Error.WriteLine($"Expected ScaleY: {originalScaleY}, Actual: {page.PageSheet.PrintProps.ScaleY.Value}");
+                // Optionally throw to indicate failure
+                throw new Exception("Scale reset validation failed.");
             }
 
-            Console.WriteLine("Validation succeeded: ScaleX reset to original size.");
+            // Save the diagram to verify no errors during save
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

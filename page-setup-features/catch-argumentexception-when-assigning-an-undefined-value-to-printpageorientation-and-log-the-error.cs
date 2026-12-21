@@ -7,58 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page to work with.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Get the first page.
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
             try
             {
-                // Attempt to assign an undefined orientation value.
-                // This should throw an ArgumentException according to the API contract.
+                // Attempt to assign an undefined orientation value (invalid enum)
                 page.PageSheet.PrintProps.PrintPageOrientation.Value = (PrintPageOrientationValue)999;
-                Console.WriteLine("Orientation assigned successfully (unexpected).");
             }
             catch (ArgumentException ex)
             {
-                // Log the expected error.
+                // Log the ArgumentException that occurs due to invalid enum value
                 Console.Error.WriteLine($"ArgumentException caught while setting PrintPageOrientation: {ex.Message}");
             }
 
-            // Save the diagram (optional, demonstrates a valid save operation).
+            // Save the diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors from Aspose operations.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors that may occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

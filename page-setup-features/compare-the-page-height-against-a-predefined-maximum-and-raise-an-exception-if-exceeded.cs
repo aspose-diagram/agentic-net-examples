@@ -6,54 +6,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure required arguments are provided: input file path and maximum height.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <maxHeightInInches>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the maximum allowed page height (in inches).
-        if (!double.TryParse(args[1], out double maxHeight))
-        {
-            Console.Error.WriteLine($"Invalid maximum height value: {args[1]}");
-            return;
-        }
+        // Define the maximum allowed page height (in inches)
+        double maxPageHeight = 15.0;
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the diagram using a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the page height (value is in inches).
+                    // Retrieve the page height from PageProps
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Compare against the predefined maximum and raise an exception if exceeded.
-                    if (pageHeight > maxHeight)
+                    // Compare against the predefined maximum and raise an exception if exceeded
+                    if (pageHeight > maxPageHeight)
                     {
-                        throw new Exception($"Page height {pageHeight} inches exceeds the maximum allowed {maxHeight} inches.");
+                        throw new Exception($"Page ID {page.ID} height {pageHeight} exceeds the maximum allowed height of {maxPageHeight} inches.");
                     }
                 }
-
-                // If no exception was thrown, all pages are within the limit.
-                Console.WriteLine("All page heights are within the allowed limit.");
             }
+
+            // If execution reaches here, all pages are within the allowed height
+            Console.WriteLine("All pages are within the allowed height limit.");
         }
         catch (Exception ex)
         {
-            // Output any errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

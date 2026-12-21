@@ -7,64 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Process each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the page width in inches.
+                    // Retrieve the page width in inches
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
 
-                    // Prepare layout options based on the page width.
+                    // Configure layout options based on the page width
                     LayoutOptions layoutOptions = new LayoutOptions();
 
                     if (pageWidth > 11.0)
                     {
-                        // For wide pages (> 11 inches) use a FlowChart layout and enlarge the page.
-                        layoutOptions.LayoutStyle = LayoutStyle.FlowChart;
-                        layoutOptions.Direction = LayoutDirection.TopToBottom;
-                        layoutOptions.EnlargePage = true; // EnlargePage is a bool, not BOOL.
+                        // For pages wider than 11 inches, use CompactTree layout without enlarging the page
+                        layoutOptions.LayoutStyle = LayoutStyle.CompactTree;
+                        layoutOptions.Direction = LayoutDirection.DownThenRight;
+                        layoutOptions.EnlargePage = false; // EnlargePage is a bool property
                     }
                     else
                     {
-                        // For narrower pages use a CompactTree layout without enlarging the page.
-                        layoutOptions.LayoutStyle = LayoutStyle.CompactTree;
-                        layoutOptions.Direction = LayoutDirection.DownThenRight;
-                        layoutOptions.EnlargePage = false;
+                        // For pages 11 inches or narrower, use FlowChart layout and allow page enlargement
+                        layoutOptions.LayoutStyle = LayoutStyle.FlowChart;
+                        layoutOptions.Direction = LayoutDirection.TopToBottom;
+                        layoutOptions.EnlargePage = true;
                     }
 
-                    // Apply the layout to the current page.
+                    // Apply the selected layout to the current page
                     page.Layout(layoutOptions);
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram back to a VSDX file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

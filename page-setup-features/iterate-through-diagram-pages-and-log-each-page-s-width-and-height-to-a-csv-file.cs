@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command-line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputCsvPath>");
-            return;
-        }
+        // Define input Visio file and output CSV file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "pages.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,36 +20,35 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Open a StreamWriter for the CSV output.
-                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                // Open a StreamWriter for the CSV output
+                using (StreamWriter writer = new StreamWriter(outputPath))
                 {
-                    // Write CSV header.
-                    writer.WriteLine("PageIndex,WidthInches,HeightInches");
+                    // Write CSV header
+                    writer.WriteLine("PageIndex,Width,Height");
 
+                    // Iterate through each page and log its dimensions
                     int pageIndex = 0;
-                    // Iterate through each page in the diagram.
                     foreach (Page page in diagram.Pages)
                     {
-                        pageIndex++;
-
-                        // Retrieve page width and height (values are in inches).
+                        // Retrieve page width and height (in inches)
                         double width = page.PageSheet.PageProps.PageWidth.Value;
                         double height = page.PageSheet.PageProps.PageHeight.Value;
 
-                        // Write the data line using invariant culture to ensure consistent decimal format.
-                        string line = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", pageIndex, width, height);
-                        writer.WriteLine(line);
+                        // Write the data as a CSV line using invariant culture for consistency
+                        writer.WriteLine($"{pageIndex},{width.ToString(CultureInfo.InvariantCulture)},{height.ToString(CultureInfo.InvariantCulture)}");
+
+                        pageIndex++;
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

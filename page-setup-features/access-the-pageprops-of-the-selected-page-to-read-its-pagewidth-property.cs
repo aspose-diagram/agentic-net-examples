@@ -6,26 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that a file path argument was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
 
             // Ensure the diagram contains at least one page
             if (diagram.Pages.Count == 0)
@@ -34,10 +28,10 @@ class Program
                 return;
             }
 
-            // Access the first page (index 0) – you can change the index to select a different page
+            // Access the first page (selected page)
             Page page = diagram.Pages[0];
 
-            // Read the PageWidth property from the page's PageProps (value is in inches)
+            // Read the page width from PageProps
             double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
 
             // Output the retrieved page width
@@ -45,8 +39,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any exception details to the error output
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

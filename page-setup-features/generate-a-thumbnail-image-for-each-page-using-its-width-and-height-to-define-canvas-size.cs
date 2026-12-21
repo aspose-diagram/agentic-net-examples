@@ -7,55 +7,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for thumbnails
+        string outputFolder = "output";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                int pageIndex = 0;
-
-                // Iterate through each page in the diagram
-                foreach (Page page in diagram.Pages)
+                // Iterate over each page in the diagram
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
+                    Page page = diagram.Pages[i];
+
                     // Retrieve page dimensions (in inches)
-                    double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
-                    double pageHeightInches = page.PageSheet.PageProps.PageHeight.Value;
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Configure image save options for PNG thumbnail
-                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                    {
-                        // Export only the current page
-                        PageIndex = pageIndex,
-                        PageCount = 1,
-                        // Define canvas size using the page dimensions
-                        PageSize = new PageSize((float)pageWidthInches, (float)pageHeightInches)
-                    };
+                    // Configure image save options with canvas size matching the page
+                    ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
+                    options.PageIndex = i;          // Export only the current page
+                    options.PageCount = 1;
+                    options.PageSize = new PageSize((float)pageWidth, (float)pageHeight);
 
-                    // Build output file name for the thumbnail
-                    string outputPath = $"thumbnail_page_{pageIndex + 1}.png";
+                    // Build output file path
+                    string outputPath = Path.Combine(outputFolder, $"thumb_page{i + 1}.png");
 
-                    // Save the thumbnail image for the current page
-                    diagram.Save(outputPath, saveOptions);
-
-                    Console.WriteLine($"Generated thumbnail: {outputPath}");
-
-                    pageIndex++;
+                    // Save the thumbnail image
+                    diagram.Save(outputPath, options);
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

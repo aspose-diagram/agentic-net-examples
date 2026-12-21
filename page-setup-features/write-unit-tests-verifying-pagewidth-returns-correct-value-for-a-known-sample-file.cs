@@ -6,58 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: expect file path and expected width.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramFilePath> <expectedPageWidthInInches>");
-            return;
-        }
+        // Input Visio file containing a known page size.
+        string inputPath = "sample.vsdx";
 
-        string diagramPath = args[0];
-        string expectedWidthStr = args[1];
-
-        // Guard against missing file.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse expected width.
-        if (!double.TryParse(expectedWidthStr, out double expectedWidth))
-        {
-            Console.Error.WriteLine($"Error: Unable to parse expected width '{expectedWidthStr}' as a double.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the sample file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page.
-            if (diagram.Pages.Count == 0)
+            // Access the first page (index 0).
+            Page page = diagram.Pages[0];
+
+            // Retrieve the page width in inches.
+            double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+
+            // Expected width for the known sample file (in inches).
+            double expectedWidth = 8.5; // Adjust this value to match the sample's actual width.
+
+            // Verify that the retrieved width matches the expected value.
+            if (Math.Abs(pageWidth - expectedWidth) > 0.001)
             {
-                throw new Exception("The diagram does not contain any pages.");
+                throw new Exception($"PageWidth mismatch. Expected {expectedWidth}, but got {pageWidth}.");
             }
 
-            // Access the first page's width.
-            Page firstPage = diagram.Pages[0];
-            double actualWidth = firstPage.PageSheet.PageProps.PageWidth.Value;
-
-            // Compare actual width with expected width (tolerance of 0.001 inches).
-            const double tolerance = 0.001;
-            if (Math.Abs(actualWidth - expectedWidth) > tolerance)
-            {
-                throw new Exception($"PageWidth mismatch. Expected: {expectedWidth} inches, Actual: {actualWidth} inches.");
-            }
-
-            // If we reach here, the test passed.
-            Console.WriteLine($"Success: PageWidth is {actualWidth} inches as expected.");
+            // If no exception was thrown, the test passed.
+            Console.WriteLine("PageWidth test passed.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

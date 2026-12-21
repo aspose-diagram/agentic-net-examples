@@ -1,22 +1,18 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Printing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output CSV file
+        string outputCsvPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check if the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,42 +21,39 @@ class Program
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Prepare to write CSV output
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Write CSV header
-                writer.WriteLine("PageIndex,Orientation,ScaleX,ScaleY");
-
-                // Iterate through each page in the diagram
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Prepare CSV writer
+                using (StreamWriter writer = new StreamWriter(outputCsvPath, false))
                 {
-                    // Retrieve the page object
-                    Page page = diagram.Pages[i];
+                    // Write CSV header
+                    writer.WriteLine("PageIndex,Orientation,ScaleX,ScaleY");
 
-                    // Get page dimensions
-                    double width = page.PageSheet.PageProps.PageWidth.Value;
-                    double height = page.PageSheet.PageProps.PageHeight.Value;
+                    // Iterate through pages
+                    for (int i = 0; i < diagram.Pages.Count; i++)
+                    {
+                        Page page = diagram.Pages[i];
 
-                    // Determine orientation based on dimensions
-                    string orientation = width >= height ? "Landscape" : "Portrait";
+                        // Retrieve orientation (Landscape/Portrait/SameAsPrinter)
+                        // PrintPageOrientationValue is not nullable, so use direct access
+                        string orientation = page.PageSheet.PrintProps.PrintPageOrientation.Value.ToString();
 
-                    // Retrieve scaling factors (default to 1 if not set)
-                    double scaleX = page.PageSheet.PrintProps.ScaleX.Value;
-                    double scaleY = page.PageSheet.PrintProps.ScaleY.Value;
+                        // Retrieve scaling factors (default to 1.0 if not set)
+                        // ScaleX and ScaleY are DoubleValue types; use their Value property directly
+                        double scaleX = page.PageSheet.PrintProps.ScaleX.Value;
+                        double scaleY = page.PageSheet.PrintProps.ScaleY.Value;
 
-                    // Write a CSV line for the current page
-                    writer.WriteLine($"{i},{orientation},{scaleX},{scaleY}");
+                        // Write CSV line for the current page
+                        writer.WriteLine($"{i},{orientation},{scaleX},{scaleY}");
+                    }
                 }
-            }
 
-            Console.WriteLine($"CSV summary successfully created at: {outputPath}");
+                Console.WriteLine($"CSV report generated at: {outputCsvPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

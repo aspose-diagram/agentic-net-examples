@@ -1,32 +1,27 @@
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Diagram;
-using Aspose.Diagram.Printing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Enumerate all members of the PrintPageOrientationValue enum using reflection.
+        // Use reflection to list all members of the PrintPageOrientationValue enum.
         try
         {
-            // Get the enum type.
             Type enumType = typeof(PrintPageOrientationValue);
-
-            // Retrieve all defined values.
-            Array enumValues = Enum.GetValues(enumType);
+            string[] memberNames = Enum.GetNames(enumType);
 
             Console.WriteLine("PrintPageOrientationValue members:");
-            foreach (PrintPageOrientationValue value in enumValues)
+            foreach (string name in memberNames)
             {
-                // Output the name and its underlying integer value.
-                Console.WriteLine($"{value} = {(int)value}");
+                Console.WriteLine($"- {name}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error enumerating PrintPageOrientationValue: {ex.Message}");
+            Console.Error.WriteLine($"Error enumerating PrintPageOrientationValue members: {ex.Message}");
         }
     }
 }

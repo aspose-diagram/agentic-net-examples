@@ -2,63 +2,54 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve dimensions of the first page (original page size) in inches.
-                Page firstPage = diagram.Pages[0];
-                double pageWidthInches = firstPage.PageSheet.PageProps.PageWidth.Value;
-                double pageHeightInches = firstPage.PageSheet.PageProps.PageHeight.Value;
+                // Retrieve and display original page dimensions (in inches)
+                foreach (Page page in diagram.Pages)
+                {
+                    double width = page.PageSheet.PageProps.PageWidth.Value;
+                    double height = page.PageSheet.PageProps.PageHeight.Value;
+                    Console.WriteLine($"Page \"{page.Name}\" dimensions: {width} x {height} inches");
+                }
 
-                // Convert inches to points (1 inch = 72 points) for the PDF area.
-                float widthPoints = (float)(pageWidthInches * 72);
-                float heightPoints = (float)(pageHeightInches * 72);
-
-                // Prepare PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Explicitly set the format tracker.
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-
-                // Preserve original page size by defining the export area.
-                pdfOptions.Area = new RectangleF(0, 0, widthPoints, heightPoints);
-
-                // Export hidden pages flag (plain bool, not BOOL).
+                // Do not export hidden pages
                 pdfOptions.ExportHiddenPage = false;
+                // Enable text compression to reduce file size
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
+                // Set image resolution for raster content inside the PDF
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
 
-                // Save the diagram as PDF using the configured options.
+                // Export the diagram to PDF while preserving original page dimensions
                 diagram.Save(outputPath, pdfOptions);
                 Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
         }
     }

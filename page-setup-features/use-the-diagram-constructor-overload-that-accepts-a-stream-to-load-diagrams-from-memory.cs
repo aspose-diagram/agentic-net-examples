@@ -6,48 +6,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path
+        // Define input and output file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output path for the diagram loaded from memory
-        string outputPath = "output_from_memory.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Verify that the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Open the file as a FileStream
-            using (FileStream fileStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
-            {
-                // Copy the file stream into a MemoryStream to simulate loading from memory
-                using (MemoryStream memoryStream = new MemoryStream())
-                {
-                    fileStream.CopyTo(memoryStream);
-                    memoryStream.Position = 0; // Reset position to the beginning
+            // Read the entire file into a byte array.
+            byte[] fileBytes = File.ReadAllBytes(inputPath);
 
-                    // Load the diagram from the memory stream using the stream constructor
-                    using (Diagram diagram = new Diagram(memoryStream))
-                    {
-                        // Save the loaded diagram to a new file
-                        diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                        Console.WriteLine($"Diagram successfully saved to: {outputPath}");
-                    }
-                }
+            // Load the diagram from a memory stream.
+            using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+            using (Diagram diagram = new Diagram(memoryStream))
+            {
+                // Save the diagram to the output path in VSDX format.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
+
+            Console.WriteLine($"Diagram successfully loaded from memory and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Output any errors encountered during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

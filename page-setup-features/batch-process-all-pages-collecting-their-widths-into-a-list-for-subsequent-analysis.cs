@@ -7,55 +7,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Path to the input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // List to hold page widths
+        // List to store the width of each page (in inches)
         List<double> pageWidths = new List<double>();
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate over all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the width of the current page from PageProps
+                    // Retrieve the page width from the PageSheet's PageProps
                     double width = page.PageSheet.PageProps.PageWidth.Value;
-
-                    // Add the width to the collection
                     pageWidths.Add(width);
                 }
             }
-
-            // Output the collected widths for analysis
-            Console.WriteLine("Collected page widths:");
-            for (int i = 0; i < pageWidths.Count; i++)
-            {
-                Console.WriteLine($"Page {i + 1}: {pageWidths[i]}");
-            }
-
-            // Placeholder for further analysis on pageWidths
-            // TODO: Perform additional analysis as needed
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during processing to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
+        }
+
+        // Output the collected page widths for further analysis
+        Console.WriteLine("Collected page widths (in inches):");
+        foreach (double width in pageWidths)
+        {
+            Console.WriteLine(width);
         }
     }
 }

@@ -6,29 +6,29 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file; can be provided as a command‑line argument or defaulted
-        string filePath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before attempting to load
-        if (!File.Exists(filePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API
-            using (Diagram diagram = new Diagram(filePath))
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify that the diagram contains at least one page
+                // Ensure the diagram contains at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram does not contain any pages.");
                     return;
                 }
 
-                // Select the first page (index 0) from the diagram
+                // Select the first page (index 0)
                 Page firstPage = diagram.Pages[0];
 
                 // Output basic information about the selected page
@@ -37,8 +37,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or processing
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,74 +1,55 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder where modified files will be saved
+        string outputFolder = "output";
+
+        // Verify the input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide the folder path containing Visio files as the first argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: ensure the folder exists
-        if (!Directory.Exists(folderPath))
-        {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
+        // Get all Visio files (VSDX) in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        // Define Visio file extensions to process
-        string[] extensions = new[]
+        foreach (string filePath in visioFiles)
         {
-            "*.vsdx", "*.vsd", "*.vsx", "*.vtx",
-            "*.vssx", "*.vstx", "*.vss", "*.vst",
-            "*.vsdm", "*.vssm", "*.vstm"
-        };
-
-        // Collect all matching files in the folder (non‑recursive)
-        var files = new List<string>();
-        foreach (string ext in extensions)
-        {
-            files.AddRange(Directory.GetFiles(folderPath, ext, SearchOption.TopDirectoryOnly));
-        }
-
-        // Process each Visio file
-        foreach (string filePath in files)
-        {
-            // Guard: ensure the file still exists
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            // Determine the output file path
+            string fileName = Path.GetFileName(filePath);
+            string outputPath = Path.Combine(outputFolder, fileName);
 
             try
             {
-                // Load the diagram inside a using block (ensures proper disposal)
+                // Load the diagram inside a using block
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Iterate through all pages and set orientation to Landscape
+                    // Iterate through each page and set orientation to Landscape
                     foreach (Page page in diagram.Pages)
                     {
                         page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
                     }
 
-                    // Save the modified diagram, overwriting the original file
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
+                    // Save the modified diagram to the output folder
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
 
-                Console.WriteLine($"Successfully processed: {Path.GetFileName(filePath)}");
+                Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
+                // Log any errors that occur during processing
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

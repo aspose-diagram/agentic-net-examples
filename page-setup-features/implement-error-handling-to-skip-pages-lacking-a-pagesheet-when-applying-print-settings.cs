@@ -2,73 +2,78 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Printing;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        Diagram diagram;
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate over all pages in the diagram
-            foreach (Page page in diagram.Pages)
-            {
-                // Skip pages that do not have a PageSheet
-                if (page.PageSheet == null)
-                {
-                    Console.WriteLine($"Skipping page '{page.Name}' because it lacks a PageSheet.");
-                    continue;
-                }
-
-                // Access the PrintProps collection
-                PrintProps printProps = page.PageSheet.PrintProps;
-
-                // Set page orientation to Landscape
-                printProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
-
-                // Set margins (in inches)
-                printProps.PageLeftMargin.Value = 0.5;
-                printProps.PageRightMargin.Value = 0.5;
-                printProps.PageTopMargin.Value = 0.5;
-                printProps.PageBottomMargin.Value = 0.5;
-
-                // Set scaling factors
-                printProps.ScaleX.Value = 1.0;
-                printProps.ScaleY.Value = 1.0;
-
-                // Enable Fit to Sheet (fit to one page)
-                printProps.OnPage.Value = BOOL.True;
-                printProps.PagesX.Value = 1;
-                printProps.PagesY.Value = 1;
-            }
-
-            // Save the modified diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Iterate through each page and apply print settings
+        foreach (Page page in diagram.Pages)
+        {
+            try
+            {
+                // Skip pages without a PageSheet
+                if (page.PageSheet == null)
+                {
+                    Console.Error.WriteLine($"Page \"{page.Name}\" has no PageSheet, skipping.");
+                    continue;
+                }
+
+                // Set page orientation to Landscape
+                page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
+
+                // Set margins (in inches)
+                page.PageSheet.PrintProps.PageLeftMargin.Value = 0.5;
+                page.PageSheet.PrintProps.PageRightMargin.Value = 0.5;
+                page.PageSheet.PrintProps.PageTopMargin.Value = 0.5;
+                page.PageSheet.PrintProps.PageBottomMargin.Value = 0.5;
+
+                // Set scaling factors
+                page.PageSheet.PrintProps.ScaleX.Value = 1.0;
+                page.PageSheet.PrintProps.ScaleY.Value = 1.0;
+
+                // Enable printing of the page
+                page.PageSheet.PrintProps.OnPage.Value = BOOL.True;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing page \"{page.Name}\": {ex.Message}");
+                // Continue with next page
+            }
+        }
+
+        // Save the updated diagram
+        try
+        {
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

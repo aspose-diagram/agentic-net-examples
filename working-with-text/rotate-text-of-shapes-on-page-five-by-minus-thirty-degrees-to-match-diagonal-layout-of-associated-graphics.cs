@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFilePath> <outputFilePath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,42 +19,39 @@ class Program
 
         try
         {
-            // Load the diagram from the specified file
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Verify the diagram has at least five pages (page index is zero‑based)
+            // Ensure the diagram has at least five pages (zero‑based index 4)
             if (diagram.Pages.Count < 5)
             {
-                Console.Error.WriteLine("The diagram does not contain a page five (index 4).");
+                Console.Error.WriteLine("The diagram does not contain a fifth page.");
                 return;
             }
 
-            // Access page five (zero‑based index 4)
-            Page pageFive = diagram.Pages[4];
+            // Get page five (index 4)
+            Page page = diagram.Pages[4];
 
-            // Angle in degrees to rotate text (negative for clockwise rotation)
-            double angleDegrees = -30.0;
-            // Convert degrees to radians as required by TextXForm.TxtAngle
-            double angleRadians = (Math.PI / 180.0) * angleDegrees;
+            // Angle in radians for -30 degrees
+            double angleRad = -30.0 * Math.PI / 180.0;
 
-            // Iterate through all shapes on page five
-            foreach (Shape shape in pageFive.Shapes)
+            // Rotate the text of each shape on the page
+            foreach (Shape shape in page.Shapes)
             {
                 // Skip deleted shapes
                 if (shape.Del == BOOL.True)
                     continue;
 
-                // Rotate the text block of the shape
-                shape.TextXForm.TxtAngle.Value = angleRadians;
+                // Set text rotation angle (radians)
+                shape.TextXForm.TxtAngle.Value = angleRad;
             }
 
-            // Save the modified diagram to the output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

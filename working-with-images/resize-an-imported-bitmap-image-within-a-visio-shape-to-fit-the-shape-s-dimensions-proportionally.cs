@@ -4,23 +4,17 @@ using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
-using Aspose.Drawing.Drawing2D;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file containing the bitmap image.
+        string inputPath = "input.vsdx";
+        // Output Visio file after resizing the image.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file existence
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -29,69 +23,55 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                const double dpi = 96.0; // DPI for conversion from inches to pixels
-
-                // Iterate through all pages
+                // Iterate through all pages.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
+                    // Iterate through all shapes on the page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Process only foreign (bitmap) shapes
+                        // Process only foreign (image) shapes.
                         if (shape.Type == TypeValue.Foreign && shape.ForeignData != null && shape.ForeignData.Value != null)
                         {
-                            // Retrieve shape dimensions in inches
-                            double shapeWidthInches = shape.XForm.Width.Value;
-                            double shapeHeightInches = shape.XForm.Height.Value;
-
-                            // Convert shape dimensions to target pixel size
-                            int targetWidthPx = (int)Math.Round(shapeWidthInches * dpi);
-                            int targetHeightPx = (int)Math.Round(shapeHeightInches * dpi);
-
-                            // Load the embedded bitmap image from the foreign data byte array
-                            using (MemoryStream srcStream = new MemoryStream(shape.ForeignData.Value))
+                            // Load the original image bytes into a memory stream.
+                            using (MemoryStream originalStream = new MemoryStream(shape.ForeignData.Value))
                             {
-                                // Fully qualify Aspose.Drawing.Image to avoid ambiguity
-                                using (Aspose.Drawing.Image srcImage = Aspose.Drawing.Image.FromStream(srcStream))
+                                // Load the image using Aspose.Drawing (fully qualified to avoid ambiguity).
+                                using (Aspose.Drawing.Image originalImage = Aspose.Drawing.Image.FromStream(originalStream))
                                 {
-                                    int originalWidth = srcImage.Width;
-                                    int originalHeight = srcImage.Height;
+                                    int origWidthPx = originalImage.Width;
+                                    int origHeightPx = originalImage.Height;
 
-                                    // Calculate scaling factor to fit proportionally
-                                    double scale = Math.Min((double)targetWidthPx / originalWidth,
-                                                            (double)targetHeightPx / originalHeight);
+                                    // Shape dimensions are in inches; convert to pixels (assuming 96 DPI).
+                                    const double dpi = 96.0;
+                                    double shapeWidthIn = shape.XForm.Width.Value;
+                                    double shapeHeightIn = shape.XForm.Height.Value;
+                                    int targetWidthPx = (int)Math.Round(shapeWidthIn * dpi);
+                                    int targetHeightPx = (int)Math.Round(shapeHeightIn * dpi);
 
-                                    // Optional: prevent upscaling (comment out if upscaling is desired)
-                                    // if (scale > 1) scale = 1;
+                                    // Compute scaling factor to maintain aspect ratio.
+                                    double widthRatio = (double)targetWidthPx / origWidthPx;
+                                    double heightRatio = (double)targetHeightPx / origHeightPx;
+                                    double scale = Math.Min(widthRatio, heightRatio);
 
-                                    int newWidth = (int)Math.Round(originalWidth * scale);
-                                    int newHeight = (int)Math.Round(originalHeight * scale);
+                                    int newWidthPx = (int)Math.Round(origWidthPx * scale);
+                                    int newHeightPx = (int)Math.Round(origHeightPx * scale);
 
-                                    // Create a resized bitmap
-                                    using (Bitmap resizedBitmap = new Bitmap(newWidth, newHeight))
+                                    // Resize the image proportionally.
+                                    using (Bitmap resizedBitmap = new Bitmap(newWidthPx, newHeightPx))
                                     {
                                         using (Graphics graphics = Graphics.FromImage(resizedBitmap))
                                         {
-                                            // Use high quality interpolation for better results
-                                            graphics.InterpolationMode = Aspose.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; // Fixed ambiguous reference
-                                            graphics.DrawImage(srcImage, 0, 0, newWidth, newHeight);
+                                            graphics.DrawImage(originalImage, 0, 0, newWidthPx, newHeightPx);
                                         }
 
-                                        // Preserve original image format
-                                        ImageFormat format = srcImage.RawFormat;
-
-                                        // Save resized image to a memory stream
-                                        using (MemoryStream dstStream = new MemoryStream())
+                                        // Save the resized image back to a byte array (PNG format).
+                                        using (MemoryStream resizedStream = new MemoryStream())
                                         {
-                                            resizedBitmap.Save(dstStream, format);
-                                            shape.ForeignData.Value = dstStream.ToArray();
+                                            resizedBitmap.Save(resizedStream, ImageFormat.Png);
+                                            shape.ForeignData.Value = resizedStream.ToArray();
                                         }
                                     }
                                 }
@@ -100,14 +80,12 @@ class Program
                     }
                 }
 
-                // Save the modified diagram to the output path with explicit format argument
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

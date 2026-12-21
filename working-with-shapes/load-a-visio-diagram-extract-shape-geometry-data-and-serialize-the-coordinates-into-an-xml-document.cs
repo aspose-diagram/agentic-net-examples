@@ -7,57 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputXmlPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output XML file path
+        string outputPath = "output.xml";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create the root XML element.
+                // Create the root XML element
                 XElement root = new XElement("Diagram");
 
-                // Iterate through each page in the diagram.
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the page.
+                    // Create an XML element for the current page
+                    XElement pageElement = new XElement("Page",
+                        new XAttribute("id", page.ID),
+                        new XAttribute("name", page.Name));
+
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Create an XML element for the shape, using its ID.
+                        // Create an XML element for the shape
                         XElement shapeElement = new XElement("Shape",
-                            new XAttribute("Id", shape.ID));
+                            new XAttribute("id", shape.ID),
+                            new XAttribute("name", shape.Name));
 
-                        // Iterate through each geometry (Geom) of the shape.
-                        foreach (Geom geom in shape.Geoms)
+                        // Iterate through each geometry of the shape
+                        for (int geomIdx = 0; geomIdx < shape.Geoms.Count; geomIdx++)
                         {
-                            XElement geomElement = new XElement("Geometry");
+                            // Cast the geometry object to Geom
+                            Geom geometry = (Geom)shape.Geoms[geomIdx];
 
-                            // Iterate through each coordinate row in the geometry.
-                            foreach (object coord in geom.CoordinateCol)
+                            // Create an XML element for the geometry
+                            XElement geomElement = new XElement("Geometry",
+                                new XAttribute("index", geomIdx));
+
+                            int rowIdx = 0;
+                            // Iterate through the coordinate collection of the geometry
+                            foreach (Coordinate coord in geometry.CoordinateCol)
                             {
-                                double? x = null;
-                                double? y = null;
+                                double x = 0.0;
+                                double y = 0.0;
 
-                                // Extract X and Y values from known coordinate types.
+                                // Extract X and Y values based on the concrete coordinate type
                                 if (coord is MoveTo moveTo)
                                 {
                                     x = moveTo.X.Value;
@@ -73,40 +80,37 @@ class Program
                                     x = arcTo.X.Value;
                                     y = arcTo.Y.Value;
                                 }
-                                else if (coord is EllipticalArcTo ellArc)
-                                {
-                                    x = ellArc.X.Value;
-                                    y = ellArc.Y.Value;
-                                }
-                                // Additional geometry types can be handled here if needed.
+                                // Other coordinate types can be added here if needed
 
-                                // If coordinates were found, add a Point element.
-                                if (x.HasValue && y.HasValue)
-                                {
-                                    XElement point = new XElement("Point",
-                                        new XAttribute("X", x.Value),
-                                        new XAttribute("Y", y.Value));
-                                    geomElement.Add(point);
-                                }
+                                // Create an XML element for the coordinate row
+                                XElement rowElement = new XElement("Row",
+                                    new XAttribute("index", rowIdx),
+                                    new XAttribute("X", x),
+                                    new XAttribute("Y", y));
+
+                                geomElement.Add(rowElement);
+                                rowIdx++;
                             }
 
                             shapeElement.Add(geomElement);
                         }
 
-                        root.Add(shapeElement);
+                        pageElement.Add(shapeElement);
                     }
+
+                    root.Add(pageElement);
                 }
 
-                // Save the XML document to the specified output path.
+                // Build the XML document and save it
                 XDocument doc = new XDocument(new XDeclaration("1.0", "utf-8", "yes"), root);
                 doc.Save(outputPath);
-                Console.WriteLine($"Geometry data exported successfully to: {outputPath}");
+                Console.WriteLine($"Geometry data has been exported to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

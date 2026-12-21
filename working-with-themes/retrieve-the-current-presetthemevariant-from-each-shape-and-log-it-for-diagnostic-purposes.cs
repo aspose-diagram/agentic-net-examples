@@ -6,47 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate through each page in the diagram.
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each shape on the current page.
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip shapes that are marked as deleted.
-                    if (shape.Del == BOOL.True)
-                        continue;
+                // Manual page counter because Page does not have an Index property
+                int pageNumber = 0;
 
-                    // NOTE: Shape.PresetThemeVariant is write‑only in the Aspose.Diagram API.
-                    // It cannot be read back, so we log a diagnostic message indicating this limitation.
-                    Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID} - PresetThemeVariant is write‑only and cannot be retrieved.");
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
+                {
+                    pageNumber++;
+
+                    // Iterate through all shapes on the current page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Log basic shape identification
+                        Console.WriteLine($"Page {pageNumber}, Shape ID: {shape.ID}, NameU: {shape.NameU}");
+
+                        // PresetThemeVariant is write‑only; it cannot be read back.
+                        // Log a diagnostic message indicating this limitation.
+                        Console.WriteLine("  PresetThemeVariant: [write‑only, cannot be read]");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

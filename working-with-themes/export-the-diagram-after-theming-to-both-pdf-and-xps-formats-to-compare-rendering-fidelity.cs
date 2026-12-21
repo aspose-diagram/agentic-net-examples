@@ -7,62 +7,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output PDF and XPS paths
+        string outputPdfPath = "output.pdf";
+        string outputXpsPath = "output.xps";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output file paths
-        string pdfOutputPath = Path.ChangeExtension(inputPath, ".pdf");
-        string xpsOutputPath = Path.ChangeExtension(inputPath, ".xps");
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // Apply a simple theming operation.
-                // Aspose.Diagram does not expose a direct theming API in this context,
-                // so we set a default font as a basic visual theme.
-                // -----------------------------------------------------------------
-                // Note: This is a placeholder for more advanced theming if supported.
-                // -----------------------------------------------------------------
+                // NOTE: Aspose.Diagram does not provide a direct theming API.
+                // The diagram is exported as‑is, which is the closest alternative.
 
-                // -----------------------------------------------------------------
-                // Export to PDF with PdfSaveOptions
-                // -----------------------------------------------------------------
+                // -------------------- Export to PDF --------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.ExportHiddenPage = false;               // Do not export hidden pages
-                pdfOptions.DefaultFont = "Arial";                  // Set a default font for consistency
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;        // Explicitly set the format tracker
+                // Do not export hidden pages
+                pdfOptions.ExportHiddenPage = false;
+                // Explicitly set the format tracker
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
                 // Save the diagram as PDF
-                diagram.Save(pdfOutputPath, pdfOptions);
-                Console.WriteLine($"PDF exported successfully to: {pdfOutputPath}");
+                diagram.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Diagram exported to PDF: {outputPdfPath}");
 
-                // -----------------------------------------------------------------
-                // Export to XPS with XPSSaveOptions
-                // -----------------------------------------------------------------
+                // -------------------- Export to XPS --------------------
                 XPSSaveOptions xpsOptions = new XPSSaveOptions();
-                xpsOptions.ExportHiddenPage = false;               // Do not export hidden pages
-                xpsOptions.DefaultFont = "Arial";                  // Consistent default font
-                xpsOptions.SaveFormat = SaveFileFormat.Xps;        // Explicitly set the format tracker
+                // Do not export hidden pages
+                xpsOptions.ExportHiddenPage = false;
+                // Explicitly set the format tracker
+                xpsOptions.SaveFormat = SaveFileFormat.Xps;
 
                 // Save the diagram as XPS
-                diagram.Save(xpsOutputPath, xpsOptions);
-                Console.WriteLine($"XPS exported successfully to: {xpsOutputPath}");
+                diagram.Save(outputXpsPath, xpsOptions);
+                Console.WriteLine($"Diagram exported to XPS: {outputXpsPath}");
             }
         }
         catch (Exception ex)

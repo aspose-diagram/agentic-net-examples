@@ -7,81 +7,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (can be passed as command‑line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the source Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // -----------------------------------------------------------------
-            // Define a mapping from shape IDs to the desired preset theme settings.
-            // The tuple contains: PresetTheme, PresetThemeVariant, PresetQuickStyle.
-            // -----------------------------------------------------------------
-            var themeMap = new Dictionary<long, (PresetThemeValue theme,
-                                                 PresetThemeVariantValue variant,
-                                                 PresetQuickStyleValue quickStyle)>
+            // Dictionary mapping shape IDs to preset theme values
+            // For demonstration, map a few shape IDs to the Bubble theme
+            var themeMap = new Dictionary<long, PresetThemeValue>
             {
-                // Example mappings – adjust IDs and theme values as needed
-                { 1, (PresetThemeValue.Bubble, PresetThemeVariantValue.Variant1, PresetQuickStyleValue.VariantStyle1) },
-                { 2, (PresetThemeValue.Bubble, PresetThemeVariantValue.Variant2, PresetQuickStyleValue.VariantStyle2) }
+                { 1, PresetThemeValue.Bubble },
+                { 2, PresetThemeValue.Bubble },
+                { 3, PresetThemeValue.Bubble }
             };
 
-            // -----------------------------------------------------------------
-            // Apply the mapped themes to the corresponding shapes.
-            // -----------------------------------------------------------------
-            foreach (var kvp in themeMap)
+            // Apply the mapped preset themes to the corresponding shapes
+            foreach (KeyValuePair<long, PresetThemeValue> entry in themeMap)
             {
-                long shapeId = kvp.Key;
-                var (theme, variant, quickStyle) = kvp.Value;
+                long shapeId = entry.Key;
+                PresetThemeValue theme = entry.Value;
 
-                Shape targetShape = null;
-
-                // Search all pages for the shape with the given ID
-                foreach (Page page in diagram.Pages)
+                // Retrieve the shape by its ID from the first page
+                Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
+                if (shape == null)
                 {
-                    // GetShape returns null if the ID is not present on this page
-                    targetShape = page.Shapes.GetShape(shapeId);
-                    if (targetShape != null)
-                        break;
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Shape ID {shapeId} not found in any page.");
+                    Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
                     continue;
                 }
 
-                // Apply the preset theme, variant, and quick style (write‑only properties)
-                targetShape.PresetTheme = theme;
-                targetShape.PresetThemeVariant = variant;
-                targetShape.PresetThemeQuickStyle = quickStyle;
+                // Apply the preset theme to the shape
+                shape.PresetTheme = theme;
 
-                // Optionally set additional style matrices for richer appearance
-                // (Style2 and Color7 are example values; adjust as required)
-                targetShape.SetPresetThemeStyleMatrics(PresetStyleMatricsValue.Style2,
-                                                      PresetColorMatricsValue.Color7);
+                // Optionally set a variant and quick style (using default values)
+                shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+                shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
             }
 
-            // -----------------------------------------------------------------
-            // Save the modified diagram to the output path.
-            // -----------------------------------------------------------------
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

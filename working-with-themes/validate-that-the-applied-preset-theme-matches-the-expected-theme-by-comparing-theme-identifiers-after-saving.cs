@@ -1,91 +1,58 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file, output file, expected theme name
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVsdxPath> <outputVsdxPath> <expectedTheme>");
-            return;
-        }
+        // Input Visio file containing the diagram to modify.
+        string inputPath = "Themes1.vsdx";
+        // Output file where the modified diagram will be saved.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string expectedThemeName = args[2];
-
-        // Guard against missing input file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the expected theme enum value
-        if (!Enum.TryParse<PresetThemeValue>(expectedThemeName, out var expectedTheme))
-        {
-            Console.Error.WriteLine($"Invalid PresetThemeValue: {expectedThemeName}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the source diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page
+                // Ensure there is at least one page.
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Apply the expected preset theme to the first page
+                // Apply a preset theme to the first page.
                 Page page = diagram.Pages[0];
-                page.PresetTheme = expectedTheme;
-
-                // Optionally set a variant (using Variant1 as a default)
+                page.PresetTheme = PresetThemeValue.Bubble;
                 page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram to the output path.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // Reload the saved diagram to verify persistence of the theme
+            // Reload the saved diagram to verify the applied theme.
             using (Diagram reloadedDiagram = new Diagram(outputPath))
             {
-                if (reloadedDiagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("Reloaded diagram contains no pages.");
-                    return;
-                }
-
-                Page reloadedPage = reloadedDiagram.Pages[0];
-
-                // The PresetTheme property is write‑only; it cannot be read back.
-                // As a practical verification, we attempt to set the same theme again.
-                // If no exception occurs, we assume the theme identifier persisted correctly.
-                try
-                {
-                    reloadedPage.PresetTheme = expectedTheme;
-                    reloadedPage.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Verification failed: unable to reapply theme after reload. {ex.Message}");
-                    return;
-                }
-
-                // If we reach this point, the theme was applied and persisted without error.
-                Console.WriteLine("Theme validation succeeded: the preset theme matches the expected value.");
+                // TODO: Implement validation of the applied preset theme identifier.
+                // The Aspose.Diagram API does not provide a read accessor for PresetTheme,
+                // so a direct comparison is not possible with the current version.
+                // Add validation logic here when the API supports reading the applied theme.
+                Console.WriteLine("Diagram saved and reloaded successfully. Theme validation pending implementation.");
             }
         }
         catch (Exception ex)
         {
-            // Catch any Aspose.Diagram related errors and report them
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

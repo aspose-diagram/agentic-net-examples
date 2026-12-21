@@ -7,50 +7,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define the preset theme and variant to apply to every page.
-                // PresetThemeValue.Bubble is a valid theme; Variant1 is a common variant.
-                PresetThemeValue theme = PresetThemeValue.Bubble;
-                PresetThemeVariantValue variant = PresetThemeVariantValue.Variant1;
-
-                // Iterate through all pages and assign the theme and variant.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Apply the preset theme.
-                    page.PresetTheme = theme;
-
-                    // Apply the preset theme variant (write‑only property).
-                    page.PresetThemeVariant = variant;
+                    // Assign a preset theme (required for variant to take effect)
+                    page.PresetTheme = PresetThemeValue.Bubble;
+                    // Assign the same preset theme variant to every page
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

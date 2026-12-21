@@ -7,46 +7,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputSvgPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output SVG file path
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // NOTE: Page‑level themes are automatically applied when the diagram is saved.
-                // Prepare SVG save options.
-                SVGSaveOptions svgOptions = new SVGSaveOptions();
-                svgOptions.ExportHiddenPage = false;          // Do not export hidden pages.
-                svgOptions.ExportGuideShapes = false;         // Do not export guide shapes.
-                svgOptions.SVGFitToViewPort = true;           // Fit SVG to viewport (preserve viewbox).
+                // Apply a page-level theme to each page
+                foreach (Page page in diagram.Pages)
+                {
+                    // Set a preset theme (e.g., Bubble) and a variant
+                    page.PresetTheme = PresetThemeValue.Bubble;
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+                }
 
-                // Explicitly set the format for clarity (optional).
-                svgOptions.SaveFormat = SaveFileFormat.Svg;
+                // Configure SVG save options
+                SVGSaveOptions svgOptions = new SVGSaveOptions
+                {
+                    // Do not export guide shapes
+                    ExportGuideShapes = false,
+                    // Do not export comments
+                    IsExportComments = false,
+                    // Fit the SVG to the viewport (preserves viewbox)
+                    SVGFitToViewPort = true,
+                    // Export the first page (index 0)
+                    PageIndex = 0
+                    // PageCount is optional; if needed, uncomment the line below
+                    // PageCount = diagram.Pages.Count
+                };
 
-                // Save the diagram as SVG.
+                // Save the diagram as SVG using the configured options
                 diagram.Save(outputPath, svgOptions);
-                Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during SVG export: {ex.Message}");
         }
     }

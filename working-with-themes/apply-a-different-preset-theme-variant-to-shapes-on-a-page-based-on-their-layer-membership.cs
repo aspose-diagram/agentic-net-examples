@@ -7,104 +7,96 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Assume we work with the first page. Adjust as needed.
-            if (diagram.Pages.Count == 0)
+            // Iterate through all pages in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            Page page = diagram.Pages[0];
-
-            // Build a mapping from layer index to the desired theme variant.
-            // Example: Layer named "LayerA" -> Variant1, "LayerB" -> Variant2, others -> Variant3.
-            var layerVariantMap = new Dictionary<int, PresetThemeVariantValue>();
-
-            foreach (Layer layer in page.PageSheet.Layers)
-            {
-                // Retrieve the layer name as a plain string.
-                string layerName = layer.Name.Value ?? string.Empty;
-
-                // Determine which variant to assign based on the layer name.
-                PresetThemeVariantValue variant = PresetThemeVariantValue.Variant3; // default
-
-                if (string.Equals(layerName, "LayerA", StringComparison.OrdinalIgnoreCase))
+                // Build a map of layer names to their indices for quick lookup
+                Dictionary<string, int> layerNameToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    variant = PresetThemeVariantValue.Variant1;
-                }
-                else if (string.Equals(layerName, "LayerB", StringComparison.OrdinalIgnoreCase))
-                {
-                    variant = PresetThemeVariantValue.Variant2;
-                }
-
-                // Store the mapping using the layer's zero‑based index (IX).
-                layerVariantMap[layer.IX] = variant;
-            }
-
-            // Iterate over all shapes on the page.
-            foreach (Shape shape in page.Shapes)
-            {
-                // Retrieve the semicolon‑separated list of layer indices the shape belongs to.
-                string layerMember = shape.LayerMem.LayerMember.Value;
-
-                if (string.IsNullOrEmpty(layerMember))
-                {
-                    // Shape does not belong to any layer; skip.
-                    continue;
-                }
-
-                // Split the string into individual indices.
-                string[] parts = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-
-                // Determine the first matching layer that has a variant mapping.
-                PresetThemeVariantValue? targetVariant = null;
-                foreach (string part in parts)
-                {
-                    if (int.TryParse(part.Trim(), out int layerIndex) && layerVariantMap.TryGetValue(layerIndex, out PresetThemeVariantValue variant))
+                    // Layer.Name.Value holds the layer's name
+                    string layerName = layer.Name.Value ?? string.Empty;
+                    int layerIndex = layer.IX;
+                    if (!layerNameToIndex.ContainsKey(layerName))
                     {
-                        targetVariant = variant;
-                        break; // Apply the first matching variant.
+                        layerNameToIndex.Add(layerName, layerIndex);
                     }
                 }
 
-                if (targetVariant.HasValue)
+                // Define which layer names correspond to which theme variants
+                // Adjust these names as needed for your specific diagram
+                const string layerAName = "Layer1";
+                const string layerBName = "Layer2";
+
+                // Retrieve the indices for the target layers (if they exist)
+                int layerAIndex = layerNameToIndex.ContainsKey(layerAName) ? layerNameToIndex[layerAName] : -1;
+                int layerBIndex = layerNameToIndex.ContainsKey(layerBName) ? layerNameToIndex[layerBName] : -1;
+
+                // Process each shape on the current page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Apply a preset theme (using a common theme) and the selected variant to the shape.
-                    shape.PresetTheme = PresetThemeValue.Bubble; // Choose any valid preset theme.
-                    shape.PresetThemeVariant = targetVariant.Value;
+                    // Get the semicolon‑separated list of layer indices the shape belongs to
+                    string layerMember = shape.LayerMem.LayerMember.Value ?? string.Empty;
+                    string[] memberIndices = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+                    // Determine theme variant based on layer membership
+                    bool belongsToLayerA = false;
+                    bool belongsToLayerB = false;
+
+                    foreach (string idxStr in memberIndices)
+                    {
+                        if (int.TryParse(idxStr, out int idx))
+                        {
+                            if (idx == layerAIndex) belongsToLayerA = true;
+                            if (idx == layerBIndex) belongsToLayerB = true;
+                        }
+                    }
+
+                    // Apply a preset theme variant according to the layer
+                    if (belongsToLayerA)
+                    {
+                        // Shapes on Layer1 get Variant1
+                        shape.PresetTheme = PresetThemeValue.Bubble;
+                        shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+                    }
+                    else if (belongsToLayerB)
+                    {
+                        // Shapes on Layer2 get Variant2
+                        shape.PresetTheme = PresetThemeValue.Bubble;
+                        shape.PresetThemeVariant = PresetThemeVariantValue.Variant2;
+                    }
+                    else
+                    {
+                        // Shapes on other layers get Variant3 (default)
+                        shape.PresetTheme = PresetThemeValue.Bubble;
+                        shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
+                    }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

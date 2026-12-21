@@ -2,64 +2,47 @@ using System;
 using System.IO;
 using System.Data;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
-
-        // -----------------------------------------------------------------
         // Simulate reading theme preferences from a database.
-        // In a real scenario you would use ADO.NET with a proper provider,
-        // e.g. SqlConnection, OleDbConnection, etc.
-        // -----------------------------------------------------------------
+        // In a real scenario you would use ADO.NET with a proper provider, e.g.:
+        // using (var connection = new SqlConnection(connectionString))
+        // {
+        //     var command = new SqlCommand("SELECT PageName, Theme FROM ThemePreferences", connection);
+        //     var adapter = new SqlDataAdapter(command);
+        //     var dataTable = new DataTable();
+        //     adapter.Fill(dataTable);
+        // }
         DataTable themePreferences = new DataTable();
         themePreferences.Columns.Add("PageName", typeof(string));
         themePreferences.Columns.Add("Theme", typeof(string));
 
-        // Sample data – replace with actual DB query results.
+        // Sample data rows (PageName must match a page name in the diagram)
         themePreferences.Rows.Add("Page-1", "Bubble");
-        themePreferences.Rows.Add("Page-2", "Clouds");
-        // Add more rows as needed.
+        themePreferences.Rows.Add("Page-2", "Bubble"); // Adjust theme names as needed
 
-        // -----------------------------------------------------------------
-        // Load the diagram, apply themes, and save the result.
-        // -----------------------------------------------------------------
         try
         {
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // Iterate over each preference row and apply the theme to the matching page
                 foreach (DataRow row in themePreferences.Rows)
                 {
                     string pageName = row["PageName"] as string;
@@ -67,11 +50,11 @@ class Program
 
                     if (string.IsNullOrEmpty(pageName) || string.IsNullOrEmpty(themeName))
                     {
-                        Console.Error.WriteLine("Invalid preference row – missing PageName or Theme.");
+                        Console.Error.WriteLine("Invalid data row: missing PageName or Theme.");
                         continue;
                     }
 
-                    // Retrieve the page by name.
+                    // Retrieve the page by name
                     Page page = diagram.Pages.GetPage(pageName);
                     if (page == null)
                     {
@@ -79,23 +62,20 @@ class Program
                         continue;
                     }
 
-                    // Map the theme name to the PresetThemeValue enum.
-                    if (!Enum.TryParse<PresetThemeValue>(themeName, ignoreCase: true, out PresetThemeValue presetTheme))
+                    // Parse the theme enum value
+                    if (Enum.TryParse<PresetThemeValue>(themeName, out var presetTheme))
                     {
-                        Console.Error.WriteLine($"Unsupported theme '{themeName}' for page '{pageName}'.");
-                        continue;
+                        // Apply the preset theme to the page
+                        page.PresetTheme = presetTheme;
                     }
-
-                    // Apply the preset theme to the page.
-                    page.PresetTheme = presetTheme;
-
-                    // Optionally, you could also set a variant if required:
-                    // page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+                    else
+                    {
+                        Console.Error.WriteLine($"Invalid theme value '{themeName}' for page '{pageName}'.");
+                    }
                 }
 
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)

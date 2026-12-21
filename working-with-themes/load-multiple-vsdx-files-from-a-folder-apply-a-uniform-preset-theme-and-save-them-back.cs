@@ -6,63 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
+        // Input folder containing VSDX files
+        string inputFolder = "input";
+
+        // Verify the input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <folderPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Get all VSDX files in the folder
+        string[] files = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        // Verify the folder exists.
-        if (!Directory.Exists(folderPath))
+        // Process each diagram file
+        foreach (string filePath in files)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Get all VSDX files in the specified folder.
-        string[] vsdxFiles = Directory.GetFiles(folderPath, "*.vsdx");
-
-        if (vsdxFiles.Length == 0)
-        {
-            Console.WriteLine("No VSDX files found in the folder.");
-            return;
-        }
-
-        // Process each VSDX file.
-        foreach (string filePath in vsdxFiles)
-        {
-            // Guard against missing file (should not happen after GetFiles, but added per rules).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the diagram inside a using block as required.
+                // Load the diagram inside a using block
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Apply the preset theme to every page in the diagram.
+                    // Apply a uniform preset theme to every page
                     foreach (Page page in diagram.Pages)
                     {
-                        // Set a uniform preset theme (Bubble) and a variant.
                         page.PresetTheme = PresetThemeValue.Bubble;
                         page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                     }
 
-                    // Save the modified diagram back to the original file.
+                    // Save the modified diagram back to the same file
                     diagram.Save(filePath, SaveFileFormat.Vsdx);
                 }
-
-                Console.WriteLine($"Successfully processed: {Path.GetFileName(filePath)}");
             }
             catch (Exception ex)
             {
-                // Write any Aspose or IO errors to the error stream.
+                // Log any errors that occur while processing the file
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

@@ -8,69 +8,74 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputReportPath] [outputDiagramPath]");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output Visio file after theme changes.
+        string outputPath = "output.vsdx";
+        // Output text report file.
+        string outputReportPath = "theme_report.txt";
 
-        string inputPath = args[0];
-        string reportPath = args.Length > 1 ? args[1] : "ThemeReport.txt";
-        string outputDiagramPath = args.Length > 2 ? args[2] : "ModifiedDiagram.vsdx";
-
-        // Guard against missing input file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // StringBuilder to accumulate the report content
+        // Prepare a StringBuilder for the report.
         StringBuilder reportBuilder = new StringBuilder();
-        reportBuilder.AppendLine("Shape Theme Modification Report");
-        reportBuilder.AppendLine($"Source Diagram: {Path.GetFileName(inputPath)}");
-        reportBuilder.AppendLine($"Generated On: {DateTime.Now}");
-        reportBuilder.AppendLine();
+        reportBuilder.AppendLine("ShapeID,OriginalTheme,NewTheme");
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page
-                foreach (Page page in diagram.Pages)
+                // Iterate through each page.
+                for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
                 {
-                    // Iterate through each shape on the page
-                    foreach (Shape shape in page.Shapes)
+                    Page page = diagram.Pages[pageIdx];
+
+                    // Apply a new preset theme to the page.
+                    // Original page theme cannot be read (write‑only), so we record it as N/A.
+                    page.PresetTheme = PresetThemeValue.Bubble;
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+
+                    // Iterate through each shape on the page.
+                    for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
                     {
-                        // Original theme cannot be read (write‑only), so we record it as NotAvailable
-                        string originalTheme = "NotAvailable";
+                        Shape shape = page.Shapes[shapeIdx];
 
-                        // Apply a new preset theme to the shape
+                        // Skip deleted shapes.
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        long shapeId = shape.ID;
+
+                        // Apply a new preset theme to the shape.
+                        // Original shape theme cannot be read (write‑only), so we record it as N/A.
                         shape.PresetTheme = PresetThemeValue.Bubble;
+                        shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
 
-                        // Record the new theme (we know what we set)
-                        string newTheme = PresetThemeValue.Bubble.ToString();
+                        // Record the new theme name.
+                        string newThemeName = "Bubble";
 
-                        // Append information about this shape to the report
-                        reportBuilder.AppendLine($"Shape ID {shape.ID}: Original Theme = {originalTheme}, New Theme = {newTheme}");
+                        // Append a line to the report.
+                        reportBuilder.AppendLine($"{shapeId},N/A,{newThemeName}");
                     }
                 }
 
-                // Save the modified diagram to a new file
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // Write the report to the specified file
-            File.WriteAllText(reportPath, reportBuilder.ToString());
-            Console.WriteLine($"Report generated at: {reportPath}");
-            Console.WriteLine($"Modified diagram saved at: {outputDiagramPath}");
+            // Write the report to the output file.
+            File.WriteAllText(outputReportPath, reportBuilder.ToString());
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

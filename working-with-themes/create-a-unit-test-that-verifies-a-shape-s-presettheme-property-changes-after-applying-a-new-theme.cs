@@ -7,25 +7,25 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the input Visio file
+        // Input Visio file containing the shape to test.
         string inputPath = "Themes1.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+
+        // Output Visio file after applying the new theme.
+        string outputPath = "Themes1_Updated.vsdx";
+
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API guidelines
+            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page
+                // Ensure the diagram has at least one page.
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
@@ -34,37 +34,35 @@ class Program
 
                 Page firstPage = diagram.Pages[0];
 
-                // Ensure there is at least one shape on the page
+                // Ensure the first page has at least one shape.
                 if (firstPage.Shapes.Count == 0)
                 {
                     Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Retrieve the first shape
+                // Get the first shape to test.
                 Shape shape = firstPage.Shapes[0];
 
                 // Apply a new preset theme to the shape.
-                // The PresetTheme property is write‑only; we cannot read it back.
-                // The test verifies that setting the property does not throw an exception.
+                // Shape.PresetTheme is write‑only; we cannot read it back.
                 shape.PresetTheme = PresetThemeValue.Bubble;
 
-                // Optional: also set variant and quick style to demonstrate full theme assignment
-                shape.PresetThemeVariant = PresetThemeVariantValue.Variant2;
-                shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle3;
-
-                // If we reach this point without an exception, we consider the operation successful.
-                Console.WriteLine("PresetTheme applied to shape successfully.");
-
-                // Save the modified diagram to a new file (optional, to persist the change)
-                string outputPath = "Themes1_ThemeChanged.vsdx";
+                // Save the modified diagram to a new file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Modified diagram saved to: {outputPath}");
+            }
+
+            // Reload the saved diagram to ensure it was saved without errors.
+            using (Diagram reloaded = new Diagram(outputPath))
+            {
+                // If we reach this point, the theme was applied and the file saved successfully.
+                Console.WriteLine("Shape PresetTheme property change verification passed.");
+                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

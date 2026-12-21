@@ -6,72 +6,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
-        if (!File.Exists(inputPath))
+        Diagram diagram = null;
+        try
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            // Load the diagram from the input file
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Ensure the diagram has at least one page and one shape
+        if (diagram.Pages.Count == 0)
+        {
+            Console.Error.WriteLine("The diagram contains no pages.");
+            return;
+        }
+
+        var page = diagram.Pages[0];
+        if (page.Shapes.Count == 0)
+        {
+            Console.Error.WriteLine("The first page contains no shapes.");
+            return;
+        }
+
+        // Retrieve the first shape on the page
+        Shape shape = page.Shapes[0];
+
+        try
+        {
+            // Attempt to apply a preset theme, variant, and quick style to the shape
+            // These properties are write‑only; they may throw if the shape lacks style data
+            shape.PresetTheme = PresetThemeValue.Bubble;
+            shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
+            shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
+        }
+        catch (Exception ex)
+        {
+            // Handle exceptions that occur when the shape does not have style data
+            Console.Error.WriteLine($"Error applying theme to shape ID {shape.ID}: {ex.Message}");
+            // Continue without applying the theme or exit as needed; here we choose to exit
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram has at least one page and one shape
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            Page firstPage = diagram.Pages[0];
-            if (firstPage.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the page
-            Shape shape = firstPage.Shapes[0];
-
-            // Attempt to apply a preset theme to the shape.
-            // This operation may throw if the shape lacks style data.
-            try
-            {
-                // Apply theme properties (write‑only)
-                shape.PresetTheme = PresetThemeValue.Bubble;
-                shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
-                shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
-
-                Console.WriteLine("Theme applied successfully to the shape.");
-            }
-            catch (Exception ex)
-            {
-                // Handle errors that occur during theme application
-                Console.Error.WriteLine($"Error applying theme to shape ID {shape.ID}: {ex.Message}");
-                // Optionally, you could decide to continue or abort; here we abort.
-                return;
-            }
-
-            // Save the modified diagram
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // General error handling for Aspose operations
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

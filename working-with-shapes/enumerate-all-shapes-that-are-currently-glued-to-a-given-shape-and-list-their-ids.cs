@@ -6,70 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Guard to ensure the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the shape ID argument.
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with the specified ID across all pages.
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Assume we are interested in the first page
+            if (diagram.Pages.Count == 0)
             {
-                // GetShape returns null if the ID is not present on this page.
-                Shape shape = page.Shapes.GetShape(targetShapeId);
-                if (shape != null)
-                {
-                    targetShape = shape;
-                    break;
-                }
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
             }
+            Page page = diagram.Pages[0];
 
+            // Define the ID of the shape whose glued shapes we want to enumerate
+            long targetShapeId = 1; // adjust this ID as needed
+
+            // Retrieve the target shape; ensure it exists
+            Shape targetShape = page.Shapes.GetShape(targetShapeId);
             if (targetShape == null)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {targetShapeId} not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} not found on page '{page.Name}'.");
                 return;
             }
 
-            // Retrieve IDs of all 1‑D connector shapes glued to the target shape.
-            long[] gluedIds = targetShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
+            // Get IDs of all 1D connector shapes glued to the target shape
+            long[] gluedShapeIds = targetShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
 
-            // Output the results.
-            Console.WriteLine($"Shape ID {targetShapeId} has {gluedIds?.Length ?? 0} glued shape(s):");
-            if (gluedIds != null && gluedIds.Length > 0)
+            // Output the IDs of glued shapes
+            Console.WriteLine($"Glued shapes to shape ID {targetShapeId}:");
+            if (gluedShapeIds != null && gluedShapeIds.Length > 0)
             {
-                foreach (long id in gluedIds)
+                foreach (long id in gluedShapeIds)
                 {
-                    Console.WriteLine($"- Glued Shape ID: {id}");
+                    Console.WriteLine($"- Shape ID: {id}");
                 }
+            }
+            else
+            {
+                Console.WriteLine("No glued shapes found.");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

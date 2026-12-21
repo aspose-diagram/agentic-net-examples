@@ -9,120 +9,128 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file containing the original diagram.
+        string inputPath = "input.vsdx";
+        // Output Visio file that will contain the visualized connections.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block as required.
+            // Load the source diagram.
             using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Create a new diagram that will hold the visual representation of the connections.
+                // Map original shape IDs to new shape IDs in the visual diagram.
+                Dictionary<long, long> shapeIdMap = new Dictionary<long, long>();
+                // Collect all connector information.
+                List<Connect> connections = new List<Connect>();
+
+                // Iterate all pages to gather connections and unique shape IDs.
+                foreach (Page srcPage in sourceDiagram.Pages)
+                {
+                    foreach (Connect conn in srcPage.Connects)
+                    {
+                        connections.Add(conn);
+                        if (!shapeIdMap.ContainsKey(conn.FromSheet))
+                            shapeIdMap[conn.FromSheet] = 0;
+                        if (!shapeIdMap.ContainsKey(conn.ToSheet))
+                            shapeIdMap[conn.ToSheet] = 0;
+                    }
+                }
+
+                // Create a new diagram to visualize the connections.
                 using (Diagram visualDiagram = new Diagram())
                 {
-                    // Ensure there is at least one page in the new diagram.
+                    // Add a blank page.
                     visualDiagram.Pages.Add(new Page());
                     Page visualPage = visualDiagram.Pages[0];
 
-                    // Mapping from original shape IDs to newly created shape IDs.
-                    Dictionary<long, long> idMap = new Dictionary<long, long>();
-
                     // Simple grid layout parameters.
-                    const double startX = 1.0;
-                    const double startY = 1.0;
-                    const double stepX = 2.5;
-                    const double stepY = 2.5;
-                    const double shapeWidth = 1.0;
-                    const double shapeHeight = 0.5;
-                    int columnCount = 5;
+                    int columns = (int)Math.Ceiling(Math.Sqrt(shapeIdMap.Count));
+                    double startX = 2.0;
+                    double startY = 2.0;
+                    double offsetX = 4.0;
+                    double offsetY = 3.0;
+                    int index = 0;
 
-                    // Iterate over all pages of the source diagram.
-                    for (int pageIndex = 0; pageIndex < sourceDiagram.Pages.Count; pageIndex++)
+                    // Add a rectangle shape for each unique original shape.
+                    foreach (long originalShapeId in new List<long>(shapeIdMap.Keys))
                     {
-                        Page sourcePage = sourceDiagram.Pages[pageIndex];
+                        // Add a rectangle master shape.
+                        long newShapeId = visualPage.AddShape(0, 0, "Rectangle", false);
+                        Shape newShape = visualPage.Shapes.GetShape(newShapeId);
 
-                        // Iterate over all shapes on the source page.
-                        for (int i = 0; i < sourcePage.Shapes.Count; i++)
+                        // Position the shape in a grid.
+                        int col = index % columns;
+                        int row = index / columns;
+                        double pinX = startX + col * offsetX;
+                        double pinY = startY + row * offsetY;
+                        newShape.XForm.PinX.Value = pinX;
+                        newShape.XForm.PinY.Value = pinY;
+
+                        // Retrieve the original shape's name (if available) and set as text.
+                        Shape? origShape = null;
+                        foreach (Page srcPage in sourceDiagram.Pages)
                         {
-                            Shape srcShape = sourcePage.Shapes[i];
-                            long srcId = srcShape.ID;
-
-                            // Calculate grid position for the new shape.
-                            int row = i / columnCount;
-                            int col = i % columnCount;
-                            double pinX = startX + col * stepX;
-                            double pinY = startY + row * stepY;
-
-                            // Add a rectangle shape to represent the node.
-                            long newShapeId = visualPage.AddShape(pinX, pinY, shapeWidth, shapeHeight, "Rectangle", false);
-                            Shape newShape = visualPage.Shapes.GetShape(newShapeId);
-
-                            // Set the shape's text to the original shape ID for identification.
+                            origShape = srcPage.Shapes.GetShape(originalShapeId);
+                            if (origShape != null) break;
+                        }
+                        if (origShape != null && !string.IsNullOrEmpty(origShape.NameU))
+                        {
+                            // Clear existing text and add the shape name.
                             newShape.Text.Value.Clear();
-                            newShape.Text.Value.Add(new Txt(srcId.ToString()));
-
-                            // Store the mapping.
-                            idMap[srcId] = newShapeId;
+                            newShape.Text.Value.Add(new Txt(origShape.NameU));
                         }
 
-                        // After all node shapes are created, process connectors.
-                        for (int c = 0; c < sourcePage.Connects.Count; c++)
-                        {
-                            Connect conn = sourcePage.Connects[c];
-                            long fromSrcId = conn.FromSheet;
-                            long toSrcId = conn.ToSheet;
-
-                            // Ensure both ends have corresponding visual shapes.
-                            if (!idMap.ContainsKey(fromSrcId) || !idMap.ContainsKey(toSrcId))
-                                continue;
-
-                            long fromVisId = idMap[fromSrcId];
-                            long toVisId = idMap[toSrcId];
-
-                            // Add a dynamic connector shape.
-                            long connectorId = visualPage.AddShape(0, 0, 0, 0, "Dynamic connector", false);
-                            Shape connectorShape = visualPage.Shapes.GetShape(connectorId);
-
-                            // Connect the two node shapes using the connector.
-                            visualPage.ConnectShapesViaConnector(
-                                fromVisId,
-                                ConnectionPointPlace.Bottom,
-                                toVisId,
-                                ConnectionPointPlace.Top,
-                                connectorId);
-
-                            // Set routing style to right‑angle for clarity.
-                            connectorShape.Layout.ShapeRouteStyle.Value = ShapeRouteStyleValue.RightAngle;
-                        }
-
-                        // Only process the first page for this example.
-                        break;
+                        // Store mapping from original ID to new shape ID.
+                        shapeIdMap[originalShapeId] = newShapeId;
+                        index++;
                     }
 
-                    // Save the visual diagram to the specified output path.
+                    // Add connectors based on the collected connections.
+                    foreach (Connect conn in connections)
+                    {
+                        // Create a dynamic connector.
+                        long connectorId = visualPage.AddShape(0, 0, "Dynamic connector", false);
+                        Shape connectorShape = visualPage.Shapes.GetShape(connectorId);
+
+                        // Set right‑angle routing style.
+                        connectorShape.Layout.ShapeRouteStyle.Value = ShapeRouteStyleValue.RightAngle;
+
+                        // Retrieve mapped shape IDs.
+                        long fromId = shapeIdMap[conn.FromSheet];
+                        long toId = shapeIdMap[conn.ToSheet];
+
+                        // Connect the shapes using default connection points.
+                        visualPage.ConnectShapesViaConnector(
+                            fromId,
+                            ConnectionPointPlace.Bottom,
+                            toId,
+                            ConnectionPointPlace.Top,
+                            connectorId);
+                    }
+
+                    // Save the visual diagram.
                     visualDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Visual diagram saved to: {outputPath}");
+                }
+
+                // Export connector routing information to console.
+                Console.WriteLine("Connector Routing Information:");
+                foreach (Connect conn in connections)
+                {
+                    Console.WriteLine($"From Shape ID: {conn.FromSheet} -> To Shape ID: {conn.ToSheet}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or IO exceptions and report them.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,11 +1,11 @@
 {
   "category": "diagram-conversions",
   "display_name": "Diagram Conversions",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 96,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -56,6 +56,7 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
+        "Pages",
         "Save",
         "diagram"
       ]
@@ -68,8 +69,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Text.RegularExpressions"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -120,7 +120,6 @@
       "task": "Configure diagramsavingoptions to embed metadata indicating conversion timestamp and source file name",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Properties",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
@@ -250,7 +249,6 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -271,7 +269,6 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -286,11 +283,10 @@
         "System",
         "System.IO",
         "System.Net.Mail",
-        "System.Net.Mime"
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
-        "HTMLSaveOptions",
         "Save",
         "diagram"
       ]
@@ -321,7 +317,7 @@
         "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",
@@ -339,7 +335,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -374,8 +369,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Text"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -392,6 +386,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
+        "Aspose.Drawing",
+        "Aspose.Drawing.Imaging",
         "System",
         "System.IO"
       ],
@@ -428,7 +424,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO",
         "System.Threading.Tasks"
       ],
@@ -585,9 +580,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Text"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -638,7 +631,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -671,7 +663,11 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Net",
+        "System.Text",
+        "System.Text.Json",
+        "System.Threading"
       ],
       "key_apis": [
         "Diagram",
@@ -689,15 +685,13 @@
         "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
-        "System.Diagnostics",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "PdfSaveOptions",
         "Save",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -745,14 +739,12 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO",
         "System.Text.RegularExpressions"
       ],
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -781,8 +773,7 @@
         "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Threading",
-        "System.Threading.Tasks"
+        "System.Threading"
       ],
       "key_apis": [
         "Diagram",
@@ -926,7 +917,6 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -961,6 +951,7 @@
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "PdfSaveOptions",
         "Save",
         "diagram"
@@ -1079,10 +1070,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Net.Http",
-        "System.Threading.Tasks"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -1118,7 +1106,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1173,9 +1160,7 @@
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -1393,7 +1378,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO",
         "System.Threading"
       ],
@@ -1413,8 +1397,7 @@
         "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Security.Cryptography",
-        "System.Text"
+        "System.Security.Cryptography"
       ],
       "key_apis": [
         "Diagram",
@@ -1432,15 +1415,14 @@
         "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
-        "System.IO",
-        "System.Text.RegularExpressions"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
         "ImageSaveOptions",
-        "Save",
-        "diagram"
+        "Pages",
+        "Save"
       ]
     },
     {
@@ -1472,6 +1454,7 @@
       ],
       "key_apis": [
         "Diagram",
+        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -1518,7 +1501,8 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -1601,12 +1585,14 @@
       "task": "Use parallel foreach to convert visio diagrams concurrently while ensuring thread safe progress logging",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
         "System.Threading.Tasks"
       ],
       "key_apis": [
         "Diagram",
+        "PdfSaveOptions",
         "Save",
         "diagram"
       ]
@@ -1619,14 +1605,12 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO",
         "System.Text.RegularExpressions"
       ],
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]

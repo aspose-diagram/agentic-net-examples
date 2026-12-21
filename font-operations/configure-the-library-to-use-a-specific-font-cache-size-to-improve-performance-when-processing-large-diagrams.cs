@@ -6,42 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
+        // Input and output diagram paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Font folder and fallback font name
+        string fontFolder = "fonts";
+        string defaultFont = "Arial";
+
+        // Verify the input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(inputPath))
+        // Verify the font folder exists
+        if (!Directory.Exists(fontFolder))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Font folder does not exist: {fontFolder}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
+            // Configure font sources for rendering.
+            // NOTE: Aspose.Diagram does not expose a FontCacheSize property.
+            // TODO: If a future version adds FontCacheSize support, set it here.
+            FontConfigs.SetFontFolder(fontFolder, true);
+            FontConfigs.DefaultFontName = defaultFont;
 
-            // -----------------------------------------------------------------
-            // Font configuration (example: set a default fallback font).
-            // -----------------------------------------------------------------
-            FontConfigs.DefaultFontName = "Arial";
-
-            // -----------------------------------------------------------------
-            // TODO: Configure font cache size.
-            // The Aspose.Diagram API does not expose a FontCacheSize property
-            // or related setting. If future versions add such capability,
-            // it should be configured here before any rendering or saving.
-            // -----------------------------------------------------------------
-
-            // Save the diagram to a new file (preserving the original format).
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Save the diagram after configuring fonts
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {

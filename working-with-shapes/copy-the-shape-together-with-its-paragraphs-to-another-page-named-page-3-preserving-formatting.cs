@@ -6,86 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source Visio diagram
+            // Load the source diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the source diagram has at least one page and one shape
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Get the first page (source page) and its first shape as the shape to copy
-            Page sourcePage = diagram.Pages[0];
-            if (sourcePage.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The source page contains no shapes to copy.");
-                return;
-            }
-
-            // Retrieve the shape to copy using GetShape (shape IDs are long)
-            long sourceShapeId = sourcePage.Shapes[0].ID;
-            Shape sourceShape = sourcePage.Shapes.GetShape((int)sourceShapeId);
-
-            // ------------------------------------------------------------
-            // Create or retrieve the target page named "Page-3"
-            // ------------------------------------------------------------
+            // Ensure the target page "Page-3" exists
             Page targetPage = diagram.Pages.GetPage("Page-3");
             if (targetPage == null)
             {
-                // Page does not exist; create a new one
+                // Create a new page and set its name
                 targetPage = new Page();
                 targetPage.Name = "Page-3";
+                // Add the new page to the diagram
                 diagram.Pages.Add(targetPage);
             }
 
-            // ------------------------------------------------------------
-            // Copy the shape together with its paragraphs and formatting
-            // ------------------------------------------------------------
-            // Create a new empty shape instance
-            Shape copiedShape = new Shape();
+            // Get the source page (first page in the diagram)
+            Page sourcePage = diagram.Pages[0];
 
-            // Copy all properties, including paragraphs, from the source shape
+            // Find the first shape on the source page
+            Shape sourceShape = null;
+            foreach (Shape s in sourcePage.Shapes)
+            {
+                sourceShape = s;
+                break;
+            }
+
+            if (sourceShape == null)
+            {
+                Console.Error.WriteLine("No shape found on the source page to copy.");
+                return;
+            }
+
+            // Create a new shape instance and copy the source shape (including paragraphs and formatting)
+            Shape copiedShape = new Shape();
             copiedShape.Copy(sourceShape);
 
-            // Optionally, adjust the position of the copied shape on the target page
-            // Here we place it at the same coordinates as the source shape
-            copiedShape.XForm.PinX.Value = sourceShape.XForm.PinX.Value;
-            copiedShape.XForm.PinY.Value = sourceShape.XForm.PinY.Value;
-
-            // Add the copied shape to the target page's shape collection
+            // Add the copied shape to the target page
             targetPage.Shapes.Add(copiedShape);
 
-            // ------------------------------------------------------------
-            // Save the modified diagram to the specified output path
-            // ------------------------------------------------------------
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape copied to page \"Page-3\" and diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

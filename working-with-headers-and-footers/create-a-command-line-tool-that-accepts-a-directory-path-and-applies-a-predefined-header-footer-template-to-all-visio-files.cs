@@ -1,7 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Drawing;
 
@@ -9,107 +7,85 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command-line arguments.
-        if (args.Length == 0)
+        // Input and output folder paths
+        string inputFolder = "input";
+        string outputFolder = "output";
+
+        // Header/footer template strings
+        string headerLeft = "Company Confidential";
+        string headerCenter = "Document Title";
+        string headerRight = "Date: &d";
+        string footerLeft = "Prepared by: John Doe";
+        string footerCenter = "";
+        string footerRight = "Page &p of &P";
+
+        // Header/footer margins (in inches)
+        double headerMargin = 0.25;
+        double footerMargin = 0.25;
+
+        // Header/footer font settings
+        string fontFace = "Arial";
+        int fontWeight = 700; // Bold
+        // Height uses a negative integer mapping (desired point size * -1.333, rounded)
+        int fontHeight = -13; // Approx. 10pt
+        BOOL fontItalic = BOOL.False;
+        BOOL fontUnderline = BOOL.False;
+
+        // Header/footer color
+        Aspose.Drawing.Color fontColor = Aspose.Drawing.Color.FromArgb(0, 0, 0);
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: HeaderFooterTool <directoryPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string directoryPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Verify the directory exists.
-        if (!Directory.Exists(directoryPath))
+        // Process each Visio file in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        foreach (string inputPath in visioFiles)
         {
-            Console.Error.WriteLine($"Directory does not exist: {directoryPath}");
-            return;
-        }
-
-        // Define Visio file extensions to process.
-        string[] visioExtensions = new[]
-        {
-            ".vsdx", ".vsd", ".vsx", ".vtx",
-            ".vssx", ".vss", ".vstx", ".vst",
-            ".vstm", ".vssm", ".vsdm"
-        };
-
-        // Retrieve all matching files in the directory.
-        string[] files = Directory.GetFiles(directoryPath)
-            .Where(f => visioExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-            .ToArray();
-
-        foreach (string filePath in files)
-        {
-            // Guard against missing files (should not happen after GetFiles, but added per rules).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the Visio diagram inside a using block as required.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // ----- Apply header/footer template -----
-                    diagram.HeaderFooter.HeaderLeft = "Company Confidential";
-                    diagram.HeaderFooter.HeaderCenter = "Document Title";
-                    diagram.HeaderFooter.HeaderRight = "Date: &d";
+                    // Apply header text
+                    diagram.HeaderFooter.HeaderLeft = headerLeft;
+                    diagram.HeaderFooter.HeaderCenter = headerCenter;
+                    diagram.HeaderFooter.HeaderRight = headerRight;
 
-                    diagram.HeaderFooter.FooterLeft = "Created by: User";
-                    diagram.HeaderFooter.FooterCenter = "";
-                    diagram.HeaderFooter.FooterRight = "Page &p of &P";
+                    // Apply footer text
+                    diagram.HeaderFooter.FooterLeft = footerLeft;
+                    diagram.HeaderFooter.FooterCenter = footerCenter;
+                    diagram.HeaderFooter.FooterRight = footerRight;
 
-                    // Set margins (in inches).
-                    diagram.HeaderFooter.HeaderMargin.Value = 0.5;
-                    diagram.HeaderFooter.FooterMargin.Value = 0.5;
+                    // Set margins
+                    diagram.HeaderFooter.HeaderMargin.Value = headerMargin;
+                    diagram.HeaderFooter.FooterMargin.Value = footerMargin;
 
-                    // Configure header/footer font.
-                    diagram.HeaderFooter.HeaderFooterFont.FaceName = "Arial";
-                    diagram.HeaderFooter.HeaderFooterFont.Height = 12;
-                    diagram.HeaderFooter.HeaderFooterFont.Weight = 700; // Bold weight.
-                    diagram.HeaderFooter.HeaderFooterFont.Italic = BOOL.False;
-                    diagram.HeaderFooter.HeaderFooterFont.Underline = BOOL.False;
+                    // Configure font
+                    diagram.HeaderFooter.HeaderFooterFont.FaceName = fontFace;
+                    diagram.HeaderFooter.HeaderFooterFont.Weight = fontWeight;
+                    diagram.HeaderFooter.HeaderFooterFont.Height = fontHeight;
+                    diagram.HeaderFooter.HeaderFooterFont.Italic = fontItalic;
+                    diagram.HeaderFooter.HeaderFooterFont.Underline = fontUnderline;
 
-                    // Set header/footer color (black).
-                    diagram.HeaderFooter.HeaderFooterColor = Color.FromArgb(0, 0, 0);
+                    // Set font color
+                    diagram.HeaderFooter.HeaderFooterColor = fontColor;
 
-                    // Determine the appropriate save format based on file extension.
-                    SaveFileFormat format = GetSaveFormat(filePath);
-
-                    // Save the modified diagram back to the original file.
-                    diagram.Save(filePath, format);
+                    // Save the modified diagram to the output folder
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
-
-                Console.WriteLine($"Processed: {filePath}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
-    }
-
-    // Maps a file extension to the corresponding Aspose.Diagram SaveFileFormat.
-    private static SaveFileFormat GetSaveFormat(string filePath)
-    {
-        string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext switch
-        {
-            ".vsdx" => SaveFileFormat.Vsdx,
-            ".vsd" => SaveFileFormat.Vsd,
-            ".vsx" => SaveFileFormat.Vsx,
-            ".vtx" => SaveFileFormat.Vtx,
-            ".vssx" => SaveFileFormat.Vssx,
-            ".vss" => SaveFileFormat.Vss,
-            ".vstx" => SaveFileFormat.Vstx,
-            ".vst" => SaveFileFormat.Vst,
-            ".vstm" => SaveFileFormat.Vstm,
-            ".vssm" => SaveFileFormat.Vssm,
-            ".vsdm" => SaveFileFormat.Vsdm,
-            _ => SaveFileFormat.Vsdx,
-        };
     }
 }

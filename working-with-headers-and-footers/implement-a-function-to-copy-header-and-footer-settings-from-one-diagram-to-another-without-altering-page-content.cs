@@ -7,80 +7,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect exactly two arguments: source diagram path and target diagram path
-        if (args.Length != 2)
+        // Input diagram (source of header/footer) and target diagram (receives settings)
+        string inputPath = "source.vsdx";
+        string secondPath = "target.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <sourceDiagramPath> <targetDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string sourcePath = args[0];
-        string targetPath = args[1];
-
-        // Guard: ensure source file exists
-        if (!File.Exists(sourcePath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
-        // Guard: ensure target file exists
-        if (!File.Exists(targetPath))
-        {
-            Console.Error.WriteLine($"Target file not found: {targetPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load source diagram inside a using block
-            using (Diagram sourceDiagram = new Diagram(sourcePath))
+            // Load source diagram
+            using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Load target diagram inside a using block
-                using (Diagram targetDiagram = new Diagram(targetPath))
+                // Load target diagram
+                using (Diagram targetDiagram = new Diagram(secondPath))
                 {
-                    // ----- Copy header and footer text fields -----
+                    // Copy header text
                     targetDiagram.HeaderFooter.HeaderLeft = sourceDiagram.HeaderFooter.HeaderLeft;
                     targetDiagram.HeaderFooter.HeaderCenter = sourceDiagram.HeaderFooter.HeaderCenter;
                     targetDiagram.HeaderFooter.HeaderRight = sourceDiagram.HeaderFooter.HeaderRight;
 
+                    // Copy footer text
                     targetDiagram.HeaderFooter.FooterLeft = sourceDiagram.HeaderFooter.FooterLeft;
                     targetDiagram.HeaderFooter.FooterCenter = sourceDiagram.HeaderFooter.FooterCenter;
                     targetDiagram.HeaderFooter.FooterRight = sourceDiagram.HeaderFooter.FooterRight;
 
-                    // ----- Copy header and footer margins -----
+                    // Copy margins
                     targetDiagram.HeaderFooter.HeaderMargin.Value = sourceDiagram.HeaderFooter.HeaderMargin.Value;
                     targetDiagram.HeaderFooter.FooterMargin.Value = sourceDiagram.HeaderFooter.FooterMargin.Value;
 
-                    // ----- Copy header/footer font settings -----
-                    HeaderFooterFont srcFont = sourceDiagram.HeaderFooter.HeaderFooterFont;
-                    HeaderFooterFont tgtFont = targetDiagram.HeaderFooter.HeaderFooterFont;
-
-                    // Font face name
+                    // Copy font settings
+                    var srcFont = sourceDiagram.HeaderFooter.HeaderFooterFont;
+                    var tgtFont = targetDiagram.HeaderFooter.HeaderFooterFont;
                     tgtFont.FaceName = srcFont.FaceName;
-                    // Font height (in points)
                     tgtFont.Height = srcFont.Height;
-                    // Font weight (e.g., 400 = normal, 700 = bold)
                     tgtFont.Weight = srcFont.Weight;
-                    // Italic flag (BOOL)
                     tgtFont.Italic = srcFont.Italic;
-                    // Underline flag (BOOL)
                     tgtFont.Underline = srcFont.Underline;
 
-                    // ----- Copy header/footer color -----
+                    // Copy header/footer color
                     targetDiagram.HeaderFooter.HeaderFooterColor = sourceDiagram.HeaderFooter.HeaderFooterColor;
 
-                    // Save the modified target diagram (overwrites the original file)
-                    targetDiagram.Save(targetPath, SaveFileFormat.Vsdx);
+                    // Save the modified target diagram
+                    targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
             }
-
-            Console.WriteLine("Header and footer settings copied successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
         }
     }
 }

@@ -4,10 +4,10 @@ display_name: Working With Headers And Footers
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 30
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 30 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,15 +63,11 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 30 | Core diagram API |
 | `System` | 30 | Console, Math, DateTime, Exception |
 | `System.IO` | 30 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 6 | Save options (PDF, PNG, HTML, SVG, XPS) |
-| `Aspose.Drawing` | 5 | Supporting utilities |
-| `System.Collections.Generic` | 3 | List, Dictionary, HashSet |
-| `System.Linq` | 1 | LINQ queries on collections |
+| `Aspose.Drawing` | 10 | Supporting utilities |
+| `Aspose.Diagram.Saving` | 4 | Save options (PDF, PNG, HTML, SVG, XPS) |
 | `System.Globalization` | 1 | Supporting utilities |
 | `System.Xml.Linq` | 1 | Supporting utilities |
 | `System.Text.Json` | 1 | JSON serialization |
-| `System.Text` | 1 | StringBuilder |
-| `Aspose.Diagram.Properties` | 1 | Supporting utilities |
 | `System.Text.RegularExpressions` | 1 | Supporting utilities |
 
 ## Common Code Pattern
@@ -115,10 +111,10 @@ class Program
 | [create-a-script-that-reads-header-and-footer-configurations-from-an-xml-file-and-applies-them-to-a-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/create-a-script-that-reads-header-and-footer-configurations-from-an-xml-file-and-applies-them-to-a-diagram.cs) | `Diagram`, `Save`, `diagram` | Create a script that reads header and footer configurations from an xml file and applies them to a diagram |
 | [create-a-utility-method-that-accepts-a-diagram-path-and-header-settings-applies-them-and-saves-the-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/create-a-utility-method-that-accepts-a-diagram-path-and-header-settings-applies-them-and-saves-the-file.cs) | `Diagram`, `Save`, `diagram` | Create a utility method that accepts a diagram path and header settings applies them and saves the file |
 | [define-header-font-name-as-arial-size-10-points-and-apply-bold-style-to-the-left-header.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/define-header-font-name-as-arial-size-10-points-and-apply-bold-style-to-the-left-header.cs) | `Diagram`, `Save`, `diagram` | Define header font name as arial size 10 points and apply bold style to the left header |
-| [ensure-that-after-modifying-header-text-the-diagram-s-print-preview-reflects-the-updated-content-accurately.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/ensure-that-after-modifying-header-text-the-diagram-s-print-preview-reflects-the-updated-content-accurately.cs) | `Diagram`, `PdfSaveOptions`, `Save` | Ensure that after modifying header text the diagram s print preview reflects the updated content accurately |
+| [ensure-that-after-modifying-header-text-the-diagram-s-print-preview-reflects-the-updated-content-accurately.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/ensure-that-after-modifying-header-text-the-diagram-s-print-preview-reflects-the-updated-content-accurately.cs) | `Diagram`, `ImageSaveOptions`, `PdfSaveOptions` | Ensure that after modifying header text the diagram s print preview reflects the updated content accurately |
 | [extract-current-header-and-footer-text-values-from-a-diagram-and-write-them-to-a-json-configuration-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/extract-current-header-and-footer-text-values-from-a-diagram-and-write-them-to-a-json-configuration-file.cs) | `Diagram` | Extract current header and footer text values from a diagram and write them to a json configuration file |
 | [generate-a-report-listing-each-diagram-s-left-center-and-right-header-texts-after-batch-modifications.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/generate-a-report-listing-each-diagram-s-left-center-and-right-header-texts-after-batch-modifications.cs) | `Diagram`, `Save`, `diagram` | Generate a report listing each diagram s left center and right header texts after batch modifications |
-| [generate-a-summary-csv-file-listing-each-diagram-s-file-name-header-margins-and-footer-font-sizes-after-processing.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/generate-a-summary-csv-file-listing-each-diagram-s-file-name-header-margins-and-footer-font-sizes-after-processing.cs) | `Diagram`, `Save`, `diagram` | Generate a summary csv file listing each diagram s file name header margins and footer font sizes after processing |
+| [generate-a-summary-csv-file-listing-each-diagram-s-file-name-header-margins-and-footer-font-sizes-after-processing.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/generate-a-summary-csv-file-listing-each-diagram-s-file-name-header-margins-and-footer-font-sizes-after-processing.cs) | `Diagram` | Generate a summary csv file listing each diagram s file name header margins and footer font sizes after processing |
 | [implement-a-function-to-copy-header-and-footer-settings-from-one-diagram-to-another-without-altering-page-content.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/implement-a-function-to-copy-header-and-footer-settings-from-one-diagram-to-another-without-altering-page-content.cs) | `Diagram` | Implement a function to copy header and footer settings from one diagram to another without altering page content |
 | [load-a-diagram-clear-all-existing-footer-texts-then-assign-a-standardized-disclaimer-to-each-footer-region.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/load-a-diagram-clear-all-existing-footer-texts-then-assign-a-standardized-disclaimer-to-each-footer-region.cs) | `Diagram`, `Save`, `diagram` | Load a diagram clear all existing footer texts then assign a standardized disclaimer to each footer region |
 | [load-a-visio-file-into-a-diagram-object-and-retrieve-the-left-header-text-value.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-headers-and-footers/load-a-visio-file-into-a-diagram-object-and-retrieve-the-left-header-text-value.cs) | `Diagram` | Load a visio file into a diagram object and retrieve the left header text value |
@@ -241,7 +237,7 @@ Frequently asked questions about **Working With Headers And Footers** in **Aspos
 
 **Q: How do I get started with Working With Headers And Footers in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -273,4 +269,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

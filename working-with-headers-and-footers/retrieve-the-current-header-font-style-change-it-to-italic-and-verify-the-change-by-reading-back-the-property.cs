@@ -6,55 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path after modification
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Optional output path; if not provided, create a default one
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output_modified.vsdx");
 
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
             // Access the header/footer font object
             HeaderFooterFont headerFont = diagram.HeaderFooter.HeaderFooterFont;
 
-            // Retrieve and display current header font properties
+            // Display current header font properties
             Console.WriteLine("Current Header Font Settings:");
-            Console.WriteLine($"FaceName : {headerFont.FaceName}");
-            Console.WriteLine($"Height   : {headerFont.Height}");
-            Console.WriteLine($"Weight   : {headerFont.Weight}");
-            Console.WriteLine($"Italic   : {(headerFont.Italic == BOOL.True ? "True" : "False")}");
-            Console.WriteLine($"Underline: {(headerFont.Underline == BOOL.True ? "True" : "False")}");
+            Console.WriteLine($"FaceName: {headerFont.FaceName}");
+            Console.WriteLine($"Height: {headerFont.Height}");
+            Console.WriteLine($"Weight: {headerFont.Weight}");
+            Console.WriteLine($"Italic: {headerFont.Italic}");
+            Console.WriteLine($"Underline: {headerFont.Underline}");
+            Console.WriteLine($"StrikeOut: {headerFont.StrikeOut}");
 
-            // Change the Italic property to true
+            // Change the font style to italic
             headerFont.Italic = BOOL.True;
 
-            // Verify the change by reading back the property
+            // Verify that the change was applied
             if (headerFont.Italic != BOOL.True)
             {
                 throw new Exception("Failed to set header font to italic.");
             }
 
-            Console.WriteLine("\nHeader font italic property set to TRUE successfully.");
-
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"\nModified diagram saved to: {outputPath}");
+
+            // Reload the saved diagram to confirm persistence (optional)
+            Diagram savedDiagram = new Diagram(outputPath);
+            BOOL isItalic = savedDiagram.HeaderFooter.HeaderFooterFont.Italic;
+
+            // Output verification result
+            if (isItalic == BOOL.True)
+            {
+                Console.WriteLine("Header font successfully set to italic and verified.");
+            }
+            else
+            {
+                throw new Exception("Verification failed: Header font is not italic after saving.");
+            }
         }
         catch (Exception ex)
         {

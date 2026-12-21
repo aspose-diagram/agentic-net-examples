@@ -1,47 +1,42 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the HeaderFooter object.
-                HeaderFooter headerFooter = diagram.HeaderFooter;
+                // Set center footer text (optional placeholder)
+                diagram.HeaderFooter.FooterCenter = "Center Footer Text";
 
-                // Configure the footer font: Times New Roman, 9 pt, italic.
-                // Height uses a negative mapping: (pt * -1.333) rounded.
-                // 9 pt → -12 (approx).
-                headerFooter.HeaderFooterFont.FaceName = "Times New Roman";
-                headerFooter.HeaderFooterFont.Height = -12;
-                headerFooter.HeaderFooterFont.Italic = BOOL.True;
+                // Configure footer font: Times New Roman, 9pt, italic
+                HeaderFooterFont footerFont = diagram.HeaderFooter.HeaderFooterFont;
+                footerFont.FaceName = "Times New Roman";
 
-                // (Optional) Ensure underline is disabled.
-                headerFooter.HeaderFooterFont.Underline = BOOL.False;
+                // Height uses negative value conversion: (points * -1.333) rounded
+                footerFont.Height = -12; // Approx. 9pt
 
-                // Save the modified diagram in VSDX format.
+                // Set italic style
+                footerFont.Italic = BOOL.True;
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }

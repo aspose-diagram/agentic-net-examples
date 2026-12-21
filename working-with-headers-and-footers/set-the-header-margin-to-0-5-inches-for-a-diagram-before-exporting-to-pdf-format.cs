@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,26 +20,23 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Set the global header margin to 0.5 inches.
+                // Set the global header margin to 0.5 inches
                 diagram.HeaderFooter.HeaderMargin.Value = 0.5;
 
-                // Configure PDF save options.
+                // Prepare PDF save options and explicitly set the format tracker
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format tracker as required.
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save the diagram as PDF using the configured options.
+                // Save the diagram as a PDF file with the configured options
                 diagram.Save(outputPath, pdfOptions);
             }
-
-            Console.WriteLine($"Diagram saved successfully to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Output any errors encountered during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

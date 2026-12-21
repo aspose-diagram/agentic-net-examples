@@ -6,63 +6,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect at least two file paths.
-        if (args.Length < 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        // Output log file path
+        string outputPath = "log.txt";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramPath1> <DiagramPath2> [LogFilePath]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath1 = args[0];
-        string diagramPath2 = args[1];
-        string logPath = args.Length >= 3 ? args[2] : "header_diff.log";
-
-        // Guard: ensure both diagram files exist.
-        if (!File.Exists(diagramPath1))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath1}");
-            return;
-        }
-        if (!File.Exists(diagramPath2))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath2}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the first diagram.
-            Diagram diagram1 = new Diagram(diagramPath1);
-            // Load the second diagram.
-            Diagram diagram2 = new Diagram(diagramPath2);
+            // Load the first diagram
+            Diagram diagram1 = new Diagram(inputPath);
+            // Load the second diagram
+            Diagram diagram2 = new Diagram(secondPath);
 
-            // Retrieve left header text from both diagrams.
-            string headerLeft1 = diagram1.HeaderFooter.HeaderLeft ?? string.Empty;
-            string headerLeft2 = diagram2.HeaderFooter.HeaderLeft ?? string.Empty;
+            // Retrieve left header text from both diagrams
+            string header1 = diagram1.HeaderFooter.HeaderLeft ?? string.Empty;
+            string header2 = diagram2.HeaderFooter.HeaderLeft ?? string.Empty;
 
-            // Prepare log content.
-            using (StreamWriter logWriter = new StreamWriter(logPath, false))
+            // Compare the header texts and write differences to the log file
+            using (StreamWriter writer = new StreamWriter(outputPath, false))
             {
-                if (headerLeft1 == headerLeft2)
+                if (header1 != header2)
                 {
-                    // No differences found.
-                    logWriter.WriteLine("Left header texts are identical.");
-                    Console.WriteLine("Left header texts are identical. No differences logged.");
+                    writer.WriteLine("Left header texts differ between the diagrams.");
+                    writer.WriteLine($"Diagram 1 ({inputPath}) HeaderLeft: \"{header1}\"");
+                    writer.WriteLine($"Diagram 2 ({secondPath}) HeaderLeft: \"{header2}\"");
                 }
                 else
                 {
-                    // Log the differences.
-                    logWriter.WriteLine("Differences found in left header text:");
-                    logWriter.WriteLine($"Diagram 1 ({Path.GetFileName(diagramPath1)}): \"{headerLeft1}\"");
-                    logWriter.WriteLine($"Diagram 2 ({Path.GetFileName(diagramPath2)}): \"{headerLeft2}\"");
-                    Console.WriteLine($"Differences logged to {logPath}");
+                    writer.WriteLine("Left header texts are identical in both diagrams.");
+                    writer.WriteLine($"HeaderLeft: \"{header1}\"");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
-            Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
+            // Log any unexpected errors
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

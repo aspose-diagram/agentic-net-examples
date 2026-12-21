@@ -1,24 +1,18 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
+using System.Text.Json;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: <input diagram path> <output json path>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON configuration file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,36 +21,43 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the global HeaderFooter object.
-                var hf = diagram.HeaderFooter;
-
-                // Create an anonymous object containing the header/footer text values.
-                var config = new
+                // Extract header and footer text values
+                var config = new HeaderFooterConfig
                 {
-                    HeaderLeft = hf.HeaderLeft,
-                    HeaderCenter = hf.HeaderCenter,
-                    HeaderRight = hf.HeaderRight,
-                    FooterLeft = hf.FooterLeft,
-                    FooterCenter = hf.FooterCenter,
-                    FooterRight = hf.FooterRight
+                    HeaderLeft = diagram.HeaderFooter.HeaderLeft,
+                    HeaderCenter = diagram.HeaderFooter.HeaderCenter,
+                    HeaderRight = diagram.HeaderFooter.HeaderRight,
+                    FooterLeft = diagram.HeaderFooter.FooterLeft,
+                    FooterCenter = diagram.HeaderFooter.FooterCenter,
+                    FooterRight = diagram.HeaderFooter.FooterRight
                 };
 
-                // Serialize the configuration to formatted JSON.
-                string json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize configuration to JSON with indentation
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(config, jsonOptions);
 
-                // Write JSON to the specified output file.
+                // Write JSON to the output file
                 File.WriteAllText(outputPath, json);
-
-                Console.WriteLine($"Header and footer configuration saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Simple DTO for header/footer configuration
+    private class HeaderFooterConfig
+    {
+        public string HeaderLeft { get; set; }
+        public string HeaderCenter { get; set; }
+        public string HeaderRight { get; set; }
+        public string FooterLeft { get; set; }
+        public string FooterCenter { get; set; }
+        public string FooterRight { get; set; }
     }
 }

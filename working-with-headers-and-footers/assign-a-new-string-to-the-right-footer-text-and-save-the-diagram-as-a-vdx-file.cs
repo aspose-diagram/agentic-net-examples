@@ -6,41 +6,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output Visio diagram path (VDX format)
+        string outputPath = "output.vdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Ensure the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Assign a new string to the right footer text.
-                diagram.HeaderFooter.FooterRight = "Your new footer text";
+                // Set a new string for the right footer text
+                diagram.HeaderFooter.FooterRight = "New footer text";
 
-                // Save the modified diagram as VDX format.
+                // Save the modified diagram as a VDX file
                 diagram.Save(outputPath, SaveFileFormat.Vdx);
             }
-
-            Console.WriteLine("Diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

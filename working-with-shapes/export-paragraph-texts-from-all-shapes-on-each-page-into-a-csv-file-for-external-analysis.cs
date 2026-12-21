@@ -6,17 +6,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file existence.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,83 +20,60 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Open a StreamWriter for the CSV output.
+                // Prepare CSV writer
                 using (StreamWriter writer = new StreamWriter(outputPath))
                 {
-                    // Write CSV header.
-                    writer.WriteLine("PageNumber,ShapeID,ParagraphText");
+                    // Write CSV header
+                    writer.WriteLine("PageNumber,ShapeID,ShapeName,ParagraphIndex,Text");
 
-                    // Iterate through pages using an index loop (avoid var in foreach over diagram.Pages).
-                    for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                    int pageNumber = 0;
+
+                    // Iterate through each page in the diagram
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Retrieve the page.
-                        Page page = diagram.Pages[pageIndex];
-                        int pageNumber = pageIndex + 1; // Human‑readable page number.
+                        pageNumber++;
 
-                        // Iterate over all shapes on the current page.
+                        // Iterate through each shape on the current page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Combine all text runs (Txt objects) belonging to the shape.
-                            string combinedText = string.Empty;
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
+                                continue;
 
-                            if (shape.Text != null && shape.Text.Value != null)
+                            long shapeId = shape.ID;
+                            string shapeName = shape.NameU ?? string.Empty;
+
+                            // Get the full concatenated text of the shape
+                            string fullText = shape.Text.Value.ToString();
+
+                            // If there is no text, skip the shape
+                            if (string.IsNullOrWhiteSpace(fullText))
+                                continue;
+
+                            // Split the text into paragraphs (Visio uses carriage returns)
+                            string[] paragraphs = fullText.Split(new[] { "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+
+                            // Write each paragraph as a separate CSV line
+                            for (int i = 0; i < paragraphs.Length; i++)
                             {
-                                foreach (FormatTxt fmt in shape.Text.Value)
-                                {
-                                    // Cast to Txt to access the actual text string.
-                                    if (fmt is Txt txt)
-                                    {
-                                        combinedText += txt.Text;
-                                    }
-                                }
+                                // Escape double quotes for CSV
+                                string paragraphText = paragraphs[i].Replace("\"", "\"\"");
+                                writer.WriteLine($"{pageNumber},{shapeId},\"{shapeName}\",{i},\"{paragraphText}\"");
                             }
-
-                            // Escape CSV fields to handle commas, quotes, and newlines.
-                            string escapedText = EscapeCsv(combinedText);
-                            string escapedShapeId = EscapeCsv(shape.ID.ToString());
-                            string escapedPageNumber = EscapeCsv(pageNumber.ToString());
-
-                            // Write a CSV line for the current shape.
-                            writer.WriteLine($"{escapedPageNumber},{escapedShapeId},{escapedText}");
                         }
                     }
                 }
-            }
 
-            Console.WriteLine($"Paragraph texts exported successfully to: {outputPath}");
+                Console.WriteLine($"Paragraph texts exported to CSV: {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-        }
-    }
-
-    // Helper method to escape CSV fields according to RFC 4180.
-    private static string EscapeCsv(string field)
-    {
-        if (field == null)
-            return string.Empty;
-
-        bool mustQuote = field.Contains("\"") || field.Contains(",") || field.Contains("\n") || field.Contains("\r");
-        if (mustQuote)
-        {
-            string escaped = field.Replace("\"", "\"\"");
-            return $"\"{escaped}\"";
-        }
-        else
-        {
-            return field;
         }
     }
 }

@@ -6,78 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input file paths (modify as needed)
+        // Input Visio diagram path
         string diagramPath = "input.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Stencil file containing the master shape
         string stencilPath = "stencil.vssx";
-        if (!System.IO.File.Exists(stencilPath))
-        {
-            Console.Error.WriteLine($"File not found: {stencilPath}");
-            return;
-        }
-        string masterName = "Rectangle"; // name of the master in the stencil
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
 
-        // Guard against missing files
+        // Verify input files exist
         if (!File.Exists(diagramPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {diagramPath}");
             return;
         }
         if (!File.Exists(stencilPath))
         {
-            Console.Error.WriteLine($"Stencil file not found: {stencilPath}");
+            Console.Error.WriteLine($"Stencil file does not exist: {stencilPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block (mandatory pattern)
+            // Load the existing diagram
             using (Diagram diagram = new Diagram(diagramPath))
             {
-                // Retrieve the first page (or modify to select a specific page)
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
+                // Retrieve the first page (or any desired page)
                 Page page = diagram.Pages[0];
 
-                // Import the master from the stencil file into the diagram
-                // The AddMaster method adds the master and makes it available for shape creation
+                // Name of the master to import from the stencil
+                string masterName = "Rectangle"; // adjust to the actual master name in the stencil
+
+                // Add the master from the stencil file to the diagram
                 diagram.AddMaster(stencilPath, masterName);
 
-                // Define position where the new shape will be placed
-                double pinX = 2.0;
-                double pinY = 2.0;
+                // Coordinates where the new shape will be placed
+                double pinX = 5.0;
+                double pinY = 5.0;
 
                 // Add a shape based on the imported master to the page
-                // page.AddShape returns the shape ID (long)
                 long shapeId = page.AddShape(pinX, pinY, masterName, false);
+                // Retrieve the shape object if further modifications are needed
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Retrieve the newly added shape (optional, e.g., to modify properties)
-                Shape newShape = page.Shapes.GetShape(shapeId);
-                // Example: set the shape's text (optional)
-                newShape.Text.Value.Clear();
-                newShape.Text.Value.Add(new Txt("Added via master"));
+                // (Optional) Example: set shape text
+                shape.Text.Value.Clear();
+                shape.Text.Value.Add(new Txt("Added from master"));
 
-                // Prepare output path
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(diagramPath) ?? "",
-                    Path.GetFileNameWithoutExtension(diagramPath) + "_modified.vsdx");
-
-                // Save the modified diagram in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

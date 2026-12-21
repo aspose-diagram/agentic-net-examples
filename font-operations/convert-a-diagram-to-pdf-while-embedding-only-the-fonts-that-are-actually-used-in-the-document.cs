@@ -9,17 +9,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,39 +22,37 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Enumerate fonts used in the diagram.
-                Console.WriteLine("Fonts used in the diagram:");
+                // Retrieve the collection of fonts installed on the system
                 InstalledFontCollection installedFonts = new InstalledFontCollection();
 
+                // Iterate over fonts used in the diagram and warn if any are missing on the system
                 foreach (Font font in diagram.Fonts)
                 {
-                    // Check if the font is installed on the system.
-                    bool isInstalled = installedFonts.Families
-                        .Any(f => string.Equals(f.Name, font.Name, StringComparison.OrdinalIgnoreCase));
+                    bool isInstalled = installedFonts.Families.Any(f =>
+                        string.Equals(f.Name, font.Name, StringComparison.OrdinalIgnoreCase));
 
-                    Console.WriteLine($"- {font.Name} (Installed: {isInstalled})");
+                    if (!isInstalled)
+                    {
+                        Console.Error.WriteLine($"Warning: Font '{font.Name}' used in diagram is not installed on the system.");
+                    }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options; Aspose.Diagram embeds only the fonts actually used
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Set the fallback font for any missing fonts.
-                pdfOptions.DefaultFont = "Arial";
-
-                // Explicitly set the format tracker.
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // Optionally set a fallback font if needed
+                // pdfOptions.DefaultFont = "Arial";
 
-                // Save the diagram as PDF.
+                // Save the diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }

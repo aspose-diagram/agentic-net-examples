@@ -4,20 +4,13 @@ using System.Text.Json;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class JsonProgressCallback : IPageSavingCallback
+class ProgressCallback : IPageSavingCallback
 {
-    private readonly string _bucketPath;
-    private readonly string _logFilePath;
+    private readonly string _logPath;
 
-    public JsonProgressCallback(string bucketPath)
+    public ProgressCallback(string logPath)
     {
-        _bucketPath = bucketPath;
-        // Ensure the bucket (directory) exists
-        if (!Directory.Exists(_bucketPath))
-        {
-            Directory.CreateDirectory(_bucketPath);
-        }
-        _logFilePath = Path.Combine(_bucketPath, "progress.json");
+        _logPath = logPath;
     }
 
     // Called before a page starts saving
@@ -25,15 +18,15 @@ class JsonProgressCallback : IPageSavingCallback
     {
         try
         {
-            var data = new
+            var info = new
             {
-                Event = "PageStartSaving",
+                Event = "Start",
                 PageIndex = args.PageIndex,
                 PageCount = args.PageCount,
                 Timestamp = DateTime.UtcNow
             };
-            string json = JsonSerializer.Serialize(data);
-            File.AppendAllText(_logFilePath, json + Environment.NewLine);
+            string json = JsonSerializer.Serialize(info);
+            File.AppendAllText(_logPath, json + Environment.NewLine);
         }
         catch (Exception ex)
         {
@@ -46,15 +39,15 @@ class JsonProgressCallback : IPageSavingCallback
     {
         try
         {
-            var data = new
+            var info = new
             {
-                Event = "PageEndSaving",
+                Event = "End",
                 PageIndex = args.PageIndex,
                 PageCount = args.PageCount,
                 Timestamp = DateTime.UtcNow
             };
-            string json = JsonSerializer.Serialize(data);
-            File.AppendAllText(_logFilePath, json + Environment.NewLine);
+            string json = JsonSerializer.Serialize(info);
+            File.AppendAllText(_logPath, json + Environment.NewLine);
         }
         catch (Exception ex)
         {
@@ -67,48 +60,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and bucket (directory) path
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Output PDF file
+        string outputPath = "output.pdf";
+
+        // Path to the JSON log file in the simulated cloud bucket
+        string outputFolder = "bucket";
+        string logPath = Path.Combine(outputFolder, "progress.json");
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <bucketDirectoryPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputDiagramPath = args[0];
-        string bucketDirectoryPath = args[1];
-
-        // Guard: verify input diagram file exists
-        if (!File.Exists(inputDiagramPath))
-        {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
-
-        // Guard: verify bucket directory path is provided (will be created if missing)
-        if (string.IsNullOrWhiteSpace(bucketDirectoryPath))
-        {
-            Console.Error.WriteLine("Bucket directory path is invalid.");
-            return;
-        }
+        // Ensure the bucket folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(inputDiagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Prepare PDF save options and assign the progress callback
+            // Set up PDF save options with progress callback
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new JsonProgressCallback(bucketDirectoryPath);
+            pdfOptions.PageSavingCallback = new ProgressCallback(logPath);
 
-            // Define output PDF path (same directory as input, with .pdf extension)
-            string outputPdfPath = Path.ChangeExtension(inputDiagramPath, ".pdf");
-
-            // Save the diagram as PDF while progress is reported via the callback
-            diagram.Save(outputPdfPath, pdfOptions);
+            // Save the diagram as PDF while tracking progress
+            diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

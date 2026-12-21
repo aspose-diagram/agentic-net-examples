@@ -7,74 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length == 0)
+        // Define the input diagram path.
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Please provide a folder path containing diagram files as the first argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string folderPath = args[0];
-
-        // Guard: ensure the folder exists.
-        if (!Directory.Exists(folderPath))
+        try
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
+            // Capture memory usage before loading the diagram.
+            long gcMemoryBefore = GC.GetTotalMemory(true);
+            Process currentProcess = Process.GetCurrentProcess();
+            long privateMemoryBefore = currentProcess.PrivateMemorySize64;
+
+            Console.WriteLine($"Memory before loading: GC={gcMemoryBefore} bytes, Private={privateMemoryBefore} bytes");
+
+            // Load the diagram inside a using block to ensure proper disposal.
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Capture memory usage after loading the diagram.
+                long gcMemoryAfter = GC.GetTotalMemory(true);
+                long privateMemoryAfter = currentProcess.PrivateMemorySize64;
+
+                Console.WriteLine($"Memory after loading: GC={gcMemoryAfter} bytes, Private={privateMemoryAfter} bytes");
+
+                // Output the number of windows in the loaded diagram.
+                int windowCount = diagram.Windows.Count;
+                Console.WriteLine($"Diagram contains {windowCount} window(s).");
+            }
         }
-
-        // Get diagram files with common extensions.
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vsx", ".vtx", ".vssx", ".vstx", ".mmd", ".html" };
-        string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        var diagramFiles = Array.FindAll(files, f => Array.Exists(extensions, e => f.EndsWith(e, StringComparison.OrdinalIgnoreCase)));
-
-        if (diagramFiles.Length == 0)
+        catch (Exception ex)
         {
-            Console.WriteLine("No diagram files found in the specified folder.");
-            return;
-        }
-
-        // Process each diagram file.
-        foreach (string filePath in diagramFiles)
-        {
-            // Guard: ensure the file exists (redundant after GetFiles, but required by rules).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File does not exist: {filePath}");
-                continue;
-            }
-
-            try
-            {
-                // Capture memory usage before loading.
-                long memoryBefore = Process.GetCurrentProcess().PrivateMemorySize64;
-
-                // Load the diagram.
-                using (Diagram diagram = new Diagram(filePath))
-                {
-                    // Capture memory usage after loading.
-                    long memoryAfter = Process.GetCurrentProcess().PrivateMemorySize64;
-
-                    // Calculate memory delta.
-                    long memoryDelta = memoryAfter - memoryBefore;
-
-                    // Count windows in the diagram.
-                    int windowCount = diagram.Windows.Count;
-
-                    // Output results.
-                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
-                    Console.WriteLine($"  Windows: {windowCount}");
-                    Console.WriteLine($"  Memory before load: {memoryBefore:N0} bytes");
-                    Console.WriteLine($"  Memory after load : {memoryAfter:N0} bytes");
-                    Console.WriteLine($"  Memory increase   : {memoryDelta:N0} bytes");
-                    Console.WriteLine();
-                }
-            }
-            catch (Exception ex)
-            {
-                // Log any errors that occur during loading or processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+            // Log any errors that occur during loading or measurement.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

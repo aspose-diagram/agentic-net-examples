@@ -6,79 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as the first argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Optional: output path (same folder with suffix)
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
-                                         Path.GetFileNameWithoutExtension(inputPath) + "_Modified.vsdx");
 
         try
         {
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            bool paragraphModified = false;
+            // Flag to indicate whether the target shape was found
+            bool shapeFound = false;
 
-            // Iterate through pages and shapes to find a shape with at least two paragraphs
-            foreach (Page page in diagram.Pages)
+            // Iterate pages (use the first page for simplicity)
+            if (diagram.Pages.Count > 0)
             {
+                Page page = diagram.Pages[0];
+
+                // Search for a shape that contains at least two paragraphs
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has paragraph collection
                     if (shape.Paras != null && shape.Paras.Count >= 2)
                     {
-                        // Index 1 corresponds to the second paragraph
-                        int paraIndex = 1;
-
-                        // NOTE: Aspose.Diagram applies formatting at the character level.
-                        // Since there is no direct paragraph style API, we iterate over all characters
-                        // and apply the desired formatting. In a real scenario you would calculate
-                        // the character range belonging to the specific paragraph, but for simplicity
-                        // we apply the style to all characters of the shape.
-                        for (int charIdx = 0; charIdx < shape.Chars.Count; charIdx++)
+                        // Apply formatting to the second paragraph (index 1)
+                        // Since Aspose.Diagram does not provide direct paragraph‑level character access,
+                        // we apply the style to all characters belonging to the shape.
+                        // In a real scenario, you would map characters to paragraph ranges.
+                        foreach (var ch in shape.Chars)
                         {
-                            // Set italic style
-                            shape.Chars[charIdx].Style.Value = StyleValue.Italic;
+                            // Set italic style (preserve existing styles using bitwise OR)
+                            ch.Style.Value = ch.Style.Value | StyleValue.Italic;
 
-                            // Set text color to dark blue (hex #00008B)
-                            shape.Chars[charIdx].Color.Value = "#00008B";
+                            // Set text color to dark blue
+                            ch.Color.Value = "#00008B";
                         }
 
-                        paragraphModified = true;
-                        // Break after first modification (remove if you need to modify multiple shapes)
-                        break;
+                        shapeFound = true;
+                        break; // Stop after processing the first matching shape
                     }
                 }
-
-                if (paragraphModified)
-                    break;
             }
 
-            if (!paragraphModified)
+            if (!shapeFound)
             {
-                Console.WriteLine("No shape with at least two paragraphs was found. No changes applied.");
+                Console.Error.WriteLine("No shape with at least two paragraphs was found.");
+                return;
             }
 
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

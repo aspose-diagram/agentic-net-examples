@@ -7,41 +7,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, source shape ID, target shape ID
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <sourceShapeId> <targetShapeId>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string sourceIdStr = args[2];
-        string targetIdStr = args[3];
-
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape IDs
-        if (!long.TryParse(sourceIdStr, out long sourceShapeId))
-        {
-            Console.Error.WriteLine($"Invalid source shape ID: {sourceIdStr}");
-            return;
-        }
-
-        if (!long.TryParse(targetIdStr, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Invalid target shape ID: {targetIdStr}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Ensure the diagram has at least one page
@@ -51,60 +30,47 @@ class Program
                     return;
                 }
 
-                // Work with the first page (adjust as needed)
+                // Work with the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve source and target shapes by ID
-                Shape sourceShape = page.Shapes.GetShape((int)sourceShapeId);
-                Shape targetShape = page.Shapes.GetShape((int)targetShapeId);
-
-                if (sourceShape == null)
+                // Ensure there are at least two shapes to copy formatting between
+                if (page.Shapes.Count < 2)
                 {
-                    Console.Error.WriteLine($"Source shape with ID {sourceShapeId} not found.");
+                    Console.Error.WriteLine("The page does not contain enough shapes to perform the copy.");
                     return;
                 }
 
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Target shape with ID {targetShapeId} not found.");
-                    return;
-                }
+                // Retrieve the source and target shapes (first two shapes on the page)
+                Shape sourceShape = page.Shapes.GetShape(page.Shapes[0].ID);
+                Shape targetShape = page.Shapes.GetShape(page.Shapes[1].ID);
 
-                // -----------------------------------------------------------------
-                // Copy TextBlock formatting properties from source to target shape
-                // -----------------------------------------------------------------
-
-                // Margins
+                // Copy TextBlock formatting from source to target
+                // Left margin
                 targetShape.TextBlock.LeftMargin.Value = sourceShape.TextBlock.LeftMargin.Value;
+                // Right margin
                 targetShape.TextBlock.RightMargin.Value = sourceShape.TextBlock.RightMargin.Value;
+                // Top margin
                 targetShape.TextBlock.TopMargin.Value = sourceShape.TextBlock.TopMargin.Value;
+                // Bottom margin
                 targetShape.TextBlock.BottomMargin.Value = sourceShape.TextBlock.BottomMargin.Value;
-
-                // Text direction (horizontal/vertical)
+                // Text direction
                 targetShape.TextBlock.TextDirection.Value = sourceShape.TextBlock.TextDirection.Value;
-
-                // Vertical alignment within the text block
+                // Vertical alignment
                 targetShape.TextBlock.VerticalAlign.Value = sourceShape.TextBlock.VerticalAlign.Value;
-
-                // Background color (stored as a formula string)
+                // Background color (uses Ufe.F string format)
                 targetShape.TextBlock.TextBkgnd.Ufe.F = sourceShape.TextBlock.TextBkgnd.Ufe.F;
-
-                // Background transparency (percentage)
+                // Background transparency
                 targetShape.TextBlock.TextBkgndTrans.Value = sourceShape.TextBlock.TextBkgndTrans.Value;
-
-                // Default tab stop (in inches)
+                // Default tab stop
                 targetShape.TextBlock.DefaultTabStop.Value = sourceShape.TextBlock.DefaultTabStop.Value;
 
-                // -----------------------------------------------------------------
                 // Save the modified diagram
-                // -----------------------------------------------------------------
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Text block formatting copied successfully. Output saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -2,89 +2,90 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Drawing.Imaging;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for BMP images
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: input file must exist
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: output folder must exist (create if missing)
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through each page in the diagram
-            for (int i = 0; i < diagram.Pages.Count; i++)
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the current page
-                Page page = diagram.Pages[i];
-
-                // Retrieve page width in inches
-                double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
-
-                // Define desired output width in pixels
-                const int targetWidthPixels = 800;
-
-                // Set a base resolution (DPI) for the exported image
-                const float resolutionDpi = 96f;
-
-                // Calculate scale factor to achieve the target width while preserving aspect ratio
-                // Scale = targetWidth / (pageWidthInches * resolution)
-                float scale = (float)(targetWidthPixels / (pageWidthInches * resolutionDpi));
-
-                // Configure image save options for BMP format
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Bmp)
+                // Iterate through each page in the diagram
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Export only the current page
-                    PageIndex = i,
-                    PageCount = 1,
-                    // Set resolution and scaling
-                    Resolution = resolutionDpi,
-                    Scale = scale
-                };
+                    // Define BMP file path for the current page
+                    string bmpPath = Path.Combine(outputFolder, $"page_{i + 1}.bmp");
 
-                // Build output file path
-                string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.bmp");
+                    // Export the current page to BMP
+                    try
+                    {
+                        ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Bmp);
+                        imgOptions.PageIndex = i;
+                        imgOptions.PageCount = 1;
+                        diagram.Save(bmpPath, imgOptions);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Failed to export page {i + 1} to BMP: {ex.Message}");
+                        continue;
+                    }
 
-                // Save the page as a BMP image with the calculated scaling
-                diagram.Save(outputPath, saveOptions);
+                    // Resize the exported BMP to a width of 800 pixels while maintaining aspect ratio
+                    try
+                    {
+                        using (Aspose.Drawing.Image originalImage = Aspose.Drawing.Image.FromFile(bmpPath))
+                        {
+                            int originalWidth = originalImage.Width;
+                            int originalHeight = originalImage.Height;
 
-                Console.WriteLine($"Exported page {i + 1} to {outputPath}");
+                            // Resize only if the width is not already 800 pixels
+                            if (originalWidth != 800)
+                            {
+                                float scale = 800f / originalWidth;
+                                int newHeight = (int)(originalHeight * scale);
+
+                                // Create a new bitmap with the target dimensions
+                                using (Aspose.Drawing.Bitmap resizedBitmap = new Aspose.Drawing.Bitmap(800, newHeight))
+                                {
+                                    // Draw the original image onto the resized bitmap
+                                    using (Aspose.Drawing.Graphics graphics = Aspose.Drawing.Graphics.FromImage(resizedBitmap))
+                                    {
+                                        graphics.DrawImage(originalImage, 0, 0, 800, newHeight);
+                                    }
+
+                                    // Overwrite the original BMP file with the resized image
+                                    resizedBitmap.Save(bmpPath, Aspose.Drawing.Imaging.ImageFormat.Bmp);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Failed to resize BMP for page {i + 1}: {ex.Message}");
+                    }
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

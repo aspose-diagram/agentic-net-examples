@@ -6,70 +6,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path (first command‑line argument or default).
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output Visio file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the file exists before proceeding.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found -> {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram contains at least one page.
-            if (diagram.Pages.Count == 0)
+            // Load the diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("Error: Diagram contains no pages.");
-                return;
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
+                }
+
+                // Work with the first page
+                Page page = diagram.Pages[0];
+
+                // Find the first non‑deleted shape on the page
+                Shape targetShape = null;
+                foreach (Shape shp in page.Shapes)
+                {
+                    if (shp.Del == BOOL.False)
+                    {
+                        targetShape = shp;
+                        break;
+                    }
+                }
+
+                if (targetShape == null)
+                {
+                    Console.Error.WriteLine("No non‑deleted shapes found on the first page.");
+                    return;
+                }
+
+                // Desired rotation angle in degrees
+                double desiredAngle = 45.0;
+
+                // Apply rotation using SetAngle
+                targetShape.SetAngle(desiredAngle);
+
+                // Read back the Angle cell value from the shape's XForm
+                double actualAngle = targetShape.XForm.Angle.Value;
+
+                // Output verification results
+                Console.WriteLine($"Desired angle: {desiredAngle} degrees");
+                Console.WriteLine($"Actual angle read from shape: {actualAngle} degrees");
+
+                // Simple verification check
+                if (Math.Abs(actualAngle - desiredAngle) > 0.001)
+                {
+                    throw new Exception("Angle verification failed: the shape's Angle cell does not match the set value.");
+                }
+                else
+                {
+                    Console.WriteLine("Angle verification succeeded.");
+                }
+
+                // Save the modified diagram (optional)
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            // Access the first page.
-            Page page = diagram.Pages[0];
-
-            // Ensure the page contains at least one shape.
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("Error: First page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the page.
-            Shape shape = page.Shapes[0];
-
-            // Define the desired rotation angle in degrees.
-            double desiredAngle = 45.0;
-
-            // Rotate the shape using the SetAngle method.
-            shape.SetAngle(desiredAngle);
-
-            // Read back the Angle cell value from the shape's XForm section.
-            double actualAngle = shape.XForm.Angle.Value;
-
-            // Verify that the angle was set correctly (allowing a tiny tolerance).
-            const double tolerance = 0.001;
-            if (Math.Abs(actualAngle - desiredAngle) <= tolerance)
-            {
-                Console.WriteLine($"Success: Shape rotation verified. Angle = {actualAngle} degrees.");
-            }
-            else
-            {
-                Console.WriteLine($"Failure: Expected angle {desiredAngle}°, but found {actualAngle}°.");
-            }
-
-            // Optional: Save the modified diagram to a new file for visual confirmation.
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output_modified.vsdx");
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

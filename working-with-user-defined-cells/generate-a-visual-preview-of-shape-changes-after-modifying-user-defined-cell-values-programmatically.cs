@@ -7,77 +7,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPreviewPng> [UserCellName] [NewValue]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output modified Visio file path
+        string outputDiagramPath = "output_modified.vsdx";
+        // Output preview image path
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string userCellName = args.Length >= 3 ? args[2] : "MyUserCell";
-        string newValue = args.Length >= 4 ? args[3] : "Modified";
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to modify the specified user-defined cell.
-            foreach (Page page in diagram.Pages)
+            // Iterate through all pages and shapes
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has a Users collection.
-                    if (shape.Users == null)
-                        continue;
+                    if (shape == null) continue;
 
-                    bool cellFound = false;
+                    bool found = false;
 
-                    // Search for an existing user-defined cell with the given name.
-                    foreach (User user in shape.Users)
+                    // Search for an existing user-defined cell named "MyCustomCell"
+                    for (int i = 0; i < shape.Users.Count; i++)
                     {
-                        if (string.Equals(user.Name, userCellName, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(user.NameU, userCellName, StringComparison.OrdinalIgnoreCase))
+                        User user = shape.Users[i];
+                        if (user != null && user.Name == "MyCustomCell")
                         {
-                            // Update the cell's value.
-                            user.Value.Val = newValue;
-                            cellFound = true;
+                            // Modify the cell value
+                            user.Value.Val = "ModifiedValue";
+                            found = true;
                             break;
                         }
                     }
 
-                    // If the cell does not exist, create and add it.
-                    if (!cellFound)
+                    // If the cell does not exist, add a new one
+                    if (!found)
                     {
                         User newUser = new User();
-                        newUser.Name = userCellName;
-                        newUser.Value.Val = newValue;
-                        // Prompt is optional; leave empty.
-                        newUser.Prompt.Value = string.Empty;
+                        newUser.Name = "MyCustomCell";
+                        newUser.Value.Val = "NewValue";
                         shape.Users.Add(newUser);
                     }
                 }
             }
 
-            // Save a visual preview of the modified diagram as a PNG image.
-            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-            diagram.Save(outputPath, pngOptions);
+            // Save the modified diagram
+            diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
 
-            Console.WriteLine($"Preview image saved to: {outputPath}");
+            // Generate a visual preview (PNG image) of the modified diagram
+            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+            diagram.Save(outputPath, imgOptions);
+
+            Console.WriteLine("Diagram modified and preview image generated successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

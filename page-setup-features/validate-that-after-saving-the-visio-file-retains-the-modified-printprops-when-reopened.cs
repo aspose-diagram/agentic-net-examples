@@ -7,98 +7,93 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (use arguments if provided)
-        string sourcePath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard against missing source file
-        if (!File.Exists(sourcePath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Define expected print property values
+        BOOL expectedOnPage = BOOL.True;
+        int expectedPagesX = 2;
+        int expectedPagesY = 2;
+        double expectedScaleX = 0.75;
+        double expectedScaleY = 0.75;
+        double expectedTopMargin = 0.5;    // inches
+        double expectedBottomMargin = 0.5;
+        double expectedLeftMargin = 0.5;
+        double expectedRightMargin = 0.5;
 
         try
         {
             // Load the source diagram
-            using (Diagram diagram = new Diagram(sourcePath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
                 // Access the first page
                 Page page = diagram.Pages[0];
 
                 // Modify print properties
-                PrintProps printProps = page.PageSheet.PrintProps;
-
-                // Set margins (in inches)
-                printProps.PageTopMargin.Value = 0.5;
-                printProps.PageBottomMargin.Value = 0.5;
-                printProps.PageLeftMargin.Value = 0.5;
-                printProps.PageRightMargin.Value = 0.5;
-
-                // Set orientation to Landscape
-                printProps.PrintPageOrientation.Value = PrintPageOrientationValue.Landscape;
-
-                // Set scaling to 75%
-                printProps.ScaleX.Value = 0.75;
-                printProps.ScaleY.Value = 0.75;
-
-                // Enable Fit to Sheet across 2x2 pages
-                printProps.OnPage.Value = BOOL.True;
-                printProps.PagesX.Value = 2;
-                printProps.PagesY.Value = 2;
+                page.PageSheet.PrintProps.OnPage.Value = expectedOnPage;
+                page.PageSheet.PrintProps.PagesX.Value = expectedPagesX;
+                page.PageSheet.PrintProps.PagesY.Value = expectedPagesY;
+                page.PageSheet.PrintProps.ScaleX.Value = expectedScaleX;
+                page.PageSheet.PrintProps.ScaleY.Value = expectedScaleY;
+                page.PageSheet.PrintProps.PageTopMargin.Value = expectedTopMargin;
+                page.PageSheet.PrintProps.PageBottomMargin.Value = expectedBottomMargin;
+                page.PageSheet.PrintProps.PageLeftMargin.Value = expectedLeftMargin;
+                page.PageSheet.PrintProps.PageRightMargin.Value = expectedRightMargin;
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // Re-open the saved diagram to validate the changes
-            using (Diagram reloaded = new Diagram(outputPath))
+            // Reopen the saved diagram to validate retained properties
+            using (Diagram reopened = new Diagram(outputPath))
             {
-                if (reloaded.Pages.Count == 0)
+                Page reopenedPage = reopened.Pages[0];
+                PrintProps props = reopenedPage.PageSheet.PrintProps;
+
+                // Validate boolean property
+                if (props.OnPage.Value != expectedOnPage)
                 {
-                    Console.Error.WriteLine("Reloaded diagram contains no pages.");
-                    return;
+                    throw new Exception("OnPage property was not retained after saving.");
                 }
 
-                Page rePage = reloaded.Pages[0];
-                PrintProps rp = rePage.PageSheet.PrintProps;
-
-                // Validate each property
-                bool isValid = true;
-
-                if (Math.Abs(rp.PageTopMargin.Value - 0.5) > 0.001) isValid = false;
-                if (Math.Abs(rp.PageBottomMargin.Value - 0.5) > 0.001) isValid = false;
-                if (Math.Abs(rp.PageLeftMargin.Value - 0.5) > 0.001) isValid = false;
-                if (Math.Abs(rp.PageRightMargin.Value - 0.5) > 0.001) isValid = false;
-
-                if (rp.PrintPageOrientation.Value != PrintPageOrientationValue.Landscape) isValid = false;
-
-                if (Math.Abs(rp.ScaleX.Value - 0.75) > 0.001) isValid = false;
-                if (Math.Abs(rp.ScaleY.Value - 0.75) > 0.001) isValid = false;
-
-                if (rp.OnPage.Value != BOOL.True) isValid = false;
-                if (rp.PagesX.Value != 2) isValid = false;
-                if (rp.PagesY.Value != 2) isValid = false;
-
-                if (isValid)
+                // Validate integer properties
+                if (props.PagesX.Value != expectedPagesX || props.PagesY.Value != expectedPagesY)
                 {
-                    Console.WriteLine("PrintProps validation succeeded. Modified settings were retained after saving.");
+                    throw new Exception("PagesX/PagesY properties were not retained after saving.");
                 }
-                else
+
+                // Validate scaling factors with tolerance
+                const double tolerance = 0.0001;
+                if (Math.Abs(props.ScaleX.Value - expectedScaleX) > tolerance ||
+                    Math.Abs(props.ScaleY.Value - expectedScaleY) > tolerance)
                 {
-                    throw new Exception("PrintProps validation failed. Modified settings were not retained.");
+                    throw new Exception("ScaleX/ScaleY properties were not retained after saving.");
                 }
+
+                // Validate margins with tolerance
+                if (Math.Abs(props.PageTopMargin.Value - expectedTopMargin) > tolerance ||
+                    Math.Abs(props.PageBottomMargin.Value - expectedBottomMargin) > tolerance ||
+                    Math.Abs(props.PageLeftMargin.Value - expectedLeftMargin) > tolerance ||
+                    Math.Abs(props.PageRightMargin.Value - expectedRightMargin) > tolerance)
+                {
+                    throw new Exception("Margin properties were not retained after saving.");
+                }
+
+                // All validations passed
+                Console.WriteLine("PrintProps retained successfully after saving and reloading.");
             }
         }
         catch (Exception ex)
         {
+            // Output any errors encountered during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

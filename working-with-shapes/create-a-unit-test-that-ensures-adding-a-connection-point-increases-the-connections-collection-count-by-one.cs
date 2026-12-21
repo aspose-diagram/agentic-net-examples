@@ -6,67 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to an existing Visio file used for the test
-        string diagramPath = "sample.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        // Guard to ensure the input file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the file
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the first page (assumes at least one page exists)
-            Page page = diagram.Pages[0];
-
-            // Find the first non‑deleted shape on the page
-            Shape targetShape = null;
-            foreach (Shape s in page.Shapes)
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
             {
-                if (s.Del == BOOL.False)
-                {
-                    targetShape = s;
-                    break;
-                }
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine("No non‑deleted shape found on the first page.");
+                Console.Error.WriteLine("Diagram contains no pages.");
                 return;
             }
 
-            // Record the connection count before adding a new connection point
-            int countBefore = targetShape.Connections.Count;
+            // Work with the first page
+            Page page = diagram.Pages[0];
 
-            // Create a new connection point and add it to the shape
-            Connection newConnection = new Connection();
-            targetShape.Connections.Add(newConnection);
+            // Add a rectangle shape to the page
+            // Parameters: pinX, pinY, width, height, master name, isCalculate
+            long shapeId = page.AddShape(2.0, 2.0, 1.0, 1.0, "Rectangle", false);
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-            // Record the connection count after the addition
-            int countAfter = targetShape.Connections.Count;
+            // Record the initial number of connection points
+            int initialCount = shape.Connections.Count;
 
-            // Verify that the count increased by exactly one
-            if (countAfter != countBefore + 1)
+            // Create a new connection point
+            Connection cp = new Connection();
+            cp.X.Ufe.F = "Width*0.5";
+            cp.Y.Ufe.F = "Height*0";
+
+            // Add the connection point to the shape
+            shape.Connections.Add(cp);
+
+            // Verify that the connections count increased by one
+            int newCount = shape.Connections.Count;
+            if (newCount != initialCount + 1)
             {
-                throw new Exception($"Connection count mismatch. Expected {countBefore + 1}, but got {countAfter}.");
+                throw new Exception($"Connection point count mismatch. Expected {initialCount + 1}, but got {newCount}.");
             }
 
-            Console.WriteLine("Test passed: Adding a connection point increased the Connections count by one.");
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+
+            // Indicate success
+            Console.WriteLine("Test passed: connection point added successfully.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors encountered during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

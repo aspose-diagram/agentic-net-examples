@@ -6,59 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: VsdToCsvConverter <input_folder_path>");
-            return;
-        }
+        // Input folder containing VSD files
+        string inputFolder = "input";
+        // Output folder for generated CSV files
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-
-        // Verify that the input folder exists.
+        // Verify the input folder exists
         if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine($"Error: The folder \"{inputFolder}\" does not exist.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Get all .vsd files in the specified folder.
-        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd", SearchOption.TopDirectoryOnly);
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        if (vsdFiles.Length == 0)
-        {
-            Console.WriteLine("No VSD files found in the specified folder.");
-            return;
-        }
+        // Get all VSD files in the input folder
+        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd");
 
-        // Process each VSD file.
         foreach (string vsdPath in vsdFiles)
         {
-            // Guard against missing file (should not happen as we just enumerated them).
-            if (!File.Exists(vsdPath))
-            {
-                Console.Error.WriteLine($"Skipping missing file: {vsdPath}");
-                continue;
-            }
+            // Determine the CSV output file path
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(vsdPath);
+            string csvPath = Path.Combine(outputFolder, fileNameWithoutExt + ".csv");
 
             try
             {
-                // Load the Visio diagram.
+                // Load the Visio diagram
                 Diagram diagram = new Diagram(vsdPath);
 
-                // Determine output CSV file path (same name, .csv extension, placed in same folder).
-                string csvFileName = Path.GetFileNameWithoutExtension(vsdPath) + ".csv";
-                string csvPath = Path.Combine(inputFolder, csvFileName);
-
-                // Save the diagram as CSV.
+                // Save the diagram as CSV
                 diagram.Save(csvPath, SaveFileFormat.Csv);
-
-                Console.WriteLine($"Successfully converted \"{Path.GetFileName(vsdPath)}\" to \"{csvFileName}\".");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during loading or saving.
-                Console.Error.WriteLine($"Error processing file \"{vsdPath}\": {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{vsdPath}': {ex.Message}");
             }
         }
     }

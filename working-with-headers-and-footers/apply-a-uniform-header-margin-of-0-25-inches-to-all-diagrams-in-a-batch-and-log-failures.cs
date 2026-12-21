@@ -6,69 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder containing diagrams.
-        string folderPath;
-        if (args.Length > 0)
-        {
-            folderPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the folder path containing Visio diagrams: ");
-            folderPath = Console.ReadLine();
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed files
+        string outputFolder = "output";
 
-        // Guard: folder must exist.
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Define supported Visio file extensions.
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vssx", ".vstx", ".vss", ".vst", ".vssm", ".vstm", ".vsdm" };
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Collect all matching files.
-        var diagramFiles = Directory.GetFiles(folderPath);
-        int processedCount = 0;
-        int failedCount = 0;
+        // Get all Visio files in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        foreach (var filePath in diagramFiles)
+        foreach (string inputPath in visioFiles)
         {
-            // Process only supported extensions.
-            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                continue;
-
-            // Guard: file must exist (redundant but per rule).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load diagram inside a using block.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Set uniform header margin to 0.25 inches.
+                    // Set uniform header margin to 0.25 inches
                     diagram.HeaderFooter.HeaderMargin.Value = 0.25;
 
-                    // Save the diagram back to the same file (overwrites original).
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
-                }
+                    // Prepare output file path (same file name in output folder)
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
-                processedCount++;
+                    // Save the updated diagram
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
             catch (Exception ex)
             {
-                // Log any failure for this file.
-                Console.Error.WriteLine($"Failed to process '{filePath}': {ex.Message}");
-                failedCount++;
+                // Log any failures for this file
+                Console.Error.WriteLine($"Failed to process '{inputPath}': {ex.Message}");
             }
         }
-
-        // Summary output.
-        Console.WriteLine($"Processing completed. Successfully updated: {processedCount}, Failed: {failedCount}");
     }
 }

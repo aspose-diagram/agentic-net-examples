@@ -1,10 +1,8 @@
 using System;
 using System.IO;
 using System.Data;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Manipulation;
-using Aspose.Diagram.Saving;
 
 class Program
 {
@@ -12,96 +10,92 @@ class Program
     {
         // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-
         // Output Visio file path
         string outputPath = "output.vsdx";
 
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+
         try
         {
-            // Load the diagram inside a using block
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Simulate a SQL Server query result using an in‑memory DataTable.
-                // In a real scenario you would use ADO.NET like:
+                // Access the first page (or create one if none exist)
+                Page page;
+                if (diagram.Pages.Count > 0)
+                {
+                    page = diagram.Pages[0];
+                }
+                else
+                {
+                    // Create a new blank page and add it to the diagram
+                    page = new Page();
+                    diagram.Pages.Add(page);
+                }
+
+                // -----------------------------------------------------------------
+                // Simulate retrieving data from a SQL Server database.
+                // In a real scenario you would use System.Data.SqlClient like:
                 //   using (SqlConnection conn = new SqlConnection(connectionString))
                 //   {
                 //       conn.Open();
-                //       using (SqlCommand cmd = new SqlCommand(query, conn))
-                //       using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                //       {
-                //           DataTable dt = new DataTable();
-                //           da.Fill(dt);
-                //           // use dt below
-                //       }
+                //       SqlCommand cmd = new SqlCommand(query, conn);
+                //       SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                //       DataTable dt = new DataTable();
+                //       adapter.Fill(dt);
                 //   }
-                // ------------------------------------------------------------
-                DataTable queryResult = GetSampleData();
+                // -----------------------------------------------------------------
+                DataTable dataTable = new DataTable();
+                dataTable.Columns.Add("Id", typeof(int));
+                dataTable.Columns.Add("Name", typeof(string));
+                dataTable.Columns.Add("Value", typeof(string));
 
-                // Choose the first page (index 0) for adding shapes
-                int pageIndex = 0;
-                Page page = diagram.Pages[pageIndex];
+                // Sample rows
+                dataTable.Rows.Add(1, "First Item", "A");
+                dataTable.Rows.Add(2, "Second Item", "B");
+                dataTable.Rows.Add(3, "Third Item", "C");
 
-                // Positioning variables for new shapes
+                // Starting coordinates for shape placement (in inches)
                 double startX = 1.0;
                 double startY = 1.0;
-                double offsetY = 2.0;
+                double offsetX = 2.5; // horizontal distance between shapes
+                double offsetY = 1.5; // vertical distance between rows
 
-                // Keep track of created shape IDs for later connection
-                List<long> createdShapeIds = new List<long>();
-
-                // Iterate over each row and create a rectangle shape with the row data
-                foreach (DataRow row in queryResult.Rows)
+                // Iterate over each data row and create a rectangle shape with the data
+                int rowIndex = 0;
+                foreach (DataRow row in dataTable.Rows)
                 {
-                    string name = row["Name"].ToString();
+                    // Calculate position for the current shape
+                    double posX = startX + (rowIndex % 5) * offsetX;
+                    double posY = startY + (rowIndex / 5) * offsetY;
 
-                    // Add a rectangle shape; diagram.AddShape returns the shape ID (long)
-                    long shapeId = diagram.AddShape(startX, startY, "Rectangle", pageIndex);
-
-                    // Retrieve the shape object to modify its properties
+                    // Add a rectangle shape using the built‑in master "Rectangle"
+                    // The fourth parameter (isCalculate) must be a bool, not an int
+                    long shapeId = page.AddShape(posX, posY, "Rectangle", false);
                     Shape shape = page.Shapes.GetShape(shapeId);
 
-                    // Clear any existing text and set the shape's text to the value from the query
+                    // Clear any existing text and add the "Name" column value
                     shape.Text.Value.Clear();
-                    shape.Text.Value.Add(new Txt(name));
+                    shape.Text.Value.Add(new Txt(row["Name"].ToString()));
 
-                    // Store the shape ID for later connector creation
-                    createdShapeIds.Add(shapeId);
-
-                    // Move down for the next shape
-                    startY += offsetY;
-                }
-
-                // If more than one shape was created, connect them sequentially
-                if (createdShapeIds.Count > 1)
-                {
-                    for (int i = 0; i < createdShapeIds.Count - 1; i++)
+                    // Optionally store the Id in the shape's comment (Misc.Comment)
+                    if (shape.Misc != null && shape.Misc.Comment != null)
                     {
-                        // Add a dynamic connector shape
-                        long connectorId = diagram.AddShape(0, 0, "Dynamic connector", pageIndex);
-                        Shape connector = page.Shapes.GetShape(connectorId);
-
-                        // Connect the current shape to the next shape using the connector
-                        page.ConnectShapesViaConnector(
-                            createdShapeIds[i],
-                            ConnectionPointPlace.Bottom,
-                            createdShapeIds[i + 1],
-                            ConnectionPointPlace.Top,
-                            connectorId);
+                        shape.Misc.Comment.Value = $"RecordId:{row["Id"]}";
                     }
+
+                    rowIndex++;
                 }
 
-                // Save the modified diagram to the output file (VSDX format)
+                // Refresh the diagram to ensure any data‑related changes are applied
+                diagram.Refresh();
+
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
@@ -110,16 +104,5 @@ class Program
             // Write any errors to the error stream
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
-    }
-
-    // Helper method to create a sample DataTable mimicking a SQL query result
-    static DataTable GetSampleData()
-    {
-        DataTable table = new DataTable();
-        table.Columns.Add("Name", typeof(string));
-        table.Rows.Add("Alice");
-        table.Rows.Add("Bob");
-        table.Rows.Add("Charlie");
-        return table;
     }
 }

@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -38,34 +32,26 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Process only shapes with a solid line (LinePattern value 0)
-                    // In Visio, a LinePattern of 0 represents a solid line.
-                    if (shape.Line.LinePattern.Value != 0)
+                    // Ensure the shape has a Line section and a LinePattern cell
+                    if (shape.Line == null || shape.Line.LinePattern == null)
                         continue;
 
-                    // At this point, the shape has a solid line.
-                    // Iterate through its geometries for further customization.
-                    for (int i = 0; i < shape.Geoms.Count; i++)
+                    // Process only shapes with solid line pattern
+                    if (shape.Line.LinePattern.Value == LinePatternValue.Solid)
                     {
-                        // Cast the geometry object to Geom
-                        Geom geom = (Geom)shape.Geoms[i];
-
-                        // Example customization: set the shape's fill foreground color to red.
-                        // This demonstrates processing of the geometry; actual geometry-specific
-                        // modifications would depend on the required scenario.
-                        shape.Fill.FillForegnd.Value = "#FF0000";
+                        // Example customization: set line weight and line color
+                        shape.Line.LineWeight.Value = 0.05; // inches
+                        shape.Line.LineColor.Value = "#FF0000"; // red
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram processed and saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

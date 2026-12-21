@@ -7,67 +7,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument should be "hide" or "show", followed by at least one diagram file path.
-        if (args.Length < 2)
+        // Input diagram files
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Output image files (exported with synchronized comment visibility)
+        string outputPath = "output1.png";
+        string outputSecondPath = "output2.png";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <hide|show> <diagramPath1> [<diagramPath2> ...]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(secondPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
-        // Determine desired comment visibility based on the first argument.
-        bool exportComments;
-        if (args[0].Equals("hide", StringComparison.OrdinalIgnoreCase))
+        try
         {
-            exportComments = false;
-        }
-        else if (args[0].Equals("show", StringComparison.OrdinalIgnoreCase))
-        {
-            exportComments = true;
-        }
-        else
-        {
-            Console.Error.WriteLine("First argument must be either 'hide' or 'show' to set comment visibility.");
-            return;
-        }
+            // Define export options with comment visibility enabled
+            ImageSaveOptions exportOptions = new ImageSaveOptions(SaveFileFormat.Png);
+            exportOptions.IsExportComments = true; // Ensure comments are exported
 
-        // Process each diagram file supplied after the visibility flag.
-        for (int i = 1; i < args.Length; i++)
-        {
-            string diagramPath = args[i];
-
-            // Guard: ensure the file exists before attempting to load.
-            if (!File.Exists(diagramPath))
+            // Process the first diagram
+            using (Diagram diagram1 = new Diagram(inputPath))
             {
-                Console.Error.WriteLine($"File not found: {diagramPath}");
-                continue;
+                // Save the diagram as an image using the shared export options
+                diagram1.Save(outputPath, exportOptions);
             }
 
-            try
+            // Process the second diagram
+            using (Diagram diagram2 = new Diagram(secondPath))
             {
-                // Load the diagram inside a using block as required by the API.
-                using (Diagram diagram = new Diagram(diagramPath))
-                {
-                    // Configure export options to apply the desired comment visibility.
-                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                    saveOptions.IsExportComments = exportComments;
-
-                    // Build output file name (same folder, suffix indicating visibility).
-                    string directory = Path.GetDirectoryName(diagramPath) ?? string.Empty;
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(diagramPath);
-                    string suffix = exportComments ? "_withComments" : "_noComments";
-                    string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}{suffix}.png");
-
-                    // Save the diagram as PNG with the specified options.
-                    diagram.Save(outputPath, saveOptions);
-
-                    Console.WriteLine($"Exported diagram with comment visibility '{(exportComments ? "shown" : "hidden")}': {outputPath}");
-                }
+                // Save the diagram as an image using the same export options
+                diagram2.Save(outputSecondPath, exportOptions);
             }
-            catch (Exception ex)
-            {
-                // Log any errors that occur during processing of the current diagram.
-                Console.Error.WriteLine($"Error processing '{diagramPath}': {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

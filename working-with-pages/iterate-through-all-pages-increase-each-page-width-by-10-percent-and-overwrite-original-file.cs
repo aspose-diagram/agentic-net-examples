@@ -6,34 +6,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Define input file path.
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(filePath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(filePath))
+            // Load the Visio diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page and increase its width by 10 percent.
+                // Iterate through each page in the diagram.
                 foreach (Page page in diagram.Pages)
                 {
                     // Retrieve the current page width (in inches).
                     double currentWidth = page.PageSheet.PageProps.PageWidth.Value;
 
-                    // Calculate the new width (increase by 10%).
+                    // Increase the width by 10 percent.
                     double newWidth = currentWidth * 1.10;
 
                     // Apply the new width back to the page.
@@ -41,13 +35,13 @@ class Program
                 }
 
                 // Overwrite the original file with the updated diagram.
-                diagram.Save(filePath, SaveFileFormat.Vsdx);
+                diagram.Save(inputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

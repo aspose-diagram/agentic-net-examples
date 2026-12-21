@@ -6,23 +6,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define temporary output path
-        string tempPath = Path.Combine(Path.GetTempPath(), "temp_page_size_test.vsdx");
 
         // Desired new page dimensions (in inches)
         double newWidth = 8.27;   // A4 width
@@ -33,15 +26,21 @@ class Program
             // Load the original diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Access the first page (index 0)
-            Page page = diagram.Pages[0];
+            // Change size of the first page
+            if (diagram.Pages.Count > 0)
+            {
+                Page page = diagram.Pages[0];
+                page.PageSheet.PageProps.PageWidth.Value = newWidth;
+                page.PageSheet.PageProps.PageHeight.Value = newHeight;
+            }
+            else
+            {
+                Console.Error.WriteLine("Diagram contains no pages.");
+                return;
+            }
 
-            // Change page size using PageProps
-            page.PageSheet.PageProps.PageWidth.Value = newWidth;
-            page.PageSheet.PageProps.PageHeight.Value = newHeight;
-
-            // Save the modified diagram to a temporary file
-            diagram.Save(tempPath, SaveFileFormat.Vsdx);
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
@@ -49,54 +48,40 @@ class Program
             return;
         }
 
-        // Verify that the changes persisted after reopening
         try
         {
-            // Re-open the saved diagram
-            Diagram reopenedDiagram = new Diagram(tempPath);
+            // Re-open the saved diagram to verify persistence
+            Diagram reopenedDiagram = new Diagram(outputPath);
 
-            // Access the first page again
-            Page reopenedPage = reopenedDiagram.Pages[0];
-
-            // Retrieve the saved dimensions
-            double savedWidth = reopenedPage.PageSheet.PageProps.PageWidth.Value;
-            double savedHeight = reopenedPage.PageSheet.PageProps.PageHeight.Value;
-
-            // Simple tolerance for floating point comparison
-            const double tolerance = 0.001;
-
-            // Validate width
-            if (Math.Abs(savedWidth - newWidth) > tolerance)
+            // Retrieve the first page dimensions
+            if (reopenedDiagram.Pages.Count > 0)
             {
-                throw new Exception($"Page width mismatch. Expected: {newWidth}, Actual: {savedWidth}");
-            }
+                Page reopenedPage = reopenedDiagram.Pages[0];
+                double savedWidth = reopenedPage.PageSheet.PageProps.PageWidth.Value;
+                double savedHeight = reopenedPage.PageSheet.PageProps.PageHeight.Value;
 
-            // Validate height
-            if (Math.Abs(savedHeight - newHeight) > tolerance)
+                // Validate that the dimensions match the expected values
+                const double tolerance = 0.001;
+                bool widthMatches = Math.Abs(savedWidth - newWidth) < tolerance;
+                bool heightMatches = Math.Abs(savedHeight - newHeight) < tolerance;
+
+                if (widthMatches && heightMatches)
+                {
+                    Console.WriteLine("Page size change persisted successfully.");
+                }
+                else
+                {
+                    throw new Exception($"Page size mismatch after reload. Expected ({newWidth}, {newHeight}), got ({savedWidth}, {savedHeight}).");
+                }
+            }
+            else
             {
-                throw new Exception($"Page height mismatch. Expected: {newHeight}, Actual: {savedHeight}");
+                Console.Error.WriteLine("Reopened diagram contains no pages.");
             }
-
-            Console.WriteLine("Page size change persisted successfully after reopening the document.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Validation error: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up temporary file
-            try
-            {
-                if (File.Exists(tempPath))
-                {
-                    File.Delete(tempPath);
-                }
-            }
-            catch
-            {
-                // Suppress any cleanup errors
-            }
+            Console.Error.WriteLine($"Error during verification: {ex.Message}");
         }
     }
 }

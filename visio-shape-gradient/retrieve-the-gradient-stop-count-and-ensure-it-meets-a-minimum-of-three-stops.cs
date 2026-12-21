@@ -6,104 +6,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
-            if (diagram.Pages.Count == 0)
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Get the first page
-            Page page = diagram.Pages[0];
-
-            // Ensure there is at least one shape on the page
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape (shape IDs start at 1)
-            Shape shape = page.Shapes.GetShape(1);
-
-            // Enable gradient fill if not already enabled
-            shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
-
-            // Access the gradient stops collection
-            var gradientStops = shape.Fill.GradientFill.GradientStops;
-
-            // Retrieve current stop count
-            int stopCount = gradientStops.Count;
-            Console.WriteLine($"Current gradient stop count: {stopCount}");
-
-            // Ensure a minimum of three gradient stops
-            if (stopCount < 3)
-            {
-                Console.WriteLine("Adding missing gradient stops to reach a minimum of three.");
-
-                // Define default positions and colors for the stops
-                // Positions are normalized (0 to 1) using MeasureConst.NUM
-                // Colors are defined with hex strings and MeasureConst.Undefined
-                DoubleValue[] positions = new DoubleValue[]
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    new DoubleValue(0.0, MeasureConst.NUM),
-                    new DoubleValue(0.5, MeasureConst.NUM),
-                    new DoubleValue(1.0, MeasureConst.NUM)
-                };
+                    // Check if the shape has a gradient fill enabled
+                    if (shape.Fill != null &&
+                        shape.Fill.GradientFill != null &&
+                        shape.Fill.GradientFill.GradientEnabled != null &&
+                        shape.Fill.GradientFill.GradientEnabled.Value == BOOL.True)
+                    {
+                        // Retrieve the current gradient stop count
+                        int stopCount = shape.Fill.GradientFill.GradientStops.Count;
+                        Console.WriteLine($"Shape ID {shape.ID} has {stopCount} gradient stop(s).");
 
-                ColorValue[] colors = new ColorValue[]
-                {
-                    new ColorValue("#FF0000", MeasureConst.Undefined), // Red
-                    new ColorValue("#00FF00", MeasureConst.Undefined), // Green
-                    new ColorValue("#0000FF", MeasureConst.Undefined)  // Blue
-                };
+                        // Ensure there are at least three gradient stops
+                        if (stopCount < 3)
+                        {
+                            // Clear existing stops and add three default stops
+                            shape.Fill.GradientFill.GradientStops.Clear();
 
-                // Clear existing stops to avoid duplicates
-                gradientStops.Clear();
+                            // Add stop at position 0 (red)
+                            shape.Fill.GradientFill.GradientStops.Add(
+                                new DoubleValue(0, MeasureConst.NUM),
+                                new ColorValue("#FF0000", MeasureConst.Undefined));
 
-                // Add three stops
-                for (int i = 0; i < 3; i++)
-                {
-                    gradientStops.Add(positions[i], colors[i]);
+                            // Add stop at position 0.5 (green)
+                            shape.Fill.GradientFill.GradientStops.Add(
+                                new DoubleValue(0.5, MeasureConst.NUM),
+                                new ColorValue("#00FF00", MeasureConst.Undefined));
+
+                            // Add stop at position 1 (blue)
+                            shape.Fill.GradientFill.GradientStops.Add(
+                                new DoubleValue(1, MeasureConst.NUM),
+                                new ColorValue("#0000FF", MeasureConst.Undefined));
+
+                            Console.WriteLine($"Added three gradient stops to shape ID {shape.ID}.");
+                        }
+                    }
                 }
-
-                Console.WriteLine("Gradient stops have been set to three default values.");
-            }
-            else
-            {
-                Console.WriteLine("The gradient already has three or more stops.");
             }
 
-            // Optionally save the modified diagram to a new file
-            string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "Modified_" + Path.GetFileName(diagramPath));
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

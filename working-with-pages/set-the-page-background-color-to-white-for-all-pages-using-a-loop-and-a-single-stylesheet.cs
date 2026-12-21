@@ -1,69 +1,52 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Create a single stylesheet that defines a solid white fill.
-                // ------------------------------------------------------------
+                // Create a single stylesheet for white background
                 StyleSheet whiteStyle = new StyleSheet();
-
-                // Assign a unique ID for the stylesheet.
+                // Assign a unique ID
                 whiteStyle.ID = diagram.StyleSheets.Count + 1;
+                // Set solid fill pattern
+                whiteStyle.Fill.FillPattern.Value = 1;
+                // Set fill foreground color to white
+                whiteStyle.Fill.FillForegnd.Value = "#FFFFFF";
 
-                // Set fill pattern to solid (value 1) and foreground color to white.
-                whiteStyle.Fill.FillPattern.Value = 1;               // Solid fill.
-                whiteStyle.Fill.FillForegnd.Value = "#FFFFFF";      // White color.
-
-                // Add the stylesheet to the diagram's collection.
+                // Add the stylesheet to the diagram
                 diagram.StyleSheets.Add(whiteStyle);
 
-                // ------------------------------------------------------------
-                // Apply the stylesheet to every page in the diagram.
-                // ------------------------------------------------------------
+                // Apply the stylesheet to every page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Apply the same style for fill, line, and character aspects.
+                    // Apply the style to the page (character, paragraph, and shape styles)
                     page.ApplyStyle(whiteStyle.ID, whiteStyle.ID, whiteStyle.ID);
                 }
 
-                // ------------------------------------------------------------
-                // Save the modified diagram to the specified output path.
-                // ------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Page background color set to white and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

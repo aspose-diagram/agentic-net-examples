@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Data;
 using System.Diagnostics;
 using Aspose.Diagram;
 
@@ -8,87 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length == 0)
+        // Define input Visio file path.
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(diagramPath))
+        // Helper method to get current private memory size.
+        long GetMemoryUsage()
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
+            Process current = Process.GetCurrentProcess();
+            current.Refresh();
+            return current.PrivateMemorySize64;
         }
+
+        // Force garbage collection before measuring baseline memory.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        long memoryBeforeLoad = GetMemoryUsage();
 
         try
         {
             // Load the Visio diagram inside a using block to ensure proper disposal.
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Capture memory usage before loading the external dataset.
-                Process currentProcess = Process.GetCurrentProcess();
-                long memoryBeforeProcess = currentProcess.PrivateMemorySize64;
-                long memoryBeforeGC = GC.GetTotalMemory(true);
+                // Refresh the diagram to ensure any linked data is processed.
+                diagram.Refresh();
 
-                Console.WriteLine("Starting large dataset simulation...");
+                // Force garbage collection after loading.
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                long memoryAfterLoad = GetMemoryUsage();
 
-                // Simulate loading a large external dataset into memory.
-                DataTable largeTable = new DataTable("LargeData");
-
-                // Define columns (10 string columns).
-                for (int col = 0; col < 10; col++)
-                {
-                    largeTable.Columns.Add($"Col{col}", typeof(string));
-                }
-
-                // Populate the table with a large number of rows (e.g., 100,000 rows).
-                for (int row = 0; row < 100_000; row++)
-                {
-                    DataRow dataRow = largeTable.NewRow();
-                    for (int col = 0; col < 10; col++)
-                    {
-                        dataRow[col] = $"Row{row}_Col{col}";
-                    }
-                    largeTable.Rows.Add(dataRow);
-                }
-
-                // Note: In a real scenario, you would bind this DataTable to a DataConnection
-                // in the diagram. This example focuses on memory profiling only.
-
-                // Capture memory usage after the dataset has been loaded.
-                long memoryAfterProcess = currentProcess.PrivateMemorySize64;
-                long memoryAfterGC = GC.GetTotalMemory(false);
-
-                // Output memory usage statistics.
-                Console.WriteLine($"Process Private Memory Before: {memoryBeforeProcess / (1024 * 1024)} MB");
-                Console.WriteLine($"Process Private Memory After : {memoryAfterProcess / (1024 * 1024)} MB");
-                Console.WriteLine($"GC Total Memory Before      : {memoryBeforeGC / (1024 * 1024)} MB");
-                Console.WriteLine($"GC Total Memory After       : {memoryAfterGC / (1024 * 1024)} MB");
-
-                // Save the diagram to verify that it can still be saved after the dataset load.
-                string outputDirectory = Path.GetDirectoryName(diagramPath) ?? Directory.GetCurrentDirectory();
-                string outputPath = Path.Combine(outputDirectory, "output.vsdx");
-
-                // Ensure the output directory exists.
-                if (!Directory.Exists(outputDirectory))
-                {
-                    Console.Error.WriteLine($"Error: Output directory does not exist - {outputDirectory}");
-                    return;
-                }
-
-                // Save the diagram using the correct overload with SaveFileFormat.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
+                // Output memory usage information.
+                Console.WriteLine($"Memory before loading: {memoryBeforeLoad / 1024 / 1024} MB");
+                Console.WriteLine($"Memory after loading and refresh: {memoryAfterLoad / 1024 / 1024} MB");
+                Console.WriteLine($"Memory increase: {(memoryAfterLoad - memoryBeforeLoad) / 1024 / 1024} MB");
             }
         }
         catch (Exception ex)
         {
             // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

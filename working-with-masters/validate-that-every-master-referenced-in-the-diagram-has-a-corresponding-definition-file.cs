@@ -7,43 +7,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the diagram file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect all master names referenced by shapes.
+                // Collect names of masters referenced by shapes
                 HashSet<string> referencedMasters = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                // Iterate over pages using a for-loop (avoid foreach on diagram.Pages).
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate over shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // If the shape has an associated master, record its name.
+                        // If the shape uses a master, add its name to the set
                         if (shape.Master != null && !string.IsNullOrEmpty(shape.Master.Name))
                         {
                             referencedMasters.Add(shape.Master.Name);
@@ -51,35 +42,37 @@ class Program
                     }
                 }
 
-                // Validate that each referenced master exists in the diagram's master collection.
+                // List to hold masters that are referenced but missing in the diagram
                 List<string> missingMasters = new List<string>();
+
+                // Validate each referenced master against the diagram's master collection
                 foreach (string masterName in referencedMasters)
                 {
-                    // Use Masters.IsExist(string) to check presence.
+                    // IsExist returns a bool; check for false
                     if (!diagram.Masters.IsExist(masterName))
                     {
                         missingMasters.Add(masterName);
                     }
                 }
 
-                // Report results.
+                // Output validation results
                 if (missingMasters.Count == 0)
                 {
-                    Console.WriteLine("All referenced masters have corresponding definitions in the diagram.");
+                    Console.WriteLine("All referenced masters have corresponding definitions.");
                 }
                 else
                 {
-                    Console.Error.WriteLine("The following masters are referenced but missing definition files:");
-                    foreach (string missing in missingMasters)
+                    Console.Error.WriteLine("The following masters are referenced but missing definitions:");
+                    foreach (string name in missingMasters)
                     {
-                        Console.Error.WriteLine($"- {missing}");
+                        Console.Error.WriteLine($"- {name}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
+            // Write any unexpected errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

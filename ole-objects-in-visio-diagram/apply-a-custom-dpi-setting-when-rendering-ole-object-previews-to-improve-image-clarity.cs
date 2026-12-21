@@ -7,86 +7,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input Visio file, output folder, optional DPI
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputFolder> [dpi]");
-            return;
-        }
+        // Input Visio file containing OLE objects.
+        string inputPath = "input.vsdx";
+        // Folder where preview images will be saved.
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-        int dpi = 300; // default DPI
-
-        if (args.Length >= 3 && !int.TryParse(args[2], out dpi))
-        {
-            Console.Error.WriteLine("Invalid DPI value. Using default 300.");
-            dpi = 300;
-        }
-
-        // Guard input file existence
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard output folder existence (create if missing)
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure the output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through pages with index
-                for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
+                // Iterate through pages with an explicit index.
+                int pageIndex = 0;
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIdx];
-
-                    // Iterate through all shapes on the page
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through all shapes on the current page.
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Identify OLE (foreign) objects
+                        // Identify foreign (OLE) shapes that contain object data.
                         if (shape.Type == TypeValue.Foreign &&
                             shape.ForeignData != null &&
                             shape.ForeignData.ObjectData != null &&
                             shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Prepare image save options with custom DPI (Resolution)
-                            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                            imgOptions.Resolution = (float)dpi;
-                            imgOptions.ExportHiddenPage = false; // plain bool for non-BOOL property
+                            // Configure image save options with a custom DPI (Resolution).
+                            ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                            saveOptions.Resolution = 300f; // DPI setting for higher clarity.
 
-                            // Build output file name: pageIndex_shapeId.png
-                            string imageFileName = $"Page{pageIdx + 1}_Shape{shape.ID}.png";
-                            string imagePath = Path.Combine(outputFolder, imageFileName);
+                            // Build a unique file name for the preview image.
+                            string imagePath = Path.Combine(
+                                outputFolder,
+                                $"page_{pageIndex}_shape_{shape.ID}.png");
 
-                            // Render OLE object preview to image file
-                            shape.ToImage(imagePath, imgOptions);
-
-                            Console.WriteLine($"Rendered OLE preview: {imagePath}");
+                            // Render the OLE object preview to an image file using the custom DPI.
+                            shape.ToImage(imagePath, saveOptions);
                         }
                     }
-                }
 
-                Console.WriteLine("Processing completed.");
+                    pageIndex++;
+                }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

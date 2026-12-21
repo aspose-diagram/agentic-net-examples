@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputJsonFile>");
-            return;
-        }
+        // Input Visio file containing OLE objects
+        string inputPath = "input.vsdx";
+        // Output JSON file with serialized OLE information
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,33 +22,53 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare a list to hold OLE object information.
+            // List to hold extracted OLE object information
             List<OleInfo> oleInfos = new List<OleInfo>();
 
-            // Iterate through each page in the diagram.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through all pages
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                Aspose.Diagram.Page page = diagram.Pages[pageIndex];
-
-                // Iterate through each shape on the page.
-                for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
+                // Iterate through all shapes on the page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    Aspose.Diagram.Shape shape = page.Shapes[shapeIdx];
-
-                    // Detect OLE (foreign) objects via ForeignData.
-                    if (shape.ForeignData != null && shape.ForeignData.Value != null && shape.ForeignData.Value.Length > 0)
+                    // Check if the shape is a foreign OLE object
+                    if (shape.Type == TypeValue.Foreign &&
+                        shape.ForeignData != null &&
+                        shape.ForeignData.ForeignType == ForeignType.Object &&
+                        shape.ForeignData.ObjectData != null &&
+                        shape.ForeignData.ObjectData.Length > 0)
                     {
-                        // Gather relevant OLE details.
+                        // Extract basic properties
+                        long shapeId = shape.ID;
+                        string objectSource = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
+                        string objectType = shape.ForeignData.ObjectType.ToString();
+                        string foreignType = shape.ForeignData.ForeignType.ToString();
+
+                        // Extract dimensions from the shape's XForm cells
+                        double? width = null;
+                        double? height = null;
+                        try
+                        {
+                            width = Convert.ToDouble(shape.XForm.Width.Value);
+                            height = Convert.ToDouble(shape.XForm.Height.Value);
+                        }
+                        catch
+                        {
+                            // If conversion fails, leave dimensions as null
+                        }
+
+                        // Create DTO for JSON serialization
                         OleInfo info = new OleInfo
                         {
-                            PageIndex = pageIndex,
-                            ShapeId = shape.ID,
-                            ObjectType = shape.ForeignData.ObjectType.ToString(),
-                            SourceFullName = shape.ForeignData.ObjectSourceFullName ?? string.Empty,
-                            DataSize = shape.ForeignData.Value.Length
+                            ShapeId = shapeId,
+                            ObjectSourceFullName = objectSource,
+                            ObjectType = objectType,
+                            ForeignType = foreignType,
+                            Width = width,
+                            Height = height
                         };
 
                         oleInfos.Add(info);
@@ -61,31 +76,27 @@ class Program
                 }
             }
 
-            // Serialize the collected OLE information to JSON.
-            JsonSerializerOptions jsonOptions = new JsonSerializerOptions
-            {
-                WriteIndented = true
-            };
-            string json = JsonSerializer.Serialize(oleInfos, jsonOptions);
+            // Serialize the list to JSON with indentation for readability
+            string json = JsonSerializer.Serialize(oleInfos, new JsonSerializerOptions { WriteIndented = true });
 
-            // Write JSON to the output file.
+            // Write JSON to the output file
             File.WriteAllText(outputPath, json);
-            Console.WriteLine($"OLE object information serialized to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    // Simple DTO for JSON serialization of OLE object details.
+    // DTO class representing OLE object details
     private class OleInfo
     {
-        public int PageIndex { get; set; }
         public long ShapeId { get; set; }
+        public string ObjectSourceFullName { get; set; }
         public string ObjectType { get; set; }
-        public string SourceFullName { get; set; }
-        public int DataSize { get; set; }
+        public string ForeignType { get; set; }
+        public double? Width { get; set; }
+        public double? Height { get; set; }
     }
 }

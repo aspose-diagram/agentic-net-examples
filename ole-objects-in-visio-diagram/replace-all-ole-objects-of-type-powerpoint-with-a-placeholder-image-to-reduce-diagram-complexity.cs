@@ -7,74 +7,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, placeholder image path, output diagram path
-        if (args.Length < 3)
+        // Input Visio file containing OLE objects.
+        string inputPath = "input.vsdx";
+        // Placeholder image to replace PowerPoint OLE objects.
+        string placeholderImagePath = "placeholder.png";
+        // Output Visio file after replacement.
+        string outputPath = "output.vsdx";
+
+        // Verify input Visio file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <placeholderImagePath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputDiagramPath = args[0];
-        string placeholderImagePath = args[1];
-        string outputDiagramPath = args[2];
-
-        // Guard: verify input diagram file exists
-        if (!File.Exists(inputDiagramPath))
-        {
-            Console.Error.WriteLine($"Input diagram file not found: {inputDiagramPath}");
-            return;
-        }
-
-        // Guard: verify placeholder image file exists
+        // Verify placeholder image file exists.
         if (!File.Exists(placeholderImagePath))
         {
-            Console.Error.WriteLine($"Placeholder image file not found: {placeholderImagePath}");
+            Console.Error.WriteLine($"Placeholder image does not exist: {placeholderImagePath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputDiagramPath))
+            // Load the diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Read placeholder image bytes once
+                // Read placeholder image bytes once.
                 byte[] placeholderBytes = File.ReadAllBytes(placeholderImagePath);
-                string placeholderFileName = Path.GetFileName(placeholderImagePath);
 
-                // Iterate through all pages
-                foreach (Page page in diagram.Pages)
+                // Iterate through all pages.
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through all shapes on the page.
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Identify foreign (OLE) shapes
-                        if (shape.Type == TypeValue.Foreign && shape.ForeignData != null && shape.ForeignData.ObjectSourceFullName != null)
+                        // Identify foreign (OLE) shapes.
+                        if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Check if the OLE object is a PowerPoint object
-                            if (shape.ForeignData.ObjectSourceFullName.IndexOf("PowerPoint", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                shape.ForeignData.ObjectSourceFullName.EndsWith(".ppt", StringComparison.OrdinalIgnoreCase) ||
-                                shape.ForeignData.ObjectSourceFullName.EndsWith(".pptx", StringComparison.OrdinalIgnoreCase))
+                            // Check if the OLE object is a PowerPoint file.
+                            string sourceName = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
+                            if (sourceName.IndexOf("PowerPoint", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                // Replace the OLE data with the placeholder image bytes
+                                // Replace the OLE binary data with the placeholder image bytes.
                                 shape.ForeignData.ObjectData = placeholderBytes;
-                                shape.ForeignData.ObjectSourceFullName = placeholderFileName;
 
-                                // Optionally ensure the object is not shown as an icon
+                                // Optionally update the source name to reflect the new content.
+                                shape.ForeignData.ObjectSourceFullName = placeholderImagePath;
+
+                                // Ensure the OLE object is displayed as an image rather than an icon.
                                 shape.ForeignData.ShowAsIcon = BOOL.False;
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputDiagramPath}");
+                // Save the modified diagram.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

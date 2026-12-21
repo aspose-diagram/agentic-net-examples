@@ -7,99 +7,103 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output ZIP file path
-        if (args.Length < 2)
+        // Input Visio file containing OLE objects
+        string inputPath = "input.vsdx";
+        // Output ZIP archive that will contain exported OLE files
+        string outputPath = "output.zip";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputZipPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputVisioPath = args[0];
-        string outputZipPath = args[1];
-
-        // Guard: verify input Visio file exists
-        if (!File.Exists(inputVisioPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputVisioPath}");
-            return;
-        }
-
-        // Guard: ensure the directory for the output ZIP exists
-        string outputDir = Path.GetDirectoryName(outputZipPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Create a temporary folder to store extracted OLE files before zipping
+        string tempFolder = Path.Combine(Path.GetTempPath(), "OleExport_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(inputVisioPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Create the ZIP archive
-            using (FileStream zipStream = new FileStream(outputZipPath, FileMode.Create))
-            using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
+            // Iterate through all pages and shapes to find OLE (foreign) objects
+            foreach (Page page in diagram.Pages)
             {
-                // Iterate through all pages and shapes
-                foreach (Page page in diagram.Pages)
+                foreach (Shape shape in page.Shapes)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    // Check if the shape contains foreign (OLE) data
+                    if (shape.ForeignData != null &&
+                        shape.ForeignData.ObjectData != null &&
+                        shape.ForeignData.ObjectData.Length > 0)
                     {
-                        // Identify OLE (foreign) shapes
-                        if (shape.ForeignData != null &&
-                            shape.ForeignData.ObjectData != null &&
-                            shape.ForeignData.ObjectData.Length > 0)
+                        // Determine a name for the OLE object; use NameU if available, otherwise fallback to Name
+                        string objectName = !string.IsNullOrEmpty(shape.NameU) ? shape.NameU : shape.Name;
+
+                        // Split the name by path separators to preserve hierarchy
+                        string[] parts = objectName.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length == 0)
                         {
-                            // Determine a file name based on the source full name or shape name
-                            string sourceFullName = shape.ForeignData.ObjectSourceFullName;
-                            string fileName = !string.IsNullOrEmpty(sourceFullName)
-                                ? Path.GetFileName(sourceFullName)
-                                : $"{shape.NameU}.bin";
-
-                            // Determine relative directory hierarchy (if any)
-                            string relativePath = null;
-                            if (!string.IsNullOrEmpty(sourceFullName))
-                            {
-                                string sourceDir = Path.GetDirectoryName(sourceFullName);
-                                if (!string.IsNullOrEmpty(sourceDir))
-                                {
-                                    // Remove drive/root part to make it relative
-                                    string root = Path.GetPathRoot(sourceDir);
-                                    if (!string.IsNullOrEmpty(root) && sourceDir.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        sourceDir = sourceDir.Substring(root.Length);
-                                    }
-
-                                    // Normalize to forward slashes for ZIP entries
-                                    relativePath = sourceDir.Replace('\\', '/').TrimStart('/');
-                                }
-                            }
-
-                            // Build the full entry path inside the ZIP
-                            string entryPath = string.IsNullOrEmpty(relativePath)
-                                ? fileName
-                                : $"{relativePath}/{fileName}";
-
-                            // Create the ZIP entry and write the OLE data
-                            ZipArchiveEntry entry = archive.CreateEntry(entryPath, CompressionLevel.Optimal);
-                            using (Stream entryStream = entry.Open())
-                            using (MemoryStream ms = new MemoryStream(shape.ForeignData.ObjectData))
-                            {
-                                ms.CopyTo(entryStream);
-                            }
-
-                            Console.WriteLine($"Exported OLE object to ZIP entry: {entryPath}");
+                            // If the name is empty, generate a unique file name
+                            parts = new[] { "UnnamedObject_" + Guid.NewGuid().ToString("N") };
                         }
+
+                        // Determine file extension from the source full name if possible
+                        string extension = ".bin";
+                        if (!string.IsNullOrEmpty(shape.ForeignData.ObjectSourceFullName))
+                        {
+                            string extFromSource = Path.GetExtension(shape.ForeignData.ObjectSourceFullName);
+                            if (!string.IsNullOrEmpty(extFromSource))
+                            {
+                                extension = extFromSource;
+                            }
+                        }
+
+                        // Build the full path for the extracted file
+                        string relativePath = Path.Combine(parts);
+                        string filePath = Path.Combine(tempFolder, relativePath + extension);
+
+                        // Ensure the target directory exists
+                        string directory = Path.GetDirectoryName(filePath);
+                        if (!Directory.Exists(directory))
+                        {
+                            Directory.CreateDirectory(directory);
+                        }
+
+                        // Write the OLE binary data to the file
+                        File.WriteAllBytes(filePath, shape.ForeignData.ObjectData);
                     }
                 }
             }
 
-            Console.WriteLine($"OLE objects have been successfully exported to: {outputZipPath}");
+            // Create a ZIP archive from the temporary folder
+            if (File.Exists(outputPath))
+            {
+                // Overwrite existing ZIP if present
+                File.Delete(outputPath);
+            }
+            ZipFile.CreateFromDirectory(tempFolder, outputPath);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+        finally
+        {
+            // Clean up the temporary folder
+            try
+            {
+                if (Directory.Exists(tempFolder))
+                {
+                    Directory.Delete(tempFolder, true);
+                }
+            }
+            catch
+            {
+                // Suppress any cleanup errors
+            }
         }
     }
 }

@@ -6,87 +6,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments count
-        if (args.Length < 5)
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Word document to embed as OLE object
+        string wordPath = "document.docx";
+        // Output Visio diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: <program> <diagramPath> <wordFilePath> <outputPath> <pinX> <pinY>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string wordFilePath = args[1];
-        string outputPath = args[2];
-        string pinXStr = args[3];
-        string pinYStr = args[4];
-
-        // Guard: check diagram file existence
-        if (!File.Exists(diagramPath))
+        if (!File.Exists(wordPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard: check Word file existence
-        if (!File.Exists(wordFilePath))
-        {
-            Console.Error.WriteLine($"Word file not found: {wordFilePath}");
-            return;
-        }
-
-        // Parse coordinates
-        if (!double.TryParse(pinXStr, out double pinX) || !double.TryParse(pinYStr, out double pinY))
-        {
-            Console.Error.WriteLine("Invalid pinX or pinY values. They must be numeric.");
+            Console.Error.WriteLine($"Word document does not exist: {wordPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram using a using block as required
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the source diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Use the first page (index 0) for inserting the OLE object
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram does not contain any pages.");
-                    return;
-                }
-
-                // Get the first page
+                // Choose the first page (or adjust as needed)
                 Page page = diagram.Pages[0];
 
-                // Master name for OLE objects in Visio is typically "OLE Object"
-                // Add a new shape at the specified location
-                long shapeId = page.AddShape(pinX, pinY, "OLE Object");
+                // Define location for the OLE object (in inches)
+                double pinX = 2.0;
+                double pinY = 2.0;
+
+                // Add an OLE Object shape using the built‑in master name "OLE Object"
+                long shapeId = page.AddShape(pinX, pinY, "OLE Object", false);
 
                 // Retrieve the newly added shape
                 Shape oleShape = page.Shapes.GetShape(shapeId);
-                if (oleShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the newly added OLE shape.");
-                    return;
-                }
 
-                // Load the Word document bytes
-                byte[] wordBytes = File.ReadAllBytes(wordFilePath);
+                // Read the Word document bytes
+                byte[] oleData = File.ReadAllBytes(wordPath);
 
-                // Assign OLE data to the shape's ForeignData
-                oleShape.ForeignData.ObjectData = wordBytes;
-                // Set the source full name (optional, helps identify the linked file)
-                oleShape.ForeignData.ObjectSourceFullName = Path.GetFileName(wordFilePath);
+                // Assign the OLE data to the shape's foreign data
+                oleShape.ForeignData.ObjectData = oleData;
+                // Set the source file name (used by Visio to identify the linked file)
+                oleShape.ForeignData.ObjectSourceFullName = wordPath;
 
-                // Set a caption for the OLE icon shape
+                // Optionally set a caption for the OLE icon
                 oleShape.Text.Value.Clear();
-                oleShape.Text.Value.Add(new Txt("Word Document"));
+                oleShape.Text.Value.Add(new Txt("Embedded Word Document"));
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"OLE object linked successfully. Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

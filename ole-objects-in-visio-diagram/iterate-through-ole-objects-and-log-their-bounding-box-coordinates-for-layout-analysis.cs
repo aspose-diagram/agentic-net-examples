@@ -6,61 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            // Load the diagram within a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each shape on the page
-                foreach (Shape shape in page.Shapes)
+                // Iterate through each page in the diagram
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Identify OLE (foreign) objects via ForeignData
-                    if (shape.ForeignData != null &&
-                        shape.ForeignData.Value != null &&
-                        shape.ForeignData.Value.Length > 0)
+                    // Iterate through each shape on the page
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Ensure XForm is available
-                        if (shape.XForm != null)
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Identify OLE objects: foreign shape with object data
+                        if (shape.Type == TypeValue.Foreign &&
+                            shape.ForeignData != null &&
+                            shape.ForeignData.ForeignType == ForeignType.Object &&
+                            shape.ForeignData.ObjectData != null &&
+                            shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Retrieve bounding box values (in inches)
+                            // Retrieve shape geometry
                             double pinX = shape.XForm.PinX.Value;
                             double pinY = shape.XForm.PinY.Value;
                             double width = shape.XForm.Width.Value;
                             double height = shape.XForm.Height.Value;
 
-                            // Log the bounding box information
-                            Console.WriteLine($"Page {page.NameU} - Shape ID {shape.ID}:");
-                            Console.WriteLine($"  PinX = {pinX}");
-                            Console.WriteLine($"  PinY = {pinY}");
-                            Console.WriteLine($"  Width = {width}");
-                            Console.WriteLine($"  Height = {height}");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Page {page.NameU} - Shape ID {shape.ID} has no XForm data.");
+                            // Calculate bounding box coordinates
+                            double left = pinX - (width / 2);
+                            double right = pinX + (width / 2);
+                            double top = pinY + (height / 2);
+                            double bottom = pinY - (height / 2);
+
+                            // Log the OLE object's bounding box
+                            Console.WriteLine($"Page ID {page.ID}, Shape ID {shape.ID}:");
+                            Console.WriteLine($"  Left: {left}, Right: {right}, Top: {top}, Bottom: {bottom}");
                         }
                     }
                 }
@@ -69,7 +61,7 @@ class Program
         catch (Exception ex)
         {
             // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

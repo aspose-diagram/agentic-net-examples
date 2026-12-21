@@ -6,26 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
             // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
@@ -34,41 +28,57 @@ class Program
                 return;
             }
 
-            // Access the first page
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Find the first shape that contains gradient stops
-            Shape targetShape = null;
-            foreach (Shape shape in page.Shapes)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
-                if (shape.Fill != null &&
-                    shape.Fill.GradientFill != null &&
-                    shape.Fill.GradientFill.GradientStops != null &&
-                    shape.Fill.GradientFill.GradientStops.Count > 0)
-                {
-                    targetShape = shape;
-                    break;
-                }
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
             }
 
-            if (targetShape == null)
+            // Retrieve the first shape on the page
+            Shape shape = null;
+            foreach (Shape s in page.Shapes)
             {
-                Console.Error.WriteLine("No shape with gradient stops was found on the first page.");
+                shape = s;
+                break;
+            }
+
+            if (shape == null)
+            {
+                Console.Error.WriteLine("Failed to retrieve a shape from the page.");
+                return;
+            }
+
+            // Access the gradient fill of the shape
+            GradientFill gradientFill = shape.Fill?.GradientFill;
+            if (gradientFill == null)
+            {
+                Console.Error.WriteLine("The shape does not have a gradient fill.");
+                return;
+            }
+
+            // Verify that there is at least one gradient stop
+            if (gradientFill.GradientStops == null || gradientFill.GradientStops.Count == 0)
+            {
+                Console.Error.WriteLine("No gradient stops are defined for the shape.");
                 return;
             }
 
             // Access the gradient stop at index 0
-            GradientStop firstStop = targetShape.Fill.GradientFill.GradientStops[0];
+            GradientStop firstStop = gradientFill.GradientStops[0];
 
-            // Read its position value
-            double position = firstStop.Position.Value;
+            // Read the position value of the stop
+            double position = firstStop.Position?.Value ?? double.NaN;
 
             // Output the position for verification
-            Console.WriteLine($"Gradient stop at index 0 has position value: {position}");
+            Console.WriteLine($"Gradient stop 0 position: {position}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

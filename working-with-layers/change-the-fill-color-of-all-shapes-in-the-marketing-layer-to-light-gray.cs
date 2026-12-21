@@ -6,34 +6,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Find the index of the 'Marketing' layer (assumed consistent across pages).
-                int marketingLayerIndex = -1;
-                if (diagram.Pages.Count > 0)
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    Page firstPage = diagram.Pages[0];
-                    foreach (Layer layer in firstPage.PageSheet.Layers)
+                    // Find the index of the "Marketing" layer on this page
+                    int marketingLayerIndex = -1;
+                    foreach (Layer layer in page.PageSheet.Layers)
                     {
                         if (layer.Name.Value == "Marketing")
                         {
@@ -41,51 +35,50 @@ class Program
                             break;
                         }
                     }
-                }
 
-                // If the layer was not found, report and exit.
-                if (marketingLayerIndex == -1)
-                {
-                    Console.Error.WriteLine("Layer 'Marketing' not found in the diagram.");
-                    return;
-                }
+                    // If the layer is not present on this page, skip to next page
+                    if (marketingLayerIndex == -1)
+                        continue;
 
-                // Iterate through all pages and their shapes.
-                foreach (Page page in diagram.Pages)
-                {
+                    // Process each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve the shape's layer membership string.
-                        string layerMember = shape.LayerMem.LayerMember.Value;
-                        if (string.IsNullOrEmpty(layerMember))
-                            continue;
+                        // Get the shape's layer membership string
+                        string layerMember = shape.LayerMem.LayerMember.Value ?? string.Empty;
 
-                        // Check if the shape belongs to the Marketing layer.
-                        string[] members = layerMember.Split(';');
+                        // Split the membership list and check for the target layer index
+                        string[] members = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                        bool belongsToMarketing = false;
                         foreach (string member in members)
                         {
-                            if (int.TryParse(member, out int idx) && idx == marketingLayerIndex)
+                            if (member.Trim() == marketingLayerIndex.ToString())
                             {
-                                // Apply a solid light gray fill to the shape.
-                                shape.Fill.FillPattern.Value = 1;               // Solid fill pattern.
-                                shape.Fill.FillForegnd.Value = "#D3D3D3";        // Light gray color.
+                                belongsToMarketing = true;
                                 break;
                             }
+                        }
+
+                        // If the shape belongs to the "Marketing" layer, change its fill color
+                        if (belongsToMarketing)
+                        {
+                            // Set solid fill pattern
+                            shape.Fill.FillPattern.Value = 1;
+                            // Set light gray fill foreground color
+                            shape.Fill.FillForegnd.Value = "#D3D3D3";
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -6,18 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, page name, output diagram path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <pageName> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+        // Name of the page to hide
+        string pageName = "Flow 2";
 
-        string inputPath = args[0];
-        string pageName = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,29 +22,28 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block (mandatory disposal pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Retrieve the page by its textual name
                 Page page = diagram.Pages.GetPage(pageName);
                 if (page == null)
                 {
-                    Console.Error.WriteLine($"Page with name \"{pageName}\" not found.");
+                    Console.Error.WriteLine($"Page not found: {pageName}");
                     return;
                 }
 
-                // Set UIVisibility to hide the page in the UI
+                // Hide the page by setting UI visibility to Hidden
                 page.PageSheet.PageProps.UIVisibility.Value = UIVisibilityValue.Hidden;
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Page \"{pageName}\" UIVisibility set to hidden and diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

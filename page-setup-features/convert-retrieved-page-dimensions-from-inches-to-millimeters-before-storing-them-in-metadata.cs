@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,68 +20,51 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the Visio diagram inside a using block (ensures proper disposal)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Retrieve the first page.
+                // Retrieve the first page (assumes at least one page is present)
                 Page page = diagram.Pages[0];
 
-                // Get page dimensions in inches.
+                // Get page dimensions in inches from the page's PageSheet
                 double widthInches = page.PageSheet.PageProps.PageWidth.Value;
                 double heightInches = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Convert inches to millimeters (1 inch = 25.4 mm).
+                // Convert inches to millimeters (1 inch = 25.4 mm)
                 double widthMillimeters = widthInches * 25.4;
                 double heightMillimeters = heightInches * 25.4;
 
-                // Create a custom property for page width in millimeters.
+                // Create a custom property for page width in millimeters
                 CustomProp widthProp = new CustomProp
                 {
                     Name = "PageWidthMm",
                     PropType = PropType.Number,
-                    CustomValue = { ValueString = widthMillimeters.ToString() }
+                    // Store the numeric value; use ValueNumber for numeric types
+                    CustomValue = { ValueNumber = widthMillimeters }
                 };
 
-                // Create a custom property for page height in millimeters.
+                // Add the width property to the document's custom properties collection
+                diagram.DocumentProps.CustomProps.Add(widthProp);
+
+                // Create a custom property for page height in millimeters
                 CustomProp heightProp = new CustomProp
                 {
                     Name = "PageHeightMm",
                     PropType = PropType.Number,
-                    CustomValue = { ValueString = heightMillimeters.ToString() }
+                    CustomValue = { ValueNumber = heightMillimeters }
                 };
 
-                // Access the custom property collection.
-                var customProps = diagram.DocumentProps.CustomProps;
+                // Add the height property to the document's custom properties collection
+                diagram.DocumentProps.CustomProps.Add(heightProp);
 
-                // Remove existing properties with the same names, if any.
-                for (int i = customProps.Count - 1; i >= 0; i--)
-                {
-                    if (customProps[i].Name == widthProp.Name || customProps[i].Name == heightProp.Name)
-                    {
-                        customProps.Remove(customProps[i]);
-                    }
-                }
-
-                // Add the new custom properties to the diagram.
-                customProps.Add(widthProp);
-                customProps.Add(heightProp);
-
-                // Save the updated diagram to the specified output path.
+                // Save the updated diagram back to a VSDX file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            return;
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -8,54 +8,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ----- Set built‑in document properties (metadata) -----
-                // Set the title of the document (built‑in property).
-                diagram.DocumentProps.Title = "Sample Diagram";
+                // Set built‑in document properties that will be written to the PDF metadata.
+                diagram.DocumentProps.Creator = "John Doe";                     // Author
+                DateTime creationDate = DateTime.Now;                           // Creation date
+                diagram.DocumentProps.TimeCreated = creationDate;
 
-                // Set the creation date/time of the document (built‑in property).
-                diagram.DocumentProps.TimeCreated = DateTime.Now;
-
-                // ----- Add a custom property for the author -----
-                // Create a new custom property.
-                CustomProp authorProp = new CustomProp();
-                authorProp.Name = "Author";
-                // Use the PropType enum to specify a string type.
-                authorProp.PropType = PropType.String;
-                // Assign the author name to the custom value.
-                authorProp.CustomValue.ValueString = "John Doe";
-
-                // Add the custom property to the document's custom properties collection.
-                diagram.DocumentProps.CustomProps.Add(authorProp);
-
-                // ----- Prepare PDF save options -----
+                // Prepare PDF save options and explicitly set the format tracker.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Explicitly set the format tracker (required by the API).
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save the diagram as PDF. The metadata set above will be embedded in the PDF.
+                // Save the diagram as PDF; the document properties become PDF metadata.
                 diagram.Save(outputPath, pdfOptions);
             }
 
@@ -63,7 +41,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

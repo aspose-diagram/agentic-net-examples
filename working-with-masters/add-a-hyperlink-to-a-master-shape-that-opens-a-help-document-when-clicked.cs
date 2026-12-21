@@ -6,81 +6,77 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect four arguments: input diagram path, output diagram path, master name, help document path
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <input.vsdx> <output.vsdx> <masterName> <helpDocumentPath>");
-            return;
-        }
+        // Input Visio file containing the master shape.
+        string inputPath = "input.vsdx";
+        // Output Visio file with the added hyperlink.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string masterName = args[2];
-        string helpDocPath = args[3];
-
-        // Guard input diagram file existence
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input diagram file not found: {inputPath}");
-            return;
-        }
-
-        // Guard help document file existence (optional, but ensures the link points to an existing file)
-        if (!File.Exists(helpDocPath))
-        {
-            Console.Error.WriteLine($"Help document file not found: {helpDocPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Get the active page where the shape will be placed
-            Page page = diagram.ActivePage;
+            // Name of the master to which the hyperlink will be added.
+            string targetMasterName = "Rectangle";
 
-            // Add a new shape based on the specified master.
-            // Parameters: pinX, pinY, master name, isCalculate (set to false)
-            long shapeId = page.AddShape(1.0, 1.0, masterName, false);
-
-            // Retrieve the newly added shape instance
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
+            // Locate the master by name.
+            Master targetMaster = null;
+            foreach (Master master in diagram.Masters)
             {
-                Console.Error.WriteLine("Failed to retrieve the newly added shape.");
+                if (master.Name == targetMasterName)
+                {
+                    targetMaster = master;
+                    break;
+                }
+            }
+
+            if (targetMaster == null)
+            {
+                Console.Error.WriteLine($"Master not found: {targetMasterName}");
                 return;
             }
 
-            // Create a new hyperlink that points to the help document
+            // Ensure the master contains at least one shape.
+            if (targetMaster.Shapes == null || targetMaster.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine($"Master '{targetMasterName}' does not contain any shapes.");
+                return;
+            }
+
+            // Get the first shape of the master (the visual representation of the master).
+            Shape masterShape = targetMaster.Shapes[0];
+
+            // Create a new hyperlink that points to the help document.
             Hyperlink link = new Hyperlink();
             link.Name = "HelpLink";
-            // Set the address to the help document path
-            link.Address.Value = helpDocPath;
-            // Optional description shown on hover
-            link.Description.Value = "Open Help Document";
-            // Open in the same window (set to FALSE)
-            link.NewWindow.Value = BOOL.False;
+            link.Address.Value = "help.pdf"; // Relative or absolute path to the help document.
+            link.NewWindow.Value = BOOL.False; // Open in the same window.
 
-            // Ensure the Hyperlinks collection exists and add the new hyperlink
-            if (shape.Hyperlinks != null)
+            // Add the hyperlink to the master shape.
+            if (masterShape.Hyperlinks != null)
             {
-                shape.Hyperlinks.Add(link);
+                masterShape.Hyperlinks.Add(link);
             }
             else
             {
-                Console.Error.WriteLine("The shape does not support hyperlinks.");
+                Console.Error.WriteLine("Hyperlinks collection is null on the target shape.");
                 return;
             }
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

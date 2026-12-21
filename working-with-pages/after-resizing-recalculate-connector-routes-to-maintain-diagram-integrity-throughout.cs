@@ -2,68 +2,67 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Diagram.Manipulation;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page.
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip shapes that are marked as deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
+                        // Determine if the shape is a connector (1‑D shape)
                         if (shape.OneD)
                         {
-                            // For connectors, force a route recalculation by setting a routing style.
-                            shape.Layout.ShapeRouteStyle.Value = ShapeRouteStyleValue.RightAngle;
+                            // Enable rerouting for the connector to recalculate its route
+                            if (shape.Layout != null && shape.Layout.ConFixedCode != null)
+                            {
+                                shape.Layout.ConFixedCode.Value = ConFixedCodeValue.RerouteFreely;
+                            }
                         }
                         else
                         {
-                            // Resize non‑connector shapes by increasing width and height by 10%.
-                            double newWidth = shape.XForm.Width.Value * 1.1;
-                            double newHeight = shape.XForm.Height.Value * 1.1;
-
-                            shape.SetWidth(newWidth);
-                            shape.SetHeight(newHeight);
+                            // Resize non‑connector shapes by increasing width and height by 20%
+                            if (shape.XForm != null && shape.XForm.Width != null && shape.XForm.Height != null)
+                            {
+                                shape.XForm.Width.Value = shape.XForm.Width.Value * 1.2;
+                                shape.XForm.Height.Value = shape.XForm.Height.Value * 1.2;
+                            }
                         }
                     }
                 }
 
-                // Save the updated diagram to the specified output path in VSDX format.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -8,78 +8,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (can be passed as command‑line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPdfPath = args.Length > 1 ? args[1] : "output.pdf";
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Collection to hold extracted image data and file names
-        List<(byte[] Data, string FileName)> extractedImages = new List<(byte[], string)>();
-
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages and shapes to find foreign (image) shapes
-                int imageIndex = 0;
+                // Collect all foreign (image) shapes
+                List<(string fileName, byte[] data)> extractedImages = new List<(string, byte[])>();
+
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Identify image shapes by TypeValue.Foreign and non‑null ForeignData
-                        if (shape.Type == TypeValue.Foreign && shape.ForeignData?.Value != null)
+                        if (shape.Type == TypeValue.Foreign)
                         {
-                            imageIndex++;
-                            byte[] imageBytes = shape.ForeignData.Value;
-                            // Default to PNG extension; real format detection is omitted for brevity
-                            string imageFileName = $"ExtractedImage_{imageIndex}.png";
-                            extractedImages.Add((imageBytes, imageFileName));
+                            byte[] imgData = shape.ForeignData?.Value;
+                            if (imgData != null && imgData.Length > 0)
+                            {
+                                string imgName = $"image_{extractedImages.Count + 1}.png";
+                                extractedImages.Add((imgName, imgData));
+                            }
                         }
                     }
                 }
 
                 // Configure PDF save options for high‑quality output
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;               // Explicitly set format tracker
-                pdfOptions.HorizontalResolution = 300;                    // High DPI for raster content
-                pdfOptions.VerticalResolution = 300;                      // High DPI for raster content
-                pdfOptions.ExportHiddenPage = false;                      // Do not export hidden pages
+                pdfOptions.JpegQuality = 100;
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save the diagram as PDF
-                diagram.Save(outputPdfPath, pdfOptions);
-            }
-
-            // After the PDF is created, embed the extracted images as file attachments
-            using (Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPdfPath))
-            {
-                foreach (var (Data, FileName) in extractedImages)
+                // Save diagram to a memory stream as PDF
+                using (MemoryStream pdfStream = new MemoryStream())
                 {
-                    using (MemoryStream ms = new MemoryStream(Data))
+                    diagram.Save(pdfStream, pdfOptions);
+                    pdfStream.Position = 0;
+
+                    // Load the PDF with Aspose.Pdf (fully qualified)
+                    Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(pdfStream);
+
+                    // Embed each extracted image as an attachment
+                    foreach (var img in extractedImages)
                     {
-                        // Create a file specification for the image and add it to the PDF's embedded files collection
-                        Aspose.Pdf.FileSpecification fileSpec = new Aspose.Pdf.FileSpecification(ms, FileName);
-                        pdfDoc.EmbeddedFiles.Add(fileSpec);
+                        using (MemoryStream imgStream = new MemoryStream(img.data))
+                        {
+                            Aspose.Pdf.FileSpecification fileSpec = new Aspose.Pdf.FileSpecification(imgStream, img.fileName);
+                            pdfDoc.EmbeddedFiles.Add(fileSpec);
+                        }
                     }
+
+                    // Save the final PDF with embedded images
+                    pdfDoc.Save(outputPath);
                 }
-
-                // Save the updated PDF (overwrites the previous file)
-                pdfDoc.Save(outputPdfPath);
             }
-
-            Console.WriteLine($"PDF generated successfully: {outputPdfPath}");
-            Console.WriteLine($"Embedded {extractedImages.Count} image(s) into the PDF.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

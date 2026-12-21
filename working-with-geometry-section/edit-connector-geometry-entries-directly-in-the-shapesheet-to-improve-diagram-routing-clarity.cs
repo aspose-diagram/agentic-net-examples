@@ -7,57 +7,106 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory)
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
-                    foreach (Shape shape in page.Shapes)
+                    // Iterate through each shape on the page
+                    for (int i = 0; i < page.Shapes.Count; i++)
                     {
-                        // Identify connector shapes (1-D shapes)
+                        Shape shape = page.Shapes[i];
+
+                        // Process only connector shapes (1-D shapes)
                         if (shape.OneD)
                         {
-                            // Set connector appearance to curved lines for better routing clarity
-                            shape.SetConnectorsType(ConnectorsTypeValue.CurvedLines);
+                            // Ensure the shape has at least one geometry section
+                            if (shape.Geoms.Count == 0)
+                            {
+                                // Add a new geometry if none exists
+                                shape.Geoms.Add(new Geom());
+                            }
 
-                            // Optionally set arrowheads on both ends (value 4 = Arrow style)
-                            shape.Line.BeginArrow.Value = 4;
-                            shape.Line.EndArrow.Value = 4;
+                            // Work with the first geometry section
+                            Geom geom = (Geom)shape.Geoms[0];
 
-                            // Additional routing tweaks can be applied here if needed
+                            // Mark all existing coordinate rows for deletion
+                            for (int j = 0; j < geom.CoordinateCol.Count; j++)
+                            {
+                                // Each row can be a MoveTo, LineTo, etc.; set its Del flag
+                                // The Del property is of type BOOL
+                                // Use direct cast to dynamic to access Del safely
+                                var row = geom.CoordinateCol[j];
+                                // All geometry row types inherit from a base that has Del
+                                // Set deletion flag
+                                // Using reflection-like approach is avoided; instead, check known types
+                                if (row is MoveTo moveTo)
+                                {
+                                    moveTo.Del = BOOL.True;
+                                }
+                                else if (row is LineTo lineTo)
+                                {
+                                    lineTo.Del = BOOL.True;
+                                }
+                                else if (row is ArcTo arcTo)
+                                {
+                                    arcTo.Del = BOOL.True;
+                                }
+                                else if (row is EllipticalArcTo ellArcTo)
+                                {
+                                    ellArcTo.Del = BOOL.True;
+                                }
+                                // Add other geometry types as needed
+                            }
+
+                            // Clear existing coordinates
+                            geom.CoordinateCol.Clear();
+
+                            // Add a new MoveTo segment at (0,0)
+                            MoveTo start = new MoveTo();
+                            start.X.Value = 0.0;
+                            start.Y.Value = 0.0;
+                            geom.CoordinateCol.Add(start);
+
+                            // Add a new LineTo segment to (1,0) as a simple straight segment
+                            LineTo line = new LineTo();
+                            line.X.Value = 1.0;
+                            line.Y.Value = 0.0;
+                            geom.CoordinateCol.Add(line);
+
+                            // Optionally set routing style to right-angle for clarity
+                            shape.Layout.ShapeRouteStyle.Value = ShapeRouteStyleValue.RightAngle;
+
+                            // Enable free rerouting to allow automatic adjustments
+                            shape.Layout.ConFixedCode.Value = ConFixedCodeValue.RerouteFreely;
+
+                            // Optionally adjust line weight for better visibility
+                            shape.Line.LineWeight.Value = 0.02;
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

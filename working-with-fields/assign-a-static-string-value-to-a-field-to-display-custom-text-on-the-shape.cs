@@ -8,57 +8,56 @@ class Program
     {
         // Define input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page and one shape
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            Page firstPage = diagram.Pages[0];
-            if (firstPage.Shapes.Count == 0)
+            // Access the first page
+            Page page = diagram.Pages[0];
+
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
                 Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            // Get the first shape on the first page
-            Shape shape = firstPage.Shapes[0];
+            // Get the first shape on the page
+            Shape shape = page.Shapes[0];
 
-            // Create a new text field and assign a static string value
+            // Create a new field to hold custom text
             Field field = new Field();
+
+            // Assign a static string value to the field
             field.Value.Val = "Custom Text";
 
-            // Add the field to the shape's Fields collection
+            // Add the field to the shape's field collection
             shape.Fields.Add(field);
 
-            // Save the modified diagram to the output path in VSDX format
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

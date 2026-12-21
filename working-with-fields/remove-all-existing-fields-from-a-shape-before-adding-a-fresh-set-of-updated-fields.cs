@@ -6,68 +6,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Remove all existing fields from the shape.
-                    while (shape.Fields.Count > 0)
+                    // Remove all existing fields from the shape
+                    if (shape.Fields != null && shape.Fields.Count > 0)
                     {
-                        // Retrieve the first field and remove it.
-                        Field existingField = shape.Fields[0];
-                        shape.Fields.Remove(existingField);
+                        // Collect fields to remove to avoid modifying the collection during iteration
+                        var fieldsToRemove = new System.Collections.Generic.List<Field>();
+                        foreach (Field fld in shape.Fields)
+                        {
+                            fieldsToRemove.Add(fld);
+                        }
+
+                        // Remove each collected field
+                        foreach (Field fld in fieldsToRemove)
+                        {
+                            shape.Fields.Remove(fld);
+                        }
                     }
 
-                    // Create a new field to add to the shape.
-                    Field newField = new Field();
+                    // Add fresh set of updated fields
+                    // Example: add a custom field displaying the shape's width
+                    Field widthField = new Field();
+                    widthField.Value.Val = "Width";
+                    widthField.Value.Ufev.Unit = MeasureConst.Undefined;
+                    widthField.Value.Ufev.F = "Width";
+                    shape.Fields.Add(widthField);
 
-                    // Set the field's displayed value.
-                    newField.Value.Val = "Updated Field Value";
-
-                    // Ensure the field's unit is undefined and formula is empty.
-                    newField.Value.Ufev.Unit = MeasureConst.Undefined;
-                    newField.Value.Ufev.F = "";
-
-                    // Add the new field to the shape.
-                    shape.Fields.Add(newField);
+                    // Example: add a custom field displaying the shape's height
+                    Field heightField = new Field();
+                    heightField.Value.Val = "Height";
+                    heightField.Value.Ufev.Unit = MeasureConst.Undefined;
+                    heightField.Value.Ufev.F = "Height";
+                    shape.Fields.Add(heightField);
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

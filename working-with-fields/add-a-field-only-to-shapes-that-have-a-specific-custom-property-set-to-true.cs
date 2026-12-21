@@ -1,81 +1,78 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Define the name of the custom property to check
-            const string targetPropName = "MyFlag";
-
-            // Iterate through all pages and shapes
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block (required pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
-                {
-                    bool hasTargetPropTrue = false;
+                // Name of the custom property that controls field addition
+                const string targetPropName = "AddField";
 
-                    // Check each custom property (Prop) of the shape
-                    foreach (Prop prop in shape.Props)
+                // Iterate through all pages in the diagram
+                foreach (Page page in diagram.Pages)
+                {
+                    // Iterate through all shapes on the current page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        if (prop.Name == targetPropName &&
-                            prop.Value != null &&
-                            prop.Value.Val != null &&
-                            prop.Value.Val.Equals("True", StringComparison.OrdinalIgnoreCase))
+                        // Skip shapes that are marked as deleted
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Determine whether the shape has the target custom property set to "True"
+                        bool addField = false;
+                        foreach (Prop prop in shape.Props)
                         {
-                            hasTargetPropTrue = true;
-                            break;
+                            if (prop.Name == targetPropName && prop.Value != null && prop.Value.Val == "True")
+                            {
+                                addField = true;
+                                break;
+                            }
+                        }
+
+                        // If the condition is met, add a new static text field to the shape
+                        if (addField)
+                        {
+                            // Create a new field instance
+                            Field field = new Field();
+
+                            // Set the field's static text value
+                            field.Value.Val = "Added";
+
+                            // Use the Undefined type for the field (safe default)
+                            field.Type.Value = TypeFieldValue.Undefined;
+
+                            // Add the field to the shape's field collection
+                            shape.Fields.Add(field);
                         }
                     }
-
-                    // If the shape has the target property set to true, add a field
-                    if (hasTargetPropTrue)
-                    {
-                        // Create a new field (e.g., a custom text field)
-                        Field field = new Field();
-
-                        // Set the field type to Undefined (safe default)
-                        field.Type.Value = TypeFieldValue.Undefined;
-
-                        // Assign a value to the field (can be any string)
-                        field.Value.Val = "AddedField";
-
-                        // Add the field to the shape's Fields collection
-                        shape.Fields.Add(field);
-                    }
                 }
-            }
 
-            // Save the modified diagram to the specified output path
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

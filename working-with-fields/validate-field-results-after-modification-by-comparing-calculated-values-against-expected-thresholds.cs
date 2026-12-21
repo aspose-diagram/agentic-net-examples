@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input diagram path and output diagram path as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,69 +19,71 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Define validation thresholds.
-            const double MinThreshold = 0.0;
-            const double MaxThreshold = 100.0;
+            // Define a threshold for validation
+            double threshold = 100.0;
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Iterate through all text fields of the shape.
+                    // Ensure the shape has fields before accessing
+                    if (shape.Fields == null || shape.Fields.Count == 0)
+                        continue;
+
+                    // Iterate through each field in the shape
                     foreach (Field field in shape.Fields)
                     {
-                        // Read the current field value as string.
-                        string currentValStr = field.Value.Val;
+                        // Read the current field value as string
+                        string fieldValueStr = field.Value.Val;
 
-                        // Attempt to parse the value as a double for numeric processing.
-                        if (double.TryParse(currentValStr, out double currentVal))
+                        // Attempt to parse the field value as a double
+                        if (double.TryParse(fieldValueStr, out double fieldValue))
                         {
-                            // Example modification: increase the numeric value by 10.
-                            double modifiedVal = currentVal + 10.0;
+                            // Perform a sample calculation (e.g., double the value)
+                            double calculated = fieldValue * 2.0;
 
-                            // Update the field with the new value.
-                            field.Value.Val = modifiedVal.ToString();
-
-                            // Validate the modified value against defined thresholds.
-                            if (modifiedVal < MinThreshold || modifiedVal > MaxThreshold)
+                            // Compare the calculated value against the expected threshold
+                            if (calculated > threshold)
                             {
-                                Console.Error.WriteLine(
-                                    $"Validation failed for Shape ID {shape.ID}, Field Index {field.IX}: " +
-                                    $"value {modifiedVal} is outside the range [{MinThreshold}, {MaxThreshold}].");
+                                Console.WriteLine($"Shape ID {shape.ID}: Field index {field.IX} passed (Calculated={calculated} > Threshold={threshold}).");
                             }
                             else
                             {
-                                Console.WriteLine(
-                                    $"Shape ID {shape.ID}, Field Index {field.IX} updated successfully to {modifiedVal}.");
+                                // Validation failed – throw an exception to indicate the error
+                                throw new Exception($"Shape ID {shape.ID}: Field index {field.IX} failed (Calculated={calculated} <= Threshold={threshold}).");
                             }
+
+                            // Optionally update the field with the new calculated value
+                            field.Value.Val = calculated.ToString();
+                            // Reset unit and formula fields to undefined/empty
+                            field.Value.Ufev.Unit = MeasureConst.Undefined;
+                            field.Value.Ufev.F = "";
                         }
                         else
                         {
-                            // Non-numeric fields are ignored for this validation scenario.
-                            Console.WriteLine(
-                                $"Shape ID {shape.ID}, Field Index {field.IX} contains non-numeric value '{currentValStr}'. Skipping modification.");
+                            // Non-numeric field values are ignored for this validation
+                            Console.WriteLine($"Shape ID {shape.ID}: Field index {field.IX} contains non-numeric value \"{fieldValueStr}\" and was skipped.");
                         }
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

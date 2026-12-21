@@ -1,97 +1,90 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block as required.
+            // Load the source diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
+                // Ensure there is at least one page and one shape to clone
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Work with the first page.
-                Page page = diagram.Pages[0];
-
-                // Ensure the page has at least one shape to clone.
-                if (page.Shapes.Count == 0)
+                Page sourcePage = diagram.Pages[0];
+                if (sourcePage.Shapes.Count == 0)
                 {
                     Console.Error.WriteLine("The first page contains no shapes to clone.");
                     return;
                 }
 
-                // Select the first shape as the source shape to clone.
-                Shape sourceShape = page.Shapes[0];
+                // Get the first shape as the source shape to clone
+                Shape sourceShape = sourcePage.Shapes[0];
 
-                // Determine the master name for the new shape (fallback to "Rectangle").
-                string masterName = sourceShape.Master != null ? sourceShape.Master.Name : "Rectangle";
+                // Create a new shape instance and copy the source shape's data
+                Shape clonedShape = new Shape();
+                clonedShape.Copy(sourceShape);
 
-                // Position the cloned shape slightly offset to avoid exact overlap.
-                double newPinX = sourceShape.XForm.PinX.Value + 1.0; // offset by 1 inch
-                double newPinY = sourceShape.XForm.PinY.Value;
-
-                // Add a new shape based on the same master.
-                long newShapeId = page.AddShape(newPinX, newPinY, masterName);
-                Shape clonedShape = page.Shapes.GetShape(newShapeId);
-
-                // Copy all fields from the source shape to the cloned shape.
+                // Copy all text fields from the source shape to the cloned shape
                 foreach (Field srcField in sourceShape.Fields)
                 {
-                    // Create a new field instance.
                     Field newField = new Field();
-
-                    // Copy the displayed value.
+                    // Copy field value
                     newField.Value.Val = srcField.Value.Val;
-
-                    // Copy the field type.
+                    // Copy field type
                     newField.Type.Value = srcField.Type.Value;
-
-                    // Copy optional calendar and format values.
+                    // Copy calendar (if any)
                     newField.Calendar.Value = srcField.Calendar.Value;
-                    newField.Format.Val = srcField.Format.Val;
-
-                    // Preserve the deletion flag if present.
-                    newField.Del = srcField.Del;
-
-                    // Add the new field to the cloned shape.
                     clonedShape.Fields.Add(newField);
                 }
 
-                // Save the modified diagram to the specified output path using VSDX format.
+                // Copy all custom properties (Props) from the source shape to the cloned shape
+                if (sourceShape.Props != null)
+                {
+                    foreach (Prop srcProp in sourceShape.Props)
+                    {
+                        Prop newProp = new Prop();
+                        newProp.Name = srcProp.Name;
+                        // Copy property value
+                        newProp.Value.Val = srcProp.Value.Val;
+                        // Copy label and prompt
+                        newProp.Label.Value = srcProp.Label.Value;
+                        newProp.Prompt.Value = srcProp.Prompt.Value;
+                        // Copy property type
+                        newProp.Type.Value = srcProp.Type.Value;
+                        clonedShape.Props.Add(newProp);
+                    }
+                }
+
+                // Add the cloned shape to the same page (or you could choose another page)
+                sourcePage.Shapes.Add(clonedShape);
+
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Shape cloned and saved to: {outputPath}");
+                Console.WriteLine("Shape cloned and metadata copied successfully.");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

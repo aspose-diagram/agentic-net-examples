@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,64 +20,70 @@ class Program
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure there is at least one page
-            if (diagram.Pages.Count == 0)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Access the first page
-            Page page = diagram.Pages[0];
-
-            // Ensure the page has at least one shape
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the page
-            Shape shape = page.Shapes[0];
-
-            // -----------------------------------------------------------------
-            // Modify the shape's geometry: change width and height (in inches)
-            // -----------------------------------------------------------------
-            shape.XForm.Width.Value = 2.0;   // Set width to 2 inches
-            shape.XForm.Height.Value = 2.0;  // Set height to 2 inches
-
-            // ---------------------------------------------------------------
-            // Refresh the shape's data to recalculate any fields dependent on geometry
-            // ---------------------------------------------------------------
-            shape.RefreshData();
-
-            // ---------------------------------------------------------------
-            // (Optional) Demonstrate that a field value has been updated
-            // ---------------------------------------------------------------
-            if (shape.Fields != null && shape.Fields.Count > 0)
-            {
-                // Iterate through all fields and output their current values
-                for (int i = 0; i < shape.Fields.Count; i++)
+                // Ensure there is at least one shape on the active page
+                if (diagram.ActivePage == null || diagram.ActivePage.Shapes.Count == 0)
                 {
-                    Field field = shape.Fields[i];
-                    Console.WriteLine($"Field IX={field.IX}, Value=\"{field.Value.Val}\"");
+                    Console.Error.WriteLine("No shapes found on the active page.");
+                    return;
                 }
-            }
-            else
-            {
-                Console.WriteLine("The shape contains no fields to display.");
-            }
 
-            // Save the modified diagram to the specified output path
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                // Retrieve the first shape directly (no need for a separate shape ID)
+                Shape shape = diagram.ActivePage.Shapes[0]; // Changed: get Shape instead of ID
+
+                // Verify the shape has geometry sections
+                if (shape.Geoms == null || shape.Geoms.Count == 0)
+                {
+                    Console.Error.WriteLine("Shape does not contain any geometry sections.");
+                    return;
+                }
+
+                // Access the first geometry section
+                Geom geom = (Geom)shape.Geoms[0];
+                if (geom.CoordinateCol == null || geom.CoordinateCol.Count == 0)
+                {
+                    Console.Error.WriteLine("Geometry section does not contain any coordinates.");
+                    return;
+                }
+
+                // Modify the first coordinate (handle MoveTo or LineTo)
+                object firstCoord = geom.CoordinateCol[0];
+                if (firstCoord is MoveTo moveTo)
+                {
+                    moveTo.X.Value += 0.5;
+                }
+                else if (firstCoord is LineTo lineTo)
+                {
+                    lineTo.X.Value += 0.5;
+                }
+                else
+                {
+                    Console.Error.WriteLine("First coordinate is not a MoveTo or LineTo; cannot modify.");
+                }
+
+                // Refresh shape data so any dependent fields recalculate
+                shape.RefreshData();
+
+                // Output the value of the first field after refresh, if any
+                if (shape.Fields != null && shape.Fields.Count > 0)
+                {
+                    Field firstField = shape.Fields[0];
+                    Console.WriteLine($"Field index {firstField.IX} new value: {firstField.Value.Val}");
+                }
+                else
+                {
+                    Console.WriteLine("Shape does not contain any fields.");
+                }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved to {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

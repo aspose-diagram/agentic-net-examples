@@ -1,67 +1,54 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over every page in the diagram.
+                // Iterate over each page in the diagram.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over every shape on the current page.
+                    // Iterate over each shape on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked for deletion.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Ensure the Props collection is available.
-                        if (shape.Props == null)
-                            continue;
-
-                        // Create a new custom property (Prop) to hold the timestamp.
+                        // Create a new custom property to hold the timestamp.
                         Prop timestampProp = new Prop();
                         timestampProp.Name = "Timestamp";
-                        timestampProp.Value.Val = DateTime.Now.ToString("o"); // ISO 8601 format
+                        // Assign the timestamp value using the .Val accessor.
+                        timestampProp.Value.Val = DateTime.Now.ToString("o");
+                        // Optionally set a label for the property.
+                        timestampProp.Label.Value = "Timestamp";
 
-                        // Add the property to the shape's Props collection.
+                        // Add the timestamp property to the shape's property collection.
                         shape.Props.Add(timestampProp);
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with timestamps to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

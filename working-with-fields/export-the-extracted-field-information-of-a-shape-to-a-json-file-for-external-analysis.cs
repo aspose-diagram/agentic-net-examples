@@ -8,107 +8,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <shapeId> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
-
-        // Parse shape ID.
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Error: Shape ID \"{shapeIdArg}\" is not a valid integer.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // List to hold extracted field information
+            List<ShapeFieldInfo> extractedInfo = new List<ShapeFieldInfo>();
+
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                Shape targetShape = null;
-
-                // Search for the shape with the specified ID across all pages.
-                foreach (Page page in diagram.Pages)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // GetShape returns null if the shape is not on this page.
-                    Shape shape = page.Shapes.GetShape(targetShapeId);
-                    if (shape != null)
+                    // Process only non-deleted shapes
+                    if (shape.Del == BOOL.False)
                     {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Error: No shape with ID {targetShapeId} was found in the diagram.");
-                    return;
-                }
-
-                // Collect field information from the shape.
-                List<FieldInfo> fieldsInfo = new List<FieldInfo>();
-
-                // Ensure the shape actually contains fields.
-                if (targetShape.Fields != null && targetShape.Fields.Count > 0)
-                {
-                    foreach (Field field in targetShape.Fields)
-                    {
-                        // Extract the displayed value.
-                        string value = field.Value?.Val ?? string.Empty;
-
-                        // Extract the field type as a string.
-                        string type = field.Type != null ? field.Type.Value.ToString() : "Undefined";
-
-                        // Extract the underlying formula, if any.
-                        string formula = field.Value?.Ufev?.F ?? string.Empty;
-
-                        fieldsInfo.Add(new FieldInfo
+                        // Check if the shape contains any fields
+                        if (shape.Fields != null && shape.Fields.Count > 0)
                         {
-                            Value = value,
-                            Type = type,
-                            Formula = formula
-                        });
+                            ShapeFieldInfo info = new ShapeFieldInfo
+                            {
+                                ShapeId = shape.ID,
+                                ShapeNameU = shape.NameU,
+                                FieldValues = new List<string>()
+                            };
+
+                            // Iterate through each field in the shape
+                            foreach (Field field in shape.Fields)
+                            {
+                                // Extract the field's displayed value
+                                string fieldValue = field.Value?.Val ?? string.Empty;
+                                info.FieldValues.Add(fieldValue);
+                            }
+
+                            extractedInfo.Add(info);
+                        }
                     }
                 }
-                else
-                {
-                    Console.Error.WriteLine($"Warning: Shape ID {targetShapeId} contains no fields.");
-                }
-
-                // Serialize the collected field data to JSON.
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(fieldsInfo, jsonOptions);
-
-                // Write JSON to the specified output file.
-                File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Field information exported successfully to \"{outputPath}\".");
             }
+
+            // Serialize the collected information to JSON
+            string json = JsonSerializer.Serialize(extractedInfo, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(outputPath, json);
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 
-    // DTO for JSON serialization of field data.
-    private class FieldInfo
+    // Helper class to represent shape field data for JSON serialization
+    private class ShapeFieldInfo
     {
-        public string? Value { get; set; }
-        public string? Type { get; set; }
-        public string? Formula { get; set; }
+        public long ShapeId { get; set; }
+        public string ShapeNameU { get; set; }
+        public List<string> FieldValues { get; set; }
     }
 }

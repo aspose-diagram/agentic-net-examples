@@ -6,42 +6,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Create a new empty diagram inside a using block as required.
+        // Output file path for the created diagram
+        string outputPath = "output.vsdx";
+
         try
         {
+            // Create a new empty diagram inside a using block
             using (Diagram diagram = new Diagram())
             {
-                // Ensure the diagram has at least one window; add one if none exist.
-                if (diagram.Windows.Count == 0)
-                {
-                    Window window = new Window();
-                    // Set basic window properties.
-                    window.WindowType = WindowTypeValue.Drawing;
-                    window.WindowState = WindowStateValue.Maximized;
-                    window.WindowWidth = 1100;
-                    window.WindowHeight = 700;
-                    diagram.Windows.Add(window);
-                }
-
-                // Get the first (default) page.
+                // Get the first (default) page
                 Page page = diagram.Pages[0];
 
-                // Define points for a triangle (closed polygon).
-                // Points: (1,1) -> (5,1) -> (3,4) -> back to (1,1)
-                double[] trianglePoints = new double[] { 1, 1, 5, 1, 3, 4, 1, 1 };
+                // Define triangle vertices and close the shape by repeating the first point
+                double[] points = new double[] { 1, 1, 5, 1, 3, 4, 1, 1 };
 
-                // Draw the triangle on the page using the flat double array overload.
-                page.DrawPolyline(trianglePoints);
+                // Draw the triangle polyline; returns the shape ID
+                long shapeId = page.DrawPolyline(points);
 
-                // Save the diagram to a file to verify the result.
-                string outputPath = "TriangleDiagram.vsdx";
+                // Retrieve the shape for optional further modifications
+                Shape triangle = page.Shapes.GetShape(shapeId);
+                // Example: set line weight (optional)
+                triangle.Line.LineWeight.Value = 0.03;
+
+                // Save the diagram in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

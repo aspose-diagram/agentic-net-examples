@@ -2,94 +2,106 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Asynchronously loads a Visio diagram from the specified file path.
-    private static Task<Diagram> LoadDiagramAsync(string filePath)
+    static void Main(string[] args)
     {
-        return Task.Run(() =>
-        {
-            // Load the diagram using Aspose.Diagram constructor.
-            return new Diagram(filePath);
-        });
-    }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-    // Asynchronously updates window properties of the diagram.
-    private static Task UpdateWindowPropertiesAsync(Diagram diagram)
-    {
-        return Task.Run(() =>
-        {
-            // Ensure there is at least one window; otherwise add a default drawing window.
-            if (diagram.Windows.Count == 0)
-            {
-                var newWindow = new Window();
-                newWindow.WindowType = WindowTypeValue.Drawing;
-                newWindow.WindowState = WindowStateValue.Maximized;
-                newWindow.WindowWidth = 800;
-                newWindow.WindowHeight = 600;
-                diagram.Windows.Add(newWindow);
-            }
-
-            // Retrieve the first window for property updates.
-            Window window = diagram.Windows[0];
-
-            // Update BOOL properties using BOOL.True / BOOL.False (no .Value accessor).
-            window.ShowGrid = BOOL.True;
-            window.ShowGuides = BOOL.True;
-            window.ShowRulers = BOOL.True;
-            window.ShowPageBreaks = BOOL.True;
-            window.ShowConnectionPoints = BOOL.True;
-            window.DynamicGridEnabled = BOOL.True;
-        });
-    }
-
-    // Asynchronously saves a Visio diagram to the specified file path in VSDX format.
-    private static Task SaveDiagramAsync(Diagram diagram, string outputPath)
-    {
-        return Task.Run(() =>
-        {
-            // Save the diagram with the required SaveFileFormat argument.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-        });
-    }
-
-    static async Task Main(string[] args)
-    {
-        // Validate input arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Asynchronously load the diagram.
-            Diagram diagram = await LoadDiagramAsync(inputPath);
+            // Load the diagram asynchronously.
+            Diagram diagram = LoadDiagramAsync(inputPath).GetAwaiter().GetResult();
 
-            // Asynchronously update window properties.
-            await UpdateWindowPropertiesAsync(diagram);
+            // Update window properties asynchronously.
+            UpdateWindowPropertiesAsync(diagram).GetAwaiter().GetResult();
 
-            // Asynchronously save the modified diagram.
-            await SaveDiagramAsync(diagram, outputPath);
-
-            Console.WriteLine($"Diagram successfully processed and saved to '{outputPath}'.");
+            // Save the modified diagram asynchronously.
+            SaveDiagramAsync(diagram, outputPath).GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
+    }
+
+    // Asynchronously loads a Visio diagram from the specified path.
+    private static async Task<Diagram> LoadDiagramAsync(string path)
+    {
+        return await Task.Run(() =>
+        {
+            try
+            {
+                // Load the diagram using the Aspose.Diagram constructor.
+                return new Diagram(path);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+                throw;
+            }
+        });
+    }
+
+    // Asynchronously updates window properties of the diagram.
+    private static async Task UpdateWindowPropertiesAsync(Diagram diagram)
+    {
+        await Task.Run(() =>
+        {
+            try
+            {
+                // Ensure there is at least one window to modify.
+                if (diagram.Windows.Count == 0)
+                {
+                    Console.Error.WriteLine("Diagram contains no windows to update.");
+                    return;
+                }
+
+                // Retrieve the first window.
+                Window window = diagram.Windows[0];
+
+                // Update visibility and grid settings using BOOL values.
+                window.ShowGrid = BOOL.True;
+                window.ShowGuides = BOOL.True;
+                window.ShowRulers = BOOL.True;
+                window.ShowPageBreaks = BOOL.True;
+                window.DynamicGridEnabled = BOOL.True;
+                window.ShowConnectionPoints = BOOL.True;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to update window properties: {ex.Message}");
+                throw;
+            }
+        });
+    }
+
+    // Asynchronously saves the diagram to the specified output path.
+    private static async Task SaveDiagramAsync(Diagram diagram, string outputPath)
+    {
+        await Task.Run(() =>
+        {
+            try
+            {
+                // Save the diagram in VSDX format.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
+                throw;
+            }
+        });
     }
 }

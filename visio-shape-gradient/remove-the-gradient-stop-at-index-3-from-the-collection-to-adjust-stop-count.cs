@@ -2,35 +2,32 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (use arguments if provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate whether a removal was performed
-            BOOL removalDone = BOOL.False;
+            bool stopRemoved = false;
 
-            // Iterate through pages
+            // Iterate through pages and shapes to find a shape with gradient stops
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip deleted shapes
@@ -38,60 +35,45 @@ class Program
                         continue;
 
                     // Ensure the shape has a gradient fill
-                    if (shape.Fill != null && shape.Fill.GradientFill != null)
+                    if (shape.Fill == null || shape.Fill.GradientFill == null)
+                        continue;
+
+                    var gradientStops = shape.Fill.GradientFill.GradientStops;
+
+                    // Check if there is a stop at index 3 (fourth stop)
+                    if (gradientStops.Count > 3)
                     {
-                        GradientFill gradientFill = shape.Fill.GradientFill;
-
-                        // Check if there are enough stops to remove index 3
-                        if (gradientFill.GradientStops != null && gradientFill.GradientStops.Count > 3)
+                        // Collect stops to keep (all except index 3)
+                        List<GradientStop> keepStops = new List<GradientStop>();
+                        for (int i = 0; i < gradientStops.Count; i++)
                         {
-                            // Collect gradient stops except the one at index 3
-                            List<GradientStop> keptStops = new List<GradientStop>();
-                            int currentIndex = 0;
-                            foreach (GradientStop stop in gradientFill.GradientStops)
-                            {
-                                if (currentIndex != 3)
-                                {
-                                    keptStops.Add(stop);
-                                }
-                                currentIndex++;
-                            }
-
-                            // Clear existing stops
-                            gradientFill.GradientStops.Clear();
-
-                            // Re-add the kept stops
-                            foreach (GradientStop keep in keptStops)
-                            {
-                                double position = keep.Position.Value;
-                                string colorHex = keep.Color.Value;
-
-                                gradientFill.GradientStops.Add(
-                                    new DoubleValue(position, MeasureConst.NUM),
-                                    new ColorValue(colorHex, MeasureConst.Undefined));
-                            }
-
-                            Console.WriteLine($"Removed gradient stop at index 3 from shape ID {shape.ID} on page ID {page.ID}.");
-                            removalDone = BOOL.True;
-
-                            // If only one removal is needed, exit loops
-                            break;
+                            if (i != 3)
+                                keepStops.Add(gradientStops[i]);
                         }
+
+                        // Clear existing stops and re-add the kept ones
+                        gradientStops.Clear();
+                        foreach (GradientStop stop in keepStops)
+                        {
+                            gradientStops.Add(stop.Position, stop.Color);
+                        }
+
+                        stopRemoved = true;
+                        // Stop after processing the first matching shape
+                        break;
                     }
                 }
 
-                if (removalDone == BOOL.True)
+                if (stopRemoved)
                     break;
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

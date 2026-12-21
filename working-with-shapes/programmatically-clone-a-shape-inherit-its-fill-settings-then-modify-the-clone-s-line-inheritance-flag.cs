@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
@@ -9,86 +8,70 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block (mandatory pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page of the diagram
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
+                }
+
+                // Work with the first page
                 Page page = diagram.Pages[0];
 
-                // Find the first non-deleted shape to serve as the source for cloning
+                // Find the first non‑deleted shape on the page
                 Shape originalShape = null;
-                foreach (Shape s in page.Shapes)
+                foreach (Shape shape in page.Shapes)
                 {
-                    if (s.Del == BOOL.False)
+                    if (shape.Del == BOOL.False)
                     {
-                        originalShape = s;
+                        originalShape = shape;
                         break;
                     }
                 }
 
-                // Guard: ensure a source shape was found
                 if (originalShape == null)
                 {
                     Console.Error.WriteLine("No suitable shape found to clone.");
                     return;
                 }
 
-                // Determine a position for the cloned shape (offset by 2 inches on X)
-                double newPinX = originalShape.XForm.PinX.Value + 2.0;
-                double newPinY = originalShape.XForm.PinY.Value;
+                // Create a new shape instance and copy the original shape's data
+                Shape clonedShape = new Shape();
+                clonedShape.Copy(originalShape);
 
-                // Retrieve the master name of the original shape
-                string masterName = originalShape.Master?.Name;
-                if (string.IsNullOrEmpty(masterName))
-                {
-                    Console.Error.WriteLine("Original shape does not have an associated master.");
-                    return;
-                }
+                // Add the cloned shape to the same page; Add returns the new shape ID
+                long clonedShapeId = page.Shapes.Add(clonedShape);
+                Shape clone = page.Shapes.GetShape(clonedShapeId);
 
-                // Add a new shape on the same page using the same master
-                long clonedId = page.AddShape(newPinX, newPinY, masterName, false);
+                // Enable fill inheritance for the cloned shape
+                // This makes the fill foreground inherit from the parent style/master
+                clone.Fill.FillForegnd.Ufe.F = "INHERITED()";
 
-                // Retrieve the newly added shape instance
-                Shape clonedShape = page.Shapes.GetShape((int)clonedId);
+                // Enable line inheritance for the cloned shape
+                // This makes the line color inherit from the parent style/master
+                clone.Line.LineColor.Ufe.F = "INHERITED()";
 
-                // Copy fill settings from the original shape to the clone
-                clonedShape.Fill.FillForegnd.Value = originalShape.Fill.FillForegnd.Value;
-                clonedShape.Fill.FillBkgnd.Value = originalShape.Fill.FillBkgnd.Value;
-                clonedShape.Fill.FillPattern.Value = originalShape.Fill.FillPattern.Value;
-                clonedShape.Fill.FillForegndTrans.Value = originalShape.Fill.FillForegndTrans.Value;
-                clonedShape.Fill.FillBkgndTrans.Value = originalShape.Fill.FillBkgndTrans.Value;
-                // Updated property names: Shadow* -> Shdw*
-                clonedShape.Fill.ShdwForegnd.Value = originalShape.Fill.ShdwForegnd.Value; // corrected
-                clonedShape.Fill.ShdwBkgnd.Value = originalShape.Fill.ShdwBkgnd.Value;   // corrected
-                clonedShape.Fill.ShdwPattern.Value = originalShape.Fill.ShdwPattern.Value; // corrected
-                clonedShape.Fill.ShapeShdwType.Value = originalShape.Fill.ShapeShdwType.Value;
-                clonedShape.Fill.ShapeShdwObliqueAngle.Value = originalShape.Fill.ShapeShdwObliqueAngle.Value;
-                clonedShape.Fill.ShapeShdwOffsetX.Value = originalShape.Fill.ShapeShdwOffsetX.Value;
-                clonedShape.Fill.ShapeShdwOffsetY.Value = originalShape.Fill.ShapeShdwOffsetY.Value;
-                clonedShape.Fill.ShapeShdwScaleFactor.Value = originalShape.Fill.ShapeShdwScaleFactor.Value;
-
-                // Modify the clone's line inheritance flag (enable inheritance)
-                clonedShape.Line.LineColor.Ufe.F = "INHERITED()";
-
-                // Save the modified diagram to the output file in VSDX format
+                // Save the modified diagram as VSDX
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

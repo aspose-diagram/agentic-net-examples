@@ -7,56 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input Visio file, CSV mapping file, output Visio file
-        if (args.Length < 3)
+        // Input Visio file, CSV mapping file, and output file paths
+        string inputPath = "input.vsdx";
+        string csvPath = "colors.csv";
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <csvPath> <outputVisioPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string visioPath = args[0];
-        string csvPath = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
-            return;
-        }
-
-        // Guard: ensure the CSV file exists
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"CSV file does not exist: {csvPath}");
             return;
         }
 
-        // Load CSV data into a dictionary (shape ID -> fill color hex string)
+        // Load CSV data into a dictionary: shape ID -> fill color (hex string)
         var colorMap = new Dictionary<long, string>();
         try
         {
-            // Read all lines, ignore empty lines
-            string[] lines = File.ReadAllLines(csvPath);
-            foreach (string rawLine in lines)
+            foreach (var line in File.ReadAllLines(csvPath))
             {
-                if (string.IsNullOrWhiteSpace(rawLine))
+                // Skip empty lines
+                if (string.IsNullOrWhiteSpace(line))
                     continue;
 
-                // Simple CSV split on comma
-                string[] parts = rawLine.Split(',');
+                var parts = line.Split(',');
                 if (parts.Length < 2)
-                    continue; // skip malformed lines
+                    continue; // Invalid line, ignore
 
-                // Trim whitespace
-                string idPart = parts[0].Trim();
-                string colorPart = parts[1].Trim();
-
-                // Parse shape ID
-                if (long.TryParse(idPart, out long shapeId) && !string.IsNullOrEmpty(colorPart))
+                if (long.TryParse(parts[0].Trim(), out long shapeId))
                 {
-                    // Store mapping
-                    colorMap[shapeId] = colorPart;
+                    string colorHex = parts[1].Trim();
+                    // Ensure color starts with '#'
+                    if (!colorHex.StartsWith("#"))
+                        colorHex = "#" + colorHex;
+                    colorMap[shapeId] = colorHex;
                 }
             }
         }
@@ -70,7 +58,7 @@ class Program
         Diagram diagram;
         try
         {
-            diagram = new Diagram(visioPath);
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
@@ -78,21 +66,31 @@ class Program
             return;
         }
 
-        // Iterate through all pages and shapes, applying fill colors where a mapping exists
+        // Iterate through all pages and apply fill colors based on the CSV mapping
         try
         {
             foreach (Page page in diagram.Pages)
             {
+                // Collect shape IDs present on this page
+                var shapeIds = new List<long>();
                 foreach (Shape shape in page.Shapes)
                 {
-                    long shapeId = shape.ID;
-                    if (colorMap.TryGetValue(shapeId, out string hexColor))
-                    {
-                        // Ensure solid fill pattern
-                        shape.Fill.FillPattern.Value = 1; // 1 = solid fill
+                    shapeIds.Add(shape.ID);
+                }
 
-                        // Apply the foreground fill color (hex string, e.g., "#FF0000")
-                        shape.Fill.FillForegnd.Value = hexColor;
+                // Apply color changes where a mapping exists
+                foreach (long shapeId in shapeIds)
+                {
+                    if (colorMap.TryGetValue(shapeId, out string fillColor))
+                    {
+                        Shape shape = page.Shapes.GetShape(shapeId);
+                        if (shape != null)
+                        {
+                            // Set solid fill pattern
+                            shape.Fill.FillPattern.Value = 1;
+                            // Apply the new fill foreground color
+                            shape.Fill.FillForegnd.Value = fillColor;
+                        }
                     }
                 }
             }
@@ -107,11 +105,13 @@ class Program
         try
         {
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error saving Visio file: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine("Diagram processing completed successfully.");
     }
 }

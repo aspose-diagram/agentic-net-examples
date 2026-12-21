@@ -9,86 +9,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output folder path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputFolder>");
-            return;
-        }
+        // Define input Visio file and output TIFF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.tiff";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: verify output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
-            Console.Error.WriteLine($"Output folder does not exist: {outputFolder}");
-            return;
-        }
-
-        // Configure fallback font before loading the diagram
-        FontConfigs.DefaultFontName = "Arial";
-
         try
         {
-            // Load diagram inside a using block as required
+            // Load the Visio diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Validate that fonts used in the diagram are installed on the system
-                ValidateFonts(diagram);
+                // ------------------------------------------------------------
+                // Font validation: warn if any fonts used in the diagram are not
+                // installed on the system. This helps preserve original font
+                // styles and weights during rendering.
+                // ------------------------------------------------------------
+                InstalledFontCollection installedFonts = new InstalledFontCollection();
+                var installedNames = installedFonts.Families
+                    .Select(f => f.Name)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                // Prepare high‑resolution image save options for TIFF
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Tiff);
-                // Set high DPI resolution (e.g., 300 DPI)
-                saveOptions.Resolution = 300f;
-                // Set fallback font in case a required font is missing
-                saveOptions.DefaultFont = "Arial";
-
-                // Export each page as a separate high‑resolution TIFF file
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                foreach (Font font in diagram.Fonts)
                 {
-                    saveOptions.PageIndex = i;
-                    saveOptions.PageCount = 1;
-
-                    string pageFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_page{i + 1}.tiff";
-                    string outputPath = Path.Combine(outputFolder, pageFileName);
-
-                    diagram.Save(outputPath, saveOptions);
-                    Console.WriteLine($"Saved page {i + 1} to {outputPath}");
+                    if (!installedNames.Contains(font.Name))
+                    {
+                        Console.WriteLine($"Warning: Font '{font.Name}' used in diagram is not installed on the system.");
+                    }
                 }
+
+                // ------------------------------------------------------------
+                // Configure high‑resolution TIFF export options.
+                // - Use LZW compression for efficient file size.
+                // - Set DPI via the Resolution property (300 DPI).
+                // - Export all pages in the document.
+                // ------------------------------------------------------------
+                ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Tiff);
+                options.TiffCompression = TiffCompression.Lzw;
+                options.Resolution = 300f;               // 300 DPI
+                options.PageIndex = 0;                    // Start from the first page
+                options.PageCount = diagram.Pages.Count;  // Export all pages
+
+                // ------------------------------------------------------------
+                // Save the diagram as a high‑resolution TIFF image.
+                // ------------------------------------------------------------
+                diagram.Save(outputPath, options);
+                Console.WriteLine($"Diagram successfully saved to TIFF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-        }
-    }
-
-    // Helper method to check that all fonts used in the diagram are installed on the system
-    private static void ValidateFonts(Diagram diagram)
-    {
-        // Enumerate installed fonts using Aspose.Drawing.Text
-        InstalledFontCollection installedFonts = new InstalledFontCollection();
-
-        // Build a set of installed font names for quick lookup (case‑insensitive)
-        var installedFontNames = installedFonts.Families
-            .Select(f => f.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        // Iterate over fonts referenced in the diagram
-        foreach (Font font in diagram.Fonts)
-        {
-            if (!installedFontNames.Contains(font.Name))
-            {
-                Console.Error.WriteLine($"Warning: Font \"{font.Name}\" used in diagram is not installed on the system.");
-            }
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

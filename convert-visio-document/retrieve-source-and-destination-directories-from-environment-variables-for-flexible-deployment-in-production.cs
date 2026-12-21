@@ -6,71 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Retrieve source and destination directories from environment variables
-        string sourceDir = Environment.GetEnvironmentVariable("SOURCE_DIR");
-        string destDir = Environment.GetEnvironmentVariable("DEST_DIR");
+        // Retrieve source and destination directories from environment variables.
+        // Fallback to default literal values if the variables are not set.
+        string sourceDir = Environment.GetEnvironmentVariable("SOURCE_DIR") ?? "source";
+        string destDir = Environment.GetEnvironmentVariable("DEST_DIR") ?? "dest";
 
-        // Validate that the environment variables are set
-        if (string.IsNullOrWhiteSpace(sourceDir))
-        {
-            Console.Error.WriteLine("Environment variable 'SOURCE_DIR' is not set.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(destDir))
-        {
-            Console.Error.WriteLine("Environment variable 'DEST_DIR' is not set.");
-            return;
-        }
-
-        // Validate that the directories exist
+        // Verify that the source directory exists.
         if (!Directory.Exists(sourceDir))
         {
             Console.Error.WriteLine($"Source directory does not exist: {sourceDir}");
             return;
         }
 
-        if (!Directory.Exists(destDir))
+        // Ensure the destination directory exists.
+        try
         {
-            Console.Error.WriteLine($"Destination directory does not exist: {destDir}");
+            Directory.CreateDirectory(destDir);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to create destination directory '{destDir}': {ex.Message}");
             return;
         }
 
-        // Process each Visio file in the source directory
-        string[] visioFiles = Directory.GetFiles(sourceDir, "*.vsdx");
-        if (visioFiles.Length == 0)
+        // Process each Visio file in the source directory.
+        string[] diagramFiles = Directory.GetFiles(sourceDir, "*.vsdx");
+        foreach (string inputPath in diagramFiles)
         {
-            Console.WriteLine("No Visio files (*.vsdx) found in the source directory.");
-            return;
-        }
-
-        foreach (string filePath in visioFiles)
-        {
-            // Guard against missing file (should not happen as we got the list from GetFiles)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
+            // Load the diagram.
+            Diagram diagram;
             try
             {
-                // Load the diagram
-                Diagram diagram = new Diagram(filePath);
-
-                // Determine output PDF path
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                string outputPath = Path.Combine(destDir, fileNameWithoutExt + ".pdf");
-
-                // Save the diagram as PDF
-                diagram.Save(outputPath, SaveFileFormat.Pdf);
-
-                Console.WriteLine($"Successfully converted '{filePath}' to PDF at '{outputPath}'.");
+                diagram = new Diagram(inputPath);
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during loading or saving
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Failed to load diagram '{inputPath}': {ex.Message}");
+                continue;
+            }
+
+            // Determine output path.
+            string outputPath = Path.Combine(destDir, Path.GetFileName(inputPath));
+
+            // Save the diagram to the destination directory.
+            try
+            {
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Successfully saved: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to save diagram to '{outputPath}': {ex.Message}");
             }
         }
     }

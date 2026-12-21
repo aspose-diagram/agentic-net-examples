@@ -6,101 +6,76 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputCsvPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputCsvPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the diagram to CSV format.
-            diagram.Save(outputCsvPath, SaveFileFormat.Csv);
+            // Export the diagram to CSV format
+            diagram.Save(outputPath, SaveFileFormat.Csv);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram conversion: {ex.Message}");
             return;
         }
 
-        // Verify that the CSV file was created.
-        if (!File.Exists(outputCsvPath))
+        // Verify that the CSV file was created
+        if (!File.Exists(outputPath))
         {
-            Console.Error.WriteLine($"CSV file was not created: {outputCsvPath}");
+            Console.Error.WriteLine($"CSV output file was not created: {outputPath}");
             return;
         }
 
         try
         {
-            // Read all lines from the CSV file.
-            string[] lines = File.ReadAllLines(outputCsvPath);
+            // Read all lines from the CSV file
+            string[] lines = File.ReadAllLines(outputPath);
 
+            // Ensure the file has at least one line (the header row)
             if (lines.Length == 0)
             {
-                Console.Error.WriteLine("CSV file is empty.");
-                return;
+                throw new Exception("CSV file is empty.");
             }
 
-            // Expected column headers (adjust as needed for your scenario).
-            string[] expectedHeaders = new string[] { "Application", "CSV Producer" };
+            // Split the first line into individual column headers
+            string[] headers = lines[0].Split(',');
 
-            // Split the first line by commas to obtain actual headers.
-            string[] actualHeaders = lines[0].Split(',');
+            // Define the expected column headers (adjust as needed)
+            string[] expectedHeaders = new[] { "Shape ID", "Shape Name", "Shape Type", "Text" };
 
-            // Simple verification: check that each expected header appears in the actual header list.
-            bool allHeadersPresent = true;
-            foreach (string expected in expectedHeaders)
+            // Verify that the first header matches the expected first column
+            if (headers.Length == 0 || !string.Equals(headers[0].Trim(), expectedHeaders[0], StringComparison.OrdinalIgnoreCase))
             {
-                bool found = false;
-                foreach (string actual in actualHeaders)
-                {
-                    if (string.Equals(actual.Trim(), expected, StringComparison.OrdinalIgnoreCase))
-                    {
-                        found = true;
-                        break;
-                    }
-                }
+                throw new Exception($"Unexpected first CSV header. Expected '{expectedHeaders[0]}', but found '{(headers.Length > 0 ? headers[0] : "none")}'.");
+            }
 
-                if (!found)
+            // Optionally verify the rest of the expected headers are present in order
+            for (int i = 0; i < expectedHeaders.Length && i < headers.Length; i++)
+            {
+                if (!string.Equals(headers[i].Trim(), expectedHeaders[i], StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.Error.WriteLine($"Missing expected header: '{expected}'");
-                    allHeadersPresent = false;
+                    throw new Exception($"CSV header mismatch at position {i + 1}. Expected '{expectedHeaders[i]}', but found '{headers[i]}'.");
                 }
             }
 
-            if (allHeadersPresent)
-            {
-                Console.WriteLine("CSV header verification succeeded. All expected columns are present.");
-            }
-            else
-            {
-                Console.Error.WriteLine("CSV header verification failed.");
-            }
+            Console.WriteLine("CSV header verification succeeded.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error while reading/verifying CSV: {ex.Message}");
+            Console.Error.WriteLine($"Error during CSV verification: {ex.Message}");
         }
     }
 }

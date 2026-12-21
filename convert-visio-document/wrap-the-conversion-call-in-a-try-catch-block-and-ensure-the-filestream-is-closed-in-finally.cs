@@ -1,48 +1,47 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (can be passed as command‑line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        // Guard: ensure the source Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         Diagram diagram = null;
-
-        // Load the diagram inside a try‑catch block
-        try
-        {
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
-
         FileStream outputStream = null;
 
-        // Perform the conversion, ensuring the stream is closed in finally
         try
         {
-            // Create (or overwrite) the output file stream
+            // Load the Visio diagram from the input file
+            diagram = new Diagram(inputPath);
+
+            // Configure PDF save options (high quality settings)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            pdfOptions.JpegQuality = 100;
+            pdfOptions.HorizontalResolution = 300;
+            pdfOptions.VerticalResolution = 300;
+            pdfOptions.Compliance = PdfCompliance.PdfA1b;
+
+            // Open a FileStream for the output PDF
             outputStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
 
-            // Save the diagram to the desired format (PDF in this example)
-            diagram.Save(outputStream, SaveFileFormat.Pdf);
+            // Perform the conversion and save the diagram to the stream
+            diagram.Save(outputStream, pdfOptions);
         }
         catch (Exception ex)
         {
+            // Log any errors that occur during loading or conversion
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
         finally
@@ -56,7 +55,7 @@ class Program
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Failed to close stream: {ex.Message}");
+                    Console.Error.WriteLine($"Error closing output stream: {ex.Message}");
                 }
             }
         }

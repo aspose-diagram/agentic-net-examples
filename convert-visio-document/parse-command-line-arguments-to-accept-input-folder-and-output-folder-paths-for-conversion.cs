@@ -1,101 +1,48 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect exactly two arguments: input folder and output folder.
-        if (args.Length != 2)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputFolder> <outputFolder>");
-            return;
-        }
+        // Parse command‑line arguments with fallback defaults
+        string inputFolder = args.Length > 0 ? args[0] : "input";
+        string outputFolder = args.Length > 1 ? args[1] : "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Validate input folder existence.
+        // Verify the input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists; create if necessary.
-        if (!Directory.Exists(outputFolder))
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
+
+        // Process each Visio file in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        foreach (string inputPath in visioFiles)
         {
             try
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {outputFolder}. Error: {ex.Message}");
-                return;
-            }
-        }
-
-        // Get all Visio files in the input folder (common extensions).
-        string[] visioFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in visioFiles)
-        {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".vsdx" && extension != ".vsd" && extension != ".vdx" && extension != ".vssx" && extension != ".vss" && extension != ".vstx" && extension != ".vst")
-            {
-                // Skip non-Visio files.
-                continue;
-            }
-
-            // Guard: ensure the file still exists before processing.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found (skipped): {filePath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the diagram inside a using block as required.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Prepare PDF save options with a page-saving callback.
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                    pdfOptions.PageSavingCallback = new SimplePageSavingCallback();
+                    // Build the output file path with the same name but .pdf extension
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    string outputPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
 
-                    // Determine output PDF path.
-                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
-                    string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save the diagram as PDF.
-                    diagram.Save(outputPath, pdfOptions);
-                    Console.WriteLine($"Converted '{filePath}' to '{outputPath}'.");
+                    // Save the diagram as PDF
+                    diagram.Save(outputPath, SaveFileFormat.Pdf);
+                    Console.WriteLine($"Converted '{inputPath}' to '{outputPath}'.");
                 }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Report any errors that occur during conversion
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
-    }
-}
-
-// Implementation of IPageSavingCallback to track conversion progress.
-class SimplePageSavingCallback : IPageSavingCallback
-{
-    // Called before a page starts saving.
-    public void PageStartSaving(PageStartSavingArgs args)
-    {
-        Console.WriteLine($"Starting page {args.PageIndex + 1} of {args.PageCount}.");
-    }
-
-    // Called after a page has been saved.
-    public void PageEndSaving(PageEndSavingArgs args)
-    {
-        Console.WriteLine($"Finished page {args.PageIndex + 1}.");
-        // Example: stop further processing after the first page (optional).
-        // args.HasMorePages = false;
     }
 }

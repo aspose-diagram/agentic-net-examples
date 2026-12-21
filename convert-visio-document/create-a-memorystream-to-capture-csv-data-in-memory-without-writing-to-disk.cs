@@ -6,48 +6,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path (first argument or a default placeholder).
-        string inputPath = args.Length > 0 ? args[0] : "sample.vsdx";
+        // Define input Visio file path.
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input file exists before proceeding.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // MemoryStream to hold the CSV output in memory.
-        using (MemoryStream csvStream = new MemoryStream())
+        try
         {
-            try
-            {
-                // Load the Visio diagram from the specified file.
-                Diagram diagram = new Diagram(inputPath);
+            // Load the Visio diagram from the input file.
+            Diagram diagram = new Diagram(inputPath);
 
-                // Save the diagram directly to the MemoryStream in CSV format.
-                // This overload writes the CSV data into the provided stream.
+            // Create a memory stream to capture CSV output.
+            using (MemoryStream csvStream = new MemoryStream())
+            {
+                // Save the diagram as CSV into the memory stream.
                 diagram.Save(csvStream, SaveFileFormat.Csv);
-            }
-            catch (Exception ex)
-            {
-                // Capture any Aspose.Diagram related errors.
-                Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
-                return;
-            }
 
-            // Reset the stream position to the beginning before reading.
-            csvStream.Seek(0, SeekOrigin.Begin);
+                // Reset stream position to read from the beginning.
+                csvStream.Position = 0;
 
-            // Read the CSV content from the MemoryStream as a string.
-            string csvContent;
-            using (StreamReader reader = new StreamReader(csvStream))
-            {
-                csvContent = reader.ReadToEnd();
+                // Optionally, read the CSV data as text and display it.
+                using (StreamReader reader = new StreamReader(csvStream))
+                {
+                    string csvContent = reader.ReadToEnd();
+                    Console.WriteLine("CSV data captured in memory:");
+                    Console.WriteLine(csvContent);
+                }
             }
-
-            // Output the CSV data to the console (or further processing as needed).
-            Console.WriteLine("CSV data captured in memory:");
-            Console.WriteLine(csvContent);
+        }
+        catch (Exception ex)
+        {
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,24 +19,36 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Save the diagram to the specified output path using VSDX format.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                // Example modification: set the background color of the first page (if any).
+                if (diagram.Pages.Count > 0)
+                {
+                    // No BOOL properties are used here, but this shows where they would be set.
+                }
+
+                try
+                {
+                    // Save the diagram to the output path.
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
+                catch (DiagramException dex)
+                {
+                    // Rethrow with additional context while preserving the original exception.
+                    throw new Exception($"Failed to save diagram to '{outputPath}'. See inner exception for details.", dex);
+                }
             }
+        }
+        catch (DiagramException dex)
+        {
+            // Rethrow with additional context for loading errors.
+            throw new Exception($"Failed to load diagram from '{inputPath}'. See inner exception for details.", dex);
         }
         catch (Exception ex)
         {
-            // Identify Aspose.Diagram specific exceptions and rethrow with additional context.
-            if (ex.GetType().Namespace != null && ex.GetType().Namespace.StartsWith("Aspose.Diagram"))
-            {
-                throw new Exception($"Aspose.Diagram error while processing '{inputPath}': {ex.Message}", ex);
-            }
-
-            // For all other exceptions, rethrow unchanged.
-            throw;
+            // General exception handling with context.
+            throw new Exception($"An unexpected error occurred while processing the diagram '{inputPath}'.", ex);
         }
     }
 }

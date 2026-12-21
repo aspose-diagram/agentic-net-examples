@@ -6,63 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsd> <output.csv>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the Visio diagram inside a using block as required.
         try
         {
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Create a new custom property (Prop) to be exported as an extra CSV column.
+                        // Create a new custom property
                         Prop customProp = new Prop();
-
-                        // Set the internal name of the property.
-                        customProp.Name = "ExportColumn";
-
-                        // Set the label that will appear as the CSV column header.
-                        customProp.Label.Value = "Export Column";
-
-                        // Set the value for this shape. Here we use the shape ID to generate a unique value.
-                        customProp.Value.Val = $"Value_{shape.ID}";
-
-                        // Define the property type as a string.
+                        customProp.Name = "MyCustomProp";
+                        // Set the value of the property
+                        customProp.Value.Val = "CustomValue";
+                        // Set a label for the property (optional)
+                        customProp.Label.Value = "Custom Property";
+                        // Define the property type as string
                         customProp.Type.Value = TypePropValue.String;
 
-                        // Add the custom property to the shape's property collection.
+                        // Add the custom property to the shape
                         shape.Props.Add(customProp);
                     }
                 }
 
-                // Export the diagram to CSV. The custom properties become additional columns.
+                // Export the diagram to CSV; custom shape properties become additional columns
                 diagram.Save(outputPath, SaveFileFormat.Csv);
-                Console.WriteLine($"Diagram exported successfully to \"{outputPath}\".");
             }
+
+            Console.WriteLine($"Diagram exported to CSV successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

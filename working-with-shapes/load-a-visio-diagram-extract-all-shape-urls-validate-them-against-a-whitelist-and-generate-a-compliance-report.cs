@@ -1,97 +1,81 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
+        // Input Visio file and output report path
+        string inputPath = "input.vsdx";
+        string outputReportPath = "compliance_report.txt";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found – {visioPath}");
-            return;
-        }
-
-        // Define a simple whitelist of allowed URL prefixes.
-        // In a real scenario this could be read from a configuration file.
-        string[] whitelist = new string[]
+        // Define a whitelist of allowed URL prefixes
+        List<string> whitelist = new List<string>
         {
             "https://trusted.com",
-            "http://internal.local"
+            "http://example.org"
         };
 
-        // Prepare a list to hold report lines.
+        // Prepare a list to collect report lines
         List<string> reportLines = new List<string>();
-        reportLines.Add("Shape URL Compliance Report");
-        reportLines.Add($"Source Diagram: {visioPath}");
-        reportLines.Add($"Generated: {DateTime.Now}");
-        reportLines.Add(string.Empty);
-        reportLines.Add("PageName,ShapeID,URL,Compliant");
+        reportLines.Add("ShapeID,PageName,URL,Compliant");
 
         try
         {
-            // Load the Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip shapes that are marked as deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has a Hyperlinks collection.
-                        if (shape.Hyperlinks == null)
-                            continue;
-
-                        // Iterate through each hyperlink attached to the shape.
-                        foreach (Hyperlink link in shape.Hyperlinks)
+                        // Process hyperlinks attached to the shape, if any
+                        if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
                         {
-                            // Read the hyperlink address (URL).
-                            string url = link.Address.Value;
-
-                            // Determine compliance by checking the whitelist.
-                            bool isCompliant = false;
-                            foreach (string allowedPrefix in whitelist)
+                            foreach (Hyperlink link in shape.Hyperlinks)
                             {
-                                if (!string.IsNullOrEmpty(url) &&
-                                    url.StartsWith(allowedPrefix, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    isCompliant = true;
-                                    break;
-                                }
-                            }
+                                // Retrieve the URL from the hyperlink cell
+                                string url = link.Address?.Value ?? string.Empty;
+                                bool isCompliant = false;
 
-                            // Record the result.
-                            string line = $"{page.Name},{shape.ID},{url},{(isCompliant ? "Yes" : "No")}";
-                            reportLines.Add(line);
+                                if (!string.IsNullOrEmpty(url))
+                                {
+                                    // Validate the URL against the whitelist (case‑insensitive)
+                                    isCompliant = whitelist.Any(w => url.StartsWith(w, StringComparison.OrdinalIgnoreCase));
+                                }
+
+                                // Add a line to the report
+                                string line = $"{shape.ID},{page.Name},{url},{isCompliant}";
+                                reportLines.Add(line);
+                            }
                         }
                     }
                 }
             }
 
-            // Write the compliance report to a text file beside the source diagram.
-            string reportPath = Path.Combine(Path.GetDirectoryName(visioPath) ?? string.Empty, "ComplianceReport.txt");
-            File.WriteAllLines(reportPath, reportLines);
-            Console.WriteLine($"Compliance report generated: {reportPath}");
+            // Write the compliance report to the output file
+            File.WriteAllLines(outputReportPath, reportLines);
+            Console.WriteLine($"Compliance report generated: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

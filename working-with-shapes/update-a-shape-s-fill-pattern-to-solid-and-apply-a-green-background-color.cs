@@ -6,67 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, shape ID
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <outputPath> <shapeId>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-
-        // Validate input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID (Visio shape IDs are long)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page (index 0)
+                // Ensure there is at least one page
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                Aspose.Diagram.Page page = diagram.Pages[0];
+                // Get the first page
+                Page page = diagram.Pages[0];
 
-                // Retrieve the shape by its ID
-                Shape shape = page.Shapes.GetShape(shapeId);
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The first page contains no shapes.");
+                    return;
+                }
+
+                // Retrieve the shape with ID 1 (or the first shape if ID 1 is not present)
+                Shape shape = page.Shapes.GetShape(1);
                 if (shape == null)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on the first page.");
-                    return;
+                    // Fallback: use the first shape in the collection
+                    shape = page.Shapes[0];
                 }
 
                 // Set fill pattern to solid (value 1)
                 shape.Fill.FillPattern.Value = 1;
 
-                // Apply a green background color (foreground fill color)
+                // Apply a green background color to the shape's fill foreground
                 shape.Fill.FillForegnd.Value = "#00FF00";
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Shape {shapeId} updated and diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,106 +1,91 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Variable to hold the connector's ID across the two phases.
-        long connectorId = 0;
-
         try
         {
-            // Load the diagram inside a using block as required.
+            long targetShapeId = -1;
+
+            // Load the diagram and modify a connector's line jump style
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Find the first 1‑D connector shape.
-                Shape connector = null;
-
+                // Find the first shape that has a Layout (dynamic connector)
                 foreach (Page page in diagram.Pages)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    for (int i = 0; i < page.Shapes.Count; i++)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Identify a connector (OneD returns a native bool).
-                        if (shape.OneD)
+                        Shape shape = page.Shapes[i];
+                        if (shape.Layout != null)
                         {
-                            connector = shape;
-                            connectorId = shape.ID;
+                            targetShapeId = shape.ID;
+                            // Set the line jump style to Arc
+                            shape.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.Arc;
                             break;
                         }
                     }
-
-                    if (connector != null)
+                    if (targetShapeId != -1)
                         break;
                 }
 
-                if (connector == null)
+                if (targetShapeId == -1)
                 {
-                    Console.Error.WriteLine("No connector shape found in the diagram.");
+                    Console.Error.WriteLine("No connector shape with a Layout was found in the diagram.");
                     return;
                 }
 
-                // Set the line jump style to Arc.
-                connector.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.Arc;
-
-                // Save the modified diagram to the output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // Reload the saved diagram to verify persistence.
-            using (Diagram reloaded = new Diagram(outputPath))
+            // Reload the saved diagram and verify the line jump style persisted
+            using (Diagram loadedDiagram = new Diagram(outputPath))
             {
-                Shape reloadedConnector = null;
-
-                foreach (Page page in reloaded.Pages)
+                bool shapeFound = false;
+                foreach (Page page in loadedDiagram.Pages)
                 {
-                    // Retrieve the shape by its ID.
-                    reloadedConnector = page.Shapes.GetShape(connectorId);
-                    if (reloadedConnector != null)
+                    for (int i = 0; i < page.Shapes.Count; i++)
+                    {
+                        Shape shape = page.Shapes[i];
+                        if (shape.ID == targetShapeId)
+                        {
+                            shapeFound = true;
+                            var jumpStyle = shape.Layout?.ConLineJumpStyle?.Value;
+                            if (jumpStyle != ConLineJumpStyleValue.Arc)
+                            {
+                                throw new Exception($"Line jump style was not persisted. Expected Arc, got {jumpStyle}.");
+                            }
+                            break;
+                        }
+                    }
+                    if (shapeFound)
                         break;
                 }
 
-                if (reloadedConnector == null)
+                if (!shapeFound)
                 {
-                    Console.Error.WriteLine("Failed to locate the connector after reload.");
-                    return;
+                    throw new Exception("The modified shape could not be found after reloading the diagram.");
                 }
 
-                // Verify that the line jump style persisted as Arc.
-                var persistedValue = reloadedConnector.Layout.ConLineJumpStyle.Value;
-                if (persistedValue != ConLineJumpStyleValue.Arc)
-                {
-                    throw new Exception($"Line jump style did not persist. Expected: {ConLineJumpStyleValue.Arc}, Actual: {persistedValue}");
-                }
-
-                Console.WriteLine("Line jump style change persisted successfully after serialization.");
+                Console.WriteLine("Line jump style persisted successfully after serialization.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

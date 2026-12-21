@@ -1,62 +1,66 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
 class TempFolderStreamProvider : IStreamProvider
 {
     private readonly string _tempFolder;
-    private readonly List<string> _createdFiles = new List<string>();
 
-    public TempFolderStreamProvider(string tempFolder)
+    public TempFolderStreamProvider()
     {
-        _tempFolder = tempFolder;
-        if (!Directory.Exists(_tempFolder))
-            Directory.CreateDirectory(_tempFolder);
+        // Create a unique temporary folder for resource streams.
+        _tempFolder = Path.Combine(Path.GetTempPath(), "AsposeDiagramTemp_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempFolder);
     }
 
-    // Called by Aspose.Diagram when a resource stream needs to be created.
+    // Called by Aspose.Diagram for each resource that needs a stream.
     public void InitStream(StreamProviderOptions options)
     {
-        // Combine the temporary folder with the default relative path provided by Aspose.
-        string filePath = Path.Combine(_tempFolder, options.DefaultPath);
-        string directory = Path.GetDirectoryName(filePath);
-        if (!Directory.Exists(directory))
-            Directory.CreateDirectory(directory);
+        try
+        {
+            // Use the default file name (e.g., image001.png) inside the temp folder.
+            string fileName = Path.GetFileName(options.DefaultPath);
+            string fullPath = Path.Combine(_tempFolder, fileName);
 
-        // Create a file stream for writing the resource.
-        FileStream fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write);
-        options.Stream = fileStream;
+            // Set the custom path so Aspose knows where the file will be written.
+            options.CustomPath = fullPath;
 
-        // Keep track of the file for later cleanup.
-        _createdFiles.Add(filePath);
+            // Provide a writable file stream.
+            options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"InitStream error: {ex.Message}");
+            throw;
+        }
     }
 
-    // Called after Aspose.Diagram finishes writing to the stream.
+    // Called after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
-        if (options.Stream != null)
+        try
         {
-            options.Stream.Dispose();
+            options.Stream?.Close();
             options.Stream = null;
         }
-        // Files will be removed when the whole temporary folder is deleted.
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"CloseStream error: {ex.Message}");
+        }
     }
 
-    // Deletes the temporary folder and all its contents.
+    // Clean up the temporary folder after conversion is complete.
     public void Cleanup()
     {
-        if (Directory.Exists(_tempFolder))
+        try
         {
-            try
-            {
+            if (Directory.Exists(_tempFolder))
                 Directory.Delete(_tempFolder, true);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to delete temporary folder '{_tempFolder}': {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Cleanup error: {ex.Message}");
         }
     }
 }
@@ -65,49 +69,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output HTML file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+        // Output folder for the HTML file.
+        string outputFolder = "output";
 
-        // Guard: ensure the input file exists.
+        // Output HTML file path.
+        string outputHtmlPath = Path.Combine(outputFolder, "output.html");
+
+        // Verify input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a unique temporary folder for resource streams.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeDiagramTemp_" + Guid.NewGuid().ToString());
+        // Ensure the output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
-        // Instantiate the custom stream provider.
-        var streamProvider = new TempFolderStreamProvider(tempFolder);
-
+        // Load the diagram.
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Configure HTML save options to use the custom stream provider.
-            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = streamProvider;
-
-            // Save the diagram as HTML.
-            diagram.Save(outputPath, htmlOptions);
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
         }
-        finally
+
+        // Create the stream provider that writes resources to a temporary folder.
+        var streamProvider = new TempFolderStreamProvider();
+
+        // Configure HTML save options with the custom stream provider.
+        var htmlOptions = new HTMLSaveOptions();
+        htmlOptions.StreamProvider = streamProvider;
+
+        // Save the diagram to HTML using the provider.
+        try
         {
-            // Clean up the temporary folder and all generated resource files.
-            streamProvider.Cleanup();
+            diagram.Save(outputHtmlPath, htmlOptions);
         }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save HTML: {ex.Message}");
+            // Cleanup before exiting.
+            streamProvider.Cleanup();
+            return;
+        }
+
+        // Clean up the temporary folder after conversion.
+        streamProvider.Cleanup();
+
+        Console.WriteLine("Diagram successfully converted to HTML.");
     }
 }

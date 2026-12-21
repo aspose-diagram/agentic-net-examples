@@ -1,128 +1,132 @@
 using System;
 using System.IO;
-using System.Xml.Linq;
+using System.Xml;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio diagram path
-        string diagramPath = "input.vsdx";
-        if (!File.Exists(diagramPath))
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Input XML data file
+        string xmlPath = "data.xml";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Input hierarchical XML data path
-        string xmlPath = "data.xml";
         if (!File.Exists(xmlPath))
         {
-            Console.Error.WriteLine($"File not found: {xmlPath}");
+            Console.Error.WriteLine($"Input file does not exist: {xmlPath}");
             return;
         }
-
-        // Output Visio diagram path
-        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the Visio diagram inside a using block for proper disposal
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Load hierarchical XML data
-                XDocument xDoc = XDocument.Load(xmlPath);
-                if (xDoc.Root == null)
+                // Load the hierarchical XML
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.Load(xmlPath);
+
+                // Use the active page for shape insertion
+                Page page = diagram.ActivePage;
+
+                // Process each top‑level XML node
+                List<Shape> topLevelShapes = new List<Shape>();
+                foreach (XmlNode node in xmlDoc.DocumentElement.ChildNodes)
                 {
-                    Console.Error.WriteLine("XML does not contain a root element.");
-                    return;
+                    Shape shape = ProcessXmlNode(node, diagram, page);
+                    if (shape != null)
+                        topLevelShapes.Add(shape);
                 }
 
-                // Use the first page for shape creation
-                Page page = diagram.Pages[0];
-
-                // Positioning offsets for groups and shapes
-                double groupOffsetX = 2.0;
-                double groupOffsetY = 2.0;
-                double shapeSpacing = 2.0;
-
-                // Iterate over top‑level XML elements
-                foreach (XElement topElement in xDoc.Root.Elements())
+                // Optionally group top‑level shapes together
+                if (topLevelShapes.Count > 1)
                 {
-                    List<Shape> childShapes = new List<Shape>();
-                    double currentX = groupOffsetX;
-                    double currentY = groupOffsetY;
-
-                    // Process child elements of the current top element
-                    foreach (XElement childElement in topElement.Elements())
-                    {
-                        // Add a rectangle shape using the master name "Rectangle"
-                        long shapeId = page.AddShape(currentX, currentY, "Rectangle", false);
-                        Shape shape = page.Shapes.GetShape(shapeId);
-
-                        // Store XML element name and value in custom data fields
-                        shape.Data1 = childElement.Name.LocalName;
-                        shape.Data2 = childElement.Value;
-
-                        // Set the shape's displayed text
-                        shape.Text.Value.Clear();
-                        shape.Text.Value.Add(new Txt(childElement.Name.LocalName));
-
-                        // Add shape to the collection for later grouping
-                        childShapes.Add(shape);
-
-                        // Update position for the next shape to avoid overlap
-                        currentX += shapeSpacing;
-                        currentY += shapeSpacing;
-                    }
-
-                    // If child shapes were created, group them together
-                    if (childShapes.Count > 0)
-                    {
-                        Shape groupShape = page.Shapes.Group(childShapes.ToArray());
-
-                        // Store the top‑level element name in the group's custom data field
-                        groupShape.Data1 = topElement.Name.LocalName;
-
-                        // Set a label for the group
-                        groupShape.Text.Value.Clear();
-                        groupShape.Text.Value.Add(new Txt(topElement.Name.LocalName));
-
-                        // Move the next group offset further away
-                        groupOffsetX += shapeSpacing * 5;
-                        groupOffsetY += shapeSpacing * 5;
-                    }
-                    else
-                    {
-                        // No child elements – create a single shape for the top element
-                        long shapeId = page.AddShape(groupOffsetX, groupOffsetY, "Rectangle", false);
-                        Shape shape = page.Shapes.GetShape(shapeId);
-                        shape.Data1 = topElement.Name.LocalName;
-                        shape.Data2 = topElement.Value;
-                        shape.Text.Value.Clear();
-                        shape.Text.Value.Add(new Txt(topElement.Name.LocalName));
-
-                        // Advance offset for the next top‑level element
-                        groupOffsetX += shapeSpacing * 5;
-                        groupOffsetY += shapeSpacing * 5;
-                    }
+                    Shape overallGroup = page.Shapes.Group(topLevelShapes.ToArray());
+                    overallGroup.Name = "RootGroup";
                 }
-
-                // Refresh the diagram to apply all changes
-                diagram.Refresh();
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Recursively creates shapes/groups based on XML hierarchy
+    static Shape ProcessXmlNode(XmlNode node, Diagram diagram, Page page)
+    {
+        // Handle a grouping element
+        if (node.Name.Equals("Group", StringComparison.OrdinalIgnoreCase))
+        {
+            List<Shape> childShapes = new List<Shape>();
+            foreach (XmlNode child in node.ChildNodes)
+            {
+                Shape childShape = ProcessXmlNode(child, diagram, page);
+                if (childShape != null)
+                    childShapes.Add(childShape);
+            }
+
+            if (childShapes.Count == 0)
+                return null;
+
+            // Create a group from the collected child shapes
+            Shape groupShape = page.Shapes.Group(childShapes.ToArray());
+
+            // Assign a name to the group if provided
+            XmlAttribute nameAttr = node.Attributes["name"];
+            if (nameAttr != null)
+                groupShape.Name = nameAttr.Value;
+
+            return groupShape;
+        }
+        // Handle an individual item element
+        else if (node.Name.Equals("Item", StringComparison.OrdinalIgnoreCase))
+        {
+            // Default coordinates
+            double x = 1.0;
+            double y = 1.0;
+
+            // Parse optional position attributes
+            XmlAttribute xAttr = node.Attributes["x"];
+            XmlAttribute yAttr = node.Attributes["y"];
+            if (xAttr != null)
+                double.TryParse(xAttr.Value, out x);
+            if (yAttr != null)
+                double.TryParse(yAttr.Value, out y);
+
+            // Add a rectangle shape at the specified location
+            long shapeId = page.AddShape(x, y, "Rectangle", false);
+            Shape shape = page.Shapes.GetShape(shapeId);
+
+            // Assign name and text if provided
+            XmlAttribute nameAttr = node.Attributes["name"];
+            if (nameAttr != null)
+            {
+                shape.Name = nameAttr.Value;
+                // Clear existing text and add new text run
+                shape.Text.Value.Clear();
+                shape.Text.Value.Add(new Txt(nameAttr.Value));
+            }
+
+            return shape;
+        }
+        // Unrecognized node type – ignore
+        else
+        {
+            return null;
         }
     }
 }

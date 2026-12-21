@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Verify that the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,25 +19,17 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                try
-                {
-                    // Save the diagram to the specified output path preserving all
-                    // ActiveX controls, layout, and other configurations.
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.Error.WriteLine($"Error saving diagram: {saveEx.Message}");
-                }
+                // No modifications are required; saving will preserve ActiveX controls and layout
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
-        catch (Exception loadEx)
+        catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading diagram: {loadEx.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

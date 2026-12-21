@@ -6,57 +6,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
-            foreach (Page page in diagram.Pages)
-            {
-                // Iterate through all shapes on the page.
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Identify group shapes.
-                    if (shape.Type == TypeValue.Group)
-                    {
-                        // Iterate through child shapes of the group.
-                        foreach (Shape child in shape.Shapes)
-                        {
-                            // Apply a preset theme to the child shape.
-                            child.PresetTheme = PresetThemeValue.Bubble;
+            // Assume the first page contains the target group shape
+            Page page = diagram.Pages[0];
 
-                            // Apply a preset theme variant to the child shape.
-                            child.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-                        }
-                    }
+            // Find the first group shape on the page
+            Shape? groupShape = null;
+            foreach (Shape shape in page.Shapes)
+            {
+                if (shape.Type == TypeValue.Group)
+                {
+                    groupShape = shape;
+                    break;
                 }
             }
 
-            // Save the modified diagram.
+            if (groupShape == null)
+            {
+                Console.Error.WriteLine("No group shape found on the first page.");
+                return;
+            }
+
+            // Apply a preset theme and variant to the group shape itself
+            groupShape.PresetTheme = PresetThemeValue.Bubble;
+            groupShape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+
+            // Iterate through child shapes of the group and set the same variant
+            foreach (Shape child in groupShape.Shapes)
+            {
+                // Skip logically deleted shapes
+                if (child.Del == BOOL.True)
+                    continue;
+
+                // Apply the same preset theme variant to each child shape
+                child.PresetTheme = PresetThemeValue.Bubble;
+                child.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+            }
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

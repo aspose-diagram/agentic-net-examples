@@ -2,26 +2,17 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2
-            ? args[1]
-            : Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? "",
-                Path.GetFileNameWithoutExtension(inputPath) + "_with_legend.vsdx");
-
-        // Guard: ensure input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -30,66 +21,63 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect fill foreground colors used in all shapes (excluding deleted shapes)
-                Dictionary<string, int> colorCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
+                }
+
+                // Work with the first page
+                Page page = diagram.Pages[0];
+
+                // Collect distinct fill background color codes from non‑deleted shapes
+                HashSet<string> colorCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip shapes that are marked as deleted
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Retrieve the fill background color if it is set
+                    string color = shape.Fill?.FillBkgnd?.Value;
+                    if (!string.IsNullOrEmpty(color))
                     {
-                        // Skip shapes marked as deleted
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Retrieve the fill foreground color if set
-                        string fillColor = shape.Fill?.FillForegnd?.Value;
-
-                        if (!string.IsNullOrEmpty(fillColor))
-                        {
-                            if (colorCounts.ContainsKey(fillColor))
-                                colorCounts[fillColor]++;
-                            else
-                                colorCounts[fillColor] = 1;
-                        }
+                        colorCodes.Add(color);
                     }
                 }
 
-                // Build legend text
+                // Build the legend text
                 string legendText = "Legend of Fill Colors:\n";
-                foreach (KeyValuePair<string, int> kvp in colorCounts)
+                foreach (string color in colorCodes)
                 {
-                    legendText += $"{kvp.Key}: {kvp.Value} shape(s)\n";
+                    legendText += $"{color}\n";
                 }
 
-                if (colorCounts.Count == 0)
-                {
-                    legendText += "No colored shapes found.";
-                }
+                // Determine position and size for the legend shape
+                // Use page dimensions from PageProps
+                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                double pinX = 1.0; // left margin
+                double pinY = pageHeight - 1.0; // near top of the page
+                double width = 5.0;
+                double height = 5.0;
 
-                // Add a text shape on the active page to display the legend
-                // Position and size are arbitrary; adjust as needed
-                double pinX = 1.0;   // X coordinate (in inches)
-                double pinY = 10.0;  // Y coordinate (in inches)
-                double width = 5.0;  // Width of the text box (in inches)
-                double height = 5.0; // Height of the text box (in inches)
+                // Add the legend as a text shape
+                Shape legendShape = page.AddText(pinX, pinY, width, height, legendText);
 
-                // AddText returns a Shape object (per API)
-                Shape legendShape = diagram.ActivePage.AddText(pinX, pinY, width, height, legendText);
+                // Make the legend shape transparent (no fill)
+                legendShape.Fill.FillPattern.Value = 0; // No fill pattern
 
-                // Ensure the legend shape has a visible solid background fill
-                legendShape.Fill.FillPattern.Value = 1; // Solid fill
-
-                // Save the modified diagram in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with legend to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

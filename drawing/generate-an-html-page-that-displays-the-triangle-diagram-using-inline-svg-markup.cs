@@ -1,85 +1,73 @@
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file (required) and output HTML file (optional).
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "triangle.html";
-
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Output HTML file that will contain the inline SVG.
+        string outputHtmlPath = "triangle.html";
 
         try
         {
-            // Load the Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new empty diagram.
+            using (Diagram diagram = new Diagram())
             {
-                // Access the first page (index 0).
-                Page page = diagram.Pages[0];
+                // Ensure there is at least one page to draw on.
+                Page page;
+                if (diagram.Pages.Count > 0)
+                {
+                    page = diagram.Pages[0];
+                }
+                else
+                {
+                    // Add a new blank page if none exist.
+                    page = new Page();
+                    diagram.Pages.Add(page);
+                }
 
-                // Define points that form a triangle.
-                // The points are provided as a flat double array: x1, y1, x2, y2, ...
+                // Define the three vertices of the triangle (in inches).
+                // The points are: (1,1), (5,1), (3,4) and back to (1,1) to close the shape.
                 double[] trianglePoints = new double[]
                 {
-                    1.0, 1.0,   // Point 1
-                    5.0, 1.0,   // Point 2
-                    3.0, 4.0,   // Point 3
-                    1.0, 1.0    // Close the polygon by repeating the first point
+                    1.0, 1.0,   // Vertex 1
+                    5.0, 1.0,   // Vertex 2
+                    3.0, 4.0,   // Vertex 3
+                    1.0, 1.0    // Close the shape
                 };
 
-                // Draw the triangle polyline on the page.
-                // The method returns the shape ID (long), which we ignore here.
-                long shapeId = page.DrawPolyline(trianglePoints);
+                // Draw the triangle as a polyline on the page.
+                page.DrawPolyline(trianglePoints);
 
                 // Prepare SVG save options to export only the first page.
-                SVGSaveOptions svgOptions = new SVGSaveOptions
-                {
-                    PageIndex = 0,
-                    ExportGuideShapes = false,
-                    IsExportComments = false,
-                    SVGFitToViewPort = true
-                };
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
+                svgOptions.PageIndex = 0;
+                // PageCount property is not available in this version; omit it.
+                // Fit the SVG to the viewport (optional, but commonly desired).
+                svgOptions.SVGFitToViewPort = true;
 
                 // Export the diagram to SVG using a memory stream.
                 using (MemoryStream svgStream = new MemoryStream())
                 {
                     diagram.Save(svgStream, svgOptions);
                     svgStream.Position = 0;
-                    string svgContent = Encoding.UTF8.GetString(svgStream.ToArray());
+                    string svgContent = new StreamReader(svgStream).ReadToEnd();
 
-                    // Build a simple HTML page that embeds the SVG markup inline.
-                    string htmlContent = @"<!DOCTYPE html>
-<html>
-<head>
-    <meta charset=""UTF-8"">
-    <title>Triangle Diagram</title>
-</head>
-<body>
-" + svgContent + @"
-</body>
-</html>";
+                    // Build a simple HTML page with the inline SVG.
+                    string htmlContent = $"<html><head><meta charset=\"UTF-8\"><title>Triangle Diagram</title></head><body>{svgContent}</body></html>";
 
-                    // Write the HTML content to the specified output file.
-                    File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
-                    Console.WriteLine($"HTML file with inline SVG saved to: {outputPath}");
+                    // Write the HTML file to disk.
+                    File.WriteAllText(outputHtmlPath, htmlContent);
                 }
             }
+
+            Console.WriteLine($"HTML file with inline SVG has been created: {outputHtmlPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

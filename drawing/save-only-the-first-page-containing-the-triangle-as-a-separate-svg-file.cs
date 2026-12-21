@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputSvgFile]");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output SVG file for the first page that contains a triangle.
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : "FirstPageTriangle.svg";
-
-        // Guard against missing input file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,35 +21,48 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern)
+            // Load the Visio diagram inside a using block for proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
+                // Locate the first page that contains a triangle shape.
+                int targetPageIndex = -1;
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
+                    Page page = diagram.Pages[i];
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Identify a triangle by checking the master name.
+                        if (shape.Master != null && shape.Master.Name != null &&
+                            shape.Master.Name.IndexOf("Triangle", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            targetPageIndex = i;
+                            break;
+                        }
+                    }
+                    if (targetPageIndex != -1)
+                        break;
+                }
+
+                // If no triangle was found, report and exit.
+                if (targetPageIndex == -1)
+                {
+                    Console.Error.WriteLine("No triangle shape found in any page.");
                     return;
                 }
 
-                // Configure SVG save options to export only the first page
-                SVGSaveOptions svgOptions = new SVGSaveOptions
-                {
-                    PageIndex = 0,          // zero‑based index of the first page
-                    // PageCount property is not available in this API version; omitting it exports a single page
-                    SVGFitToViewPort = true,
-                    ExportGuideShapes = false,
-                    IsExportComments = false
-                };
+                // Configure SVG save options to export only the identified page.
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
+                svgOptions.PageIndex = targetPageIndex;
+                // PageCount is optional; setting PageIndex alone exports a single page.
 
-                // Save the first page as an SVG file
+                // Save the selected page as an SVG file.
                 diagram.Save(outputPath, svgOptions);
-                Console.WriteLine($"First page exported successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

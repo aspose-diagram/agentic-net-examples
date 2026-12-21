@@ -1,81 +1,69 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
-        string outputPath = "GuidesAndAlignedShape.vsdx";
-
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
+        // Output file path for the generated diagram.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram
+            // Create a new empty diagram.
             Diagram diagram = new Diagram();
 
-            // Add a new page (the diagram starts with one page by default)
-            // Use the first page for all operations
+            // Ensure there is at least one window to control guide visibility.
+            if (diagram.Windows.Count == 0)
+            {
+                Window win = new Window();
+                win.WindowType = WindowTypeValue.Drawing;
+                win.WindowState = WindowStateValue.Restored;
+                win.WindowWidth = 800;
+                win.WindowHeight = 600;
+                diagram.Windows.Add(win);
+            }
+
+            // Enable guide visibility in the first window.
+            diagram.Windows[0].ShowGuides = BOOL.True;
+
+            // Access the first (default) page.
             Page page = diagram.Pages[0];
 
-            // Define guide positions (in inches)
-            double verticalGuideX = 2.0;   // X position for vertical guide
-            double horizontalGuideY = 3.0; // Y position for horizontal guide
+            // Define guide positions (in inches).
+            double guideX = 5.0; // Vertical guide at X = 5 inches
+            double guideY = 3.0; // Horizontal guide at Y = 3 inches
 
-            // ------------------------------------------------------------
-            // Create visual guide lines using line shapes (since Aspose.Diagram
-            // does not expose a direct Guide collection API)
-            // ------------------------------------------------------------
+            // Add a vertical guide line shape (thin line).
+            long vLineId = page.DrawPolyline(new double[] { guideX, 0.0, guideX, 10.0 });
+            Shape vLine = page.Shapes.GetShape(vLineId);
+            vLine.Line.LineWeight.Value = 0.02; // Thin line weight
 
-            // Vertical guide line (from top to bottom of the page)
-            // Approximate page height; using a large value to ensure visibility
-            double pageHeight = 10.0;
-            long verticalLineId = page.DrawLine(verticalGuideX, 0.0, verticalGuideX, pageHeight);
-            Shape verticalGuide = page.Shapes.GetShape(verticalLineId);
-            // Set line color to light gray for visual distinction
-            verticalGuide.Line.LineColor.Value = "#C0C0C0";
+            // Add a horizontal guide line shape (thin line).
+            long hLineId = page.DrawPolyline(new double[] { 0.0, guideY, 10.0, guideY });
+            Shape hLine = page.Shapes.GetShape(hLineId);
+            hLine.Line.LineWeight.Value = 0.02; // Thin line weight
 
-            // Horizontal guide line (from left to right of the page)
-            double pageWidth = 10.0;
-            long horizontalLineId = page.DrawLine(0.0, horizontalGuideY, pageWidth, horizontalGuideY);
-            Shape horizontalGuide = page.Shapes.GetShape(horizontalLineId);
-            horizontalGuide.Line.LineColor.Value = "#C0C0C0";
+            // Add a rectangle shape that will be aligned to the guides.
+            // Use the built‑in "Rectangle" master.
+            long rectId = page.AddShape(guideX, guideY, "Rectangle");
+            Shape rect = page.Shapes.GetShape(rectId);
+            // Set rectangle size.
+            rect.XForm.Width.Value = 2.0;
+            rect.XForm.Height.Value = 1.0;
+            // Align rectangle center to the guide positions.
+            rect.XForm.PinX.Value = guideX;
+            rect.XForm.PinY.Value = guideY;
 
-            // ------------------------------------------------------------
-            // Add a sample rectangle shape that will be aligned to the guides
-            // ------------------------------------------------------------
-            double initialPinX = 1.0;
-            double initialPinY = 1.0;
-            long rectShapeId = diagram.AddShape(initialPinX, initialPinY, "Rectangle", 0);
-            Shape rectShape = page.Shapes.GetShape(rectShapeId);
-
-            // ------------------------------------------------------------
-            // Align the rectangle shape precisely to the guide positions
-            // ------------------------------------------------------------
-            rectShape.XForm.PinX.Value = verticalGuideX;   // Align X to vertical guide
-            rectShape.XForm.PinY.Value = horizontalGuideY; // Align Y to horizontal guide
-
-            // Optionally, set a distinct fill color to highlight the aligned shape
-            rectShape.Fill.FillForegnd.Value = "#FFCC00";
-
-            // ------------------------------------------------------------
-            // Save the diagram to a VSDX file
-            // ------------------------------------------------------------
+            // Save the diagram to VSDX format.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

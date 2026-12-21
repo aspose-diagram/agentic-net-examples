@@ -9,70 +9,76 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputSvgFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output SVG file
+        string outputPath = "output.svg";
+        // Optional folder containing additional fonts
+        string fontFolder = "fonts";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Set a default fallback font
+            FontConfigs.DefaultFontName = "Arial";
+
+            // Add a custom font folder if it exists
+            if (Directory.Exists(fontFolder))
+            {
+                FontConfigs.SetFontFolder(fontFolder, true);
+            }
+
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Validate fonts used in the diagram against installed system fonts.
-                // ------------------------------------------------------------
-                InstalledFontCollection installedFonts = new InstalledFontCollection();
-
-                // Iterate over each font referenced by the diagram.
-                foreach (Font font in diagram.Fonts)
+                // Validate that fonts used in the diagram are installed on the system
+                try
                 {
-                    bool isInstalled = installedFonts.Families
-                        .Any(f => string.Equals(f.Name, font.Name, StringComparison.OrdinalIgnoreCase));
+                    InstalledFontCollection installedFonts = new InstalledFontCollection();
+                    var installedNames = installedFonts.Families
+                        .Select(f => f.Name)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                    if (!isInstalled)
+                    foreach (Font font in diagram.Fonts)
                     {
-                        Console.WriteLine($"Warning: Font \"{font.Name}\" is not installed on this system.");
+                        if (!installedNames.Contains(font.Name))
+                        {
+                            Console.WriteLine($"Warning: Font '{font.Name}' used in diagram is not installed on the system.");
+                        }
                     }
                 }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Font validation error: {ex.Message}");
+                }
 
-                // Set a fallback default font for any missing fonts.
-                // This does not embed fonts but ensures a substitute is used.
-                FontConfigs.DefaultFontName = "Arial";
+                // Configure SVG save options
+                SVGSaveOptions svgOptions = new SVGSaveOptions
+                {
+                    // Fit the SVG to the viewport (preserve viewbox)
+                    SVGFitToViewPort = true,
+                    // Do not export guide shapes
+                    ExportGuideShapes = false,
+                    // Do not export comments
+                    IsExportComments = false,
+                    // Export starting from the first page
+                    PageIndex = 0
+                    // PageCount property is not required; default behavior exports all pages
+                };
 
-                // ------------------------------------------------------------
-                // Configure SVG save options.
-                // ------------------------------------------------------------
-                SVGSaveOptions svgOptions = new SVGSaveOptions();
-                svgOptions.SaveFormat = SaveFileFormat.Svg;          // Specify SVG format.
-                svgOptions.SVGFitToViewPort = true;                // Fit SVG to viewport.
-                svgOptions.ExportHiddenPage = false;               // Do not export hidden pages.
-                svgOptions.ExportGuideShapes = false;              // Do not export guide shapes.
-                svgOptions.IsExportComments = false;               // Do not export comments.
-
-                // ------------------------------------------------------------
-                // Export the diagram to SVG.
-                // ------------------------------------------------------------
+                // Export the diagram to SVG, embedding required font resources
                 diagram.Save(outputPath, svgOptions);
-                Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error during SVG export: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

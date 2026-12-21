@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file containing a diamond shape.
+        string inputPath = "input.vsdx";
+        // Output image after resizing.
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,46 +21,48 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages to find a diamond shape
-                bool diamondFound = false;
+                Shape? diamondShape = null;
+
+                // Search for a shape whose master name is "Diamond".
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Identify diamond shape by its master name
                         if (shape.Master != null && shape.Master.Name == "Diamond")
                         {
-                            // Lock the aspect ratio of the diamond shape
-                            shape.Protection.LockAspect.Value = BOOL.True;
-
-                            // Example resize: set new width (in inches) while preserving aspect ratio
-                            // Since aspect is locked, setting width will keep the height proportional.
-                            // Here we set both to the same value for simplicity.
-                            shape.XForm.Width.Value = 2.0;   // New width
-                            shape.XForm.Height.Value = 2.0;  // New height (matches width)
-
-                            diamondFound = true;
-                            break; // Assuming only one diamond needs processing
+                            diamondShape = shape;
+                            break;
                         }
                     }
-                    if (diamondFound) break;
+                    if (diamondShape != null) break;
                 }
 
-                if (!diamondFound)
+                if (diamondShape == null)
                 {
-                    Console.Error.WriteLine("No diamond shape found in the diagram.");
+                    Console.Error.WriteLine("Diamond shape not found in the diagram.");
+                    return;
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Lock the aspect ratio to preserve proportions during resizing.
+                diamondShape.Protection.LockAspect.Value = BOOL.True;
+
+                // Define the new size (in inches). Width and height are set to the same value
+                // to keep the shape square, respecting the locked aspect ratio.
+                double newSize = 2.0; // Example size.
+                diamondShape.XForm.Width.Value = newSize;
+                diamondShape.XForm.Height.Value = newSize;
+
+                // Save the modified diagram as a PNG image.
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                diagram.Save(outputPath, saveOptions);
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

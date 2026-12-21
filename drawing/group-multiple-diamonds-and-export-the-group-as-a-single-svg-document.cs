@@ -8,17 +8,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputSvgPath>");
-            return;
-        }
+        // Input Visio file and output SVG file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,11 +21,11 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Work with the active page
-                Page page = diagram.ActivePage;
+                // Work with the first page of the diagram
+                Page page = diagram.Pages[0];
 
                 // Collect all shapes whose master name is "Diamond"
                 List<Shape> diamondShapes = new List<Shape>();
@@ -43,27 +37,25 @@ class Program
                     }
                 }
 
-                // If no diamonds are found, inform the user and exit
-                if (diamondShapes.Count == 0)
+                // Ensure there are at least two diamonds to create a group
+                if (diamondShapes.Count < 2)
                 {
-                    Console.WriteLine("No diamond shapes were found in the diagram.");
+                    Console.Error.WriteLine("Not enough diamond shapes to form a group.");
                     return;
                 }
 
-                // Group the collected diamond shapes
+                // Group the diamond shapes; the method returns the new group shape
                 Shape groupShape = page.Shapes.Group(diamondShapes.ToArray());
 
-                // Export the created group as a single SVG document
+                // Export the group shape as a single SVG document
                 SVGSaveOptions svgOptions = new SVGSaveOptions();
                 groupShape.ToSvg(outputPath, svgOptions);
-
-                Console.WriteLine($"Diamond group exported successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,93 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input Visio file, output Visio file, website URL
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <websiteUrl>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string websiteUrl = args[2];
-
-        // Guard: ensure the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
-            return;
-        }
+        // Define the output Visio file path.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            // Create a new empty diagram.
+            Diagram diagram = new Diagram();
 
-            // Flag to indicate whether a rectangle shape was found
-            bool rectangleFound = false;
+            // Add a new page to the diagram.
+            Page page = new Page();
+            diagram.Pages.Add(page);
 
-            // Iterate through all pages and shapes to locate a rectangle shape
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
-            {
-                // Access the page
-                Page page = diagram.Pages[pageIndex];
+            // Define rectangle position (PinX, PinY) and size (Width, Height).
+            double pinX = 2.0;
+            double pinY = 2.0;
+            double width = 4.0;
+            double height = 2.0;
 
-                // Iterate over shapes in the page
-                for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
-                {
-                    // Retrieve the shape
-                    Shape shape = page.Shapes[shapeIndex];
+            // Draw a rectangle shape on the page.
+            long shapeId = page.DrawRectangle(pinX, pinY, width, height);
 
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
+            // Retrieve the created shape by its ID.
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-                    // Identify rectangle shapes by their NameU (Visio default name for rectangles)
-                    if (shape.NameU != null && shape.NameU.Equals("Rectangle", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Add display text to the shape (optional but clarifies the hyperlink)
-                        shape.Text.Value.Add(new Txt("Click Here"));
+            // Add display text to the rectangle.
+            shape.Text.Value.Add(new Txt("Visit Aspose"));
 
-                        // Create a new hyperlink instance
-                        Hyperlink link = new Hyperlink();
+            // Create a hyperlink that points to the specified website.
+            Hyperlink link = new Hyperlink();
+            link.Name = "WebLink";
+            link.Address.Value = "https://www.aspose.com";
+            // Open the link in a new window/tab.
+            link.NewWindow.Value = BOOL.True;
 
-                        // Assign a name for the hyperlink (optional)
-                        link.Name = "WebLink";
+            // Attach the hyperlink to the shape.
+            shape.Hyperlinks.Add(link);
 
-                        // Set the address to the provided website URL
-                        link.Address.Value = websiteUrl;
-
-                        // Optionally, set a description (tooltip) for the hyperlink
-                        link.Description.Value = "Open website";
-
-                        // Add the hyperlink to the shape's Hyperlinks collection
-                        shape.Hyperlinks.Add(link);
-
-                        rectangleFound = true;
-                        // Break out of loops after processing the first rectangle
-                        break;
-                    }
-                }
-
-                if (rectangleFound)
-                    break;
-            }
-
-            if (!rectangleFound)
-            {
-                Console.Error.WriteLine("No rectangle shape was found in the diagram.");
-                return;
-            }
-
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the diagram to the output file in VSDX format.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

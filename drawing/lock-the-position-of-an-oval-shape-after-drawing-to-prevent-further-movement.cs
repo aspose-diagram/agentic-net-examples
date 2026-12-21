@@ -1,79 +1,58 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
-            return;
-        }
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new diagram inside a using block
+            using (Diagram diagram = new Diagram())
             {
-                // Ensure there is at least one page.
+                // Ensure there is at least one page; add a new page if the diagram is empty
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Determine a new page ID (start with 1)
+                    int newPageId = 1;
+                    // Create the page and add it to the collection
+                    Page newPage = new Page(newPageId);
+                    diagram.Pages.Add(newPage);
                 }
 
-                // Get the first page.
+                // Reference the first page (the newly created one if it was empty)
                 Page page = diagram.Pages[0];
 
-                // Draw an oval (ellipse) on the page.
-                // Parameters: pinX, pinY, width, height (all in inches).
-                double pinX = 1.0;
-                double pinY = 1.0;
-                double width = 2.0;
-                double height = 2.0;
+                // Draw an oval (ellipse) on the page; returns the shape ID
+                // Parameters: pinX, pinY, width, height
+                long shapeId = page.DrawEllipse(1.0, 1.0, 2.0, 2.0);
 
-                // DrawEllipse returns the shape ID (long).
-                long shapeId = page.DrawEllipse(pinX, pinY, width, height);
-
-                // Retrieve the newly created shape.
+                // Retrieve the shape object using the returned ID
                 Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the newly created shape.");
-                    return;
-                }
 
-                // Lock the shape's position to prevent movement.
+                // Lock the shape's position to prevent movement
                 shape.Protection.LockMoveX.Value = BOOL.True;
                 shape.Protection.LockMoveY.Value = BOOL.True;
 
-                // Optionally, you can also lock width/height/rotation if desired.
-                // shape.Protection.LockWidth.Value = BOOL.True;
-                // shape.Protection.LockHeight.Value = BOOL.True;
-                // shape.Protection.LockRotate.Value = BOOL.True;
+                // Optionally lock other aspects to fully protect the shape
+                shape.Protection.LockWidth.Value = BOOL.True;
+                shape.Protection.LockHeight.Value = BOOL.True;
+                shape.Protection.LockRotate.Value = BOOL.True;
+                shape.Protection.LockVtxEdit.Value = BOOL.True;
 
-                // Save the modified diagram to the specified output path.
+                // Save the diagram to the specified output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

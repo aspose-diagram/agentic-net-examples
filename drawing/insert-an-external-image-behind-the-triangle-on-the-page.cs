@@ -1,86 +1,85 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path
-        string diagramPath = "input.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
+        // Input Visio file, external image, and output file paths
+        string inputPath = "input.vsdx";
+        string imagePath = "image.png";
+        string outputPath = "output.vsdx";
+
+        // Verify that required input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-        // External image file path to insert
-        string imagePath = "background.png";
-        // Output file path (PNG format)
-        string outputPath = "output.png";
-
-        // Guard against missing diagram file
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Guard against missing image file
         if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Image file not found: {imagePath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram inside a using block
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Work with the first page
-                Page page = diagram.Pages[0];
-
-                // Define position and size for the background image (in inches)
-                double imgPinX = 1.0;   // X coordinate of the image center
-                double imgPinY = 1.0;   // Y coordinate of the image center
-                double imgWidth = 5.0;  // Width of the image
-                double imgHeight = 5.0; // Height of the image
-
-                // Insert the external image as a shape
-                long imgShapeId;
-                using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                // Assume the triangle is on the first page
+                if (diagram.Pages.Count == 0)
                 {
-                    imgShapeId = page.AddShape(imgPinX, imgPinY, imgWidth, imgHeight, fs);
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
 
-                // Retrieve the image shape and send it to the back
-                Shape imgShape = page.Shapes.GetShape(imgShapeId);
-                imgShape.SendToBack();
+                var page = diagram.Pages[0];
 
-                // Define triangle vertices (in inches) and close the polygon
-                double[] trianglePoints = new double[]
+                // Locate the triangle shape (by name containing "Triangle"); fallback to first shape
+                Shape? triangleShape = null;
+                foreach (Shape shape in page.Shapes)
                 {
-                    2.0, 2.0,   // Vertex 1
-                    4.0, 2.0,   // Vertex 2
-                    3.0, 4.0,   // Vertex 3
-                    2.0, 2.0    // Closing back to Vertex 1
-                };
+                    if (!string.IsNullOrEmpty(shape.NameU) && shape.NameU.Contains("Triangle", StringComparison.OrdinalIgnoreCase))
+                    {
+                        triangleShape = shape;
+                        break;
+                    }
+                }
+                if (triangleShape == null && page.Shapes.Count > 0)
+                {
+                    triangleShape = page.Shapes[0];
+                }
 
-                // Draw the triangle on the same page (will appear above the background image)
-                page.DrawPolyline(trianglePoints);
+                if (triangleShape == null)
+                {
+                    Console.Error.WriteLine("No shape found to use as reference for the image.");
+                    return;
+                }
 
-                // Save the modified diagram as PNG
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                diagram.Save(outputPath, saveOptions);
+                // Retrieve triangle geometry to position the background image
+                double pinX = triangleShape.XForm.PinX.Value;
+                double pinY = triangleShape.XForm.PinY.Value;
+                double width = triangleShape.XForm.Width.Value;
+                double height = triangleShape.XForm.Height.Value;
+
+                // Insert the external image as a shape behind the triangle
+                using (FileStream imgStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                {
+                    long imgShapeId = page.AddShape(pinX, pinY, width, height, imgStream);
+                    Shape imgShape = page.Shapes.GetShape(imgShapeId);
+                    // Send the image to back so the triangle appears on top
+                    imgShape.SendToBack();
+                }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

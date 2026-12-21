@@ -7,47 +7,38 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path and output PDF file path as arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Load the Visio diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Create PDF save options with default settings.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Explicitly set the format tracking flag.
+                // Explicitly set the format tracker (required for PDF export).
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Optional: set a default font for fallback.
-                pdfOptions.DefaultFont = "Arial";
-
-                // Save the diagram as a PDF document.
+                // Save the diagram as a PDF file using the options.
                 diagram.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram successfully saved as PDF to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
+            // Output any errors that occur during loading or saving.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

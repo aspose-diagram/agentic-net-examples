@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,44 +19,29 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define the uniform scaling factor
-                const double scaleFactor = 1.5;
-
-                // Iterate through all pages
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate through all pages in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate through all shapes on the page
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    // Iterate through all shapes on the current page
+                    for (int i = 0; i < page.Shapes.Count; i++)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
+                        Shape shape = page.Shapes[i];
 
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Identify the triangle shape by its master name
+                        // Check if the shape uses the "Triangle" master
                         if (shape.Master != null && shape.Master.Name == "Triangle")
                         {
-                            // Uniformly scale width and height
-                            shape.XForm.Width.Value *= scaleFactor;
-                            shape.XForm.Height.Value *= scaleFactor;
-
-                            // Optionally, keep the shape centered by leaving PinX/PinY unchanged
-                            // (Visio automatically keeps the shape centered when width/height change)
-
-                            Console.WriteLine($"Scaled triangle on page {pageIndex + 1}, shape ID {shape.ID}.");
+                            // Uniformly scale width and height by a factor of 1.5
+                            shape.XForm.Width.Value *= 1.5;
+                            shape.XForm.Height.Value *= 1.5;
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)

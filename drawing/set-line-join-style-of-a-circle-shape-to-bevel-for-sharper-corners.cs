@@ -6,65 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to find a circle/ellipse shape.
-            // Visio represents circles as ellipses; we look for shape names containing "Ellipse" or "Circle".
-            bool shapeFound = false;
-            foreach (Page page in diagram.Pages)
+            // Get the first page (or any page you need)
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            Page page = diagram.Pages[0];
+
+            // Iterate through shapes to find a circle/ellipse shape
+            bool shapeFound = false;
+            for (int i = 0; i < page.Shapes.Count; i++)
+            {
+                Shape shape = page.Shapes[i];
+
+                // Skip deleted shapes
+                if (shape.Del == BOOL.True)
+                    continue;
+
+                // Identify a circle/ellipse by its name (common names: "Ellipse", "Circle")
+                string nameU = shape.NameU ?? string.Empty;
+                if (nameU.IndexOf("Ellipse", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    nameU.IndexOf("Circle", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    // Skip deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
+                    // Set line rounding to zero to achieve sharp (bevel-like) corners.
+                    // Aspose.Diagram does not expose a direct LineJoin property; rounding is the closest alternative.
+                    shape.Line.Rounding.Value = 0.0;
 
-                    // Simple heuristic based on shape name.
-                    string nameU = shape.NameU ?? string.Empty;
-                    if (nameU.IndexOf("Ellipse", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        nameU.IndexOf("Circle", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        // NOTE: Aspose.Diagram does not expose a LineJoin property.
-                        // As a closest alternative, we set the line cap style which influences how line ends are rendered.
-                        // This does not exactly replicate a bevel join, but provides a visible change to the line appearance.
-                        shape.Line.LineCap.Value = BOOL.True; // Enable line caps (acts similar to bevel for ends).
-
-                        shapeFound = true;
-                        break;
-                    }
+                    shapeFound = true;
+                    break;
                 }
-                if (shapeFound) break;
             }
 
             if (!shapeFound)
             {
                 Console.Error.WriteLine("No circle or ellipse shape was found in the diagram.");
-                // Continue saving the diagram unchanged.
+                return;
             }
 
-            // Save the modified diagram to the specified output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

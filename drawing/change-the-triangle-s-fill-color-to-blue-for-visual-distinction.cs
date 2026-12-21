@@ -6,70 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path (optional argument or default)
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output.vsdx");
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (or you can select by name if needed)
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
+                bool triangleFound = false;
 
-                Page page = diagram.Pages[0];
-
-                // Find the first shape whose master name is "Triangle"
-                Shape triangleShape = null;
-                for (int i = 0; i < page.Shapes.Count; i++)
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    Shape shp = page.Shapes[i];
-                    if (shp.Master != null && string.Equals(shp.Master.Name, "Triangle", StringComparison.OrdinalIgnoreCase))
+                    // Iterate through all shapes on the page
+                    for (int i = 0; i < page.Shapes.Count; i++)
                     {
-                        triangleShape = shp;
-                        break;
+                        Shape shape = page.Shapes[i];
+
+                        // Check if the shape uses a master named "Triangle"
+                        if (shape.Master != null && shape.Master.Name == "Triangle")
+                        {
+                            // Set solid fill pattern
+                            shape.Fill.FillPattern.Value = 1;
+                            // Set fill foreground color to blue
+                            shape.Fill.FillForegnd.Value = "#0000FF";
+
+                            triangleFound = true;
+                            // Assuming only one triangle needs to be changed; break out of loops
+                            break;
+                        }
                     }
+
+                    if (triangleFound)
+                        break;
                 }
 
-                if (triangleShape == null)
+                if (!triangleFound)
                 {
-                    Console.Error.WriteLine("No triangle shape found in the diagram.");
-                    return;
+                    Console.Error.WriteLine("Triangle shape not found in the diagram.");
                 }
 
-                // Set solid fill pattern
-                triangleShape.Fill.FillPattern.Value = 1; // 1 = solid
-
-                // Set the foreground fill color to blue (hex code)
-                triangleShape.Fill.FillForegnd.Value = "#0000FF";
-
-                // Save the modified diagram to the output file in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

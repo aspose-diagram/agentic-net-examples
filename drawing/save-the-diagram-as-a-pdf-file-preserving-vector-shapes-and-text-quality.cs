@@ -7,40 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Output PDF file path (second argument or default)
-        string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block to ensure proper disposal
+            // Load the Visio diagram using a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options
+                // Configure PDF save options for high-quality vector output
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Explicitly set the format tracker (required by Aspose)
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Set a default font to ensure text is rendered correctly
-                pdfOptions.DefaultFont = "Arial";
+                // Set high resolution for any raster images embedded in the PDF
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
 
-                // Export hidden pages if any (property expects a bool, not BOOL)
-                pdfOptions.ExportHiddenPage = true;
+                // Preserve maximum image quality (affects raster images only)
+                pdfOptions.JpegQuality = 100;
 
-                // Save the diagram as a PDF preserving vector shapes and text quality
+                // Do not export hidden pages
+                pdfOptions.ExportHiddenPage = false;
+
+                // Save the diagram as PDF using the configured options
                 diagram.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram successfully saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {

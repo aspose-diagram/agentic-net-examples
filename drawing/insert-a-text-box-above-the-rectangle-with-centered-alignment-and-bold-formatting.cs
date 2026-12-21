@@ -7,61 +7,81 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
         string outputPath = "output.vsdx";
 
-        // Guard for output directory existence (optional)
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Create a new empty diagram
-            Diagram diagram = new Diagram();
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Access the first (default) page
+            // Assume we work with the first page.
             Page page = diagram.Pages[0];
 
-            // Define rectangle parameters
-            double rectPinX = 5.0;   // X coordinate of rectangle center
-            double rectPinY = 5.0;   // Y coordinate of rectangle center
-            double rectWidth = 3.0; // Width in inches
-            double rectHeight = 2.0; // Height in inches
-
-            // Draw the rectangle shape
-            long rectShapeId = page.DrawRectangle(rectPinX, rectPinY, rectWidth, rectHeight);
-            Shape rectShape = page.Shapes.GetShape(rectShapeId);
-
-            // Define text box parameters (positioned above the rectangle)
-            double textWidth = rectWidth; // match rectangle width
-            double textHeight = 0.5;      // reasonable height for a single line
-            double textPinX = rectPinX;   // same horizontal center as rectangle
-            double textPinY = rectPinY + (rectHeight / 2) + (textHeight / 2) + 0.2; // small gap above
-
-            // Add the text shape
-            Shape textShape = page.AddText(textPinX, textPinY, textWidth, textHeight, "Sample Text");
-
-            // Ensure the shape has at least one paragraph and one character run
-            if (textShape.Paras.Count > 0 && textShape.Chars.Count > 0)
+            // Locate a rectangle shape on the page.
+            Shape? rectangleShape = null;
+            foreach (Shape shape in page.Shapes)
             {
-                // Center align the text horizontally
-                textShape.Paras[0].HorzAlign.Value = HorzAlignValue.Center;
+                if (shape.Master != null && shape.Master.Name == "Rectangle")
+                {
+                    rectangleShape = shape;
+                    break;
+                }
+            }
 
-                // Apply bold formatting to the text characters
+            // If no rectangle is found, fall back to the first shape.
+            if (rectangleShape == null && page.Shapes.Count > 0)
+            {
+                rectangleShape = page.Shapes[0];
+            }
+
+            if (rectangleShape == null)
+            {
+                Console.Error.WriteLine("No shape found on the page to position the text box above.");
+                return;
+            }
+
+            // Retrieve rectangle geometry.
+            double rectPinX = rectangleShape.XForm.PinX.Value;
+            double rectPinY = rectangleShape.XForm.PinY.Value;
+            double rectWidth = rectangleShape.XForm.Width.Value;
+            double rectHeight = rectangleShape.XForm.Height.Value;
+
+            // Define text box size and position (above the rectangle).
+            double textBoxWidth = rectWidth;
+            double textBoxHeight = 0.5; // modest height for a single line of text.
+            double offset = 0.2; // space between rectangle and text box.
+            double textPinX = rectPinX;
+            double textPinY = rectPinY + (rectHeight / 2) + (textBoxHeight / 2) + offset;
+
+            // Insert the text box.
+            Shape textShape = page.AddText(textPinX, textPinY, textBoxWidth, textBoxHeight, "Sample Text");
+
+            // Ensure the text shape has at least one paragraph.
+            if (textShape.Paras.Count > 0)
+            {
+                // Center the text horizontally.
+                textShape.Paras[0].HorzAlign.Value = HorzAlignValue.Center;
+                // Vertically center the text within the box.
+                textShape.TextBlock.VerticalAlign.Value = VerticalAlignValue.Middle;
+            }
+
+            // Apply bold formatting to the text characters.
+            if (textShape.Chars.Count > 0)
+            {
                 textShape.Chars[0].Style.Value = StyleValue.Bold;
             }
-            else
-            {
-                Console.Error.WriteLine("Failed to create paragraph or character run for the text shape.");
-            }
 
-            // Save the diagram to VSDX format
+            // Save the modified diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

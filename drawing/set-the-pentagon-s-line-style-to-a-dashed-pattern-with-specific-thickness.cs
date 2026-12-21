@@ -8,63 +8,51 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        try
+        // Load the diagram inside a using block
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputPath))
+            try
             {
-                // Iterate through all pages
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Define the desired line thickness (in inches)
+                double lineThickness = 0.03;
+
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate through all shapes on the page
-                    for (int shapeId = 0; shapeId < page.Shapes.Count; shapeId++)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Retrieve shape by its ID (Visio shape IDs start at 1)
-                        Shape shape = page.Shapes.GetShape(shapeId + 1);
-
                         // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Check if the shape uses the "Pentagon" master shape
+                        // Identify pentagon shapes by master name
                         if (shape.Master != null && shape.Master.Name == "Pentagon")
                         {
-                            // Set line dash pattern to dashed
+                            // Set line pattern to dashed
                             shape.Line.LinePattern.Value = LinePatternValue.Dash;
 
-                            // Set line thickness (weight) in inches, e.g., 0.03 inches
-                            shape.Line.LineWeight.Value = 0.03;
-
-                            Console.WriteLine($"Updated pentagon shape ID {shape.ID} on page {page.Name}");
+                            // Set line thickness
+                            shape.Line.LineWeight.Value = lineThickness;
                         }
                     }
                 }
 
-                // Save the modified diagram to the output file
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to {outputPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            }
         }
     }
 }

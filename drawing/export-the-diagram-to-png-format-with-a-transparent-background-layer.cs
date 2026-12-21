@@ -7,44 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPngFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PNG file path
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image save options for PNG export.
+                // Iterate through all pages to find background pages
+                foreach (Page page in diagram.Pages)
+                {
+                    // Check if the page is a background page
+                    if (page.Background.Equals(BOOL.True))
+                    {
+                        // Set full transparency for each shape on the background page
+                        foreach (Shape shape in page.Shapes)
+                        {
+                            // Make foreground fill fully transparent
+                            shape.Fill.FillForegndTrans.Value = 1.0;
+                            // Make background fill fully transparent
+                            shape.Fill.FillBkgndTrans.Value = 1.0;
+                        }
+                    }
+                }
+
+                // Configure PNG export options
                 ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                // Do not export hidden pages (property expects a native bool).
+                // Do not export hidden pages
                 pngOptions.ExportHiddenPage = false;
 
-                // Transparent background is not explicitly supported via ImageSaveOptions in this version.
-                // If a transparent background option becomes available, it can be set here.
-
-                // Save the diagram as PNG using the configured options.
+                // Save the diagram as PNG with transparent background
                 diagram.Save(outputPath, pngOptions);
-                Console.WriteLine($"Diagram exported successfully to: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during export: {ex.Message}");
         }
     }

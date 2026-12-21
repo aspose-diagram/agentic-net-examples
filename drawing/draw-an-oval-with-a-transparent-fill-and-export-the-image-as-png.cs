@@ -7,68 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPngFile>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Output PNG file path
+        string outputPath = "output.png";
 
         try
         {
-            // Load the existing Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new empty diagram
+            using (Diagram diagram = new Diagram())
             {
-                // Ensure the diagram contains at least one page.
+                // Ensure there is at least one page; add a new page if none exist
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Determine the next page ID (start from 1)
+                    int nextPageId = 1;
+                    // Create a new page with the calculated ID
+                    Page newPage = new Page(nextPageId);
+                    // Add the new page to the diagram
+                    diagram.Pages.Add(newPage);
                 }
 
-                // Reference the first page.
+                // Reference the first (and only) page
                 Page page = diagram.Pages[0];
 
-                // Parameters for the oval (ellipse): center position (pinX, pinY) and size (width, height).
-                double pinX = 2.0;   // X coordinate of the center.
-                double pinY = 2.0;   // Y coordinate of the center.
-                double width = 4.0;  // Horizontal diameter.
-                double height = 2.0; // Vertical diameter.
+                // Draw an oval (ellipse) on the page
+                // Parameters: pinX, pinY, width, height (all in inches)
+                long shapeId = page.DrawEllipse(2.0, 2.0, 4.0, 2.0);
 
-                // Draw the ellipse on the page. The method returns the shape ID as a long.
-                long shapeIdLong = page.DrawEllipse(pinX, pinY, width, height);
+                // Retrieve the created shape to modify its fill properties
+                Shape ovalShape = page.Shapes.GetShape(shapeId);
 
-                // Retrieve the newly created shape using the integer ID.
-                Shape ovalShape = page.Shapes.GetShape((int)shapeIdLong);
+                // Set fill pattern to solid (value 1)
+                ovalShape.Fill.FillPattern.Value = 1;
 
-                // Set the fill to be fully transparent (100% transparent).
-                // FillForegndTrans: 0.0 = opaque, 1.0 = fully transparent.
+                // Make the fill fully transparent (1.0 = 100% transparent)
                 ovalShape.Fill.FillForegndTrans.Value = 1.0;
-                // Also make the background fill transparent (optional).
-                ovalShape.Fill.FillBkgndTrans.Value = 1.0;
 
-                // Prepare PNG export options.
+                // Prepare PNG export options
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
 
-                // Save the diagram (including the transparent oval) as a PNG image.
+                // Save the diagram as a PNG image
                 diagram.Save(outputPath, saveOptions);
             }
 
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

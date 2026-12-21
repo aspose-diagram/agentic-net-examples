@@ -7,75 +7,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputSvgFile]");
-            return;
-        }
+        // Input Visio file containing the triangle shape.
+        string inputPath = "input.vsdx";
+        // Output SVG file for the extracted triangle.
+        string outputPath = "triangle.svg";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2 ? args[1] : "triangle.svg";
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
+
+            // Flag to indicate whether the triangle was found.
+            bool triangleFound = false;
+
+            // Iterate through all pages and shapes to locate a triangle shape.
+            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
             {
-                Shape? triangleShape = null; // Nullable to avoid CS8600 warning
+                Page page = diagram.Pages[pageIndex];
 
-                // Iterate through pages and shapes to locate a shape whose master name is "Triangle"
-                foreach (Page page in diagram.Pages)
+                for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    Shape shape = page.Shapes[shapeIndex];
+
+                    // Check if the shape is based on a master whose name contains "Triangle".
+                    if (shape.Master != null && !string.IsNullOrEmpty(shape.Master.Name) &&
+                        shape.Master.Name.IndexOf("Triangle", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Ensure the shape has a master and compare its name
-                        if (shape.Master != null && shape.Master.Name == "Triangle")
-                        {
-                            triangleShape = shape;
-                            break;
-                        }
-                    }
-
-                    if (triangleShape != null)
+                        // Export the found triangle shape to SVG.
+                        SVGSaveOptions svgOptions = new SVGSaveOptions();
+                        shape.ToSvg(outputPath, svgOptions);
+                        triangleFound = true;
                         break;
+                    }
                 }
 
-                // If no triangle shape was found, report and exit
-                if (triangleShape == null)
-                {
-                    Console.Error.WriteLine("Error: No shape with master name 'Triangle' was found in the diagram.");
-                    return;
-                }
+                if (triangleFound)
+                    break;
+            }
 
-                // Configure SVG save options
-                SVGSaveOptions svgOptions = new SVGSaveOptions
-                {
-                    SaveFormat = SaveFileFormat.Svg,
-                    IsExportComments = false // Use native bool, not BOOL enum
-                };
-
-                // Export the identified triangle shape to SVG
-                triangleShape.ToSvg(outputPath, svgOptions);
-
-                Console.WriteLine($"Triangle shape exported successfully to: {outputPath}");
+            if (!triangleFound)
+            {
+                Console.Error.WriteLine("No triangle shape was found in the diagram.");
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

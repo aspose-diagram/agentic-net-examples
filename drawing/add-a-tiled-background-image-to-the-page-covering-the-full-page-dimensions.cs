@@ -1,65 +1,59 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Drawing;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input arguments with defaults
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string imagePath = args.Length > 1 ? args[1] : "background.png";
-        string outputPath = args.Length > 2 ? args[2] : "output.vsdx";
+        // Input Visio file and background image file
+        string inputPath = "input.vsdx";
+        string imagePath = "background.png";
+        string outputPath = "output.vsdx";
 
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Image file not found: {imagePath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
-            // Load image to obtain its dimensions (pixels)
-            double tileWidth;
-            double tileHeight;
-            using (Aspose.Drawing.Image img = Aspose.Drawing.Image.FromFile(imagePath))
+            // Load the diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                tileWidth = img.Width;
-                tileHeight = img.Height;
-            }
-
-            // Load the Visio diagram
-            using (Diagram diagram = new Diagram(diagramPath))
-            {
-                // Work with the first (foreground) page
-                Page page = diagram.Pages[0];
-
-                // Retrieve page dimensions (in inches)
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                // Tile the image across the entire page
-                for (double y = 0; y < pageHeight; y += tileHeight)
+                // Process each page (add tiled background)
+                foreach (Page page in diagram.Pages)
                 {
-                    for (double x = 0; x < pageWidth; x += tileWidth)
+                    // Retrieve page dimensions
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                    // Define tile size (you can adjust as needed)
+                    double tileWidth = 2.0;
+                    double tileHeight = 2.0;
+
+                    // Loop over the page area and add image tiles
+                    for (double y = 0; y < pageHeight; y += tileHeight)
                     {
-                        // Insert the image as a shape at the current tile position
-                        using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                        for (double x = 0; x < pageWidth; x += tileWidth)
                         {
-                            long shapeId = page.AddShape(x, y, tileWidth, tileHeight, fs);
+                            // Insert the image as a shape
+                            long shapeId;
+                            using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                            {
+                                shapeId = page.AddShape(x, y, tileWidth, tileHeight, fs);
+                            }
+
+                            // Retrieve the shape and send it to back so it acts as a background
                             Shape shape = page.Shapes.GetShape(shapeId);
-                            // Send the shape to the back so other content appears above it
                             shape.SendToBack();
-                            // Make the background shape non‑selectable
-                            shape.Protection.LockSelect.Value = BOOL.True;
                         }
                     }
                 }
@@ -70,7 +64,7 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

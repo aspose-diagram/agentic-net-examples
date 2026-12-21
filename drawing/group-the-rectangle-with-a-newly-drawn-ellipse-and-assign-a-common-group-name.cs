@@ -6,64 +6,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Output Visio file
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the existing Visio diagram inside a using block (mandatory pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (index 0) – do not use ActivePage
-                Page page = diagram.Pages[0];
+                // Get the active page where shapes will be added
+                Page page = diagram.ActivePage;
 
-                // Draw a rectangle on the page
-                // Parameters: pinX, pinY, width, height (all in inches)
-                double rectPinX = 2.0;
-                double rectPinY = 2.0;
-                double rectWidth = 3.0;
-                double rectHeight = 1.5;
-                long rectId = page.DrawRectangle(rectPinX, rectPinY, rectWidth, rectHeight);
+                // Draw a rectangle (pinX, pinY, width, height)
+                long rectId = page.DrawRectangle(2.0, 2.0, 3.0, 2.0);
 
-                // Draw an ellipse on the page
-                double ellipsePinX = 6.0;
-                double ellipsePinY = 2.0;
-                double ellipseWidth = 2.5;
-                double ellipseHeight = 1.5;
-                long ellipseId = page.DrawEllipse(ellipsePinX, ellipsePinY, ellipseWidth, ellipseHeight);
+                // Draw an ellipse (pinX, pinY, width, height)
+                long ellipseId = page.DrawEllipse(6.0, 2.0, 3.0, 2.0);
 
-                // Retrieve the Shape objects for grouping
+                // Retrieve the created shapes
                 Shape rectShape = page.Shapes.GetShape(rectId);
                 Shape ellipseShape = page.Shapes.GetShape(ellipseId);
 
                 // Group the rectangle and ellipse together
-                Shape groupShape = page.Shapes.Group(new Shape[] { rectShape, ellipseShape });
+                Shape[] shapesToGroup = new Shape[] { rectShape, ellipseShape };
+                Shape groupShape = page.Shapes.Group(shapesToGroup);
 
                 // Assign a common name to the group
                 groupShape.Name = "MyGroup";
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

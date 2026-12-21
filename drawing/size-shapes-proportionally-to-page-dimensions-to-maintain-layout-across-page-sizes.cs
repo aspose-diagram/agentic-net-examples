@@ -6,35 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting four arguments: input diagram path, output diagram path, new page width (in inches), new page height (in inches)
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputPath> <outputPath> <newPageWidthInches> <newPageHeightInches>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string widthArg = args[2];
-        string heightArg = args[3];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
-            return;
-        }
-
-        // Parse new page dimensions
-        if (!double.TryParse(widthArg, out double newPageWidth) || newPageWidth <= 0)
-        {
-            Console.Error.WriteLine("Invalid new page width. It must be a positive number.");
-            return;
-        }
-
-        if (!double.TryParse(heightArg, out double newPageHeight) || newPageHeight <= 0)
-        {
-            Console.Error.WriteLine("Invalid new page height. It must be a positive number.");
             return;
         }
 
@@ -43,48 +22,45 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram
+            // Use the first page as the reference size (base dimensions)
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            Page referencePage = diagram.Pages[0];
+            double baseWidth = referencePage.PageSheet.PageProps.PageWidth.Value;
+            double baseHeight = referencePage.PageSheet.PageProps.PageHeight.Value;
+
+            // Iterate through each page and scale shapes proportionally to the page size
             foreach (Page page in diagram.Pages)
             {
-                // Retrieve original page dimensions (in inches)
-                double originalWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double originalHeight = page.PageSheet.PageProps.PageHeight.Value;
+                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Avoid division by zero
-                if (originalWidth == 0 || originalHeight == 0)
-                {
-                    Console.Error.WriteLine("Encountered a page with zero width or height. Skipping scaling for this page.");
-                    continue;
-                }
+                // Calculate scaling factors relative to the base page dimensions
+                double widthScale = pageWidth / baseWidth;
+                double heightScale = pageHeight / baseHeight;
 
-                // Calculate scaling factors for width and height
-                double scaleX = newPageWidth / originalWidth;
-                double scaleY = newPageHeight / originalHeight;
-
-                // Scale each shape on the page
+                // Scale each shape on the current page
                 foreach (Shape shape in page.Shapes)
                 {
                     // Scale shape size
-                    shape.XForm.Width.Value *= scaleX;
-                    shape.XForm.Height.Value *= scaleY;
+                    shape.XForm.Width.Value *= widthScale;
+                    shape.XForm.Height.Value *= heightScale;
 
-                    // Scale shape position
-                    shape.XForm.PinX.Value *= scaleX;
-                    shape.XForm.PinY.Value *= scaleY;
+                    // Scale shape position to keep layout proportional
+                    shape.XForm.PinX.Value *= widthScale;
+                    shape.XForm.PinY.Value *= heightScale;
                 }
-
-                // Update the page size to the new dimensions
-                page.PageSheet.PageProps.PageWidth.Value = newPageWidth;
-                page.PageSheet.PageProps.PageHeight.Value = newPageHeight;
             }
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

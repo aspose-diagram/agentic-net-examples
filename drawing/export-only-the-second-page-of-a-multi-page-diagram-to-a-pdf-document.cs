@@ -7,54 +7,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Define input and output file paths.
         string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
+
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output PDF file path
-        string outputPath = "second_page.pdf";
-
         try
         {
-            // Load the diagram inside a using block (required for proper disposal)
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify that the diagram contains at least two pages
-                if (diagram.Pages.Count < 2)
-                {
-                    Console.Error.WriteLine("The diagram does not contain a second page to export.");
-                    return;
-                }
-
-                // Configure PDF save options to export only the second page (zero‑based index 1)
+                // Configure PDF save options to export only the second page (index 1).
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.PageIndex = 1;      // Zero‑based index for the second page.
+                pdfOptions.PageCount = 1;      // Export only one page.
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set the format.
 
-                // Explicitly set the target format (required when using save options)
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-
-                // Export only one page starting from the second page
-                pdfOptions.PageIndex = 1;   // second page (zero‑based)
-                pdfOptions.PageCount = 1;   // export a single page
-
-                // Do not export hidden pages (use native bool, not BOOL enum)
-                pdfOptions.ExportHiddenPage = false; // corrected type
-
-                // Optional: set a default font to avoid missing‑font warnings
-                pdfOptions.DefaultFont = "Arial";
-
-                // Save the selected page to PDF
+                // Save the selected page to PDF.
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Second page exported successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,45 +6,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths (use arguments if provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
-
-        // Guard: ensure the input Visio file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Define output file path
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the existing Visio diagram
-            Diagram diagram = new Diagram(inputPath);
+            // Create a new blank diagram
+            Diagram diagram = new Diagram();
 
-            // Get the first page of the diagram
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
             // Draw a square (rectangle with equal width and height) on the page
             // Parameters: pinX, pinY, width, height
-            long shapeId = page.DrawRectangle(1.0, 1.0, 2.0, 2.0);
+            long squareShapeId = page.DrawRectangle(1.0, 1.0, 2.0, 2.0);
 
-            // Retrieve the newly created shape using its ID
-            Shape squareShape = page.Shapes.GetShape(shapeId);
+            // Retrieve the shape object using the returned ID
+            Shape squareShape = page.Shapes.GetShape(squareShapeId);
 
-            // Apply a solid fill pattern (value 1) to the shape
-            squareShape.Fill.FillPattern.Value = 1;
+            // Apply a solid fill pattern
+            squareShape.Fill.FillPattern.Value = 1; // Solid fill
 
-            // Set the fill foreground color to a solid green (hex format)
-            squareShape.Fill.FillForegnd.Value = "#00FF00";
+            // Set the fill foreground color (hex format)
+            squareShape.Fill.FillForegnd.Value = "#FF0000"; // Red color
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram to a VSDX file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

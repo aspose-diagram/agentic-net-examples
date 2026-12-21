@@ -7,40 +7,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input Visio file path (triangle diagram) and output PNG path.
-        string inputPath = "triangle.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "triangle.png";
+        // Input Visio diagram containing the triangle.
+        string inputPath = "input.vsdx";
+        // Output PNG image path.
+        string outputPath = "output.png";
 
-        // Guard: ensure the input file exists before proceeding.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create image save options for PNG format. Default resolution will be used.
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                // Create image save options for PNG format with default settings.
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
 
                 // Export the entire diagram to a PNG image.
-                diagram.Save(outputPath, pngOptions);
-
-                Console.WriteLine($"Diagram successfully exported to PNG: {outputPath}");
+                diagram.Save(outputPath, saveOptions);
             }
+
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during loading or saving.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

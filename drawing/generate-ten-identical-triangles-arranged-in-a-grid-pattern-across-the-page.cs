@@ -6,69 +6,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Output file path
-        string outputPath = "TrianglesGrid.vsdx";
+        // Output file path for the generated diagram
+        string outputPath = "output.vsdx";
 
         try
         {
             // Create a new empty diagram
             using (Diagram diagram = new Diagram())
             {
-                // Get the first (and only) page
+                // Ensure there is at least one page; the default constructor adds one
                 Page page = diagram.Pages[0];
 
-                // Define triangle size
-                double triWidth = 2.0;   // inches
-                double triHeight = 2.0;  // inches
+                // Set page size to accommodate the grid of triangles
+                page.PageSheet.PageProps.PageWidth.Value = 20;   // inches
+                page.PageSheet.PageProps.PageHeight.Value = 15;  // inches
 
-                // Define grid layout (2 rows x 5 columns = 10 triangles)
+                // Define triangle dimensions (in inches)
+                double triangleWidth = 2.0;
+                double triangleHeight = 2.0;
+
+                // Grid configuration: 2 rows x 5 columns = 10 triangles
                 int rows = 2;
-                int cols = 5;
-                double hSpacing = 3.0; // horizontal spacing between triangles
-                double vSpacing = 3.0; // vertical spacing between triangles
-                double startX = 1.0;   // left margin
-                double startY = 1.0;   // top margin
+                int columns = 5;
+                double marginX = 1.0;      // left margin
+                double marginY = 1.0;      // top margin
+                double horizontalSpacing = 3.0; // space between columns
+                double verticalSpacing = 3.0;   // space between rows
 
-                for (int r = 0; r < rows; r++)
+                // Loop through grid positions and draw triangles
+                for (int row = 0; row < rows; row++)
                 {
-                    for (int c = 0; c < cols; c++)
+                    for (int col = 0; col < columns; col++)
                     {
-                        // Calculate the top‑left corner of the current triangle
-                        double x = startX + c * hSpacing;
-                        double y = startY + r * vSpacing;
+                        // Calculate the origin (bottom‑left corner) of the triangle
+                        double originX = marginX + col * horizontalSpacing;
+                        double originY = marginY + row * verticalSpacing;
 
-                        // Define the three vertices of the triangle and close the shape by returning to the first point
+                        // Define the three vertices of the triangle
+                        double x1 = originX;
+                        double y1 = originY;
+                        double x2 = originX + triangleWidth;
+                        double y2 = originY;
+                        double x3 = originX + triangleWidth / 2.0;
+                        double y3 = originY + triangleHeight;
+
+                        // Close the shape by returning to the first point
                         double[] points = new double[]
                         {
-                            x, y,                                 // Vertex 1 (bottom‑left)
-                            x + triWidth, y,                      // Vertex 2 (bottom‑right)
-                            x + triWidth / 2.0, y + triHeight,    // Vertex 3 (top)
-                            x, y                                  // Close polygon
+                            x1, y1,
+                            x2, y2,
+                            x3, y3,
+                            x1, y1
                         };
 
-                        // Draw the triangle as a polyline (closed polygon)
-                        long shapeId = page.DrawPolyline(points);
-
-                        // Retrieve the shape to apply formatting
-                        Shape triangle = page.Shapes.GetShape(shapeId);
-
-                        // Set fill color (light blue) and pattern
-                        triangle.Fill.FillPattern.Value = 1; // Solid fill
-                        triangle.Fill.FillForegnd.Value = "#ADD8E6";
-
-                        // Set line weight and pattern
-                        triangle.Line.LineWeight.Value = 0.03; // 0.03 inches
-                        triangle.Line.LinePattern.Value = LinePatternValue.Solid;
+                        // Draw the triangle on the page
+                        page.DrawPolyline(points);
                     }
                 }
 
-                // Save the diagram to VSDX format
+                // Save the diagram to a VSDX file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
+
+            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -7,68 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPngPath>");
-            return;
-        }
+        // Input Visio file containing a triangle shape.
+        string inputPath = "input.vsdx";
+        // Output PNG file after moving the triangle.
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Flag to indicate whether a triangle was found.
-                bool triangleMoved = false;
+                // Access the first page of the diagram.
+                Page page = diagram.Pages[0];
 
-                // Iterate over all pages explicitly typed.
-                foreach (Page page in diagram.Pages)
+                // Retrieve the first shape on the page (assumed to be the triangle).
+                Shape triangleShape = null;
+                foreach (Shape s in page.Shapes)
                 {
-                    // Iterate over all shapes on the current page.
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Identify a triangle by its master name.
-                        if (shape.Master != null && shape.Master.Name == "Triangle")
-                        {
-                            // Move the triangle to the desired coordinates (200,150).
-                            shape.XForm.PinX.Value = 200.0;
-                            shape.XForm.PinY.Value = 150.0;
-
-                            triangleMoved = true;
-                            // Assuming only one triangle needs to be moved; break out of loops.
-                            break;
-                        }
-                    }
-
-                    if (triangleMoved)
-                        break;
+                    triangleShape = s;
+                    break;
                 }
 
-                if (!triangleMoved)
+                if (triangleShape == null)
                 {
-                    Console.Error.WriteLine("No triangle shape was found in the diagram.");
+                    Console.Error.WriteLine("No shape found on the first page.");
+                    return;
                 }
 
-                // Save the modified diagram as PNG.
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                diagram.Save(outputPath, pngOptions);
-                Console.WriteLine($"Diagram saved to {outputPath}");
+                // Move the triangle to the specified coordinates (200, 150).
+                triangleShape.XForm.PinX.Value = 200;
+                triangleShape.XForm.PinY.Value = 150;
+
+                // Prepare PNG save options.
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+
+                // Save the modified diagram as a PNG image.
+                diagram.Save(outputPath, saveOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,77 +6,73 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-visio-file>");
-            return;
-        }
+        // Input Visio file containing a pentagon shape
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
+                double minX = double.MaxValue;
+                double minY = double.MaxValue;
+                double maxX = double.MinValue;
+                double maxY = double.MinValue;
                 bool pentagonFound = false;
 
-                // Iterate through all pages
+                // Iterate through all pages and shapes to locate the pentagon
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
+                        // Ensure the shape is not deleted
+                        if (shape.Del == BOOL.True)
+                            continue;
+
                         // Check if the shape uses the "Pentagon" master
                         if (shape.Master != null && shape.Master.Name == "Pentagon")
                         {
                             pentagonFound = true;
 
-                            // Initialize bounding box extremes
-                            double minX = double.MaxValue;
-                            double minY = double.MaxValue;
-                            double maxX = double.MinValue;
-                            double maxY = double.MinValue;
-
                             // Iterate over all geometry sections of the shape
                             foreach (Geom geom in shape.Geoms)
                             {
-                                // Each coordinate collection holds geometry segment objects
-                                foreach (object coord in geom.CoordinateCol)
+                                // Iterate over all coordinate segments in the geometry
+                                foreach (object segment in geom.CoordinateCol)
                                 {
                                     double x = 0;
                                     double y = 0;
 
-                                    // Extract X and Y values based on the concrete segment type
-                                    if (coord is MoveTo moveTo)
+                                    // Handle MoveTo segment
+                                    if (segment is MoveTo move)
                                     {
-                                        x = moveTo.X.Value;
-                                        y = moveTo.Y.Value;
+                                        x = move.X.Value;
+                                        y = move.Y.Value;
                                     }
-                                    else if (coord is LineTo lineTo)
+                                    // Handle LineTo segment
+                                    else if (segment is LineTo line)
                                     {
-                                        x = lineTo.X.Value;
-                                        y = lineTo.Y.Value;
+                                        x = line.X.Value;
+                                        y = line.Y.Value;
                                     }
-                                    else if (coord is ArcTo arcTo)
+                                    // Handle ArcTo segment (if present)
+                                    else if (segment is ArcTo arc)
                                     {
-                                        x = arcTo.X.Value;
-                                        y = arcTo.Y.Value;
+                                        x = arc.X.Value;
+                                        y = arc.Y.Value;
                                     }
-                                    else if (coord is EllipticalArcTo ellArcTo)
+                                    else
                                     {
-                                        x = ellArcTo.X.Value;
-                                        y = ellArcTo.Y.Value;
+                                        // Unknown segment type; skip
+                                        continue;
                                     }
-                                    // Other segment types (e.g., Spline, Bezier) can be added similarly if needed
 
                                     // Update bounding box extremes
                                     if (x < minX) minX = x;
@@ -85,39 +81,32 @@ class Program
                                     if (y > maxY) maxY = y;
                                 }
                             }
-
-                            // Calculate width and height of the bounding box
-                            double width = maxX - minX;
-                            double height = maxY - minY;
-
-                            // Output the results
-                            Console.WriteLine($"Pentagon found on page ID {page.ID} (Name: {page.Name}).");
-                            Console.WriteLine("Bounding Box:");
-                            Console.WriteLine($"  MinX: {minX}");
-                            Console.WriteLine($"  MaxX: {maxX}");
-                            Console.WriteLine($"  MinY: {minY}");
-                            Console.WriteLine($"  MaxY: {maxY}");
-                            Console.WriteLine($"  Width : {width}");
-                            Console.WriteLine($"  Height: {height}");
-
-                            // Assuming only one pentagon is needed; break out of loops
-                            break;
                         }
                     }
-
-                    if (pentagonFound)
-                        break;
                 }
 
                 if (!pentagonFound)
                 {
-                    Console.WriteLine("No shape with master name 'Pentagon' was found in the diagram.");
+                    Console.WriteLine("No pentagon shape was found in the diagram.");
+                    return;
                 }
+
+                // Calculate bounding box dimensions
+                double width = maxX - minX;
+                double height = maxY - minY;
+
+                // Output the results
+                Console.WriteLine("Pentagon Bounding Box:");
+                Console.WriteLine($"  MinX: {minX}");
+                Console.WriteLine($"  MaxX: {maxX}");
+                Console.WriteLine($"  MinY: {minY}");
+                Console.WriteLine($"  MaxY: {maxY}");
+                Console.WriteLine($"  Width: {width}");
+                Console.WriteLine($"  Height: {height}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

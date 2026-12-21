@@ -6,63 +6,47 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path as first argument
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as an argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: verify the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output path (original name with suffix)
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_Modified.vsdx");
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Get the first page (assumes at least one page exists)
+            // Assume the circle shape is on the first page with shape ID 1
+            // Adjust the page name or shape ID as needed for your diagram
             Page page = diagram.Pages[0];
-
-            // Retrieve the shape by its ID (assumes the circle shape has ID 1)
-            // Adjust the ID as needed for your specific diagram.
             Shape shape = page.Shapes.GetShape(1);
 
             // Ensure the shape is not deleted
             if (shape.Del == BOOL.True)
             {
-                Console.Error.WriteLine("The specified shape is marked as deleted.");
+                Console.Error.WriteLine("The target shape is marked as deleted.");
                 return;
             }
 
-            // Set fill pattern to solid (value 1) to make fill visible
-            shape.Fill.FillPattern.Value = 1;
+            // Set fill pattern to solid (value 1) and fill color to blue
+            shape.Fill.FillPattern.Value = 1; // solid fill
+            shape.Fill.FillForegnd.Value = "#0000FF"; // blue color
 
-            // Set fill foreground color to blue using hex string
-            shape.Fill.FillForegnd.Value = "#0000FF";
-
-            // Set line weight to 0.5 points (0.5 / 72 inches)
+            // Set line weight to 0.5 points (0.5/72 inches)
             shape.Line.LineWeight.Value = 0.5 / 72.0;
 
-            // Save the modified diagram to a new file in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

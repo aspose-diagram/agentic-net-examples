@@ -6,18 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile> [shapeNameU]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string targetShapeName = args.Length >= 3 ? args[2] : null;
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,50 +19,38 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through all pages and shapes
+            for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
             {
-                Page page = diagram.Pages[pageIndex];
-
-                // Iterate through all shapes on the current page.
-                for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                Page page = diagram.Pages[pageIdx];
+                for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
                 {
-                    Shape shape = page.Shapes[shapeIndex];
+                    Shape shape = page.Shapes[shapeIdx];
 
-                    // Skip deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // If a specific shape name was provided, filter by NameU.
-                    if (targetShapeName != null && shape.NameU != targetShapeName)
-                        continue;
-
-                    // Ensure the shape has a Hyperlinks collection.
-                    if (shape.Hyperlinks == null)
-                        continue;
-
-                    // Iterate over each hyperlink attached to the shape.
-                    for (int linkIndex = 0; linkIndex < shape.Hyperlinks.Count; linkIndex++)
+                    // Ensure the shape has hyperlinks
+                    if (shape.Hyperlinks != null)
                     {
-                        Hyperlink link = shape.Hyperlinks[linkIndex];
-
-                        // Set the hyperlink to open in the same window (NewWindow = false).
-                        link.NewWindow.Value = BOOL.False;
+                        // Iterate over each hyperlink and set it to open in the same window
+                        for (int linkIdx = 0; linkIdx < shape.Hyperlinks.Count; linkIdx++)
+                        {
+                            Hyperlink link = shape.Hyperlinks[linkIdx];
+                            // Set NewWindow to FALSE to open in the same window
+                            link.NewWindow.Value = BOOL.False;
+                        }
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

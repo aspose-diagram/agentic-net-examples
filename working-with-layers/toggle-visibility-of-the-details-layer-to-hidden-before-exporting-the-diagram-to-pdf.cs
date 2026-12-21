@@ -7,60 +7,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through the layers collection of the current page.
+                    // Iterate through each layer on the page
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // Compare the layer name using the .Value property.
-                        if (layer.Name.Value == "Details")
+                        // Check for the layer named "Details"
+                        if (layer.Name != null && layer.Name.Value == "Details")
                         {
-                            // Hide the layer by setting its Visible property to FALSE.
+                            // Hide the layer
                             layer.Visible.Value = BOOL.False;
                         }
                     }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Ensure hidden pages are not exported.
-                pdfOptions.ExportHiddenPage = false;
-                // Explicitly set the format for the options object.
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save the modified diagram as PDF.
-                diagram.Save(outputPath, pdfOptions);
+                // Export the diagram to PDF
+                diagram.Save(outputPdfPath, pdfOptions);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,69 +7,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output HTML file
+        string outputHtmlPath = "output.html";
+        // Output PDF file (snapshot of the HTML)
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output file paths
-        string baseName = Path.GetFileNameWithoutExtension(inputPath);
-        string outputDirectory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-        string htmlPath = Path.Combine(outputDirectory, $"{baseName}.html");
-        string pdfPath = Path.Combine(outputDirectory, $"{baseName}.pdf");
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Export the entire diagram to HTML
+                // Export the entire diagram to a single HTML file
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                diagram.Save(htmlPath, htmlOptions);
+                diagram.Save(outputHtmlPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during HTML export: {ex.Message}");
-            return;
-        }
-
-        // Verify that the HTML file was created before attempting PDF conversion
-        if (!File.Exists(htmlPath))
-        {
-            Console.Error.WriteLine($"HTML export failed, file not found: {htmlPath}");
+            Console.Error.WriteLine($"Error during diagram to HTML conversion: {ex.Message}");
             return;
         }
 
         try
         {
-            // Convert the generated HTML to PDF using Aspose.Pdf (fully qualified types)
-            // Load the HTML file
-            Aspose.Pdf.HtmlLoadOptions loadOptions = new Aspose.Pdf.HtmlLoadOptions();
-            Aspose.Pdf.Document pdfDocument = new Aspose.Pdf.Document(htmlPath, loadOptions);
-
-            // Save the PDF snapshot
-            pdfDocument.Save(pdfPath);
+            // Load the generated HTML using Aspose.Pdf and save as PDF
+            // Fully qualified types are used to avoid namespace conflicts
+            Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputHtmlPath);
+            pdfDoc.Save(outputPdfPath, Aspose.Pdf.SaveFormat.Pdf);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during PDF generation: {ex.Message}");
+            Console.Error.WriteLine($"Error during HTML to PDF conversion: {ex.Message}");
             return;
         }
 
-        // Final confirmation
-        Console.WriteLine($"HTML file created at: {htmlPath}");
-        Console.WriteLine($"PDF snapshot created at: {pdfPath}");
+        Console.WriteLine("Conversion completed successfully.");
     }
 }

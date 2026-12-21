@@ -8,138 +8,116 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length != 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        // Output diff report path
+        string outputReportPath = "outputReport.txt";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramPath1> <DiagramPath2>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath1 = args[0];
-        string diagramPath2 = args[1];
-
-        // Guard against missing files.
-        if (!File.Exists(diagramPath1))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath1}");
-            return;
-        }
-        if (!File.Exists(diagramPath2))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath2}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the first diagram inside a using block.
-            using (Diagram diagram1 = new Diagram(diagramPath1))
+            // Load first diagram
+            using (Diagram diagram1 = new Diagram(inputPath))
+            // Load second diagram
+            using (Diagram diagram2 = new Diagram(secondPath))
             {
-                // Load the second diagram inside a using block.
-                using (Diagram diagram2 = new Diagram(diagramPath2))
+                // Build dictionaries of modules by name for quick lookup
+                Dictionary<string, VbaModule> modules1 = new Dictionary<string, VbaModule>(StringComparer.OrdinalIgnoreCase);
+                foreach (VbaModule mod in diagram1.VbaProject.Modules)
                 {
-                    // Extract VBA modules from both diagrams.
-                    Dictionary<string, string> modules1 = GetVbaModules(diagram1);
-                    Dictionary<string, string> modules2 = GetVbaModules(diagram2);
-
-                    // Generate diff report.
-                    GenerateDiffReport(modules1, modules2);
+                    if (!modules1.ContainsKey(mod.Name))
+                        modules1.Add(mod.Name, mod);
                 }
+
+                Dictionary<string, VbaModule> modules2 = new Dictionary<string, VbaModule>(StringComparer.OrdinalIgnoreCase);
+                foreach (VbaModule mod in diagram2.VbaProject.Modules)
+                {
+                    if (!modules2.ContainsKey(mod.Name))
+                        modules2.Add(mod.Name, mod);
+                }
+
+                // Prepare report lines
+                List<string> reportLines = new List<string>();
+                reportLines.Add($"VBA Comparison Report - {DateTime.Now}");
+                reportLines.Add($"First diagram: {inputPath}");
+                reportLines.Add($"Second diagram: {secondPath}");
+                reportLines.Add(string.Empty);
+
+                // Check modules present in first diagram
+                foreach (KeyValuePair<string, VbaModule> kvp in modules1)
+                {
+                    string moduleName = kvp.Key;
+                    VbaModule mod1 = kvp.Value;
+
+                    if (modules2.TryGetValue(moduleName, out VbaModule mod2))
+                    {
+                        // Both diagrams have the module – compare code
+                        string code1 = mod1.Codes ?? string.Empty;
+                        string code2 = mod2.Codes ?? string.Empty;
+
+                        if (code1 == code2)
+                        {
+                            reportLines.Add($"Module '{moduleName}': No differences.");
+                        }
+                        else
+                        {
+                            reportLines.Add($"Module '{moduleName}': Differences found:");
+                            // Simple line-by-line diff
+                            string[] lines1 = code1.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                            string[] lines2 = code2.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                            int maxLines = Math.Max(lines1.Length, lines2.Length);
+                            for (int i = 0; i < maxLines; i++)
+                            {
+                                string line1 = i < lines1.Length ? lines1[i] : string.Empty;
+                                string line2 = i < lines2.Length ? lines2[i] : string.Empty;
+                                if (line1 != line2)
+                                {
+                                    reportLines.Add($"  Line {i + 1}:");
+                                    reportLines.Add($"    First : {line1}");
+                                    reportLines.Add($"    Second: {line2}");
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Module missing in second diagram
+                        reportLines.Add($"Module '{moduleName}' exists only in the first diagram.");
+                    }
+
+                    reportLines.Add(string.Empty);
+                }
+
+                // Check for modules present only in second diagram
+                foreach (string moduleName in modules2.Keys)
+                {
+                    if (!modules1.ContainsKey(moduleName))
+                    {
+                        reportLines.Add($"Module '{moduleName}' exists only in the second diagram.");
+                        reportLines.Add(string.Empty);
+                    }
+                }
+
+                // Write report to file
+                File.WriteAllLines(outputReportPath, reportLines);
+                Console.WriteLine($"Diff report generated: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
-        }
-    }
-
-    // Retrieves a dictionary of module name -> VBA code for a given diagram.
-    private static Dictionary<string, string> GetVbaModules(Diagram diagram)
-    {
-        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        // The VbaProject property may be null if the diagram has no macros.
-        if (diagram.VbaProject != null)
-        {
-            VbaModuleCollection modules = diagram.VbaProject.Modules;
-            for (int i = 0; i < modules.Count; i++)
-            {
-                VbaModule module = modules[i];
-                string name = module.Name ?? $"Module_{i}";
-                string code = module.Codes ?? string.Empty;
-                dict[name] = code;
-            }
-        }
-
-        return dict;
-    }
-
-    // Compares two module dictionaries and writes a diff report to the console.
-    private static void GenerateDiffReport(Dictionary<string, string> modules1, Dictionary<string, string> modules2)
-    {
-        Console.WriteLine("=== VBA Diff Report ===");
-        Console.WriteLine();
-
-        // Modules present only in the first diagram.
-        foreach (KeyValuePair<string, string> kvp in modules1)
-        {
-            if (!modules2.ContainsKey(kvp.Key))
-            {
-                Console.WriteLine($"Module only in first diagram: {kvp.Key}");
-                Console.WriteLine("--- Code ---");
-                Console.WriteLine(kvp.Value);
-                Console.WriteLine();
-            }
-        }
-
-        // Modules present only in the second diagram.
-        foreach (KeyValuePair<string, string> kvp in modules2)
-        {
-            if (!modules1.ContainsKey(kvp.Key))
-            {
-                Console.WriteLine($"Module only in second diagram: {kvp.Key}");
-                Console.WriteLine("--- Code ---");
-                Console.WriteLine(kvp.Value);
-                Console.WriteLine();
-            }
-        }
-
-        // Modules present in both diagrams – compare their code.
-        foreach (KeyValuePair<string, string> kvp in modules1)
-        {
-            string moduleName = kvp.Key;
-            if (modules2.TryGetValue(moduleName, out string code2))
-            {
-                string code1 = kvp.Value;
-                if (!string.Equals(code1, code2, StringComparison.Ordinal))
-                {
-                    Console.WriteLine($"Differences found in module: {moduleName}");
-                    PrintLineDiffs(code1, code2);
-                    Console.WriteLine();
-                }
-            }
-        }
-
-        Console.WriteLine("=== End of Report ===");
-    }
-
-    // Prints a simple line‑by‑line diff between two code strings.
-    private static void PrintLineDiffs(string code1, string code2)
-    {
-        string[] lines1 = code1.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        string[] lines2 = code2.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        int maxLines = Math.Max(lines1.Length, lines2.Length);
-
-        for (int i = 0; i < maxLines; i++)
-        {
-            string line1 = i < lines1.Length ? lines1[i] : string.Empty;
-            string line2 = i < lines2.Length ? lines2[i] : string.Empty;
-
-            if (!string.Equals(line1, line2, StringComparison.Ordinal))
-            {
-                Console.WriteLine($"- Line {i + 1} (First): {line1}");
-                Console.WriteLine($"+ Line {i + 1} (Second): {line2}");
-            }
         }
     }
 }

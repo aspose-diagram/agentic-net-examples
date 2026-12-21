@@ -6,25 +6,19 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 double totalLength = 0.0;
@@ -35,46 +29,49 @@ class Program
                     // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip shapes that are marked as deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
                         // Iterate through each geometry (Geom) of the shape
-                        for (int g = 0; g < shape.Geoms.Count; g++)
+                        for (int gi = 0; gi < shape.Geoms.Count; gi++)
                         {
-                            // Cast the geometry object to Geom
-                            Geom geom = (Geom)shape.Geoms[g];
+                            // Explicitly cast the geometry object
+                            Geom geom = (Geom)shape.Geoms[gi];
 
-                            // Access the collection of coordinates within the geometry
-                            var coordinates = geom.CoordinateCol;
+                            // Ensure the geometry has at least one MoveTo point
+                            if (geom.CoordinateCol.MoveToCol.Count == 0)
+                                continue;
 
-                            // Sum distances between consecutive coordinate points
-                            for (int i = 1; i < coordinates.Count; i++)
+                            // Starting point of the geometry path
+                            double prevX = geom.CoordinateCol.MoveToCol[0].X.Value;
+                            double prevY = geom.CoordinateCol.MoveToCol[0].Y.Value;
+
+                            // Sum lengths of all straight line segments (LineTo)
+                            for (int li = 0; li < geom.CoordinateCol.LineToCol.Count; li++)
                             {
-                                // Use dynamic to access X and Y properties of the coordinate objects
-                                dynamic prev = coordinates[i - 1];
-                                dynamic curr = coordinates[i];
+                                LineTo lineTo = geom.CoordinateCol.LineToCol[li];
+                                double x = lineTo.X.Value;
+                                double y = lineTo.Y.Value;
 
-                                double x1 = (double)prev.X.Value;
-                                double y1 = (double)prev.Y.Value;
-                                double x2 = (double)curr.X.Value;
-                                double y2 = (double)curr.Y.Value;
-
-                                double dx = x2 - x1;
-                                double dy = y2 - y1;
+                                double dx = x - prevX;
+                                double dy = y - prevY;
                                 totalLength += Math.Sqrt(dx * dx + dy * dy);
+
+                                prevX = x;
+                                prevY = y;
                             }
                         }
                     }
                 }
 
-                // Output the calculated total length
-                Console.WriteLine($"Total length of all line segments: {totalLength}");
+                // Output the total length of line segments
+                Console.WriteLine($"Total length of line segments: {totalLength}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
+            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

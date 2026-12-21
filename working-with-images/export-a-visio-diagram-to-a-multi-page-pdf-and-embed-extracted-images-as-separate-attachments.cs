@@ -7,104 +7,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPdfPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(outputPdfPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
-
-        // -----------------------------------------------------------------
-        // Step 1: Convert Visio diagram to a multi‑page PDF.
-        // -----------------------------------------------------------------
         try
         {
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options.
+                // Configure PDF save options for high‑quality multi‑page export
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.ExportHiddenPage = false;               // Do not include hidden pages.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;        // Explicitly set the format.
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                pdfOptions.JpegQuality = 100;
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
+                pdfOptions.TextCompression = Aspose.Diagram.Saving.PdfTextCompression.Flate;
 
-                // Save the diagram as PDF.
+                // Export the entire diagram to a PDF file
                 diagram.Save(outputPdfPath, pdfOptions);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error during Visio‑to‑PDF conversion: {ex.Message}");
-            return;
-        }
 
-        // -----------------------------------------------------------------
-        // Step 2: Load the generated PDF and embed extracted images as attachments.
-        // -----------------------------------------------------------------
-        try
-        {
-            // Load the PDF using Aspose.Pdf (fully qualified to avoid ambiguity).
-            Aspose.Pdf.Document pdfDocument = new Aspose.Pdf.Document(outputPdfPath);
+                // Open the generated PDF to embed extracted images
+                Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPdfPath);
 
-            // Re‑open the Visio diagram to extract foreign (image) shapes.
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                int pageIndex = 0;
+                // Iterate through all pages and shapes to find embedded images
                 foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    pageIndex++;
-
                     foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Identify foreign image shapes.
-                        if (shape.Type == TypeValue.Foreign)
+                        // Identify foreign (image) shapes
+                        if (shape.Type == Aspose.Diagram.TypeValue.Foreign)
                         {
-                            // Ensure the shape contains image data.
-                            if (shape.ForeignData != null && shape.ForeignData.Value != null && shape.ForeignData.Value.Length > 0)
+                            byte[] imageBytes = shape.ForeignData?.Value;
+                            if (imageBytes != null && imageBytes.Length > 0)
                             {
-                                // Create a unique attachment name.
-                                string attachmentName = $"Image_Page{pageIndex}_Shape{shape.ID}.bin";
-
-                                // Create a memory stream from the image bytes.
-                                using (MemoryStream imageStream = new MemoryStream(shape.ForeignData.Value))
+                                // Create a memory stream for the image data
+                                using (MemoryStream ms = new MemoryStream(imageBytes))
                                 {
-                                    // Create a file specification for the attachment.
-                                    Aspose.Pdf.FileSpecification fileSpec = new Aspose.Pdf.FileSpecification(imageStream, attachmentName);
+                                    // Build a unique attachment name
+                                    string attachmentName = $"Image_Page{page.ID}_Shape{shape.ID}.png";
 
-                                    // Add the attachment to the PDF.
-                                    pdfDocument.EmbeddedFiles.Add(fileSpec);
+                                    // Add the image as an embedded file attachment
+                                    Aspose.Pdf.FileSpecification fileSpec = new Aspose.Pdf.FileSpecification(ms, attachmentName);
+                                    pdfDoc.EmbeddedFiles.Add(fileSpec);
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // Save the PDF with the embedded images (overwrite the original file).
-            pdfDocument.Save(outputPdfPath);
+                // Save the PDF with the embedded image attachments
+                pdfDoc.Save(outputPdfPath);
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error embedding images into PDF: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
     }
 }

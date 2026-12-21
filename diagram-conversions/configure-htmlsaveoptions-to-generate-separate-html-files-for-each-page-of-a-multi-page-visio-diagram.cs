@@ -7,69 +7,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDirectory>");
-            return;
-        }
+        // Input Visio file (multi‑page diagram)
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputDir = args[1];
+        // Output folder where separate HTML files will be saved
+        string outputFolder = "output";
 
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output directory exists or create it.
-        try
+        // Ensure the output folder exists
+        if (!Directory.Exists(outputFolder))
         {
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory \"{outputDir}\": {ex.Message}");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
-        // Load the diagram and export each page as a separate HTML file.
         try
         {
-            // Use a using block to ensure proper disposal of the Diagram object.
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
+                // Iterate over each page in the diagram
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Configure HTML save options for a single page.
-                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                    {
-                        // Export only the current page.
-                        PageIndex = i,
-                        PageCount = 1,
-                        // Do not export hidden pages. (Use native bool, not BOOL enum)
-                        ExportHiddenPage = false,
-                        // Do not export comments. (Use native bool, not BOOL enum)
-                        IsExportComments = false
-                    };
+                    // Configure HTML save options for a single page
+                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                    htmlOptions.PageIndex = i;   // zero‑based page index
+                    htmlOptions.PageCount = 1;   // export only this page
+                    htmlOptions.ExportHiddenPage = false; // optional: do not export hidden pages
 
-                    // Build the output file name (e.g., page_1.html, page_2.html, ...).
-                    string outputPath = Path.Combine(outputDir, $"page_{i + 1}.html");
+                    // Build the output file name for the current page
+                    string outputPath = outputFolder + "/page_" + (i + 1) + ".html";
 
-                    // Save the current page as HTML.
+                    // Save the current page as an individual HTML file
                     diagram.Save(outputPath, htmlOptions);
-                    Console.WriteLine($"Saved page {i + 1} to \"{outputPath}\"");
                 }
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

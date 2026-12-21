@@ -2,81 +2,105 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Vba;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: source diagram path, target diagram path, output diagram path
-        if (args.Length < 3)
+        // Source diagram containing the VBA project to copy
+        string inputPath = "source.vsdx";
+        // Target diagram that will receive the cloned VBA project
+        string secondPath = "target.vsdx";
+        // Output diagram after attaching the cloned VBA project
+        string outputPath = "output.vsdm";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <sourceDiagramPath> <targetDiagramPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string sourcePath = args[0];
-        string targetPath = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure source file exists
-        if (!File.Exists(sourcePath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
-        // Guard: ensure target file exists
-        if (!File.Exists(targetPath))
-        {
-            Console.Error.WriteLine($"Target file not found: {targetPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load source diagram (contains the VBA project to clone)
-            using (Diagram sourceDiagram = new Diagram(sourcePath))
-            // Load target diagram (will receive the cloned VBA project)
-            using (Diagram targetDiagram = new Diagram(targetPath))
+            // Load the source diagram (contains the VBA project to clone)
+            using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Verify that the source diagram has a VBA project
-                if (sourceDiagram.VbaProject == null)
+                // Load the target diagram (will receive the cloned VBA project)
+                using (Diagram targetDiagram = new Diagram(secondPath))
                 {
-                    Console.Error.WriteLine("Source diagram does not contain a VBA project.");
-                    return;
-                }
+                    // Ensure the source diagram actually has a VBA project
+                    if (sourceDiagram.VbaProject == null)
+                    {
+                        Console.Error.WriteLine("Source diagram does not contain a VBA project.");
+                        return;
+                    }
 
-                // Ensure the target diagram has a VBA project (create if null)
-                if (targetDiagram.VbaProject == null)
+                    // Ensure the target diagram has a VBA project container
+                    if (targetDiagram.VbaProject == null)
+                    {
+                        Console.Error.WriteLine("Target diagram does not contain a VBA project container.");
+                        return;
+                    }
+
+                    // Clone each VBA module from source to target
+                    foreach (VbaModule srcModule in sourceDiagram.VbaProject.Modules)
+                    {
+                        // Add a new module to the target with the same type and name
+                        int newIndex = targetDiagram.VbaProject.Modules.Add(srcModule.Type, srcModule.Name);
+                        // Retrieve the newly added module
+                        VbaModule tgtModule = targetDiagram.VbaProject.Modules[newIndex];
+                        // Copy the VBA source code
+                        tgtModule.Codes = srcModule.Codes;
+                    }
+
+                    // Copy VBA references (registered references only as a safe fallback)
+                    foreach (VbaProjectReference srcRef in sourceDiagram.VbaProject.References)
+                    {
+                        if (srcRef.Type == VbaProjectReferenceType.Registered)
+                        {
+                            targetDiagram.VbaProject.References.AddRegisteredReference(srcRef.Name, srcRef.Libid);
+                        }
+                        // Other reference types can be added similarly if needed
+                    }
+
+                    // Save the modified target diagram with the cloned VBA project.
+                    // Use a macro‑enabled format to preserve the VBA project.
+                    targetDiagram.Save(outputPath, SaveFileFormat.Vsdm);
+                }
+            }
+
+            // Output basic information about the cloned VBA project
+            using (Diagram resultDiagram = new Diagram(outputPath))
+            {
+                Console.WriteLine($"Cloned VBA project name: {resultDiagram.VbaProject?.Name ?? "<none>"}");
+                Console.WriteLine($"Number of modules in cloned project: {resultDiagram.VbaProject?.Modules?.Count ?? 0}");
+                Console.WriteLine($"Is the cloned project signed? {resultDiagram.VbaProject?.IsSigned}");
+                Console.WriteLine($"Is the cloned project protected? {resultDiagram.VbaProject?.IsProtected}");
+                Console.WriteLine("Modules:");
+                if (resultDiagram.VbaProject != null)
                 {
-                    Console.Error.WriteLine("Target diagram does not contain a VBA project. Unable to attach VBA modules.");
-                    return;
+                    foreach (VbaModule module in resultDiagram.VbaProject.Modules)
+                    {
+                        int lineCount = 0;
+                        if (!string.IsNullOrEmpty(module.Codes))
+                        {
+                            lineCount = module.Codes.Split('\n').Length;
+                        }
+                        Console.WriteLine($"- {module.Name} (Lines of code: {lineCount})");
+                    }
                 }
-
-                // Iterate through each VBA module in the source diagram
-                foreach (VbaModule srcModule in sourceDiagram.VbaProject.Modules)
-                {
-                    // Add a new module to the target diagram with the same type and name
-                    int newIndex = targetDiagram.VbaProject.Modules.Add(srcModule.Type, srcModule.Name);
-
-                    // Retrieve the newly added module and copy the VBA code
-                    VbaModule tgtModule = targetDiagram.VbaProject.Modules[newIndex];
-                    tgtModule.Codes = srcModule.Codes;
-                }
-
-                // Optionally copy the VBA project name (read-only property, so we only display it)
-                Console.WriteLine($"Cloned VBA project '{sourceDiagram.VbaProject.Name}' to target diagram.");
-
-                // Save the modified target diagram to the specified output path
-                targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Target diagram saved with cloned VBA project to: {outputPath}");
+                Console.WriteLine("Note: Signer details are not exposed by the API.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

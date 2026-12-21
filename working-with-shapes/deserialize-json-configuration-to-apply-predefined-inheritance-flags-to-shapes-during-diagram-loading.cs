@@ -3,104 +3,104 @@ using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Model representing a single shape configuration from JSON
+    // Model representing inheritance flags for a shape
     private class ShapeConfig
     {
         public long ShapeId { get; set; }
-        public int? BeginArrow { get; set; }
-        public int? EndArrow { get; set; }
-        // Additional inheritance-related flags can be added here
-    }
-
-    // Model representing the root of the JSON configuration
-    private class ConfigRoot
-    {
-        public List<ShapeConfig> ShapeSettings { get; set; }
+        public bool InheritLine { get; set; }
+        public bool InheritFill { get; set; }
+        public bool InheritText { get; set; }
     }
 
     static void Main(string[] args)
     {
-        // Expect two arguments: path to JSON config and path to input diagram
-        if (args.Length < 2)
+        // Input diagram, configuration JSON, and output diagram paths
+        string inputPath = "input.vsdx";
+        string jsonPath = "config.json";
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <config.json> <inputDiagram.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(jsonPath))
+        {
+            Console.Error.WriteLine($"Configuration file does not exist: {jsonPath}");
             return;
         }
 
-        string configPath = args[0];
-        string diagramPath = args[1];
-        string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "output_modified.vsdx");
-
-        // Guard against missing files
-        if (!File.Exists(configPath))
-        {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
-            return;
-        }
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Deserialize JSON configuration
-        ConfigRoot config;
+        // Read and deserialize JSON configuration
+        List<ShapeConfig> configs;
         try
         {
-            string json = File.ReadAllText(configPath);
-            config = JsonSerializer.Deserialize<ConfigRoot>(json, new JsonSerializerOptions
+            string jsonContent = File.ReadAllText(jsonPath);
+            configs = JsonSerializer.Deserialize<List<ShapeConfig>>(jsonContent);
+            if (configs == null)
             {
-                PropertyNameCaseInsensitive = true
-            });
-            if (config?.ShapeSettings == null)
-            {
-                Console.Error.WriteLine("Invalid configuration: ShapeSettings missing.");
+                Console.Error.WriteLine("Failed to deserialize configuration.");
                 return;
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to read or parse JSON configuration: {ex.Message}");
+            Console.Error.WriteLine($"Error reading configuration: {ex.Message}");
             return;
         }
 
-        // Load diagram and apply settings
+        // Load the diagram and apply inheritance flags
         try
         {
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (var shapeCfg in config.ShapeSettings)
+                foreach (var cfg in configs)
                 {
-                    Shape shape = FindShapeById(diagram, shapeCfg.ShapeId);
+                    // Find the shape by ID across all pages
+                    Shape? shape = FindShapeById(diagram, cfg.ShapeId);
                     if (shape == null)
                     {
-                        Console.Error.WriteLine($"Shape with ID {shapeCfg.ShapeId} not found in diagram.");
+                        Console.Error.WriteLine($"Shape with ID {cfg.ShapeId} not found.");
                         continue;
                     }
 
-                    // Apply BeginArrow if specified
-                    if (shapeCfg.BeginArrow.HasValue)
+                    // Apply line inheritance flag
+                    if (cfg.InheritLine)
                     {
-                        // Arrow style values are integers; assign directly
-                        shape.Line.BeginArrow.Value = shapeCfg.BeginArrow.Value;
+                        // Use Visio formula to inherit line color
+                        shape.Line.LineColor.Ufe.F = "INHERITED()";
+                    }
+                    else
+                    {
+                        // Set a default line color when not inheriting
+                        shape.Line.LineColor.Value = "#000000";
                     }
 
-                    // Apply EndArrow if specified
-                    if (shapeCfg.EndArrow.HasValue)
+                    // Apply fill inheritance flag
+                    if (cfg.InheritFill)
                     {
-                        shape.Line.EndArrow.Value = shapeCfg.EndArrow.Value;
+                        // Use Visio formula to inherit fill foreground color
+                        shape.Fill.FillForegnd.Ufe.F = "INHERITED()";
+                    }
+                    else
+                    {
+                        // Set a default fill foreground color when not inheriting
+                        shape.Fill.FillForegnd.Value = "#FFFFFF";
                     }
 
-                    // Additional inheritance flag handling can be added here
+                    // Text inheritance is not directly supported via a property.
+                    // If needed, custom logic can be added here.
+                    if (cfg.InheritText)
+                    {
+                        // TODO: Implement text inheritance handling if required.
+                    }
                 }
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
@@ -109,21 +109,19 @@ class Program
         }
     }
 
-    // Helper method to locate a shape by its ID across all pages
-    private static Shape FindShapeById(Diagram diagram, long shapeId)
+    // Helper method to locate a shape by its ID in any page
+    private static Shape? FindShapeById(Diagram diagram, long shapeId)
     {
         foreach (Page page in diagram.Pages)
         {
             try
             {
-                // GetShape throws if not found; we catch and continue
                 Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape != null)
-                    return shape;
+                return shape;
             }
             catch
             {
-                // Ignore and continue searching other pages
+                // Shape not on this page; continue searching
             }
         }
         return null;

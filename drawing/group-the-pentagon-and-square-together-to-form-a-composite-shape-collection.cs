@@ -1,74 +1,73 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
-        string outputPath = "GroupedDiagram.vsdx";
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Directory.CreateDirectory(outputDir);
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
         }
 
         try
         {
-            // Create a new empty diagram
-            using (Diagram diagram = new Diagram())
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first (default) page
+                // Work with the first page of the diagram
                 Page page = diagram.Pages[0];
 
-                // ------------------------------------------------------------
-                // Add a pentagon shape using DrawPolyline.
-                // The points are defined in a flat double array (x1, y1, x2, y2, ...).
-                // The last point repeats the first to close the polygon.
-                // ------------------------------------------------------------
-                double[] pentagonPoints = new double[]
+                // Collect shapes whose master name is "Pentagon" or "Square"
+                List<Shape> shapesToGroup = new List<Shape>();
+                foreach (Shape shape in page.Shapes)
                 {
-                    5.0, 3.0,   // Point 1
-                    6.9, 4.5,   // Point 2
-                    6.1, 7.0,   // Point 3
-                    3.9, 7.0,   // Point 4
-                    3.1, 4.5,   // Point 5
-                    5.0, 3.0    // Close back to Point 1
-                };
-                long pentagonId = page.DrawPolyline(pentagonPoints);
-                Shape pentagonShape = page.Shapes.GetShape(pentagonId);
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                    {
+                        continue;
+                    }
 
-                // ------------------------------------------------------------
-                // Add a square shape using DrawRectangle.
-                // Parameters: pinX, pinY (center), width, height.
-                // ------------------------------------------------------------
-                long squareId = page.DrawRectangle(2.0, 2.0, 2.0, 2.0);
-                Shape squareShape = page.Shapes.GetShape(squareId);
+                    if (shape.Master != null)
+                    {
+                        string masterName = shape.Master.Name;
+                        if (masterName == "Pentagon" || masterName == "Square")
+                        {
+                            shapesToGroup.Add(shape);
+                        }
+                    }
+                }
 
-                // ------------------------------------------------------------
-                // Group the pentagon and square together.
-                // The Group method expects an array of Shape objects.
-                // ------------------------------------------------------------
-                Shape groupShape = page.Shapes.Group(new Shape[] { pentagonShape, squareShape });
+                // Ensure both shapes were found before attempting to group
+                if (shapesToGroup.Count < 2)
+                {
+                    Console.Error.WriteLine("Could not find both Pentagon and Square shapes to group.");
+                    return;
+                }
 
-                // Assign a friendly name to the group (NameU is a plain string property)
+                // Group the selected shapes into a composite shape
+                Shape groupShape = page.Shapes.Group(shapesToGroup.ToArray());
+
+                // Assign a name to the new group shape
                 if (groupShape != null)
                 {
                     groupShape.NameU = "PentagonSquareGroup";
                 }
 
-                // Save the diagram with the grouped shapes
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

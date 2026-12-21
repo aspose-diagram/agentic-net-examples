@@ -7,51 +7,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Define input and output file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output file path
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output_SameAsPrinter.vsdx");
 
         try
         {
-            // Load the diagram
+            // Load the Visio diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
-            if (diagram.Pages.Count == 0)
+            // Iterate through all pages and set the print orientation to follow printer defaults.
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Set PrintPageOrientation to SameAsPrinter.
+                page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.SameAsPrinter;
             }
 
-            // Get the first page (or modify as required)
-            Page page = diagram.Pages[0];
-
-            // Set the print orientation to follow printer defaults
-            // PrintPageOrientationValue.SameAsPrinter makes the page use the printer's default orientation
-            page.PageSheet.PrintProps.PrintPageOrientation.Value = PrintPageOrientationValue.SameAsPrinter;
-
-            // Save the modified diagram
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

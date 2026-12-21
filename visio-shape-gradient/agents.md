@@ -4,10 +4,10 @@ display_name: Visio Shape Gradient
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 30
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 30 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,8 +63,8 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 30 | Core diagram API |
 | `System` | 30 | Console, Math, DateTime, Exception |
 | `System.IO` | 30 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 5 | Save options (PDF, PNG, HTML, SVG, XPS) |
-| `System.Collections.Generic` | 4 | List, Dictionary, HashSet |
+| `System.Collections.Generic` | 3 | List, Dictionary, HashSet |
+| `Aspose.Diagram.Saving` | 1 | Save options (PDF, PNG, HTML, SVG, XPS) |
 
 ## Common Code Pattern
 
@@ -104,11 +104,11 @@ class Program
 | [change-the-color-of-gradient-stop-at-index-1-to-pure-green-rgb-0-255-0.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/change-the-color-of-gradient-stop-at-index-1-to-pure-green-rgb-0-255-0.cs) | `Diagram`, `Pages`, `Save` | Change the color of gradient stop at index 1 to pure green rgb 0 255 0 |
 | [change-the-position-of-gradient-stop-at-index-0-to-0-0-representing-the-start.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/change-the-position-of-gradient-stop-at-index-0-to-0-0-representing-the-start.cs) | `Diagram`, `Pages`, `Save` | Change the position of gradient stop at index 0 to 0 0 representing the start |
 | [change-the-position-of-gradient-stop-at-index-1-to-0-5-representing-the-midpoint.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/change-the-position-of-gradient-stop-at-index-1-to-0-5-representing-the-midpoint.cs) | `Diagram`, `Pages`, `Save` | Change the position of gradient stop at index 1 to 0 5 representing the midpoint |
-| [compare-the-gradient-angles-of-two-shapes-and-record-any-variations-in-orientation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/compare-the-gradient-angles-of-two-shapes-and-record-any-variations-in-orientation.cs) | `Diagram`, `Pages`, `Shapes` | Compare the gradient angles of two shapes and record any variations in orientation |
-| [compare-the-gradient-direction-of-two-shapes-and-note-any-differences-for-analysis.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/compare-the-gradient-direction-of-two-shapes-and-note-any-differences-for-analysis.cs) | `Diagram`, `Pages`, `Shapes` | Compare the gradient direction of two shapes and note any differences for analysis |
+| [compare-the-gradient-angles-of-two-shapes-and-record-any-variations-in-orientation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/compare-the-gradient-angles-of-two-shapes-and-record-any-variations-in-orientation.cs) | `Diagram`, `Shapes`, `page` | Compare the gradient angles of two shapes and record any variations in orientation |
+| [compare-the-gradient-direction-of-two-shapes-and-note-any-differences-for-analysis.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/compare-the-gradient-direction-of-two-shapes-and-note-any-differences-for-analysis.cs) | `Diagram` | Compare the gradient direction of two shapes and note any differences for analysis |
 | [iterate-through-all-gradient-stops-and-log-each-stop-s-color-and-position-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/iterate-through-all-gradient-stops-and-log-each-stop-s-color-and-position-values.cs) | `Diagram`, `Pages`, `Shapes` | Iterate through all gradient stops and log each stop s color and position values |
 | [load-a-visio-diagram-and-locate-a-shape-by-its-identifier-for-processing.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/load-a-visio-diagram-and-locate-a-shape-by-its-identifier-for-processing.cs) | `Diagram`, `Pages`, `Save` | Load a visio diagram and locate a shape by its identifier for processing |
-| [read-the-current-gradient-angle-of-the-selected-shape-to-understand-its-orientation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/read-the-current-gradient-angle-of-the-selected-shape-to-understand-its-orientation.cs) | `Diagram`, `Pages`, `Shapes` | Read the current gradient angle of the selected shape to understand its orientation |
+| [read-the-current-gradient-angle-of-the-selected-shape-to-understand-its-orientation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/read-the-current-gradient-angle-of-the-selected-shape-to-understand-its-orientation.cs) | `Diagram`, `Shapes`, `page` | Read the current gradient angle of the selected shape to understand its orientation |
 | [read-the-current-gradient-direction-of-the-selected-shape-for-verification-purposes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/read-the-current-gradient-direction-of-the-selected-shape-for-verification-purposes.cs) | `Diagram`, `Shapes`, `page` | Read the current gradient direction of the selected shape for verification purposes |
 | [remove-the-gradient-stop-at-index-2-from-the-collection-to-simplify-the-gradient.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/remove-the-gradient-stop-at-index-2-from-the-collection-to-simplify-the-gradient.cs) | `Diagram`, `Pages`, `Save` | Remove the gradient stop at index 2 from the collection to simplify the gradient |
 | [remove-the-gradient-stop-at-index-3-from-the-collection-to-adjust-stop-count.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/remove-the-gradient-stop-at-index-3-from-the-collection-to-adjust-stop-count.cs) | `Diagram`, `Pages`, `Save` | Remove the gradient stop at index 3 from the collection to adjust stop count |
@@ -124,7 +124,7 @@ class Program
 | [set-the-gradient-direction-of-the-shape-to-vertical-for-top-to-bottom-fill-effect.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/set-the-gradient-direction-of-the-shape-to-vertical-for-top-to-bottom-fill-effect.cs) | `Diagram`, `Pages`, `Save` | Set the gradient direction of the shape to vertical for top to bottom fill effect |
 | [shift-all-gradient-stop-positions-by-0-1-while-keeping-each-value-within-the-0-1-range.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/shift-all-gradient-stop-positions-by-0-1-while-keeping-each-value-within-the-0-1-range.cs) | `Diagram`, `Pages`, `Save` | Shift all gradient stop positions by 0 1 while keeping each value within the 0 1 range |
 | [update-the-color-of-all-gradient-stops-to-a-uniform-gray-shade-rgb-128-128-128.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/update-the-color-of-all-gradient-stops-to-a-uniform-gray-shade-rgb-128-128-128.cs) | `Diagram`, `Pages`, `Save` | Update the color of all gradient stops to a uniform gray shade rgb 128 128 128 |
-| [verify-that-the-shape-now-contains-exactly-four-gradient-stops-after-modifications.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/verify-that-the-shape-now-contains-exactly-four-gradient-stops-after-modifications.cs) | `Diagram`, `Shapes`, `page` | Verify that the shape now contains exactly four gradient stops after modifications |
+| [verify-that-the-shape-now-contains-exactly-four-gradient-stops-after-modifications.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/visio-shape-gradient/verify-that-the-shape-now-contains-exactly-four-gradient-stops-after-modifications.cs) | `Diagram`, `Pages`, `Shapes` | Verify that the shape now contains exactly four gradient stops after modifications |
 
 ## Command Reference
 
@@ -230,7 +230,7 @@ Frequently asked questions about **Visio Shape Gradient** in **Aspose.Diagram fo
 
 **Q: How do I get started with Visio Shape Gradient in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -261,4 +261,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

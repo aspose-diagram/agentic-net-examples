@@ -2,95 +2,96 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
+using System.Data;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Simple data model representing external data that will be bound to diagram shapes.
-    class Employee
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Department { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Paths to the input Visio file and the output file.
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
         string outputPath = "output.vsdx";
 
-        // --------------------------------------------------------------------
-        // Simulate external data source (e.g., a database or CSV file).
-        // In a real scenario this data would be loaded from an external system.
-        // --------------------------------------------------------------------
-        List<Employee> externalData = new List<Employee>
+        // Verify that the input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            new Employee { Id = 1, Name = "Alice", Department = "HR" },
-            new Employee { Id = 2, Name = "Bob", Department = "Finance" },
-            new Employee { Id = 3, Name = "Charlie", Department = "HR" },
-            new Employee { Id = 4, Name = "Diana", Department = "IT" }
-        };
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
 
-        // --------------------------------------------------------------------
-        // Filter the external data using LINQ to keep only the HR department.
-        // This reduces the amount of data that will be bound to the diagram.
-        // --------------------------------------------------------------------
-        List<Employee> filteredData = externalData
-            .Where(emp => string.Equals(emp.Department, "HR", StringComparison.OrdinalIgnoreCase))
+        // ------------------------------------------------------------
+        // Simulate external data source (e.g., a database table)
+        // ------------------------------------------------------------
+        DataTable externalData = new DataTable();
+        externalData.Columns.Add("Id", typeof(int));
+        externalData.Columns.Add("Name", typeof(string));
+        externalData.Columns.Add("Value", typeof(int));
+
+        // Populate the table with sample rows
+        externalData.Rows.Add(1, "Alpha", 30);
+        externalData.Rows.Add(2, "Beta", 75);
+        externalData.Rows.Add(3, "Gamma", 60);
+        externalData.Rows.Add(4, "Delta", 45);
+        externalData.Rows.Add(5, "Epsilon", 90);
+
+        // ------------------------------------------------------------
+        // Filter the external data using LINQ to keep only rows with Value > 50
+        // ------------------------------------------------------------
+        List<DataRow> filteredRows = externalData.AsEnumerable()
+            .Where(row => row.Field<int>("Value") > 50)
             .ToList();
 
+        // ------------------------------------------------------------
+        // Load the Visio diagram, bind filtered data to shapes, and save
+        // ------------------------------------------------------------
         try
         {
-            // Load the Visio diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Work with the first page of the diagram.
-                Page page = diagram.Pages[0];
-
-                // Iterate over all shapes on the page.
-                foreach (Shape shape in page.Shapes)
+                // Ensure there is at least one page to work with
+                if (diagram.Pages.Count == 0)
                 {
-                    // Skip shapes that are marked for deletion.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Ensure the shape has a non‑empty name before attempting to match.
-                    if (string.IsNullOrEmpty(shape.Name))
-                        continue;
-
-                    // Find a matching employee based on the shape's name.
-                    Employee match = filteredData
-                        .FirstOrDefault(emp => string.Equals(emp.Name, shape.Name, StringComparison.OrdinalIgnoreCase));
-
-                    if (match != null)
-                    {
-                        // Clear any existing text.
-                        shape.Text.Value.Clear();
-
-                        // Add new text containing the employee's name and department.
-                        shape.Text.Value.Add(new Txt($"{match.Name} ({match.Department})"));
-                    }
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
 
-                // Save the modified diagram to the output file.
+                // Work with the first page
+                Page page = diagram.Pages[0];
+
+                // Iterate over shapes and bind data from the filtered rows
+                // Limit the iteration to the smaller of shape count and filtered row count
+                int shapeCount = page.Shapes.Count;
+                int bindCount = Math.Min(shapeCount, filteredRows.Count);
+
+                for (int i = 0; i < bindCount; i++)
+                {
+                    // Retrieve the shape by its ID
+                    long shapeId = page.Shapes[i].ID; // Get the ID of the shape at index i
+                    Shape shape = page.Shapes.GetShape(shapeId);
+
+                    // Clear existing text
+                    shape.Text.Value.Clear();
+
+                    // Set new text from the filtered data (e.g., Name and Value)
+                    string name = filteredRows[i].Field<string>("Name");
+                    int value = filteredRows[i].Field<int>("Value");
+                    string newText = $"{name}: {value}";
+
+                    // Add the new text to the shape
+                    shape.Text.Value.Add(new Txt(newText));
+                }
+
+                // Save the modified diagram to the output path
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
+
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
+            // Write any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

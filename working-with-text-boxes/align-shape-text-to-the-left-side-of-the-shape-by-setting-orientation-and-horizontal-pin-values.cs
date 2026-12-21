@@ -6,62 +6,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate over the shape collection.
+                // Iterate through all shapes on the page
                 for (int i = 0; i < page.Shapes.Count; i++)
                 {
                     Shape shape = page.Shapes[i];
 
-                    // Skip deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has a TextXForm section (all shapes do).
-                    // Set text orientation angle to 0 (horizontal).
+                    // Ensure the shape has a TextXForm section
+                    if (shape.TextXForm == null)
+                        continue;
+
+                    // Set text orientation to 0 degrees (horizontal)
                     shape.TextXForm.TxtAngle.Value = 0;
 
-                    // Align text to the left side of the shape.
-                    // TxtLocPinX defines the local pin (reference point) inside the text block.
-                    // Setting it to the text block width positions the text block's left edge at the shape's left edge.
+                    // Align text to the left side of the shape
+                    // TxtLocPinX is set to the text block width
                     shape.TextXForm.TxtLocPinX.Value = shape.TextXForm.TxtWidth.Value;
-
-                    // TxtPinX defines the shape‑relative X coordinate of the text block origin.
-                    // Setting it to 0 places the text block at the shape's left boundary.
+                    // TxtPinX is set to 0 (left edge)
                     shape.TextXForm.TxtPinX.Value = 0;
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

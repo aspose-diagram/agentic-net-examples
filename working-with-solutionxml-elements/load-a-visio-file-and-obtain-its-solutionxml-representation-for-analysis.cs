@@ -7,19 +7,13 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found -> {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,26 +22,20 @@ class Program
             // Load the Visio diagram from the specified file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Check if any SolutionXML elements exist.
-            if (diagram.SolutionXMLs.Count == 0)
-            {
-                Console.WriteLine("No SolutionXML elements found in the diagram.");
-                return;
-            }
-
-            // Iterate through all SolutionXML elements and output their data.
+            // Iterate over all SolutionXML elements in the diagram.
             foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
             {
+                // Output the name of the SolutionXML element.
                 Console.WriteLine($"Name: {solutionXml.Name}");
-                Console.WriteLine("XML Value:");
-                Console.WriteLine(solutionXml.XmlValue);
-                Console.WriteLine(new string('-', 40));
+                // Output the XML content stored in the element.
+                Console.WriteLine($"XML Value: {solutionXml.XmlValue}");
+                Console.WriteLine(); // Add an empty line for readability.
             }
         }
         catch (Exception ex)
         {
-            // Write any exceptions to the error stream.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors that occur during processing to the error stream.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

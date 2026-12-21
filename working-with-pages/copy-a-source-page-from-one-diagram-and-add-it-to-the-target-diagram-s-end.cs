@@ -6,86 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input diagram containing the page to copy
+        string inputPath = "input.vsdx";
+        // Target diagram that will receive the copied page
+        string secondPath = "target.vsdx";
+        // Output diagram after the page has been added
+        string outputPath = "output.vsdx";
+
+        // Verify source files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <sourceDiagramPath> <targetDiagramPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string sourcePath = args[0];
-        string targetPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(sourcePath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-        if (!File.Exists(targetPath))
-        {
-            Console.Error.WriteLine($"Target file not found: {targetPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block.
-            using (Diagram sourceDiagram = new Diagram(sourcePath))
+            // Load source diagram
+            using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Load the target diagram inside a using block.
-                using (Diagram targetDiagram = new Diagram(targetPath))
+                // Load target diagram
+                using (Diagram targetDiagram = new Diagram(secondPath))
                 {
-                    // ------------------------------------------------------------
-                    // Step 1: Retrieve the first page from the source diagram.
-                    // ------------------------------------------------------------
-                    Page sourcePage = sourceDiagram.Pages[0];
-
-                    // ------------------------------------------------------------
-                    // Step 2: Copy all masters from source to target (required for shapes on the page).
-                    // ------------------------------------------------------------
+                    // Copy masters from source to target (avoid duplicates by simple add)
                     foreach (Master srcMaster in sourceDiagram.Masters)
                     {
-                        // Add the master to the target diagram's master collection.
+                        // Add master; if a master with same name exists, Aspose will handle it internally
                         targetDiagram.Masters.Add(srcMaster);
                     }
 
-                    // ------------------------------------------------------------
-                    // Step 3: Create a new page in the target diagram and copy the source page content.
-                    // ------------------------------------------------------------
+                    // Retrieve the first page from the source diagram
+                    Page sourcePage = sourceDiagram.Pages[0];
+
+                    // Create a new page in the target diagram and copy the source page content
                     Page newPage = new Page();
                     newPage.Copy(sourcePage);
 
-                    // ------------------------------------------------------------
-                    // Step 4: Assign a unique ID and a distinct name to the new page.
-                    // ------------------------------------------------------------
-                    int maxPageId = 0;
-                    foreach (Page p in targetDiagram.Pages)
-                    {
-                        if (p.ID > maxPageId)
-                            maxPageId = p.ID;
-                    }
-                    newPage.ID = maxPageId + 1;
-                    newPage.Name = sourcePage.Name + "_Copy";
-
-                    // ------------------------------------------------------------
-                    // Step 5: Append the new page to the end of the target diagram.
-                    // ------------------------------------------------------------
+                    // Add the copied page to the end of the target diagram's pages collection
                     targetDiagram.Pages.Add(newPage);
 
-                    // ------------------------------------------------------------
-                    // Step 6: Save the modified target diagram to the specified output path.
-                    // ------------------------------------------------------------
+                    // Save the modified target diagram to the output file
                     targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Page '{sourcePage.Name}' copied successfully to '{outputPath}'.");
                 }
             }
+
+            Console.WriteLine("Page copied successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

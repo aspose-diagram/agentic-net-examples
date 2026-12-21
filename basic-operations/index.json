@@ -1,11 +1,11 @@
 {
   "category": "basic-operations",
   "display_name": "Basic Operations",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 30,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -14,7 +14,6 @@
       "task": "Add a second page to the diagram and set its size to a4 dimensions",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -66,6 +65,7 @@
       "task": "Apply a custom fill color to the inserted shape using rgb values for teal shade",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -177,7 +177,7 @@
         "Pages",
         "SVGSaveOptions",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -275,9 +275,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
+        "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -287,6 +287,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -301,16 +302,15 @@
       "task": "Load a single stencil from a vss file and add a master shape to the diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "AddMaster",
-        "AddShape",
         "Diagram",
-        "Page",
-        "Pages"
+        "Save",
+        "diagram",
+        "shape"
       ]
     },
     {
@@ -349,13 +349,16 @@
       "task": "Parse an mmd file into a diagram object and convert its flowchart to visio format",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Save",
-        "diagram"
+        "Layout",
+        "LayoutOptions",
+        "Pages",
+        "Save"
       ]
     },
     {
@@ -366,13 +369,11 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Text"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -454,9 +455,9 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
-        "Page",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -472,7 +473,6 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -507,9 +507,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     }
   ]

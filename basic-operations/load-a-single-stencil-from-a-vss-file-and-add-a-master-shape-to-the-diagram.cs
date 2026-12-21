@@ -1,77 +1,59 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: path to the VSS stencil file and output diagram path.
-        if (args.Length < 2)
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Stencil file containing the master shape
+        string stencilPath = "sample.vss";
+        // Output Visio diagram file
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <stencil.vss> <output.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string stencilPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the stencil file exists.
         if (!File.Exists(stencilPath))
         {
-            Console.Error.WriteLine($"Stencil file not found: {stencilPath}");
+            Console.Error.WriteLine($"Stencil file does not exist: {stencilPath}");
             return;
         }
 
         try
         {
-            // Create an empty diagram.
-            Diagram diagram = new Diagram();
+            // Load the existing diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Add a window so the diagram has a visible drawing area.
-            Window window = new Window
-            {
-                WindowType = WindowTypeValue.Drawing,
-                WindowState = WindowStateValue.Maximized,
-                WindowWidth = 1100,
-                WindowHeight = 700
-            };
-            diagram.Windows.Add(window);
+            // Import the master named "Rectangle" from the stencil
+            // The AddMaster method adds the master to the diagram's Masters collection
+            diagram.AddMaster(stencilPath, "Rectangle");
 
-            // Add a new page to host the shape.
-            Page page = new Page();
-            diagram.Pages.Add(page);
-            // Note: Diagram.ActivePage is read‑only; we work with the page we just added.
+            // Define position for the new shape
+            double pinX = 2.0;
+            double pinY = 2.0;
 
-            // Define the master name to import from the stencil.
-            // Adjust this name to match a master present in your VSS file.
-            string masterName = "Rectangle";
+            // Add a shape based on the imported master to the active page
+            // The method returns the shape ID (long)
+            long shapeId = diagram.ActivePage.AddShape(pinX, pinY, "Rectangle", false);
 
-            // Import the master from the stencil file into the diagram.
-            diagram.AddMaster(stencilPath, masterName);
+            // Retrieve the shape object for further manipulation if needed
+            Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
+            // Example: set the shape's text
+            shape.Text.Value.Clear();
+            shape.Text.Value.Add(new Txt("Added from stencil"));
 
-            // Add a shape based on the imported master.
-            // The fourth parameter is the zero‑based page index (0 for the first page).
-            long shapeId = diagram.AddShape(2.0, 2.0, masterName, 0);
-
-            // Retrieve the shape object to optionally modify its properties.
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape != null && shape.Master != null)
-            {
-                // Example: set a simple text label on the shape.
-                shape.Text.Value.Clear();
-                shape.Text.Value.Add(new Txt("Hello from master!"));
-            }
-
-            // Save the resulting diagram to the specified output file.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error console.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

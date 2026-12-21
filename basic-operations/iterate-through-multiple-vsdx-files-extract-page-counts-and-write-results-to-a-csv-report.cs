@@ -1,89 +1,74 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect input folder and output CSV file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input_folder_path> <output_csv_path>");
-            return;
-        }
+        // Input folder containing VSDX files
+        string inputFolder = "input";
 
-        string inputFolder = args[0];
-        string outputCsvPath = args[1];
+        // Output CSV report path
+        string outputReportPath = "report.csv";
 
-        // Guard: input folder must exist
+        // Verify that the input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Guard: output directory must exist (create if necessary)
-        string outputDir = Path.GetDirectoryName(outputCsvPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+        // Collect all VSDX files in the input folder
+        string[] vsdxFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        // Prepare a list to hold file name and page count pairs
+        List<(string FileName, int PageCount)> results = new List<(string, int)>();
+
+        // Iterate over each VSDX file and extract page count
+        foreach (string filePath in vsdxFiles)
         {
             try
             {
-                Directory.CreateDirectory(outputDir);
+                // Load the Visio diagram
+                Diagram diagram = new Diagram(filePath);
+
+                // Retrieve the number of pages
+                int pageCount = diagram.Pages.Count;
+
+                // Store the result (use only the file name, not full path)
+                string fileName = Path.GetFileName(filePath);
+                results.Add((fileName, pageCount));
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to create output directory: {outputDir}. Error: {ex.Message}");
-                return;
+                // Log any errors encountered while processing a file
+                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
 
-        // Prepare CSV writer
+        // Write the results to the CSV report
         try
         {
-            using (StreamWriter writer = new StreamWriter(outputCsvPath, false))
+            using (StreamWriter writer = new StreamWriter(outputReportPath))
             {
                 // Write CSV header
-                writer.WriteLine("FilePath,PageCount");
+                writer.WriteLine("FileName,PageCount");
 
-                // Get all VSDX files in the input folder (non-recursive)
-                string[] vsdxFiles = Directory.GetFiles(inputFolder, "*.vsdx");
-
-                foreach (string filePath in vsdxFiles)
+                // Write each result line
+                foreach (var entry in results)
                 {
-                    // Guard: ensure the file still exists
-                    if (!File.Exists(filePath))
-                    {
-                        Console.Error.WriteLine($"File not found (skipping): {filePath}");
-                        continue;
-                    }
-
-                    try
-                    {
-                        // Load the Visio diagram
-                        Diagram diagram = new Diagram(filePath);
-
-                        // Retrieve page count
-                        int pageCount = diagram.Pages.Count;
-
-                        // Write result to CSV
-                        // Escape double quotes in path if any
-                        string escapedPath = filePath.Replace("\"", "\"\"");
-                        writer.WriteLine($"\"{escapedPath}\",{pageCount}");
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log any Aspose.Diagram errors for this file
-                        Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-                    }
+                    writer.WriteLine($"{entry.FileName},{entry.PageCount}");
                 }
             }
 
-            Console.WriteLine($"Report generated successfully at: {outputCsvPath}");
+            Console.WriteLine($"Report generated successfully at: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to write CSV report: {ex.Message}");
+            // Log any errors encountered while writing the CSV
+            Console.Error.WriteLine($"Error writing report file '{outputReportPath}': {ex.Message}");
         }
     }
 }

@@ -6,56 +6,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define default file paths (can be overridden by command‑line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the source diagram file exists
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define a maximum allowed file size (e.g., 5 MB)
-        const long maxFileSizeBytes = 5 * 1024 * 1024; // 5 MiB
+        // Define a size limit (e.g., 5 MB).
+        long sizeLimitBytes = 5 * 1024 * 1024;
 
         try
         {
-            // Load the diagram from the specified file
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Save the diagram in VSDX format to the output path
+            // Save the diagram to VSDX format.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            // Verify that the saved file exists
-            if (!File.Exists(outputPath))
-            {
-                Console.Error.WriteLine($"Error: Failed to create output file: {outputPath}");
-                return;
-            }
-
-            // Get the size of the saved file
-            long fileSize = new FileInfo(outputPath).Length;
-
-            // Output the file size information
-            Console.WriteLine($"Saved VSDX file size: {fileSize} bytes");
-
-            // Check against the defined limit
-            if (fileSize > maxFileSizeBytes)
-            {
-                Console.Error.WriteLine($"Error: File size exceeds the limit of {maxFileSizeBytes} bytes.");
-                // Optionally, you could delete the oversized file or take other actions here
-            }
-            else
-            {
-                Console.WriteLine("File size is within the acceptable limit.");
-            }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O exceptions and report them
-            Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+            // Report any errors that occur during loading or saving.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
+        }
+
+        // Verify the saved file size does not exceed the limit.
+        if (File.Exists(outputPath))
+        {
+            long fileSize = new FileInfo(outputPath).Length;
+            if (fileSize > sizeLimitBytes)
+            {
+                Console.Error.WriteLine($"Saved file size ({fileSize} bytes) exceeds the limit of {sizeLimitBytes} bytes.");
+            }
+            else
+            {
+                Console.WriteLine($"File saved successfully. Size: {fileSize} bytes.");
+            }
+        }
+        else
+        {
+            Console.Error.WriteLine($"Failed to create output file: {outputPath}");
         }
     }
 }

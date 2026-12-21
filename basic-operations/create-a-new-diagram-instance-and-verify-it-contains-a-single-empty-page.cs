@@ -6,27 +6,27 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Create a new empty diagram inside a using block
         try
         {
+            // Create a new empty diagram inside a using block.
             using (Diagram diagram = new Diagram())
             {
-                // Verify the diagram contains exactly one page
+                // Verify that the diagram contains exactly one page.
                 if (diagram.Pages.Count != 1)
                 {
                     throw new Exception($"Expected 1 page, but found {diagram.Pages.Count}.");
                 }
 
-                // Retrieve the first (and only) page
+                // Retrieve the first (and only) page.
                 Page page = diagram.Pages[0];
 
-                // Verify the page has no shapes (i.e., it is empty)
+                // Verify that the page has no shapes.
                 if (page.Shapes.Count != 0)
                 {
-                    throw new Exception($"Expected the page to be empty, but found {page.Shapes.Count} shapes.");
+                    throw new Exception($"Expected the page to be empty, but found {page.Shapes.Count} shape(s).");
                 }
 
-                Console.WriteLine("Diagram verification succeeded: single empty page present.");
+                Console.WriteLine("Diagram contains a single empty page.");
             }
         }
         catch (Exception ex)

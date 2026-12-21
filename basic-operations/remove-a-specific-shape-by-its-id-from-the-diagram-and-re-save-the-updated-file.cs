@@ -6,71 +6,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <shapeId> [outputDiagramPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+        // ID of the shape to remove (example value)
+        long targetShapeId = 12345;
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args.Length > 2
-            ? args[2]
-            : Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(inputPath) + "_updated.vsdx");
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the shape ID (Visio shape IDs are long)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block (mandatory disposal pattern)
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 bool shapeFound = false;
 
-                // Search each page for the shape with the specified ID
+                // Iterate through all pages to locate the shape by its ID
                 foreach (Page page in diagram.Pages)
                 {
-                    Shape shape = page.Shapes.GetShape(shapeId);
+                    // Attempt to retrieve the shape; GetShape returns null if not found
+                    Shape shape = page.Shapes.GetShape(targetShapeId);
                     if (shape != null)
                     {
-                        // Remove the shape from the page's shape collection
-                        // Remove returns void in the current API version
-                        page.Shapes.Remove(shape);
-                        Console.WriteLine($"Shape with ID {shapeId} removed from page \"{page.Name}\".");
+                        // Mark the shape as deleted
+                        shape.Del = BOOL.True;
                         shapeFound = true;
-                        break; // Shape IDs are unique across the diagram
+                        break; // Shape IDs are unique, stop after finding
                     }
                 }
 
                 if (!shapeFound)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                    Console.Error.WriteLine($"Shape with ID {targetShapeId} was not found in the diagram.");
                     return;
                 }
 
-                // Save the modified diagram to the output path using VSDX format
+                // Save the updated diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine($"Shape with ID {targetShapeId} removed and diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
+            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

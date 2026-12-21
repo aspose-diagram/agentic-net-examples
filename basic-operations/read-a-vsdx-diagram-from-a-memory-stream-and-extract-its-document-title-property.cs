@@ -7,43 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVsdxPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Read the VSDX file into a memory stream
+            // Read the file into a memory stream
             byte[] fileBytes = File.ReadAllBytes(inputPath);
             using (MemoryStream memoryStream = new MemoryStream(fileBytes))
             {
-                // Load the diagram directly from the memory stream
+                // Load the diagram from the memory stream
                 using (Diagram diagram = new Diagram(memoryStream))
                 {
                     // Extract the document title property
                     string title = diagram.DocumentProps.Title;
 
-                    // Output the title to the console
-                    Console.WriteLine($"Document Title: {title}");
+                    // Output the title (or indicate if it's missing)
+                    if (string.IsNullOrEmpty(title))
+                    {
+                        Console.WriteLine("Document Title: (none)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Document Title: {title}");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

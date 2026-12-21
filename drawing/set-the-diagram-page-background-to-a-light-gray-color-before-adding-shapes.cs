@@ -1,48 +1,38 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block.
+            // Load the existing diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one foreground page.
+                // Ensure there is at least one page to work with
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Use the first page as the foreground page.
+                // Get the first (foreground) page
                 Page foregroundPage = diagram.Pages[0];
 
-                // ------------------------------------------------------------
-                // Create a background page and mark it as a background page.
-                // ------------------------------------------------------------
-                // Determine the next available page ID.
+                // Determine a new unique page ID for the background page
                 int maxPageId = 0;
                 foreach (Page p in diagram.Pages)
                 {
@@ -50,63 +40,55 @@ class Program
                         maxPageId = p.ID;
                 }
 
+                // Create a new background page and mark it as a background
                 Page backgroundPage = new Page();
                 backgroundPage.ID = maxPageId + 1;
-                backgroundPage.Name = "Background-1";
-                backgroundPage.Background = BOOL.True; // Mark as background page.
+                backgroundPage.Name = "BackgroundPage";
+                backgroundPage.Background = BOOL.True;
 
-                // Add the background page to the diagram.
+                // Add the background page to the diagram
                 diagram.Pages.Add(backgroundPage);
 
-                // ------------------------------------------------------------
-                // Add a full‑size rectangle shape to act as the background color.
-                // ------------------------------------------------------------
-                // Retrieve page dimensions from the foreground page.
+                // Retrieve page dimensions from the foreground page
                 double pageWidth = foregroundPage.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = foregroundPage.PageSheet.PageProps.PageHeight.Value;
 
-                // Center coordinates for the rectangle.
-                double centerX = pageWidth / 2.0;
-                double centerY = pageHeight / 2.0;
-
-                // Add a rectangle shape covering the entire page on the background page.
-                // The fourth parameter (isCalculate) must be a plain bool, not BOOL.
-                long bgShapeId = backgroundPage.AddShape(centerX, centerY, "Rectangle", false);
+                // Add a full‑page rectangle shape to the background page
+                double pinX = pageWidth / 2.0;
+                double pinY = pageHeight / 2.0;
+                long bgShapeId = backgroundPage.AddShape(pinX, pinY, pageWidth, pageHeight, "Rectangle", false);
                 Shape bgShape = backgroundPage.Shapes.GetShape(bgShapeId);
 
-                // Set solid fill pattern.
-                bgShape.Fill.FillPattern.Value = 1; // Solid fill.
-                // Light gray color (hex #D3D3D3).
+                // Set the rectangle's fill to a light gray color (#D3D3D3) and solid fill pattern
+                bgShape.Fill.FillPattern.Value = 1; // Solid fill
                 bgShape.Fill.FillForegnd.Value = "#D3D3D3";
 
-                // Remove the rectangle border.
-                bgShape.Line.LineWeight.Value = 0;
+                // Remove the border line
+                bgShape.Line.LinePattern.Value = LinePatternValue.None;
 
-                // Send the background shape to the back so it stays behind other content.
-                bgShape.SendToBack();
-
-                // Link the foreground page to the newly created background page.
+                // Link the foreground page to the background page
                 foregroundPage.BackPage = backgroundPage;
 
-                // ------------------------------------------------------------
-                // Add a sample shape to the foreground page (demonstration).
-                // ------------------------------------------------------------
-                long shapeId = foregroundPage.AddShape(2.0, 2.0, "Rectangle", false);
+                // ----- Add additional shapes after background is set -----
+                // Example: add a simple rectangle shape on the foreground page
+                double shapePinX = pageWidth / 4.0;
+                double shapePinY = pageHeight / 4.0;
+                double shapeWidth = pageWidth / 2.0;
+                double shapeHeight = pageHeight / 2.0;
+                long shapeId = foregroundPage.AddShape(shapePinX, shapePinY, shapeWidth, shapeHeight, "Rectangle", false);
                 Shape shape = foregroundPage.Shapes.GetShape(shapeId);
-                shape.Fill.FillPattern.Value = 1;
-                shape.Fill.FillForegnd.Value = "#FF0000"; // Red fill for visibility.
 
-                // ------------------------------------------------------------
-                // Save the modified diagram.
-                // ------------------------------------------------------------
+                // Set a distinct fill color for the foreground shape
+                shape.Fill.FillPattern.Value = 1; // Solid fill
+                shape.Fill.FillForegnd.Value = "#FFCC00";
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

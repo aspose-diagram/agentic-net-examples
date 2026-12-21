@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,38 +19,35 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages because layers are page‑specific.
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Iterate through all pages to find the 'Grid' layer
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    // Explicitly type the iterator as Page.
-                    Page page = diagram.Pages[i];
+                    Page page = diagram.Pages[pageIndex];
 
-                    // Iterate through the layer collection of the current page.
-                    for (int j = 0; j < page.PageSheet.Layers.Count; j++)
+                    // Iterate through layers on the current page
+                    for (int layerIndex = 0; layerIndex < page.PageSheet.Layers.Count; layerIndex++)
                     {
-                        Layer layer = page.PageSheet.Layers[j];
+                        Layer layer = page.PageSheet.Layers[layerIndex];
 
-                        // Check if the layer name matches "Grid".
-                        if (layer.Name != null && layer.Name.Value == "Grid")
+                        // Check if the layer name matches 'Grid'
+                        if (layer.Name.Value == "Grid")
                         {
-                            // Disable the layer by setting its Visible cell to FALSE.
+                            // Disable the layer by setting its visibility to false
                             layer.Visible.Value = BOOL.False;
-                            // Optionally also hide it from printing.
-                            layer.Print.Value = BOOL.False;
                         }
                     }
                 }
 
-                // Save the modified diagram as VSDX using the correct SaveFileFormat enum.
+                // Save the modified diagram as VSDX
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

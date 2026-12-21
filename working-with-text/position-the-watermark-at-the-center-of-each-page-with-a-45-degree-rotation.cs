@@ -7,67 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Iterate through each page to add a centered, rotated watermark
                 foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve page dimensions (in inches).
+                    // Retrieve page dimensions (in inches)
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Calculate the center point of the page.
+                    // Calculate the center point of the page
                     double centerX = pageWidth / 2.0;
                     double centerY = pageHeight / 2.0;
 
-                    // Add a full‑page text shape that will serve as the watermark.
-                    // Parameters: pinX, pinY, width, height, text, fontName, fontColor (hex), fontSize (in inches).
+                    // Add a full‑page text shape that will serve as the watermark
+                    // Parameters: pinX, pinY, width, height, text, font name, font color (hex), font size (in inches)
                     Shape watermarkShape = page.AddText(
-                        centerX,               // pinX (center)
-                        centerY,               // pinY (center)
-                        pageWidth,             // width (full page)
-                        pageHeight,            // height (full page)
-                        "Watermark",           // watermark text
-                        "Arial",               // font name
-                        "#C0C0C0",             // light gray color in hex
-                        0.5);                  // font size (36 pt = 0.5 inches)
+                        centerX,
+                        centerY,
+                        pageWidth,
+                        pageHeight,
+                        "Watermark",
+                        "Arial",
+                        "#CCCCCC",
+                        0.5); // 0.5 inches ≈ 36 points
 
-                    // Rotate the text by 45 degrees.
-                    // TextXForm.TxtAngle expects radians.
-                    watermarkShape.TextXForm.TxtAngle.Value = (Math.PI / 180.0) * 45.0;
-
-                    // Make the shape background transparent (no fill).
-                    watermarkShape.Fill.FillPattern.Value = 0; // No fill
+                    // Rotate the text 45 degrees (Visio expects radians)
+                    double angleDegrees = 45.0;
+                    double angleRadians = (Math.PI / 180.0) * angleDegrees;
+                    watermarkShape.TextXForm.TxtAngle.Value = angleRadians;
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

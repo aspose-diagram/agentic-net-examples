@@ -7,52 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path as first argument
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as an argument.");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output PDF file (required to trigger PDF callbacks).
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        // Guard: verify the input file exists
+        // Verify input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output PDF path (same folder, same name with .pdf extension)
-        string outputPath = Path.ChangeExtension(inputPath, ".pdf");
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Capture the expected page count from the loaded diagram
-                int expectedPageCount = diagram.Pages.Count;
+                // Capture the page count from the loaded diagram.
+                int diagramPageCount = diagram.Pages.Count;
 
-                // Create PDF save options and assign the custom page-saving callback
+                // Configure PDF save options and assign the custom callback.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.PageSavingCallback = new PageCountValidatorCallback(expectedPageCount);
+                pdfOptions.PageSavingCallback = new PageCountValidatorCallback(diagramPageCount);
 
-                // Save the diagram to PDF; the callback will be invoked for each page
+                // Save the diagram as PDF, which will invoke the callback for each page.
                 diagram.Save(outputPath, pdfOptions);
-
-                // If we reach this point, the callback validation succeeded
-                Console.WriteLine($"Diagram saved to '{outputPath}'. Page count validation succeeded (Pages = {expectedPageCount}).");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }
 
-// Custom callback implementation to validate page count during PDF saving
+// Custom callback to validate that the total page count reported during PDF saving
+// matches the page count of the loaded diagram.
 class PageCountValidatorCallback : IPageSavingCallback
 {
     private readonly int _expectedPageCount;
@@ -62,25 +54,21 @@ class PageCountValidatorCallback : IPageSavingCallback
         _expectedPageCount = expectedPageCount;
     }
 
-    // Called before a page starts saving
+    // Called before a page starts saving; no validation needed here.
     public void PageStartSaving(PageStartSavingArgs args)
     {
-        // Validate that the total page count reported by the callback matches the expected count
-        if (args.PageCount != _expectedPageCount)
-        {
-            Console.Error.WriteLine($"PageStartSaving: Callback reported page count {args.PageCount}, but expected {_expectedPageCount}.");
-            throw new Exception("Page count mismatch detected in PageStartSaving.");
-        }
+        // No action required at the start of page saving.
     }
 
-    // Called after a page has finished saving
+    // Called after a page has been saved; validate total page count.
     public void PageEndSaving(PageEndSavingArgs args)
     {
-        // Perform the same validation after the page is saved
         if (args.PageCount != _expectedPageCount)
         {
-            Console.Error.WriteLine($"PageEndSaving: Callback reported page count {args.PageCount}, but expected {_expectedPageCount}.");
-            throw new Exception("Page count mismatch detected in PageEndSaving.");
+            throw new Exception($"Callback page count {args.PageCount} does not match diagram page count {_expectedPageCount}.");
         }
+
+        // Optional: output validation info for each page.
+        Console.WriteLine($"Page {args.PageIndex + 1}/{args.PageCount} validated.");
     }
 }

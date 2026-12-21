@@ -4,91 +4,64 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Predefined template dimensions in inches (example: US Letter size)
-    private const double TemplatePageWidth = 8.5;
-    private const double TemplatePageHeight = 11.0;
-
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output log file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputLogFile>");
-            return;
-        }
+        // Input Visio file to validate.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string logPath = args[1];
+        // Log file where mismatches will be recorded.
+        string logPath = "validation.log";
 
-        // Guard: verify input file exists
+        // Guard to ensure the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the directory for the log file exists
-        try
-        {
-            string logDir = Path.GetDirectoryName(logPath);
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-            {
-                Directory.CreateDirectory(logDir);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to prepare log directory: {ex.Message}");
-            return;
-        }
+        // Define the template page dimensions (in inches).
+        double templateWidth = 8.5;   // Example: US Letter width
+        double templateHeight = 11.0; // Example: US Letter height
 
-        // Open the diagram inside a using block as required
         try
         {
+            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Open a StreamWriter for the log file
-                using (StreamWriter logWriter = new StreamWriter(logPath, false))
+                // Initialize the log file.
+                File.WriteAllText(logPath, $"Page dimension validation report for '{inputPath}'{Environment.NewLine}");
+
+                // Iterate over each page in the diagram.
+                foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over each page explicitly typing the iterator
-                    for (int i = 0; i < diagram.Pages.Count; i++)
+                    // Retrieve actual page dimensions.
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                    // Compare dimensions with the template (tolerance of 0.001 inches).
+                    bool widthMatches = Math.Abs(pageWidth - templateWidth) < 0.001;
+                    bool heightMatches = Math.Abs(pageHeight - templateHeight) < 0.001;
+
+                    if (!widthMatches || !heightMatches)
                     {
-                        Page page = diagram.Pages[i];
+                        // Build a mismatch description.
+                        string message = $"Page ID {page.ID}: " +
+                                         $"Width = {pageWidth:F3} in (expected {templateWidth:F3}), " +
+                                         $"Height = {pageHeight:F3} in (expected {templateHeight:F3})";
 
-                        // Retrieve actual page dimensions (in inches)
-                        double actualWidth = page.PageSheet.PageProps.PageWidth.Value;
-                        double actualHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                        // Compare width
-                        if (Math.Abs(actualWidth - TemplatePageWidth) > 0.001)
-                        {
-                            logWriter.WriteLine($"Page {i + 1}: Width mismatch. Actual = {actualWidth:F3} in, Expected = {TemplatePageWidth:F3} in.");
-                        }
-
-                        // Compare height
-                        if (Math.Abs(actualHeight - TemplatePageHeight) > 0.001)
-                        {
-                            logWriter.WriteLine($"Page {i + 1}: Height mismatch. Actual = {actualHeight:F3} in, Expected = {TemplatePageHeight:F3} in.");
-                        }
-
-                        // If both dimensions match, optionally note success (can be omitted)
-                        if (Math.Abs(actualWidth - TemplatePageWidth) <= 0.001 &&
-                            Math.Abs(actualHeight - TemplatePageHeight) <= 0.001)
-                        {
-                            logWriter.WriteLine($"Page {i + 1}: Dimensions match the template.");
-                        }
+                        // Append the mismatch to the log file.
+                        File.AppendAllText(logPath, message + Environment.NewLine);
                     }
-
-                    // Flush and close the writer (using statement handles this)
                 }
-            }
 
-            Console.WriteLine($"Validation completed. Log written to: {logPath}");
+                // Indicate completion.
+                Console.WriteLine($"Validation completed. See log at: {logPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or IO exceptions
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Report any errors that occur during processing.
+            Console.Error.WriteLine($"Error during validation: {ex.Message}");
         }
     }
 }

@@ -6,28 +6,14 @@ using Aspose.Diagram;
 
 class Program
 {
-    // Simple DTO to hold page size information
-    private class PageInfo
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public double WidthInches { get; set; }
-        public double HeightInches { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output JSON file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -36,23 +22,24 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Collect page size information
+            // Prepare a list to hold page size information
             List<PageInfo> pagesInfo = new List<PageInfo>();
 
-            // Iterate over each page in the diagram
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Retrieve width and height from PageProps (values are in inches)
-                double width = page.PageSheet.PageProps.PageWidth.Value;
-                double height = page.PageSheet.PageProps.PageHeight.Value;
-
-                // Page ID and Name
+                // Retrieve page identifier and name
                 int pageId = page.ID;
                 string pageName = page.NameU;
 
+                // Retrieve page width and height (values are in inches)
+                double width = page.PageSheet.PageProps.PageWidth.Value;
+                double height = page.PageSheet.PageProps.PageHeight.Value;
+
+                // Add the collected information to the list
                 pagesInfo.Add(new PageInfo
                 {
                     Id = pageId,
@@ -65,21 +52,22 @@ class Program
             // Serialize the list to JSON with indentation for readability
             string json = JsonSerializer.Serialize(pagesInfo, new JsonSerializerOptions { WriteIndented = true });
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Write JSON to the specified file
+            // Write JSON to the output file
             File.WriteAllText(outputPath, json);
-            Console.WriteLine($"Page size information successfully written to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
+    }
+
+    // Helper class representing page size details
+    private class PageInfo
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public double WidthInches { get; set; }
+        public double HeightInches { get; set; }
     }
 }

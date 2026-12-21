@@ -6,87 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input Visio file (will be loaded into a memory stream)
+        string inputPath = "input.vsdx";
+        // Output Visio file (result of the modified diagram)
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the input file into a memory stream.
-            MemoryStream inputStream = new MemoryStream();
-            using (FileStream fileStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+            // Load the file bytes into a memory stream
+            byte[] fileBytes = File.ReadAllBytes(inputPath);
+            using (MemoryStream inputStream = new MemoryStream(fileBytes))
             {
-                fileStream.CopyTo(inputStream);
-            }
-            inputStream.Position = 0; // Reset for reading.
-
-            // Load the diagram from the memory stream inside a using block.
-            using (Diagram diagram = new Diagram(inputStream))
-            {
-                // Iterate over all pages in the diagram.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Load the diagram from the memory stream
+                using (Diagram diagram = new Diagram(inputStream))
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate over all shapes on the current page.
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    // Iterate over all pages in the diagram
+                    foreach (Page page in diagram.Pages)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
-                        // Ensure the shape has a Hyperlinks collection before iterating.
-                        if (shape.Hyperlinks != null)
+                        // Iterate over all shapes on the current page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            // Iterate over each hyperlink attached to the shape.
-                            for (int linkIndex = 0; linkIndex < shape.Hyperlinks.Count; linkIndex++)
+                            // Ensure the shape has a Hyperlinks collection before iterating
+                            if (shape.Hyperlinks != null)
                             {
-                                Hyperlink link = shape.Hyperlinks[linkIndex];
-
-                                // Modify the hyperlink address if it is not null or empty.
-                                if (link.Address != null && !string.IsNullOrEmpty(link.Address.Value))
+                                // Iterate over each hyperlink attached to the shape
+                                foreach (Hyperlink link in shape.Hyperlinks)
                                 {
-                                    // Example modification: append a query string to the existing address.
-                                    link.Address.Value = link.Address.Value + "?updated=1";
-                                }
+                                    // Modify the hyperlink target address
+                                    link.Address.Value = "https://example.com/updated";
 
-                                // Optionally, modify the description as well (example).
-                                if (link.Description != null && !string.IsNullOrEmpty(link.Description.Value))
-                                {
-                                    link.Description.Value = "Updated: " + link.Description.Value;
+                                    // Optionally modify description and sub-address
+                                    link.Description.Value = "Updated hyperlink";
+                                    link.SubAddress.Value = "";
+
+                                    // Set the hyperlink to open in the same window
+                                    link.NewWindow.Value = BOOL.False;
                                 }
                             }
                         }
                     }
+
+                    // Save the modified diagram back to a new memory stream
+                    using (MemoryStream outputStream = new MemoryStream())
+                    {
+                        diagram.Save(outputStream, SaveFileFormat.Vsdx);
+
+                        // Write the updated diagram bytes to the output file
+                        File.WriteAllBytes(outputPath, outputStream.ToArray());
+                    }
                 }
-
-                // Save the modified diagram back to a new memory stream.
-                MemoryStream outputStream = new MemoryStream();
-                diagram.Save(outputStream, SaveFileFormat.Vsdx);
-                outputStream.Position = 0; // Reset before writing to file.
-
-                // Write the updated diagram bytes to the output file.
-                File.WriteAllBytes(outputPath, outputStream.ToArray());
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console.
+            // Write any errors that occur during processing to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            return;
         }
-
-        Console.WriteLine("Diagram processing completed successfully.");
     }
 }

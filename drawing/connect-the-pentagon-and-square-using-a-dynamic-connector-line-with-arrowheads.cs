@@ -2,89 +2,81 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Manipulation;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the directory for the output exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Create a new empty diagram inside a using block
-            using (Diagram diagram = new Diagram())
+            // Load the diagram inside a using block to ensure proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Get the first page (a new diagram always contains at least one page)
+                // Work with the first page of the diagram
                 Page page = diagram.Pages[0];
 
-                // -------------------------------------------------
-                // Draw a pentagon using DrawPolyline (closed shape)
-                // -------------------------------------------------
-                double[] pentagonPoints = new double[]
+                // Locate the Pentagon and Square shapes by their master names
+                long pentagonId = -1;
+                long squareId = -1;
+
+                foreach (Shape shape in page.Shapes)
                 {
-                    2.0, 2.0,   // Point 1
-                    4.0, 2.0,   // Point 2
-                    5.0, 4.0,   // Point 3
-                    3.0, 6.0,   // Point 4
-                    1.0, 4.0,   // Point 5
-                    2.0, 2.0    // Close back to Point 1
-                };
-                long pentagonId = page.DrawPolyline(pentagonPoints);
-                Shape pentagon = page.Shapes.GetShape(pentagonId);
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                // ---------------------------------
-                // Draw a square using DrawRectangle
-                // ---------------------------------
-                double squareCenterX = 8.0;
-                double squareCenterY = 4.0;
-                double squareSize = 3.0;
-                // DrawRectangle expects (pinX, pinY, width, height)
-                long squareId = page.DrawRectangle(squareCenterX, squareCenterY, squareSize, squareSize);
-                Shape square = page.Shapes.GetShape(squareId);
+                    // Ensure the shape has a master before accessing its name
+                    string masterName = shape.Master?.Name ?? string.Empty;
 
-                // ---------------------------------
-                // Add a dynamic connector shape
-                // ---------------------------------
-                // AddShape overload: (pinX, pinY, masterName, isCalculate)
-                long connectorId = page.AddShape(0.0, 0.0, "Dynamic connector", false);
+                    if (masterName.Equals("Pentagon", StringComparison.OrdinalIgnoreCase))
+                        pentagonId = shape.ID;
+                    else if (masterName.Equals("Square", StringComparison.OrdinalIgnoreCase))
+                        squareId = shape.ID;
+                }
+
+                // Ensure both shapes were found
+                if (pentagonId == -1 || squareId == -1)
+                {
+                    Console.Error.WriteLine("Could not locate both Pentagon and Square shapes in the diagram.");
+                    return;
+                }
+
+                // Add a dynamic connector shape to the page
+                // Parameters: pinX, pinY, width, height, master name, isCalculate (bool)
+                long connectorId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
                 Shape connector = page.Shapes.GetShape(connectorId);
 
-                // Set connector appearance: straight line with arrowheads at both ends
-                connector.SetConnectorsType(ConnectorsTypeValue.StraightLines);
+                // Set arrowheads at both ends of the connector
                 connector.Line.BeginArrow.Value = 4; // Arrow style code
                 connector.Line.EndArrow.Value = 4;   // Arrow style code
 
-                // -------------------------------------------------
-                // Connect the pentagon and square via the connector
-                // -------------------------------------------------
+                // Set the connector routing style to straight lines
+                connector.SetConnectorsType(ConnectorsTypeValue.StraightLines);
+
+                // Connect the pentagon to the square using the connector
                 page.ConnectShapesViaConnector(
-                    pentagonId,
-                    ConnectionPointPlace.Bottom,
-                    squareId,
-                    ConnectionPointPlace.Top,
+                    pentagonId, ConnectionPointPlace.Bottom,
+                    squareId, ConnectionPointPlace.Top,
                     connectorId);
 
-                // -----------------
-                // Save the diagram
-                // -----------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

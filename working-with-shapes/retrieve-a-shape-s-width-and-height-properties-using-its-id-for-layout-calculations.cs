@@ -6,66 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and shape ID.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check if the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse shape ID to long.
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. Must be a numeric value.");
-            return;
-        }
+        // Shape ID to retrieve (example ID)
+        long shapeId = 1;
 
         try
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // For simplicity, use the first page. Adjust if needed for multi-page diagrams.
+                // Assume the shape is on the first page; adjust as needed
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve the shape by its ID.
+                // Retrieve the shape by its ID
                 Shape shape = page.Shapes.GetShape(shapeId);
                 if (shape == null)
                 {
-                    Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found on page 0.");
+                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
                     return;
                 }
 
-                // Access width and height via XForm properties.
+                // Read width and height (values are in inches)
                 double width = shape.XForm.Width.Value;
                 double height = shape.XForm.Height.Value;
 
-                // Output the dimensions for layout calculations.
+                // Output the dimensions for layout calculations
                 Console.WriteLine($"Shape ID: {shapeId}");
-                Console.WriteLine($"Width (inches): {width}");
-                Console.WriteLine($"Height (inches): {height}");
+                Console.WriteLine($"Width : {width} inches");
+                Console.WriteLine($"Height: {height} inches");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any Aspose or IO errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

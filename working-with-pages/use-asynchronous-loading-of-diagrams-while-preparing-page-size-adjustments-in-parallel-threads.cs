@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Collections.Generic;
 using System.Threading;
 using Aspose.Diagram;
 
@@ -9,79 +9,112 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        string outputPath = "output.vsdx";
+        string secondOutputPath = "second_output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input files exist.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(secondPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
-        Diagram diagram = null;
-
-        // Asynchronously load the diagram to avoid blocking the main thread.
+        // Asynchronously load the first diagram.
+        Diagram diagram1 = null;
         try
         {
-            Task<Diagram> loadTask = Task.Run(() =>
+            Task<Diagram> loadTask1 = Task.Run(() => new Diagram(inputPath));
+            diagram1 = loadTask1.GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram from {inputPath}: {ex.Message}");
+            return;
+        }
+
+        // Asynchronously load the second diagram.
+        Diagram diagram2 = null;
+        try
+        {
+            Task<Diagram> loadTask2 = Task.Run(() => new Diagram(secondPath));
+            diagram2 = loadTask2.GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram from {secondPath}: {ex.Message}");
+            return;
+        }
+
+        // Prepare page size adjustments in parallel for the first diagram.
+        try
+        {
+            List<Page> pages1 = new List<Page>();
+            foreach (Page p in diagram1.Pages)
+                pages1.Add(p);
+
+            Parallel.ForEach(pages1, page =>
             {
-                // Load the diagram from the specified file.
-                return new Diagram(inputPath);
+                // Set page size to 8.5 x 11 inches.
+                page.PageSheet.PageProps.PageWidth.Value = 8.5;
+                page.PageSheet.PageProps.PageHeight.Value = 11.0;
             });
-
-            // Wait for the loading task to complete.
-            diagram = loadTask.GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error adjusting page sizes for {inputPath}: {ex.Message}");
             return;
         }
 
-        // Prepare a list of pages for parallel processing (PageCollection is not generic).
-        List<Page> pages = new List<Page>();
-        foreach (Page p in diagram.Pages)
-        {
-            pages.Add(p);
-        }
-
-        // Define the desired page size (A4 in inches: 8.27 x 11.69).
-        double targetWidthInches = 8.27;
-        double targetHeightInches = 11.69;
-
-        // Adjust page sizes in parallel threads.
+        // Prepare page size adjustments in parallel for the second diagram.
         try
         {
-            Parallel.ForEach(pages, (Page page) =>
+            List<Page> pages2 = new List<Page>();
+            foreach (Page p in diagram2.Pages)
+                pages2.Add(p);
+
+            Parallel.ForEach(pages2, page =>
             {
-                // Set page width and height using the PageProps properties.
-                page.PageSheet.PageProps.PageWidth.Value = targetWidthInches;
-                page.PageSheet.PageProps.PageHeight.Value = targetHeightInches;
+                // Set page size to 8.5 x 11 inches.
+                page.PageSheet.PageProps.PageWidth.Value = 8.5;
+                page.PageSheet.PageProps.PageHeight.Value = 11.0;
             });
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error adjusting page sizes: {ex.Message}");
+            Console.Error.WriteLine($"Error adjusting page sizes for {secondPath}: {ex.Message}");
             return;
         }
 
-        // Save the modified diagram to the output path.
+        // Save the first diagram after adjustments.
         try
         {
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            diagram1.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
+            Console.Error.WriteLine($"Failed to save diagram to {outputPath}: {ex.Message}");
+            return;
         }
+
+        // Save the second diagram after adjustments.
+        try
+        {
+            diagram2.Save(secondOutputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram to {secondOutputPath}: {ex.Message}");
+            return;
+        }
+
+        Console.WriteLine("Diagrams processed and saved successfully.");
     }
 }

@@ -6,85 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input Visio file, output Visio file, PDF URL.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <pdfUrl>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output Visio file
+        string outputPath = "output.vsdx";
+        // Target PDF file to open via hyperlink
+        string pdfPath = "document.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string pdfUrl = args[2];
-
-        // Guard against missing input file.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the source diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one window; add one if necessary.
-                if (diagram.Windows.Count == 0)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    Window window = new Window();
-                    window.WindowState = WindowStateValue.Maximized;
-                    window.WindowWidth = 800;
-                    window.WindowHeight = 600;
-                    window.WindowType = WindowTypeValue.Drawing;
-                    diagram.Windows.Add(window);
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
 
-                // Work with the first page of the diagram.
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Add a simple rectangle shape that will hold the hyperlink.
-                // Parameters: pinX, pinY, width, height, master name.
-                double pinX = 5.0;
-                double pinY = 5.0;
-                double width = 2.0;
-                double height = 1.0;
-                long shapeId = page.AddShape(pinX, pinY, width, height, "Rectangle");
+                // Add a rectangle shape to the page (coordinates are in inches)
+                long shapeId = page.AddShape(1.0, 1.0, 2.0, 1.0, "Rectangle");
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Retrieve the newly added shape.
-                Shape shape = page.Shapes.GetShape((int)shapeId);
-
-                // Skip processing if the shape is marked as deleted.
-                if (shape.Del == BOOL.True)
-                {
-                    Console.Error.WriteLine("The newly created shape is marked as deleted. Aborting.");
-                    return;
-                }
-
-                // Ensure the Hyperlinks collection is instantiated.
-                if (shape.Hyperlinks == null)
-                {
-                    Console.Error.WriteLine("Hyperlinks collection is null. Cannot add hyperlink.");
-                    return;
-                }
-
-                // Create a new hyperlink that points to the specified PDF URL.
+                // Create a new hyperlink that points to the PDF file
                 Hyperlink link = new Hyperlink();
                 link.Name = "PdfLink";
-                link.Address.Value = pdfUrl;          // Target PDF document.
-                link.NewWindow.Value = BOOL.True;    // Open in a new browser window.
+                link.Address.Value = pdfPath;
+                // Open the hyperlink in a new browser window
+                link.NewWindow.Value = BOOL.True;
 
-                // Add the hyperlink to the shape.
+                // Add the hyperlink to the shape's collection
                 shape.Hyperlinks.Add(link);
 
-                // Save the modified diagram to the output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -7,20 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Guard for input file existence
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -29,82 +23,90 @@ class Program
             // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Sample mapping of reviewer IDs to roles
-                var reviewerRoles = new Dictionary<int, string>
+                // Sample mapping of reviewer names to roles
+                var reviewerRoles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    { 1, "Manager" },
-                    { 2, "Developer" },
-                    { 3, "Tester" }
+                    { "Alice", "Manager" },
+                    { "Bob", "Developer" },
+                    { "Charlie", "Tester" }
                 };
 
-                // Define background colors for each role (hex color strings)
+                // Mapping of roles to background color (hex string)
                 var roleColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "Manager", "#FFCCCC" },   // Light red
                     { "Developer", "#CCFFCC" }, // Light green
-                    { "Tester", "#CCCCFF" },    // Light blue
-                    { "Other", "#FFFFFF" }      // White (default)
+                    { "Tester", "#CCCCFF" }     // Light blue
                 };
 
-                // Iterate through all pages in the diagram
+                // Build a list of reviewer names indexed by their position in the collection
+                var reviewerNames = new List<string>();
+                foreach (Reviewer reviewer in diagram.DocumentSheet.Reviewers)
+                {
+                    // Reviewer.Name is a Str2Value; use .Value to get the string
+                    string name = reviewer.Name.Value ?? string.Empty;
+                    reviewerNames.Add(name);
+                }
+
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
                     // Iterate through all annotations (comments) on the page
                     foreach (Annotation annotation in page.PageSheet.Annotations)
                     {
-                        // Retrieve the reviewer (author) ID for the comment
+                        // Get reviewer ID (index) and resolve reviewer name
                         int reviewerId = annotation.ReviewerID.Value;
-
-                        // Determine the role based on the reviewer ID
-                        string role;
-                        if (!reviewerRoles.TryGetValue(reviewerId, out role))
+                        string reviewerName = string.Empty;
+                        if (reviewerId >= 0 && reviewerId < reviewerNames.Count)
                         {
-                            role = "Other";
+                            reviewerName = reviewerNames[reviewerId];
                         }
 
-                        // Determine the background color for the role
+                        // Determine role based on reviewer name
+                        string role;
+                        if (!reviewerRoles.TryGetValue(reviewerName, out role))
+                        {
+                            // Default role if not found
+                            role = "Default";
+                        }
+
+                        // Determine background color for the role
                         string colorHex;
                         if (!roleColors.TryGetValue(role, out colorHex))
                         {
-                            colorHex = "#FFFFFF"; // Fallback to white
+                            // Default color if role not mapped
+                            colorHex = "#FFFFFF"; // White
                         }
 
-                        // Find the shape that represents the comment bubble (if any)
+                        // Find the shape that represents the comment using ShapeID
+                        long shapeId = (long)annotation.ShapeID;
                         Shape commentShape = null;
-                        int targetShapeId = annotation.ShapeID; // ShapeID is an int, not nullable
-
-                        if (targetShapeId != 0)
+                        try
                         {
-                            // Retrieve the shape by its ID from the current page
-                            // Shapes.GetShape expects a long ID
-                            commentShape = page.Shapes.GetShape((long)targetShapeId);
+                            commentShape = page.Shapes.GetShape(shapeId);
+                        }
+                        catch
+                        {
+                            // Shape not found; skip this annotation
+                            continue;
                         }
 
-                        // If the shape is found, apply the background fill color
                         if (commentShape != null)
                         {
-                            // Ensure the fill pattern is solid
+                            // Ensure the shape has a solid fill pattern
                             commentShape.Fill.FillPattern.Value = 1; // Solid fill
-
-                            // Set the foreground fill color to the role‑specific color
+                            // Set the background color
                             commentShape.Fill.FillForegnd.Value = colorHex;
-                        }
-                        else
-                        {
-                            // Log a warning if no associated shape is found
-                            Console.Error.WriteLine($"Warning: No shape found for comment ID {annotation.MarkerIndex.Value}");
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

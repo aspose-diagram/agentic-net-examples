@@ -4,10 +4,10 @@ display_name: Working With Fields
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 33
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 33 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,13 +63,13 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 33 | Core diagram API |
 | `System` | 33 | Console, Math, DateTime, Exception |
 | `System.IO` | 33 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 8 | Save options (PDF, PNG, HTML, SVG, XPS) |
-| `System.Collections.Generic` | 4 | List, Dictionary, HashSet |
+| `Aspose.Diagram.Saving` | 3 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `System.Collections.Generic` | 3 | List, Dictionary, HashSet |
 | `System.Text.Json` | 1 | JSON serialization |
 | `Aspose.Diagram.Manipulation` | 1 | Supporting utilities |
 | `System.Diagnostics` | 1 | Supporting utilities |
-| `System.Globalization` | 1 | Supporting utilities |
 | `System.Threading.Tasks` | 1 | Supporting utilities |
+| `System.Text.RegularExpressions` | 1 | Supporting utilities |
 
 ## Common Code Pattern
 
@@ -105,7 +105,7 @@ class Program
 | [batch-remove-a-specific-field-from-every-shape-in-multiple-diagrams-located-in-a-shared-folder.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/batch-remove-a-specific-field-from-every-shape-in-multiple-diagrams-located-in-a-shared-folder.cs) | `Diagram`, `Pages`, `Save` | Batch remove a specific field from every shape in multiple diagrams located in a shared folder |
 | [catch-exceptions-when-a-specified-field-does-not-exist-and-log-detailed-error-information.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/catch-exceptions-when-a-specified-field-does-not-exist-and-log-detailed-error-information.cs) | `Diagram`, `Pages`, `Save` | Catch exceptions when a specified field does not exist and log detailed error information |
 | [check-whether-a-field-already-exists-on-a-shape-before-attempting-to-create-a-duplicate-entry.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/check-whether-a-field-already-exists-on-a-shape-before-attempting-to-create-a-duplicate-entry.cs) | `Diagram`, `Pages`, `Save` | Check whether a field already exists on a shape before attempting to create a duplicate entry |
-| [clone-an-existing-shape-and-copy-its-fields-to-the-new-shape-to-preserve-metadata.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/clone-an-existing-shape-and-copy-its-fields-to-the-new-shape-to-preserve-metadata.cs) | `AddShape`, `Diagram`, `Pages` | Clone an existing shape and copy its fields to the new shape to preserve metadata |
+| [clone-an-existing-shape-and-copy-its-fields-to-the-new-shape-to-preserve-metadata.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/clone-an-existing-shape-and-copy-its-fields-to-the-new-shape-to-preserve-metadata.cs) | `Diagram`, `Pages`, `Prop` | Clone an existing shape and copy its fields to the new shape to preserve metadata |
 | [create-a-field-whose-formula-references-another-shape-s-height-to-calculate-proportional-scaling.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/create-a-field-whose-formula-references-another-shape-s-height-to-calculate-proportional-scaling.cs) | `Diagram`, `Pages`, `Save` | Create a field whose formula references another shape s height to calculate proportional scaling |
 | [delete-a-field-from-a-shape-using-its-index-position-within-the-fields-collection-for-precise-removal.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/delete-a-field-from-a-shape-using-its-index-position-within-the-fields-collection-for-precise-removal.cs) | `Diagram`, `Pages`, `Save` | Delete a field from a shape using its index position within the fields collection for precise removal |
 | [export-the-extracted-field-information-of-a-shape-to-a-json-file-for-external-analysis.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/export-the-extracted-field-information-of-a-shape-to-a-json-file-for-external-analysis.cs) | `Diagram`, `Pages`, `Shapes` | Export the extracted field information of a shape to a json file for external analysis |
@@ -123,7 +123,7 @@ class Program
 | [measure-execution-time-of-batch-field-updates-to-evaluate-performance-improvements-after-code-optimization.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/measure-execution-time-of-batch-field-updates-to-evaluate-performance-improvements-after-code-optimization.cs) | `Diagram`, `Pages`, `Save` | Measure execution time of batch field updates to evaluate performance improvements after code optimization |
 | [perform-bulk-updates-of-field-formulas-across-several-diagrams-to-reflect-new-calculation-standards.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/perform-bulk-updates-of-field-formulas-across-several-diagrams-to-reflect-new-calculation-standards.cs) | `Diagram`, `Pages`, `Save` | Perform bulk updates of field formulas across several diagrams to reflect new calculation standards |
 | [process-all-visio-files-in-a-directory-adding-a-custom-field-to-each-shape-across-every-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/process-all-visio-files-in-a-directory-adding-a-custom-field-to-each-shape-across-every-diagram.cs) | `Diagram`, `Pages`, `Prop` | Process all visio files in a directory adding a custom field to each shape across every diagram |
-| [refresh-the-result-of-a-field-after-modifying-the-shape-s-geometry-to-ensure-accurate-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/refresh-the-result-of-a-field-after-modifying-the-shape-s-geometry-to-ensure-accurate-values.cs) | `Diagram`, `Pages`, `Save` | Refresh the result of a field after modifying the shape s geometry to ensure accurate values |
+| [refresh-the-result-of-a-field-after-modifying-the-shape-s-geometry-to-ensure-accurate-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/refresh-the-result-of-a-field-after-modifying-the-shape-s-geometry-to-ensure-accurate-values.cs) | `Diagram`, `Save`, `diagram` | Refresh the result of a field after modifying the shape s geometry to ensure accurate values |
 | [remove-a-field-from-a-shape-by-specifying-the-field-s-name-to-clean-up-unused-data.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/remove-a-field-from-a-shape-by-specifying-the-field-s-name-to-clean-up-unused-data.cs) | `Diagram`, `Pages`, `Save` | Remove a field from a shape by specifying the field s name to clean up unused data |
 | [remove-all-existing-fields-from-a-shape-before-adding-a-fresh-set-of-updated-fields.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/remove-all-existing-fields-from-a-shape-before-adding-a-fresh-set-of-updated-fields.cs) | `Diagram`, `Pages`, `Save` | Remove all existing fields from a shape before adding a fresh set of updated fields |
 | [retrieve-the-list-of-field-names-and-their-data-types-from-a-given-shape-for-inspection.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/retrieve-the-list-of-field-names-and-their-data-types-from-a-given-shape-for-inspection.cs) | `Diagram`, `Pages`, `Shapes` | Retrieve the list of field names and their data types from a given shape for inspection |
@@ -132,7 +132,7 @@ class Program
 | [update-a-field-s-formula-to-reference-another-shape-s-data-for-dynamic-calculations.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/update-a-field-s-formula-to-reference-another-shape-s-data-for-dynamic-calculations.cs) | `Diagram`, `Pages`, `Save` | Update a field s formula to reference another shape s data for dynamic calculations |
 | [use-asynchronous-methods-to-load-a-visio-file-and-modify-fields-without-blocking-the-ui-thread.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/use-asynchronous-methods-to-load-a-visio-file-and-modify-fields-without-blocking-the-ui-thread.cs) | `Diagram`, `Pages`, `Save` | Use asynchronous methods to load a visio file and modify fields without blocking the ui thread |
 | [validate-field-results-after-modification-by-comparing-calculated-values-against-expected-thresholds.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/validate-field-results-after-modification-by-comparing-calculated-values-against-expected-thresholds.cs) | `Diagram`, `Pages`, `Save` | Validate field results after modification by comparing calculated values against expected thresholds |
-| [validate-that-a-field-s-formula-syntax-is-correct-before-applying-it-to-avoid-runtime-errors.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/validate-that-a-field-s-formula-syntax-is-correct-before-applying-it-to-avoid-runtime-errors.cs) | `AddShape`, `Diagram`, `Pages` | Validate that a field s formula syntax is correct before applying it to avoid runtime errors |
+| [validate-that-a-field-s-formula-syntax-is-correct-before-applying-it-to-avoid-runtime-errors.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-fields/validate-that-a-field-s-formula-syntax-is-correct-before-applying-it-to-avoid-runtime-errors.cs) | `Diagram`, `Pages`, `Save` | Validate that a field s formula syntax is correct before applying it to avoid runtime errors |
 
 ## Command Reference
 
@@ -224,6 +224,7 @@ Only examples that pass both `dotnet build` and `dotnet run` are committed.
 - `Pages`
 - `Prop`
 - `Save`
+- `Shape`
 - `Shapes`
 - `diagram`
 - `page`
@@ -242,7 +243,7 @@ Frequently asked questions about **Working With Fields** in **Aspose.Diagram for
 
 **Q: How do I get started with Working With Fields in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -273,4 +274,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 33 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 33 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

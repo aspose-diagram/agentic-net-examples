@@ -1,104 +1,108 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output combined PDF file
+        string outputPath = "output.pdf";
+        // Temporary folder to store per‑shape PDFs
+        string tempFolder = "tempShapePdfs";
 
-        string inputPath = args[0];
-        string outputPdfPath = args[1];
-
-        // Guard: check input file existence
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a temporary directory for per‑shape PDFs
-        string tempDir = Path.Combine(Path.GetTempPath(), "ShapePdfTemp_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Ensure the temporary folder exists
+        Directory.CreateDirectory(tempFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+            // Iterate through each page and each shape on the page
+            foreach (Page page in diagram.Pages)
             {
-                // List to hold generated PDF file paths
-                List<string> shapePdfFiles = new List<string>();
-
-                // Iterate over each page and each shape to export the shape as a PDF page
-                foreach (Page page in diagram.Pages)
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Iterate over shapes in the current page
-                    foreach (Shape shape in page.Shapes)
+                    // Build a unique file name for the shape PDF
+                    string shapePdfPath = Path.Combine(tempFolder, $"shape_{shape.ID}.pdf");
+                    try
                     {
-                        // Skip shapes marked as deleted
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Build a unique file name for the shape PDF
-                        string shapePdfPath = Path.Combine(
-                            tempDir,
-                            $"Page_{page.ID}_Shape_{shape.ID}.pdf");
-
-                        // Export the shape to PDF using the Shape.ToPdf method (vector output)
+                        // Export the current shape to a vector PDF page
+                        // The Shape.ToPdf method creates a PDF file containing the shape as a vector graphic
                         shape.ToPdf(shapePdfPath);
-
-                        // Store the generated file path for later combination
-                        shapePdfFiles.Add(shapePdfPath);
                     }
-                }
-
-                // Combine all per‑shape PDFs into a single PDF document using Aspose.Pdf
-                var combinedPdf = new Aspose.Pdf.Document();
-
-                foreach (string pdfFile in shapePdfFiles)
-                {
-                    // Load the individual PDF
-                    var singlePdf = new Aspose.Pdf.Document(pdfFile);
-
-                    // Add each page of the single PDF to the combined document
-                    // Here we assume each shape PDF contains exactly one page
-                    if (singlePdf.Pages.Count > 0)
+                    catch (Exception ex)
                     {
-                        combinedPdf.Pages.Add(singlePdf.Pages[1]);
+                        Console.Error.WriteLine($"Failed to export shape ID {shape.ID} to PDF: {ex.Message}");
                     }
                 }
-
-                // Save the combined PDF to the requested output path
-                combinedPdf.Save(outputPdfPath);
-                Console.WriteLine($"Combined PDF saved to: {outputPdfPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            Console.Error.WriteLine($"Error loading diagram or processing shapes: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Create a new Aspose.Pdf document to hold the combined pages
+            var combinedPdf = new Aspose.Pdf.Document();
+
+            // Get all generated shape PDF files
+            string[] shapePdfFiles = Directory.GetFiles(tempFolder, "*.pdf");
+            foreach (string shapePdfFile in shapePdfFiles)
+            {
+                try
+                {
+                    // Load the individual shape PDF
+                    var partPdf = new Aspose.Pdf.Document(shapePdfFile);
+                    // Append each page from the part PDF to the combined document
+                    foreach (Aspose.Pdf.Page page in partPdf.Pages)
+                    {
+                        combinedPdf.Pages.Add(page);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to merge PDF file {shapePdfFile}: {ex.Message}");
+                }
+            }
+
+            // Save the combined PDF to the final output path
+            combinedPdf.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error combining PDFs: {ex.Message}");
+            return;
         }
         finally
         {
-            // Clean up temporary files and directory
+            // Clean up temporary files
             try
             {
-                if (Directory.Exists(tempDir))
+                if (Directory.Exists(tempFolder))
                 {
-                    Directory.Delete(tempDir, true);
+                    Directory.Delete(tempFolder, true);
                 }
             }
             catch
             {
-                // Suppress any cleanup exceptions
+                // Suppress any cleanup errors
             }
         }
+
+        Console.WriteLine($"Combined PDF created successfully at: {outputPath}");
     }
 }

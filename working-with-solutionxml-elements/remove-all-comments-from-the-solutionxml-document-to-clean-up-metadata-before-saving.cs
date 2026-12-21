@@ -1,24 +1,19 @@
 using System;
 using System.IO;
-using System.Xml;
+using System.Linq;
+using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
+using System.Xml.Linq;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -30,68 +25,42 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over all SolutionXML elements
-            foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
+            // Iterate over each SolutionXML element in the diagram
+            foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                string xmlContent = solutionXml.XmlValue;
-
                 // Skip if there is no XML content
-                if (string.IsNullOrEmpty(xmlContent))
+                if (string.IsNullOrEmpty(solXml.XmlValue))
                     continue;
 
-                // Load XML into XmlDocument preserving whitespace
-                XmlDocument doc = new XmlDocument();
-                doc.PreserveWhitespace = true;
-                doc.LoadXml(xmlContent);
-
-                // Remove all comment nodes recursively
-                RemoveComments(doc);
-
-                // Serialize the cleaned XML back to string
-                using (StringWriter stringWriter = new StringWriter())
+                try
                 {
-                    doc.Save(stringWriter);
-                    solutionXml.XmlValue = stringWriter.ToString();
+                    // Parse the XML value
+                    XDocument xDoc = XDocument.Parse(solXml.XmlValue);
+
+                    // Find and remove all XML comment nodes
+                    List<XComment> comments = xDoc.DescendantNodes().OfType<XComment>().ToList();
+                    foreach (XComment comment in comments)
+                    {
+                        comment.Remove();
+                    }
+
+                    // Update the SolutionXML with the cleaned XML
+                    solXml.XmlValue = xDoc.ToString();
+                }
+                catch (Exception ex)
+                {
+                    // Log parsing errors but continue processing other SolutionXML elements
+                    Console.Error.WriteLine($"Failed to process SolutionXML '{solXml.Name}': {ex.Message}");
                 }
             }
 
-            // Save the cleaned diagram to the specified output path
+            // Save the cleaned diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Recursively removes all XML comment nodes from the given XmlNode.
-    /// </summary>
-    /// <param name="node">The XmlNode to process.</param>
-    private static void RemoveComments(XmlNode node)
-    {
-        if (node == null)
-            return;
-
-        // Collect comment nodes to remove to avoid modifying the collection during iteration
-        var commentsToRemove = new System.Collections.Generic.List<XmlNode>();
-        foreach (XmlNode child in node.ChildNodes)
-        {
-            if (child.NodeType == XmlNodeType.Comment)
-            {
-                commentsToRemove.Add(child);
-            }
-            else
-            {
-                // Recurse into element nodes
-                RemoveComments(child);
-            }
-        }
-
-        // Remove collected comment nodes
-        foreach (XmlNode comment in commentsToRemove)
-        {
-            node.RemoveChild(comment);
+            // Log any unexpected errors
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

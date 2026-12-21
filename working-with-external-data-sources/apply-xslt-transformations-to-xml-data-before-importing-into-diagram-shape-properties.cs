@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Xml;
-using System.Xml.Linq;
 using System.Xml.Xsl;
 using Aspose.Diagram;
 
@@ -9,84 +8,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments: diagramPath xmlPath xsltPath outputPath
-        if (args.Length != 4)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <xmlPath> <xsltPath> <outputPath>");
-            return;
-        }
+        // Define file paths
+        string inputPath = "input.vsdx";
+        string xmlPath = "data.xml";
+        string xsltPath = "transform.xslt";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-        string xmlPath = args[1];
-        string xsltPath = args[2];
-        string outputPath = args[3];
-
-        // Guard clauses for input files
-        if (!File.Exists(diagramPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(xmlPath))
         {
-            Console.Error.WriteLine($"XML data file not found: {xmlPath}");
+            Console.Error.WriteLine($"Input file does not exist: {xmlPath}");
             return;
         }
         if (!File.Exists(xsltPath))
         {
-            Console.Error.WriteLine($"XSLT file not found: {xsltPath}");
+            Console.Error.WriteLine($"Input file does not exist: {xsltPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Load the source XML document
-                XDocument sourceXml = XDocument.Load(xmlPath);
-
-                // Prepare XSLT transformation
+                // Perform XSLT transformation on the XML data
                 XslCompiledTransform xslt = new XslCompiledTransform();
                 xslt.Load(xsltPath);
-
-                // Perform transformation and capture the result as a string
                 string transformedXml;
                 using (StringWriter stringWriter = new StringWriter())
                 {
-                    using (XmlWriter xmlWriter = XmlWriter.Create(stringWriter, xslt.OutputSettings))
-                    {
-                        xslt.Transform(sourceXml.CreateReader(), xmlWriter);
-                    }
+                    xslt.Transform(xmlPath, null, stringWriter);
                     transformedXml = stringWriter.ToString();
                 }
 
-                // Iterate over all pages and shapes to store the transformed XML
-                foreach (Page page in diagram.Pages)
-                {
-                    // Ensure the page contains shapes
-                    if (page.Shapes == null) continue;
+                // Add a new rectangle shape to the active page
+                long shapeId = diagram.ActivePage.AddShape(2.0, 2.0, "Rectangle", false);
+                Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
 
-                    // Iterate through shapes by index (ShapeCollection is not generic)
-                    for (int i = 0; i < page.Shapes.Count; i++)
-                    {
-                        Shape shape = page.Shapes[i];
-                        if (shape == null) continue;
+                // Clear existing text and set the transformed XML as shape text
+                shape.Text.Value.Clear();
+                shape.Text.Value.Add(new Txt(transformedXml));
 
-                        // Ensure the Misc collection exists
-                        if (shape.Misc == null) continue;
-
-                        // Store the transformed XML in the shape's comment (as SolutionXML is not available per API)
-                        shape.Misc.Comment.Value = transformedXml;
-                    }
-                }
-
-                // Save the modified diagram with a valid SaveFileFormat enum value
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

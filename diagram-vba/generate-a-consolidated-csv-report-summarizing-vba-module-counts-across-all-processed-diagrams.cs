@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Vba;
 
@@ -7,81 +8,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputCsvPath>");
-            return;
-        }
+        // Input folder containing Visio diagrams
+        string inputFolder = "input";
+        // Output CSV report path
+        string outputReportPath = "outputReport.csv";
 
-        string inputFolder = args[0];
-        string outputCsvPath = args[1];
-
-        // Verify the input folder exists.
+        // Verify the input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Prepare the CSV file for writing.
-        try
+        // Prepare CSV lines with header
+        List<string> csvLines = new List<string>();
+        csvLines.Add("DiagramFile,ModuleCount");
+
+        // Get all Visio files in the input folder (common extensions)
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        // Include other possible Visio extensions if needed
+        // string[] otherFiles = Directory.GetFiles(inputFolder, "*.vsd");
+        // diagramFiles = diagramFiles.Concat(otherFiles).ToArray();
+
+        foreach (string diagramPath in diagramFiles)
         {
-            using (StreamWriter csvWriter = new StreamWriter(outputCsvPath, false))
+            try
             {
-                // Write CSV header.
-                csvWriter.WriteLine("DiagramPath,ModuleCount");
-
-                // Gather Visio files that may contain VBA projects.
-                string[] visioFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-                foreach (string filePath in visioFiles)
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(diagramPath))
                 {
-                    // Filter supported Visio extensions.
-                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                    if (ext != ".vsdx" && ext != ".vsdm" && ext != ".vsd" && ext != ".vssx" && ext != ".vssm" && ext != ".vstx" && ext != ".vstm")
-                    {
-                        continue;
-                    }
+                    int moduleCount = 0;
 
-                    // Guard against missing files (should not happen after GetFiles, but required by rules).
-                    if (!File.Exists(filePath))
+                    // Access VBA modules collection if present
+                    if (diagram.VbaProject != null && diagram.VbaProject.Modules != null)
                     {
-                        Console.Error.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
-
-                    try
-                    {
-                        // Load the diagram inside a using block as required.
-                        using (Diagram diagram = new Diagram(filePath))
+                        // Count modules by iterating (safe if Count property is unavailable)
+                        foreach (VbaModule module in diagram.VbaProject.Modules)
                         {
-                            int moduleCount = 0;
-
-                            // If a VBA project exists, count its modules.
-                            if (diagram.VbaProject != null)
-                            {
-                                foreach (VbaModule module in diagram.VbaProject.Modules)
-                                {
-                                    moduleCount++;
-                                }
-                            }
-
-                            // Write the result line to the CSV.
-                            csvWriter.WriteLine($"{filePath},{moduleCount}");
+                            moduleCount++;
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        // Report any errors that occur while processing an individual diagram.
-                        Console.Error.WriteLine($"Error processing '{filePath}': {ex.Message}");
-                    }
+
+                    // Add CSV line for this diagram
+                    string fileName = Path.GetFileName(diagramPath);
+                    csvLines.Add($"{fileName},{moduleCount}");
                 }
             }
+            catch (Exception ex)
+            {
+                // Log any errors but continue processing other files
+                Console.Error.WriteLine($"Error processing '{diagramPath}': {ex.Message}");
+            }
+        }
+
+        // Write the CSV report to the output file
+        try
+        {
+            File.WriteAllLines(outputReportPath, csvLines);
+            Console.WriteLine($"CSV report generated at: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Report errors related to CSV creation or writing.
-            Console.Error.WriteLine($"Failed to write CSV file '{outputCsvPath}': {ex.Message}");
+            Console.Error.WriteLine($"Failed to write CSV report: {ex.Message}");
         }
     }
 }

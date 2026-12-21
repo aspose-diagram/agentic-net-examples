@@ -6,91 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expected <diagramPath> <connectorIdOrName>
-        if (args.Length < 2)
+        // Input diagram file
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <connectorIdOrName>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string identifier = args[1];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Identifier and name to locate the connector (adjust as needed)
+        long connectorId = 12345;               // Example ID
+        string connectorName = "MyConnector";   // Example NameU
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Determine if the identifier is a numeric ID or a name
-            bool isIdSearch = long.TryParse(identifier, out long targetId);
-            string targetName = isIdSearch ? null : identifier;
-
-            bool found = false;
-
-            // Iterate through all pages
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all shapes on the page
-                foreach (Shape shape in page.Shapes)
+                Shape foundConnector = null;
+
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Identify connector shapes (OneD shapes)
-                    if (!shape.OneD)
-                        continue;
-
-                    // Check for match by ID
-                    if (isIdSearch && shape.ID == targetId)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        PrintConnectorInfo(shape);
-                        found = true;
-                        break;
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Check if the shape is a connector (1‑D shape)
+                        if (!shape.OneD)
+                            continue;
+
+                        // Match by ID or by NameU (case‑insensitive)
+                        if (shape.ID == connectorId ||
+                            string.Equals(shape.NameU, connectorName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            foundConnector = shape;
+                            break;
+                        }
                     }
 
-                    // Check for match by NameU (shape name)
-                    if (!isIdSearch && shape.NameU == targetName)
-                    {
-                        PrintConnectorInfo(shape);
-                        found = true;
+                    if (foundConnector != null)
                         break;
-                    }
                 }
 
-                if (found)
-                    break;
-            }
-
-            if (!found)
-            {
-                Console.WriteLine(isIdSearch
-                    ? $"Connector with ID {targetId} not found."
-                    : $"Connector with name \"{targetName}\" not found.");
+                // Output the result
+                if (foundConnector != null)
+                {
+                    Console.WriteLine($"Connector found: ID = {foundConnector.ID}, NameU = {foundConnector.NameU}");
+                }
+                else
+                {
+                    Console.WriteLine("Connector not found with the specified ID or name.");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    // Helper method to output connector details
-    private static void PrintConnectorInfo(Shape connector)
-    {
-        Console.WriteLine("Connector found:");
-        Console.WriteLine($"  ID       : {connector.ID}");
-        Console.WriteLine($"  NameU    : {connector.NameU}");
-        // Master name may give additional context (e.g., "Dynamic connector")
-        string masterName = connector.Master?.Name ?? "N/A";
-        Console.WriteLine($"  Master   : {masterName}");
     }
 }

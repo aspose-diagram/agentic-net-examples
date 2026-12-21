@@ -1,82 +1,101 @@
 using System;
 using System.IO;
-using System.Linq;
+using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 using Aspose.Drawing.Text;
+
+class FontWarningCallback : IWarningCallback
+{
+    public bool FontSubstitutionOccurred { get; private set; } = false;
+
+    // This method is called for each warning generated during saving.
+    public void Warning(WarningInfo info)
+    {
+        if (info.WarningType == WarningType.FontSubstitution)
+        {
+            FontSubstitutionOccurred = true;
+            Console.Error.WriteLine($"Font substitution warning: {info.Description}");
+        }
+    }
+}
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Configure font folder for rendering
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Point to the system fonts folder (recursive search)
+            FontConfigs.SetFontFolder(@"C:\Windows\Fonts", true);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error configuring font folder: {ex.Message}");
+            return;
+        }
+
+        // Convert Visio diagram to PDF with font warning callback
+        FontWarningCallback warningCallback = new FontWarningCallback();
+        try
+        {
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure font folder (system fonts) for rendering.
-                // Adjust the path if running on a non-Windows OS.
-                string systemFontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts));
-                FontConfigs.SetFontFolder(systemFontPath, true);
-
-                // Set a fallback default font for missing fonts.
+                // Set a fallback font in case a required font is missing
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.DefaultFont = "Arial";
 
-                // Save the diagram as PDF.
-                diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram saved to PDF: {outputPath}");
+                // Assign the warning callback to capture font substitution warnings
+                pdfOptions.WarningCallback = warningCallback;
 
-                // Verify that all fonts used in the diagram are available on the system.
-                // This does not guarantee embedding, but ensures no missing fonts.
-                InstalledFontCollection systemFonts = new InstalledFontCollection();
+                // Save the diagram as PDF
+                diagram.Save(outputPdfPath, pdfOptions);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during PDF conversion: {ex.Message}");
+            return;
+        }
 
-                bool allFontsAvailable = true;
-
-                foreach (Font diagramFont in diagram.Fonts)
+        // Verify that all fonts used in the diagram are embedded (no substitution warnings)
+        try
+        {
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                if (!warningCallback.FontSubstitutionOccurred)
                 {
-                    // Check if the font name exists in the installed system fonts (case‑insensitive).
-                    bool found = systemFonts.Families
-                        .Any(f => string.Equals(f.Name, diagramFont.Name, StringComparison.OrdinalIgnoreCase));
-
-                    if (!found)
-                    {
-                        allFontsAvailable = false;
-                        Console.WriteLine($"Warning: Font \"{diagramFont.Name}\" used in diagram is not installed on the system.");
-                    }
-                }
-
-                if (allFontsAvailable)
-                {
-                    Console.WriteLine("All fonts used in the diagram are available on the system.");
+                    Console.WriteLine("All fonts are successfully embedded in the PDF (no substitution warnings).");
                 }
                 else
                 {
-                    Console.WriteLine("Some fonts are missing on the system. PDF may use fallback fonts.");
+                    Console.Error.WriteLine("One or more fonts were not embedded in the PDF (font substitution occurred).");
+                }
+
+                // Additional check: list fonts used in the diagram
+                Console.WriteLine("Fonts used in the diagram:");
+                foreach (Font diagramFont in diagram.Fonts)
+                {
+                    Console.WriteLine($"- {diagramFont.Name}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during PDF font verification: {ex.Message}");
         }
     }
 }

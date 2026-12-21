@@ -1,111 +1,82 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <sourceShapeNameU> <targetShapeNameU>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string sourceShapeNameU = args[1];
-        string targetShapeNameU = args[2];
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found – {diagramPath}");
-            return;
-        }
+        // Names of the source and target shapes (adjust as needed)
+        string sourceShapeName = "SourceShape";
+        string targetShapeName = "TargetShape";
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
                 Shape sourceShape = null;
                 Shape targetShape = null;
 
-                // Locate source and target shapes by their NameU property.
+                // Locate source and target shapes by their NameU property
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        if (shape.NameU != null && shape.NameU.Equals(sourceShapeNameU, StringComparison.OrdinalIgnoreCase))
-                        {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        if (shape.NameU == sourceShapeName)
                             sourceShape = shape;
-                        }
 
-                        if (shape.NameU != null && shape.NameU.Equals(targetShapeNameU, StringComparison.OrdinalIgnoreCase))
-                        {
+                        if (shape.NameU == targetShapeName)
                             targetShape = shape;
-                        }
-
-                        // Break early if both shapes are found.
-                        if (sourceShape != null && targetShape != null)
-                            break;
                     }
-
-                    if (sourceShape != null && targetShape != null)
-                        break;
                 }
 
-                // Verify that both shapes were found.
+                // Validate that both shapes were found
                 if (sourceShape == null)
                 {
-                    Console.Error.WriteLine($"Error: Source shape \"{sourceShapeNameU}\" not found.");
+                    Console.Error.WriteLine($"Source shape \"{sourceShapeName}\" not found.");
                     return;
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Error: Target shape \"{targetShapeNameU}\" not found.");
+                    Console.Error.WriteLine($"Target shape \"{targetShapeName}\" not found.");
                     return;
                 }
 
-                // Remove any existing geometry from the target shape.
-                if (targetShape.Geoms != null)
+                // Clear existing geometry of the target shape
+                targetShape.Geoms.Clear();
+
+                // Clone geometry from source shape to target shape by copying references
+                foreach (Geom srcGeom in sourceShape.Geoms)
                 {
-                    while (targetShape.Geoms.Count > 0)
-                    {
-                        // RemoveAt removes the geometry at the specified index.
-                        targetShape.Geoms.RemoveAt(0);
-                    }
+                    targetShape.Geoms.Add(srcGeom);
                 }
 
-                // Clone geometry from source shape to target shape.
-                if (sourceShape.Geoms != null)
-                {
-                    for (int i = 0; i < sourceShape.Geoms.Count; i++)
-                    {
-                        // Retrieve the source geometry.
-                        Geom srcGeom = (Geom)sourceShape.Geoms[i];
-
-                        // Add the geometry to the target shape.
-                        // Adding the same Geom instance effectively clones its data.
-                        targetShape.Geoms.Add(srcGeom);
-                    }
-                }
-
-                // Define output path.
-                string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "ClonedGeometry.vsdx");
-
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                Console.WriteLine($"Geometry cloned from \"{sourceShapeNameU}\" to \"{targetShapeNameU}\" and saved to {outputPath}");
+                Console.WriteLine("Geometry cloned and diagram saved successfully.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

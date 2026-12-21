@@ -2,107 +2,73 @@ using System;
 using System.IO;
 using System.Data;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define input Visio template and output file paths
-        string inputPath = "template.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the template file exists
+        // Verify that the input diagram file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // -----------------------------------------------------------------
         // Simulate fetching data from an Oracle database.
-        // In a real scenario you would use Oracle.ManagedDataAccess or another provider.
-        // Example (commented out because external providers are not available):
-        // using (var connection = new OracleConnection(connectionString))
-        // {
-        //     connection.Open();
-        //     using (var command = new OracleCommand("SELECT Id, Name FROM Employees", connection))
-        //     using (var adapter = new OracleDataAdapter(command))
-        //     {
-        //         DataTable dt = new DataTable();
-        //         adapter.Fill(dt);
-        //         // Use dt below
-        //     }
-        // }
-        // -----------------------------------------------------------------
-
-        // Create an in-memory DataTable with sample data
+        // In a real scenario, replace the following block with actual ADO.NET code,
+        // e.g., using Oracle.ManagedDataAccess.Client and a proper connection string.
         DataTable dataTable = new DataTable();
-        dataTable.Columns.Add("Id", typeof(int));
-        dataTable.Columns.Add("Name", typeof(string));
-        dataTable.Rows.Add(1, "Alice");
-        dataTable.Rows.Add(2, "Bob");
-        dataTable.Rows.Add(3, "Charlie");
+        dataTable.Columns.Add("Title", typeof(string));
+        dataTable.Columns.Add("X", typeof(double));
+        dataTable.Columns.Add("Y", typeof(double));
 
+        // Sample rows representing data that would come from the database.
+        dataTable.Rows.Add("First Item", 2.0, 2.0);
+        dataTable.Rows.Add("Second Item", 4.0, 2.0);
+        dataTable.Rows.Add("Third Item", 6.0, 2.0);
+
+        // Load the existing diagram inside a using block.
         try
         {
-            // Load the Visio template inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Use the first page of the diagram
-                Page page = diagram.Pages[0];
+                // Get the active page where shapes will be added.
+                Page page = diagram.ActivePage;
 
-                // Starting coordinates for placing shapes
-                double startX = 1.0;
-                double startY = 1.0;
-                double offsetX = 2.5; // horizontal spacing between shapes
-
-                // Iterate over each data row and add a rectangle shape with the name as text
-                for (int i = 0; i < dataTable.Rows.Count; i++)
+                // Iterate over each data row and create a rectangle shape with the title as text.
+                foreach (DataRow row in dataTable.Rows)
                 {
-                    DataRow row = dataTable.Rows[i];
-                    string shapeText = row["Name"].ToString();
-
-                    // Calculate position for the current shape
-                    double posX = startX + i * offsetX;
-                    double posY = startY;
+                    // Extract values from the DataRow.
+                    string title = row["Title"]?.ToString() ?? string.Empty;
+                    double pinX = Convert.ToDouble(row["X"]);
+                    double pinY = Convert.ToDouble(row["Y"]);
 
                     // Add a rectangle shape to the page.
-                    // AddShape returns the shape ID (long), not a Shape object.
-                    long shapeId = page.AddShape(posX, posY, "Rectangle", false);
+                    // The AddShape method returns the shape ID (long).
+                    long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
 
-                    // Retrieve the Shape instance using the returned ID
+                    // Retrieve the actual Shape object using the returned ID.
                     Shape shape = page.Shapes.GetShape(shapeId);
 
-                    // Clear any existing text and set the shape's text to the employee name
+                    // Clear any existing text and add the new title.
                     shape.Text.Value.Clear();
-                    shape.Text.Value.Add(new Txt(shapeText));
+                    shape.Text.Value.Add(new Txt(title));
 
-                    // Store the Id from the data row in a custom user-defined cell named "EmployeeId"
-                    User userCell = new User
-                    {
-                        NameU = "EmployeeId",
-                        Value = { Val = row["Id"].ToString() }
-                    };
-                    shape.Users.Add(userCell);
+                    // Optionally, adjust the shape size.
+                    shape.XForm.Width.Value = 1.5;   // width in inches
+                    shape.XForm.Height.Value = 0.8;  // height in inches
                 }
 
-                // Refresh the diagram to apply any changes related to data connections (not used here but good practice)
-                diagram.Refresh();
-
-                // Save the modified diagram to the output file using the correct overload
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

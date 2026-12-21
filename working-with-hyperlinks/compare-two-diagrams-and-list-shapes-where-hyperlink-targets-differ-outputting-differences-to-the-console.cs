@@ -6,113 +6,126 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args == null || args.Length < 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <DiagramPath1> <DiagramPath2>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(secondPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
-        string diagramPath1 = args[0];
-        string diagramPath2 = args[1];
+        Diagram diagram1;
+        Diagram diagram2;
 
-        // Guard against missing files
-        if (!File.Exists(diagramPath1))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath1}");
-            return;
-        }
-
-        if (!File.Exists(diagramPath2))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath2}");
-            return;
-        }
-
+        // Load first diagram
         try
         {
-            // Load both diagrams inside using blocks
-            using (Diagram diagram1 = new Diagram(diagramPath1))
-            using (Diagram diagram2 = new Diagram(diagramPath2))
+            diagram1 = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram '{inputPath}': {ex.Message}");
+            return;
+        }
+
+        // Load second diagram
+        try
+        {
+            diagram2 = new Diagram(secondPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram '{secondPath}': {ex.Message}");
+            return;
+        }
+
+        // Compare pages and shapes
+        try
+        {
+            int pageCount = Math.Min(diagram1.Pages.Count, diagram2.Pages.Count);
+            for (int p = 0; p < pageCount; p++)
             {
-                // Warn if page counts differ
-                if (diagram1.Pages.Count != diagram2.Pages.Count)
+                Page page1 = diagram1.Pages[p];
+                Page page2 = diagram2.Pages[p];
+
+                // Iterate through shapes on the first page
+                foreach (Aspose.Diagram.Shape shape1 in page1.Shapes)
                 {
-                    Console.WriteLine($"Warning: Diagram page counts differ ({diagram1.Pages.Count} vs {diagram2.Pages.Count}). Comparison will use the minimum count.");
-                }
+                    long shapeId = shape1.ID;
 
-                int pageCount = Math.Min(diagram1.Pages.Count, diagram2.Pages.Count);
-
-                // Iterate through pages
-                for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
-                {
-                    // Retrieve corresponding pages
-                    Aspose.Diagram.Page page1 = diagram1.Pages[pageIndex];
-                    Aspose.Diagram.Page page2 = diagram2.Pages[pageIndex];
-
-                    // Iterate through shapes on the first diagram's page
-                    foreach (Aspose.Diagram.Shape shape1 in page1.Shapes)
+                    // Retrieve the corresponding shape from the second diagram
+                    Aspose.Diagram.Shape shape2 = page2.Shapes.GetShape(shapeId);
+                    if (shape2 == null)
                     {
-                        // Skip deleted shapes
-                        if (shape1.Del == BOOL.True)
-                            continue;
+                        Console.WriteLine($"Page {p + 1}, Shape ID {shapeId}: Shape not found in second diagram.");
+                        continue;
+                    }
 
-                        // Retrieve the matching shape from the second diagram by ID
-                        long shapeId = shape1.ID;
-                        Aspose.Diagram.Shape shape2 = page2.Shapes.GetShape(shapeId);
+                    // Determine hyperlink counts
+                    int count1 = shape1.Hyperlinks?.Count ?? 0;
+                    int count2 = shape2.Hyperlinks?.Count ?? 0;
+                    int maxCount = Math.Max(count1, count2);
 
-                        if (shape2 == null)
+                    // Compare each hyperlink entry
+                    for (int h = 0; h < maxCount; h++)
+                    {
+                        Aspose.Diagram.Hyperlink link1 = null;
+                        Aspose.Diagram.Hyperlink link2 = null;
+
+                        if (shape1.Hyperlinks != null && h < count1)
+                            link1 = shape1.Hyperlinks[h];
+                        if (shape2.Hyperlinks != null && h < count2)
+                            link2 = shape2.Hyperlinks[h];
+
+                        bool differs = false;
+
+                        if (link1 == null || link2 == null)
                         {
-                            Console.WriteLine($"Page {pageIndex + 1}, Shape ID {shapeId}: Missing in second diagram.");
-                            continue;
+                            differs = true;
+                        }
+                        else
+                        {
+                            // Compare address
+                            if ((link1.Address?.Value ?? string.Empty) != (link2.Address?.Value ?? string.Empty))
+                                differs = true;
+                            // Compare sub-address
+                            else if ((link1.SubAddress?.Value ?? string.Empty) != (link2.SubAddress?.Value ?? string.Empty))
+                                differs = true;
+                            // Compare description
+                            else if ((link1.Description?.Value ?? string.Empty) != (link2.Description?.Value ?? string.Empty))
+                                differs = true;
+                            // Compare NewWindow flag
+                            else if (link1.NewWindow?.Value != link2.NewWindow?.Value)
+                                differs = true;
                         }
 
-                        // Skip deleted shapes in the second diagram
-                        if (shape2.Del == BOOL.True)
-                            continue;
-
-                        // Get hyperlink collections (handle possible null)
-                        Aspose.Diagram.HyperlinkCollection links1 = shape1.Hyperlinks;
-                        Aspose.Diagram.HyperlinkCollection links2 = shape2.Hyperlinks;
-
-                        int count1 = (links1 != null) ? links1.Count : 0;
-                        int count2 = (links2 != null) ? links2.Count : 0;
-
-                        // Report if hyperlink counts differ
-                        if (count1 != count2)
+                        if (differs)
                         {
-                            Console.WriteLine($"Page {pageIndex + 1}, Shape ID {shapeId}: Hyperlink count differs ({count1} vs {count2}).");
-                            continue;
-                        }
-
-                        // Compare each hyperlink pair
-                        for (int h = 0; h < count1; h++)
-                        {
-                            Aspose.Diagram.Hyperlink link1 = links1[h];
-                            Aspose.Diagram.Hyperlink link2 = links2[h];
-
-                            string addr1 = link1.Address?.Value ?? string.Empty;
-                            string addr2 = link2.Address?.Value ?? string.Empty;
-
-                            string sub1 = link1.SubAddress?.Value ?? string.Empty;
-                            string sub2 = link2.SubAddress?.Value ?? string.Empty;
-
-                            string desc1 = link1.Description?.Value ?? string.Empty;
-                            string desc2 = link2.Description?.Value ?? string.Empty;
-
-                            bool addressDiff = !string.Equals(addr1, addr2, StringComparison.Ordinal);
-                            bool subAddressDiff = !string.Equals(sub1, sub2, StringComparison.Ordinal);
-                            bool descriptionDiff = !string.Equals(desc1, desc2, StringComparison.Ordinal);
-
-                            if (addressDiff || subAddressDiff || descriptionDiff)
+                            Console.WriteLine($"Page {p + 1}, Shape ID {shapeId}, Hyperlink index {h + 1} differs.");
+                            if (link1 != null)
                             {
-                                Console.WriteLine($"Page {pageIndex + 1}, Shape ID {shapeId}, Hyperlink {h + 1} differs:");
-                                if (addressDiff)
-                                    Console.WriteLine($"  Address: '{addr1}' vs '{addr2}'");
-                                if (subAddressDiff)
-                                    Console.WriteLine($"  SubAddress: '{sub1}' vs '{sub2}'");
-                                if (descriptionDiff)
-                                    Console.WriteLine($"  Description: '{desc1}' vs '{desc2}'");
+                                Console.WriteLine($"  First diagram - Address: {link1.Address?.Value}, SubAddress: {link1.SubAddress?.Value}, Description: {link1.Description?.Value}, NewWindow: {link1.NewWindow?.Value}");
+                            }
+                            else
+                            {
+                                Console.WriteLine("  First diagram - No hyperlink at this index.");
+                            }
+
+                            if (link2 != null)
+                            {
+                                Console.WriteLine($"  Second diagram - Address: {link2.Address?.Value}, SubAddress: {link2.SubAddress?.Value}, Description: {link2.Description?.Value}, NewWindow: {link2.NewWindow?.Value}");
+                            }
+                            else
+                            {
+                                Console.WriteLine("  Second diagram - No hyperlink at this index.");
                             }
                         }
                     }
@@ -121,8 +134,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during comparison: {ex.Message}");
         }
     }
 }

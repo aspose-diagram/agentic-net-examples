@@ -6,35 +6,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Verify that the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Check if the shape has a custom property named "Category" with value "Critical".
+                    // Skip shapes that are already marked for deletion
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Determine if the shape has a custom property "Category" with value "Critical"
                     bool isCritical = false;
                     foreach (Prop prop in shape.Props)
                     {
@@ -45,29 +42,39 @@ class Program
                         }
                     }
 
+                    // Apply protection to critical shapes
                     if (isCritical)
                     {
-                        // Apply protection to the critical shape.
-                        // Lock movement, resizing, rotation and deletion as an example.
+                        shape.Protection.LockAspect.Value = BOOL.True;
+                        shape.Protection.LockBegin.Value = BOOL.True;
+                        shape.Protection.LockCalcWH.Value = BOOL.True;
+                        shape.Protection.LockCrop.Value = BOOL.True;
+                        shape.Protection.LockCustProp.Value = BOOL.True;
+                        shape.Protection.LockDelete.Value = BOOL.True;
+                        shape.Protection.LockEnd.Value = BOOL.True;
+                        shape.Protection.LockFormat.Value = BOOL.True;
+                        shape.Protection.LockFromGroupFormat.Value = BOOL.True;
+                        shape.Protection.LockGroup.Value = BOOL.True;
+                        shape.Protection.LockHeight.Value = BOOL.True;
                         shape.Protection.LockMoveX.Value = BOOL.True;
                         shape.Protection.LockMoveY.Value = BOOL.True;
-                        shape.Protection.LockWidth.Value = BOOL.True;
-                        shape.Protection.LockHeight.Value = BOOL.True;
                         shape.Protection.LockRotate.Value = BOOL.True;
-                        shape.Protection.LockDelete.Value = BOOL.True;
-                        // Additional locks can be set here if needed.
+                        shape.Protection.LockSelect.Value = BOOL.True;
+                        shape.Protection.LockTextEdit.Value = BOOL.True;
+                        shape.Protection.LockThemeColors.Value = BOOL.True;
+                        shape.Protection.LockThemeEffects.Value = BOOL.True;
+                        shape.Protection.LockVtxEdit.Value = BOOL.True;
+                        shape.Protection.LockWidth.Value = BOOL.True;
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

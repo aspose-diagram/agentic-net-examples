@@ -7,62 +7,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
-                for (int i = 0; i < diagram.Pages.Count; i++)
+                // Iterate over all pages and add a watermark text box
+                foreach (Page page in diagram.Pages)
                 {
-                    // Explicitly type the page variable.
-                    Page page = diagram.Pages[i];
-
-                    // Retrieve full page dimensions.
+                    // Retrieve full page dimensions
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Calculate the center position for the watermark.
+                    // Calculate center position for the watermark
                     double pinX = pageWidth / 2.0;
                     double pinY = pageHeight / 2.0;
 
-                    // Watermark text and formatting.
-                    string watermarkText = "Watermark";
-                    string fontName = "Calibri";
-                    string fontColor = "#a5a5a5"; // Light gray.
-                    double fontSize = 0.25; // Relative size.
-
-                    // Add the watermark covering the full page.
-                    // Width and height are set to the full page dimensions.
-                    page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSize);
+                    // Add watermark text covering the full page
+                    // Parameters: pinX, pinY, width, height, text, fontName, fontColor, fontSize
+                    page.AddText(pinX, pinY, pageWidth, pageHeight, "Watermark", "Calibri", "#a5a5a5", 0.25);
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Watermark applied and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,47 +7,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input Visio file path (argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for HTML pages
+        string outputFolder = "output";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
+        }
+
+        // Ensure output folder exists
+        if (!Directory.Exists(outputFolder))
+        {
+            Directory.CreateDirectory(outputFolder);
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Set footer to include page numbers (Visio field codes)
+            diagram.HeaderFooter.FooterRight = "Page &p of &P";
+
+            // Loop through each page and export as a separate HTML file
+            for (int i = 0; i < diagram.Pages.Count; i++)
             {
-                // Set a global footer that includes the page number using Visio's &p field code
-                diagram.HeaderFooter.FooterRight = "Page: &p";
+                // Configure HTML save options for a single page
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                htmlOptions.PageIndex = i;      // Zero‑based page index
+                htmlOptions.PageCount = 1;      // Export only this page
+                htmlOptions.ExportHiddenPage = false; // Do not export hidden pages
 
-                // Iterate over each page to export it as a separate HTML file
-                for (int i = 0; i < diagram.Pages.Count; i++)
-                {
-                    // Configure HTML save options to export only the current page
-                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                    {
-                        PageIndex = i,   // zero‑based index of the page to export
-                        PageCount = 1    // export a single page
-                    };
+                // Build output file name
+                string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.html");
 
-                    // Build output file name (e.g., page_1.html, page_2.html, ...)
-                    string outputFile = $"page_{i + 1}.html";
-
-                    // Save the current page as HTML using the configured options
-                    diagram.Save(outputFile, htmlOptions);
-
-                    Console.WriteLine($"Saved page {i + 1} to {outputFile}");
-                }
+                // Save the current page as HTML
+                diagram.Save(outputPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

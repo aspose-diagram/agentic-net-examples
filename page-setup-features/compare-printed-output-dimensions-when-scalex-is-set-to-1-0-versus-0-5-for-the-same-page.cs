@@ -7,67 +7,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file to be processed.
-        string diagramPath = "input.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input file exists.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("Error: Diagram contains no pages.");
-                return;
-            }
-
-            // Work with the first page.
+            // Access the first page (index 0)
             Page page = diagram.Pages[0];
 
-            // Retrieve the original page dimensions (in inches).
+            // Retrieve original page dimensions (in inches)
             double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
             double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-            // ---------- ScaleX = 1.0 ----------
+            // ---- Scenario 1: ScaleX = 1.0 ----
             page.PageSheet.PrintProps.ScaleX.Value = 1.0;
-            // Effective printed dimensions after applying ScaleX.
-            double printedWidthScale1 = pageWidth * page.PageSheet.PrintProps.ScaleX.Value;
-            double printedHeightScale1 = pageHeight * page.PageSheet.PrintProps.ScaleY.Value; // ScaleY defaults to 1.0
+            double printedWidth1 = pageWidth * page.PageSheet.PrintProps.ScaleX.Value;
+            double printedHeight1 = pageHeight; // ScaleY remains default (1.0)
 
-            Console.WriteLine("=== ScaleX = 1.0 ===");
-            Console.WriteLine($"Original Page Width:  {pageWidth} inches");
-            Console.WriteLine($"Original Page Height: {pageHeight} inches");
-            Console.WriteLine($"Printed Width:  {printedWidthScale1} inches");
-            Console.WriteLine($"Printed Height: {printedHeightScale1} inches");
-            Console.WriteLine();
+            Console.WriteLine($"ScaleX = 1.0 -> Printed Width: {printedWidth1:F2} in, Printed Height: {printedHeight1:F2} in");
 
-            // ---------- ScaleX = 0.5 ----------
+            // ---- Scenario 2: ScaleX = 0.5 ----
             page.PageSheet.PrintProps.ScaleX.Value = 0.5;
-            // Effective printed dimensions after applying ScaleX = 0.5.
-            double printedWidthScaleHalf = pageWidth * page.PageSheet.PrintProps.ScaleX.Value;
-            double printedHeightScaleHalf = pageHeight * page.PageSheet.PrintProps.ScaleY.Value; // ScaleY still 1.0
+            double printedWidth05 = pageWidth * page.PageSheet.PrintProps.ScaleX.Value;
+            double printedHeight05 = pageHeight; // ScaleY unchanged
 
-            Console.WriteLine("=== ScaleX = 0.5 ===");
-            Console.WriteLine($"Printed Width:  {printedWidthScaleHalf} inches");
-            Console.WriteLine($"Printed Height: {printedHeightScaleHalf} inches");
+            Console.WriteLine($"ScaleX = 0.5 -> Printed Width: {printedWidth05:F2} in, Printed Height: {printedHeight05:F2} in");
+
+            // ---- Comparison ----
+            if (printedWidth05 < printedWidth1)
+            {
+                double reduction = printedWidth1 - printedWidth05;
+                Console.WriteLine($"Printed width reduced by {reduction:F2} inches when ScaleX changed from 1.0 to 0.5.");
+            }
+            else
+            {
+                Console.WriteLine("No reduction in printed width detected.");
+            }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

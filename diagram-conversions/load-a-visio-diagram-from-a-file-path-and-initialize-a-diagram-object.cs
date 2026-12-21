@@ -6,36 +6,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that a file path argument was provided
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Please provide the Visio file path as a command-line argument.");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists before attempting to load
-        if (!File.Exists(filePath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(filePath))
+            // Load the Visio diagram inside a using block to ensure proper disposal.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Diagram successfully loaded; you can now work with the object
+                // Diagram successfully loaded; you can now work with the 'diagram' object.
                 Console.WriteLine("Diagram loaded successfully.");
-                // Example: output the number of pages in the diagram
-                Console.WriteLine($"Page count: {diagram.Pages.Count}");
             }
         }
         catch (Exception ex)
         {
-            // Write any loading errors to the error console
+            // Output any errors that occur during loading.
             Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }

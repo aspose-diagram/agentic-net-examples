@@ -6,67 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path. If not supplied, create a new file name with suffix "_updated".
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_updated" + Path.GetExtension(inputPath));
 
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape contains text.
-                        if (shape.Text == null)
+                        // Ensure the shape has text
+                        if (shape.Text == null || shape.Text.Value == null)
                             continue;
 
-                        // Iterate through each text element (FormatTxt) within the shape.
-                        foreach (var fmt in shape.Text.Value)
+                        // Iterate through each text run (FormatTxt) in the shape
+                        foreach (FormatTxt fmt in shape.Text.Value)
                         {
-                            // Cast to Txt to access the actual string content.
-                            if (fmt is Txt txt && txt.Text != null)
+                            // Cast to Txt to access the actual text string
+                            Txt txt = fmt as Txt;
+                            if (txt != null && txt.Text != null && txt.Text.Contains("\u2122"))
                             {
-                                // Replace the trademark symbol (™) with the word "Trademark".
+                                // Replace trademark symbol with the word 'Trademark'
                                 txt.Text = txt.Text.Replace("\u2122", "Trademark");
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram processed successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

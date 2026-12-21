@@ -7,58 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through pages and shapes to find a shape that contains an ActiveX control
+            // Iterate through all pages in the diagram
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Check if the shape has an ActiveX control attached
+                    // Check whether the shape contains an ActiveX control
                     if (shape.ActiveXControl != null)
                     {
-                        // Retrieve the ActiveX control object
-                        ActiveXControl activeX = shape.ActiveXControl;
+                        // Retrieve the concrete control type via the Type property
+                        ControlType controlType = shape.ActiveXControl.Type;
 
-                        // Determine the concrete control type via the Type property
-                        ControlType controlType = activeX.Type;
-
-                        // Output the results
-                        Console.WriteLine($"Shape ID: {shape.ID}");
-                        Console.WriteLine($"ActiveX Control Type: {controlType}");
-
-                        // Since the requirement is to determine the concrete type, stop after the first found control
-                        return;
+                        // Output the shape ID and detected control type
+                        Console.WriteLine($"Shape ID {shape.ID} - Detected Control Type: {controlType}");
                     }
                 }
             }
-
-            // If no ActiveX control was found in the diagram
-            Console.WriteLine("No ActiveX control found in the provided diagram.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram related errors to the error stream
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors that occur during processing to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

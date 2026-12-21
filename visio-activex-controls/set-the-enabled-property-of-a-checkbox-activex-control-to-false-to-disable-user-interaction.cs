@@ -7,66 +7,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file.
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            bool checkBoxFound = false;
-
-            // Iterate through all pages and shapes to locate CheckBox ActiveX controls.
+            // Iterate through all pages and shapes to locate CheckBox ActiveX controls
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip shapes that do not contain an ActiveX control.
-                    if (shape.ActiveXControl == null)
-                        continue;
-
-                    // Identify CheckBox controls by their ControlType.
-                    if (shape.ActiveXControl.Type == ControlType.CheckBox)
+                    // Ensure the shape contains an ActiveX control and that it is a CheckBox
+                    if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CheckBox)
                     {
-                        // Cast to the specific CheckBox control class.
+                        // Cast the generic ActiveXControl to a CheckBoxActiveXControl
                         CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)shape.ActiveXControl;
 
-                        // Disable user interaction. The IsEnabled property is a plain bool.
+                        // Disable user interaction by setting the IsEnabled property to false
                         checkBox.IsEnabled = false;
-
-                        Console.WriteLine($"Disabled CheckBox on shape ID {shape.ID} (Page {page.ID}).");
-                        checkBoxFound = true;
                     }
                 }
             }
 
-            if (!checkBoxFound)
-            {
-                Console.WriteLine("No CheckBox ActiveX control found in the diagram.");
-            }
-
-            // Save the modified diagram to the output path in VSDX format.
+            // Save the modified diagram to the output path in VSDX format
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

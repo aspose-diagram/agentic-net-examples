@@ -7,84 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the diagram file path as the first command‑line argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Locate the first shape that contains an ActiveX control.
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
-                {
-                    if (shape.ActiveXControl != null)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                if (targetShape != null)
-                    break;
-            }
-
-            if (targetShape == null)
-            {
-                Console.WriteLine("No shape with an ActiveX control was found in the diagram.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Attempt to cast the ActiveX control to a CommandButtonActiveXControl.
-            try
-            {
-                CommandButtonActiveXControl button = (CommandButtonActiveXControl)targetShape.ActiveXControl;
-                // Cast succeeded – modify a property.
-                button.Caption = "Updated Caption";
-                Console.WriteLine("ActiveX control cast succeeded; caption updated.");
-            }
-            catch (InvalidCastException ex)
-            {
-                // Handle the case where the control is not a CommandButton.
-                Console.Error.WriteLine($"InvalidCastException: The ActiveX control is not a CommandButton. Details: {ex.Message}");
+            // Work with the first page
+            Page page = diagram.Pages[0];
 
-                // Example of handling a different control type (CheckBox).
-                if (targetShape.ActiveXControl.Type == ControlType.CheckBox)
+            // Iterate through all shapes on the page
+            foreach (Shape shape in page.Shapes)
+            {
+                // Check if the shape contains an ActiveX control
+                if (shape.ActiveXControl != null)
                 {
-                    // Safe cast because we verified the type.
-                    CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)targetShape.ActiveXControl;
-                    checkBox.Value = CheckValueType.Checked;
-                    Console.WriteLine("Handled as CheckBoxActiveXControl and set to Checked.");
-                }
-                else
-                {
-                    Console.WriteLine($"ActiveX control type is {targetShape.ActiveXControl.Type}; no specific handling implemented.");
+                    try
+                    {
+                        // Attempt to cast to CommandButtonActiveXControl
+                        CommandButtonActiveXControl button = (CommandButtonActiveXControl)shape.ActiveXControl;
+
+                        // Modify a property of the command button
+                        button.Caption = "Updated Caption";
+
+                        Console.WriteLine($"Shape ID {shape.ID}: CommandButton caption updated.");
+                    }
+                    catch (InvalidCastException)
+                    {
+                        // Handle the case where the control is not a CommandButtonActiveXControl
+                        Console.WriteLine($"Shape ID {shape.ID}: ActiveX control is not a CommandButton. Skipping.");
+                    }
                 }
             }
 
-            // Save the modified diagram to a new file.
-            string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? string.Empty, "output.vsdx");
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
             Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // General error handling for Aspose operations.
+            // Log any unexpected errors
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

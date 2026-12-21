@@ -7,111 +7,128 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file containing ActiveX controls
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through pages and shapes to find a shape with an ActiveX control
+            // Iterate pages to find a shape with an ActiveX control
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
                     if (shape.ActiveXControl != null)
                     {
-                        // Example: attempt to cast to CommandButtonActiveXControl using the helper
-                        try
+                        // Use the helper to obtain the concrete ActiveX control instance
+                        object concreteCtrl = GetConcreteActiveXControl(shape);
+                        if (concreteCtrl == null)
                         {
-                            CommandButtonActiveXControl button = CastActiveXControl<CommandButtonActiveXControl>(shape);
-                            // Modify a property as a demonstration
-                            button.Caption = "Updated Caption";
-                            Console.WriteLine($"Shape ID {shape.ID} - CommandButton caption set to '{button.Caption}'.");
+                            Console.WriteLine("ActiveX control could not be resolved.");
+                            continue;
                         }
-                        catch (InvalidCastException)
+
+                        // Example: modify a property based on the concrete type
+                        if (concreteCtrl is CommandButtonActiveXControl btn)
                         {
-                            // The control is not a CommandButton; handle other types as needed
-                            Console.WriteLine($"Shape ID {shape.ID} contains an ActiveX control of type {shape.ActiveXControl.Type}, not a CommandButton.");
+                            // Set the caption of a command button
+                            btn.Caption = "Clicked!";
+                            Console.WriteLine("CommandButton caption updated.");
                         }
+                        else if (concreteCtrl is CheckBoxActiveXControl chk)
+                        {
+                            // Set the check state
+                            chk.Value = CheckValueType.Checked;
+                            Console.WriteLine("CheckBox set to Checked.");
+                        }
+                        else if (concreteCtrl is TextBoxActiveXControl txt)
+                        {
+                            // Set the text content
+                            txt.Text = "Hello World";
+                            Console.WriteLine("TextBox text updated.");
+                        }
+                        else if (concreteCtrl is ImageActiveXControl img)
+                        {
+                            // Assign an image to the control (example uses a placeholder image file)
+                            string imagePath = "image.png";
+                            if (File.Exists(imagePath))
+                            {
+                                img.Picture = File.ReadAllBytes(imagePath);
+                                Console.WriteLine("ImageActiveXControl picture set.");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Image file not found: {imagePath}");
+                            }
+                        }
+                        // Additional control types can be handled similarly
+
+                        // For demonstration, stop after processing the first control
+                        break;
                     }
                 }
             }
 
-            // Save the modified diagram (example output path)
-            string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "ModifiedOutput.vsdx");
+            // Optionally save the modified diagram
+            string outputPath = "output.vsdx";
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any Aspose or IO exceptions
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Generic helper that casts a shape's ActiveXControl to the specified concrete type.
-    /// Throws InvalidCastException if the underlying control type does not match.
+    /// Returns the concrete ActiveX control instance based on its ControlType.
     /// </summary>
-    /// <typeparam name="T">Concrete ActiveXControl type (e.g., CommandButtonActiveXControl).</typeparam>
     /// <param name="shape">Shape containing the ActiveX control.</param>
-    /// <returns>Typed ActiveX control instance.</returns>
-    static T CastActiveXControl<T>(Shape shape) where T : ActiveXControl
+    /// <returns>Concrete ActiveX control object or null if none.</returns>
+    static object GetConcreteActiveXControl(Shape shape)
     {
         if (shape == null) throw new ArgumentNullException(nameof(shape));
 
-        ActiveXControl activeX = shape.ActiveXControl;
-        if (activeX == null)
-            throw new InvalidOperationException("The shape does not contain an ActiveX control.");
+        ActiveXControl baseCtrl = shape.ActiveXControl;
+        if (baseCtrl == null) return null;
 
-        // Determine the expected ControlType based on the generic type argument
-        ControlType expectedType;
-
-        if (typeof(T) == typeof(CommandButtonActiveXControl))
-            expectedType = ControlType.CommandButton;
-        else if (typeof(T) == typeof(ImageActiveXControl))
-            expectedType = ControlType.Image;
-        else if (typeof(T) == typeof(CheckBoxActiveXControl))
-            expectedType = ControlType.CheckBox;
-        else if (typeof(T) == typeof(TextBoxActiveXControl))
-            expectedType = ControlType.TextBox;
-        else if (typeof(T) == typeof(ComboBoxActiveXControl))
-            expectedType = ControlType.ComboBox;
-        else if (typeof(T) == typeof(ListBoxActiveXControl))
-            expectedType = ControlType.ListBox;
-        else if (typeof(T) == typeof(SpinButtonActiveXControl))
-            expectedType = ControlType.SpinButton;
-        else if (typeof(T) == typeof(ScrollBarActiveXControl))
-            expectedType = ControlType.ScrollBar;
-        else if (typeof(T) == typeof(RadioButtonActiveXControl))
-            expectedType = ControlType.RadioButton;
-        else if (typeof(T) == typeof(LabelActiveXControl))
-            expectedType = ControlType.Label;
-        else if (typeof(T) == typeof(ToggleButtonActiveXControl))
-            expectedType = ControlType.ToggleButton;
-        else
-            throw new NotSupportedException($"Casting to type {typeof(T).Name} is not supported by the helper.");
-
-        // Verify that the actual control type matches the expected type
-        if (activeX.Type != expectedType)
-            throw new InvalidCastException($"ActiveX control type mismatch. Expected {expectedType}, but found {activeX.Type}.");
-
-        // Safe cast to the concrete type
-        return (T)activeX;
+        // Cast to the specific control class according to its type
+        switch (baseCtrl.Type)
+        {
+            case ControlType.CommandButton:
+                return (CommandButtonActiveXControl)baseCtrl;
+            case ControlType.Image:
+                return (ImageActiveXControl)baseCtrl;
+            case ControlType.CheckBox:
+                return (CheckBoxActiveXControl)baseCtrl;
+            case ControlType.TextBox:
+                return (TextBoxActiveXControl)baseCtrl;
+            case ControlType.ComboBox:
+                return (ComboBoxActiveXControl)baseCtrl;
+            case ControlType.ListBox:
+                return (ListBoxActiveXControl)baseCtrl;
+            case ControlType.SpinButton:
+                return (SpinButtonActiveXControl)baseCtrl;
+            case ControlType.ScrollBar:
+                return (ScrollBarActiveXControl)baseCtrl;
+            case ControlType.RadioButton:
+                return (RadioButtonActiveXControl)baseCtrl;
+            case ControlType.Label:
+                return (LabelActiveXControl)baseCtrl;
+            case ControlType.ToggleButton:
+                return (ToggleButtonActiveXControl)baseCtrl;
+            default:
+                // Return the base control if the type is unrecognized
+                return baseCtrl;
+        }
     }
 }

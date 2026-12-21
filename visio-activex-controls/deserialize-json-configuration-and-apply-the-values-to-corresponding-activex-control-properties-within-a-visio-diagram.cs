@@ -1,61 +1,50 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using System.Collections.Generic;
+using System.Text.Json;
 using Aspose.Diagram;
 using Aspose.Diagram.ActiveXControls;
-using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Model representing a control configuration from JSON
-    private class ControlConfig
+    // Represents a single control configuration entry from the JSON file.
+    private class ConfigItem
     {
         public long ShapeId { get; set; }
-        public string? ControlType { get; set; }   // Made nullable to avoid CS8618 warning
-        public string? Caption { get; set; }       // Made nullable to avoid CS8618 warning
+        public string ControlType { get; set; }
+        public string Caption { get; set; }
+        public string Text { get; set; }
         public double? Width { get; set; }
         public double? Height { get; set; }
-        public string? Text { get; set; }          // Made nullable to avoid CS8618 warning
-        public double? Position { get; set; }
+        public int? Position { get; set; } // For SpinButtonActiveXControl
     }
 
     static void Main(string[] args)
     {
-        // Expect at least two arguments: diagram path and JSON config path
-        if (args.Length < 2)
+        // Input Visio diagram, JSON configuration, and output diagram paths.
+        string inputPath = "input.vsdx";
+        string jsonPath = "config.json";
+        string outputPath = "output.vsdx";
+
+        // Verify that required input files exist.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <jsonConfigPath> [outputDiagramPath]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(jsonPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {jsonPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string jsonConfigPath = args[1];
-        string outputDiagramPath = args.Length > 2 ? args[2] : "output.vsdx";
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        if (!File.Exists(jsonConfigPath))
-        {
-            Console.Error.WriteLine($"JSON configuration file not found: {jsonConfigPath}");
-            return;
-        }
-
-        // Load and deserialize JSON configuration
-        List<ControlConfig> configs;
+        // Deserialize JSON configuration into a list of ConfigItem objects.
+        List<ConfigItem> configItems;
         try
         {
-            string json = File.ReadAllText(jsonConfigPath);
-            configs = JsonSerializer.Deserialize<List<ControlConfig>>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-            if (configs == null)
+            string jsonContent = File.ReadAllText(jsonPath);
+            configItems = JsonSerializer.Deserialize<List<ConfigItem>>(jsonContent);
+            if (configItems == null)
             {
                 Console.Error.WriteLine("Failed to deserialize JSON configuration.");
                 return;
@@ -63,122 +52,114 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error reading JSON configuration: {ex.Message}");
+            Console.Error.WriteLine($"Error reading or parsing JSON file: {ex.Message}");
             return;
         }
 
-        // Load the Visio diagram and apply configurations
+        // Load the Visio diagram and apply the configuration.
         try
         {
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (ControlConfig cfg in configs)
+                // Iterate over each configuration entry.
+                foreach (ConfigItem item in configItems)
                 {
-                    // Locate the shape by ID across all pages
-                    Shape? targetShape = null;
+                    // Locate the shape by its ID across all pages.
+                    Shape shape = null;
                     foreach (Page page in diagram.Pages)
                     {
-                        Shape? shape = page.Shapes.GetShape(cfg.ShapeId);
-                        if (shape != null)
+                        try
                         {
-                            targetShape = shape;
-                            break;
+                            shape = page.Shapes.GetShape(item.ShapeId);
+                            if (shape != null)
+                                break;
+                        }
+                        catch
+                        {
+                            // Shape not found on this page; continue searching.
                         }
                     }
 
-                    if (targetShape == null)
+                    if (shape == null)
                     {
-                        Console.Error.WriteLine($"Shape with ID {cfg.ShapeId} not found.");
+                        Console.Error.WriteLine($"Shape with ID {item.ShapeId} not found.");
                         continue;
                     }
 
-                    // Ensure the shape contains an ActiveX control
-                    if (targetShape.ActiveXControl == null)
+                    // Ensure the shape contains an ActiveX control.
+                    if (shape.ActiveXControl == null)
                     {
-                        Console.Error.WriteLine($"Shape ID {cfg.ShapeId} does not contain an ActiveX control.");
+                        Console.Error.WriteLine($"Shape ID {item.ShapeId} does not contain an ActiveX control.");
                         continue;
                     }
 
-                    // Determine control type (override if provided in config)
-                    ControlType controlType = targetShape.ActiveXControl.Type;
-                    if (!string.IsNullOrEmpty(cfg.ControlType) &&
-                        Enum.TryParse<ControlType>(cfg.ControlType, out ControlType parsedType))
-                    {
-                        controlType = parsedType;
-                    }
+                    // Apply properties based on the control type.
+                    // Prefer the explicit ControlType from JSON; fallback to the shape's actual type.
+                    string typeKey = item.ControlType ?? shape.ActiveXControl.Type.ToString();
 
-                    // Apply properties based on control type
-                    switch (controlType)
+                    switch (typeKey.Trim().ToLowerInvariant())
                     {
-                        case ControlType.CommandButton:
+                        case "commandbutton":
+                            var cmdBtn = shape.ActiveXControl as CommandButtonActiveXControl;
+                            if (cmdBtn != null)
                             {
-                                var btn = (CommandButtonActiveXControl)targetShape.ActiveXControl;
-                                if (!string.IsNullOrEmpty(cfg.Caption))
-                                    btn.Caption = cfg.Caption;
-                                if (cfg.Width.HasValue)
-                                    btn.Width = (int)cfg.Width.Value;   // Cast to int as required by API
-                                if (cfg.Height.HasValue)
-                                    btn.Height = (int)cfg.Height.Value; // Cast to int as required by API
-                                break;
+                                if (!string.IsNullOrEmpty(item.Caption))
+                                    cmdBtn.Caption = item.Caption;
+                                if (item.Width.HasValue)
+                                    cmdBtn.Width = item.Width.Value;
+                                if (item.Height.HasValue)
+                                    cmdBtn.Height = item.Height.Value;
                             }
-                        case ControlType.TextBox:
+                            break;
+
+                        case "textbox":
+                            var txtBox = shape.ActiveXControl as TextBoxActiveXControl;
+                            if (txtBox != null)
                             {
-                                var txt = (TextBoxActiveXControl)targetShape.ActiveXControl;
-                                if (!string.IsNullOrEmpty(cfg.Text))
-                                    txt.Text = cfg.Text;
-                                if (cfg.Width.HasValue)
-                                    txt.Width = (int)cfg.Width.Value;   // Cast to int
-                                if (cfg.Height.HasValue)
-                                    txt.Height = (int)cfg.Height.Value; // Cast to int
-                                break;
+                                if (!string.IsNullOrEmpty(item.Text))
+                                    txtBox.Text = item.Text;
+                                if (item.Width.HasValue)
+                                    txtBox.Width = item.Width.Value;
+                                if (item.Height.HasValue)
+                                    txtBox.Height = item.Height.Value;
                             }
-                        case ControlType.SpinButton:
+                            break;
+
+                        case "spinbutton":
+                            var spinBtn = shape.ActiveXControl as SpinButtonActiveXControl;
+                            if (spinBtn != null)
                             {
-                                var spin = (SpinButtonActiveXControl)targetShape.ActiveXControl;
-                                if (cfg.Position.HasValue)
-                                    spin.Position = (int)cfg.Position.Value; // Cast to int
-                                if (cfg.Width.HasValue)
-                                    spin.Width = (int)cfg.Width.Value;       // Cast to int
-                                if (cfg.Height.HasValue)
-                                    spin.Height = (int)cfg.Height.Value;     // Cast to int
-                                break;
+                                if (item.Position.HasValue)
+                                    spinBtn.Position = item.Position.Value;
+                                if (item.Width.HasValue)
+                                    spinBtn.Width = item.Width.Value;
+                                if (item.Height.HasValue)
+                                    spinBtn.Height = item.Height.Value;
                             }
-                        case ControlType.CheckBox:
+                            break;
+
+                        case "checkbox":
+                            var chkBox = shape.ActiveXControl as CheckBoxActiveXControl;
+                            if (chkBox != null)
                             {
-                                var chk = (CheckBoxActiveXControl)targetShape.ActiveXControl;
-                                if (!string.IsNullOrEmpty(cfg.Caption))
-                                    chk.Caption = cfg.Caption;
-                                if (cfg.Width.HasValue)
-                                    chk.Width = (int)cfg.Width.Value;   // Cast to int
-                                if (cfg.Height.HasValue)
-                                    chk.Height = (int)cfg.Height.Value; // Cast to int
-                                break;
+                                if (!string.IsNullOrEmpty(item.Caption))
+                                    chkBox.Caption = item.Caption;
+                                if (item.Width.HasValue)
+                                    chkBox.Width = item.Width.Value;
+                                if (item.Height.HasValue)
+                                    chkBox.Height = item.Height.Value;
                             }
-                        case ControlType.Image:
-                            {
-                                var img = (ImageActiveXControl)targetShape.ActiveXControl;
-                                // If Caption holds a file path, load image data
-                                if (!string.IsNullOrEmpty(cfg.Caption) && File.Exists(cfg.Caption))
-                                {
-                                    img.Picture = File.ReadAllBytes(cfg.Caption);
-                                }
-                                if (cfg.Width.HasValue)
-                                    img.Width = (int)cfg.Width.Value;   // Cast to int
-                                if (cfg.Height.HasValue)
-                                    img.Height = (int)cfg.Height.Value; // Cast to int
-                                break;
-                            }
+                            break;
+
+                        // Add handling for other control types as needed.
                         default:
-                            {
-                                Console.Error.WriteLine($"Unsupported control type for shape ID {cfg.ShapeId}.");
-                                break;
-                            }
+                            Console.Error.WriteLine($"Unsupported or unknown control type '{typeKey}' for shape ID {item.ShapeId}.");
+                            break;
                     }
                 }
 
-                // Save the modified diagram
-                diagram.Save(outputDiagramPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputDiagramPath}");
+                // Save the modified diagram to the output path.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)

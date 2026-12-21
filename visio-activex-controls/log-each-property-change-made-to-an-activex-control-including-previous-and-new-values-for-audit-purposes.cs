@@ -7,20 +7,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+        string imagePath = "image.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Guard against missing input files
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
+        if (!File.Exists(imagePath))
+        {
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
@@ -29,86 +29,75 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to find ActiveX controls
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Use zero‑based indexer for shapes collection
-                for (int i = 0; i < page.Shapes.Count; i++)
+                foreach (Shape shape in page.Shapes)
                 {
-                    Shape shape = page.Shapes[i];
-
-                    // Skip shapes without an ActiveX control
+                    // Check if the shape contains an ActiveX control
                     if (shape.ActiveXControl == null)
                         continue;
 
-                    // Retrieve the generic ActiveX control
-                    ActiveXControl activeX = shape.ActiveXControl;
-                    string controlTypeName = activeX.Type.ToString();
+                    // Determine the type of ActiveX control
+                    ControlType controlType = shape.ActiveXControl.Type;
 
-                    // Use the shape's NameU (string) for logging
-                    string shapeName = shape.NameU ?? "UnnamedShape";
-
-                    // Process based on specific control type
-                    switch (activeX.Type)
+                    // Process CommandButton controls
+                    if (controlType == ControlType.CommandButton)
                     {
-                        case ControlType.TextBox:
-                            // Cast to TextBoxActiveXControl to access Text property
-                            TextBoxActiveXControl txtCtrl = (TextBoxActiveXControl)activeX;
-                            string oldText = txtCtrl.Text;
-                            string newText = "Updated Text";
-                            txtCtrl.Text = newText;
-                            LogChange(shapeName, controlTypeName, "Text", oldText, newText);
-                            break;
+                        CommandButtonActiveXControl btn = (CommandButtonActiveXControl)shape.ActiveXControl;
 
-                        case ControlType.CheckBox:
-                            // Cast to CheckBoxActiveXControl to access Value property
-                            CheckBoxActiveXControl chkCtrl = (CheckBoxActiveXControl)activeX;
-                            CheckValueType oldValue = chkCtrl.Value;
-                            // Toggle the checkbox state (Checked <-> Unchecked)
-                            CheckValueType newValue = (oldValue == CheckValueType.Checked) ? (CheckValueType)0 : CheckValueType.Checked;
-                            chkCtrl.Value = newValue;
-                            LogChange(shapeName, controlTypeName, "Value", oldValue.ToString(), newValue.ToString());
-                            break;
+                        // Log and update Caption
+                        string oldCaption = btn.Caption;
+                        string newCaption = "New Caption";
+                        btn.Caption = newCaption;
+                        Console.WriteLine($"Shape ID {shape.ID}: Caption changed from '{oldCaption}' to '{newCaption}'");
 
-                        case ControlType.CommandButton:
-                            // Cast to CommandButtonActiveXControl to access Caption property
-                            CommandButtonActiveXControl btnCtrl = (CommandButtonActiveXControl)activeX;
-                            string oldCaption = btnCtrl.Caption;
-                            string newCaption = "Clicked!";
-                            btnCtrl.Caption = newCaption;
-                            LogChange(shapeName, controlTypeName, "Caption", oldCaption, newCaption);
-                            break;
+                        // Log and update Width
+                        double oldWidth = btn.Width;
+                        double newWidth = oldWidth + 0.5;
+                        btn.Width = newWidth;
+                        Console.WriteLine($"Shape ID {shape.ID}: Width changed from {oldWidth} to {newWidth}");
 
-                        // Add handling for other control types as needed
-                        default:
-                            // For unsupported types, just log that they were found
-                            Console.WriteLine($"Shape '{shapeName}' contains ActiveX control of type '{controlTypeName}' which is not processed.");
-                            break;
+                        // Log and update Height
+                        double oldHeight = btn.Height;
+                        double newHeight = oldHeight + 0.5;
+                        btn.Height = newHeight;
+                        Console.WriteLine($"Shape ID {shape.ID}: Height changed from {oldHeight} to {newHeight}");
                     }
+                    // Process TextBox controls
+                    else if (controlType == ControlType.TextBox)
+                    {
+                        TextBoxActiveXControl txt = (TextBoxActiveXControl)shape.ActiveXControl;
+
+                        // Log and update Text
+                        string oldText = txt.Text;
+                        string newText = "Updated Text";
+                        txt.Text = newText;
+                        Console.WriteLine($"Shape ID {shape.ID}: Text changed from '{oldText}' to '{newText}'");
+                    }
+                    // Process Image controls
+                    else if (controlType == ControlType.Image)
+                    {
+                        ImageActiveXControl img = (ImageActiveXControl)shape.ActiveXControl;
+
+                        // Log and update Picture
+                        int oldSize = img.Picture?.Length ?? 0;
+                        byte[] newPicture = File.ReadAllBytes(imagePath);
+                        img.Picture = newPicture;
+                        int newSize = newPicture.Length;
+                        Console.WriteLine($"Shape ID {shape.ID}: Picture size changed from {oldSize} bytes to {newSize} bytes");
+                    }
+                    // Add handling for other control types as needed
                 }
             }
 
-            // Save the modified diagram with explicit format argument
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any Aspose or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Logs a property change with previous and new values.
-    /// </summary>
-    /// <param name="shapeName">Name of the shape containing the control.</param>
-    /// <param name="controlType">ActiveX control type.</param>
-    /// <param name="propertyName">Name of the property that changed.</param>
-    /// <param name="oldValue">Previous value.</param>
-    /// <param name="newValue">New value.</param>
-    private static void LogChange(string shapeName, string controlType, string propertyName, string oldValue, string newValue)
-    {
-        Console.WriteLine($"[Audit] Shape: '{shapeName}', Control: '{controlType}', Property: '{propertyName}' changed from '{oldValue}' to '{newValue}'.");
     }
 }

@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,62 +20,76 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
             // Iterate through all pages and shapes to find ActiveX controls.
             foreach (Page page in diagram.Pages)
             {
+                // Shapes collection is zero‑based.
                 for (int i = 0; i < page.Shapes.Count; i++)
                 {
                     Shape shape = page.Shapes[i];
-
-                    // Only process shapes that contain an ActiveX control.
-                    if (shape.ActiveXControl == null)
+                    // Retrieve the ActiveX control attached to the shape, if any.
+                    ActiveXControl? activeX = shape.ActiveXControl;
+                    if (activeX == null)
                         continue;
 
-                    // Retrieve the base control.
-                    var baseControl = shape.ActiveXControl;
+                    // Prepare a description for logging purposes.
+                    string controlDesc = $"Shape ID {shape.ID}, Control Type {activeX.Type}";
 
-                    // Handle CommandButton controls.
-                    if (baseControl.Type == ControlType.CommandButton)
+                    // Attempt to modify properties based on the specific control type.
+                    switch (activeX.Type)
                     {
-                        var button = (CommandButtonActiveXControl)baseControl;
+                        case ControlType.CommandButton:
+                            // Cast to the specific control class.
+                            var cmdBtn = (CommandButtonActiveXControl)activeX;
+                            // Example: modify the Caption property.
+                            SetPropertySafely(
+                                () => { cmdBtn.Caption = "New Caption"; },
+                                "Caption",
+                                controlDesc);
+                            break;
 
-                        // Attempt to modify the Caption property safely.
-                        TrySetProperty(
-                            () => button.Caption = "New Caption",
-                            "Caption",
-                            button);
+                        case ControlType.TextBox:
+                            var txtBox = (TextBoxActiveXControl)activeX;
+                            // Example: modify the Text property.
+                            SetPropertySafely(
+                                () => { txtBox.Text = "New Text"; },
+                                "Text",
+                                controlDesc);
+                            break;
 
-                        // Attempt to modify Width and Height (read‑write properties).
-                        TrySetProperty(
-                            () => button.Width = 2.0,
-                            "Width",
-                            button);
-                        TrySetProperty(
-                            () => button.Height = 0.5,
-                            "Height",
-                            button);
+                        case ControlType.CheckBox:
+                            var chkBox = (CheckBoxActiveXControl)activeX;
+                            // Example: modify the IsChecked property (may be read‑only).
+                            // Changed to use bool literal as IsChecked expects a bool, not BOOL.
+                            SetPropertySafely(
+                                () => { chkBox.IsChecked = true; },
+                                "IsChecked",
+                                controlDesc);
+                            break;
+
+                        case ControlType.Image:
+                            var imgCtrl = (ImageActiveXControl)activeX;
+                            // Example: modify the Picture property with an empty byte array.
+                            SetPropertySafely(
+                                () => { imgCtrl.Picture = new byte[0]; },
+                                "Picture",
+                                controlDesc);
+                            break;
+
+                        // Add handling for other control types as needed.
+                        default:
+                            // For unsupported control types, log that no modification is attempted.
+                            Console.WriteLine($"[Info] No modification logic for {controlDesc}.");
+                            break;
                     }
-                    // Handle Image controls.
-                    else if (baseControl.Type == ControlType.Image)
-                    {
-                        var imageCtrl = (ImageActiveXControl)baseControl;
-
-                        // Attempt to set the Picture property (may be read‑only in some contexts).
-                        TrySetProperty(
-                            () => imageCtrl.Picture = File.ReadAllBytes("placeholder.png"),
-                            "Picture",
-                            imageCtrl);
-                    }
-                    // Add handling for other control types as needed.
                 }
             }
 
-            // Save the modified diagram.
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
@@ -91,24 +99,22 @@ class Program
     }
 
     /// <summary>
-    /// Attempts to set a property on an ActiveX control.
-    /// If the property is read‑only, catches the exception and logs a warning.
+    /// Attempts to set a property and logs a warning if the property is read‑only or an error occurs.
     /// </summary>
-    /// <param name="setAction">Delegate that performs the property assignment.</param>
-    /// <param name="propertyName">Name of the property being set (for logging).</param>
-    /// <param name="control">The ActiveX control instance.</param>
-    private static void TrySetProperty(Action setAction, string propertyName, object control)
+    /// <param name="setAction">The action that sets the property.</param>
+    /// <param name="propertyName">Name of the property being set.</param>
+    /// <param name="controlDescription">Description of the control for logging.</param>
+    private static void SetPropertySafely(Action setAction, string propertyName, string controlDescription)
     {
         try
         {
             setAction();
-            Console.WriteLine($"Property '{propertyName}' set successfully on {control.GetType().Name}.");
+            Console.WriteLine($"[Info] Successfully set {propertyName} on {controlDescription}.");
         }
         catch (Exception ex)
         {
-            // Log a warning instead of propagating the exception.
-            Console.Error.WriteLine(
-                $"Warning: Unable to modify read‑only property '{propertyName}' on {control.GetType().Name}. {ex.Message}");
+            // Log a warning instead of throwing, indicating the property may be read‑only.
+            Console.WriteLine($"[Warning] Could not set {propertyName} on {controlDescription}: {ex.Message}");
         }
     }
 }

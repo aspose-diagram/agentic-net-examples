@@ -7,92 +7,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file containing ActiveX controls
+        string inputPath = "input.vsdx";
+        // Output Visio file after modifications
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Check if the shape contains an ActiveX control.
+                        // Check if the shape hosts an ActiveX control
                         if (shape.ActiveXControl != null)
                         {
-                            // Determine the control type.
-                            ControlType ctrlType = shape.ActiveXControl.Type;
-
-                            // Handle CommandButtonActiveXControl.
-                            if (ctrlType == ControlType.CommandButton)
+                            // Determine the control type and cast accordingly
+                            if (shape.ActiveXControl.Type == ControlType.CommandButton)
                             {
-                                CommandButtonActiveXControl cmdBtn = shape.ActiveXControl as CommandButtonActiveXControl;
-                                if (cmdBtn != null)
-                                {
-                                    // Update the caption.
-                                    cmdBtn.Caption = "Updated Caption";
-
-                                    // Enable the control (property expects a plain bool).
-                                    cmdBtn.IsEnabled = true;
-                                }
+                                // Cast to CommandButtonActiveXControl
+                                CommandButtonActiveXControl cmdBtn = (CommandButtonActiveXControl)shape.ActiveXControl;
+                                // Update properties of the command button
+                                cmdBtn.Caption = "Updated Button";
+                                cmdBtn.Width = 2.0;   // Width in inches
+                                cmdBtn.Height = 0.5;  // Height in inches
                             }
-                            // Handle TextBoxActiveXControl.
-                            else if (ctrlType == ControlType.TextBox)
+                            else if (shape.ActiveXControl.Type == ControlType.TextBox)
                             {
-                                TextBoxActiveXControl txtBox = shape.ActiveXControl as TextBoxActiveXControl;
-                                if (txtBox != null)
-                                {
-                                    // Set the displayed text.
-                                    txtBox.Text = "New text content";
-
-                                    // Enable the control.
-                                    txtBox.IsEnabled = true;
-                                }
+                                // Cast to TextBoxActiveXControl
+                                TextBoxActiveXControl txtBox = (TextBoxActiveXControl)shape.ActiveXControl;
+                                // Update the text content of the textbox
+                                txtBox.Text = "New Text Content";
                             }
-                            // Handle CheckBoxActiveXControl.
-                            else if (ctrlType == ControlType.CheckBox)
-                            {
-                                CheckBoxActiveXControl chkBox = shape.ActiveXControl as CheckBoxActiveXControl;
-                                if (chkBox != null)
-                                {
-                                    // Enable the checkbox.
-                                    chkBox.IsEnabled = true;
-
-                                    // Set the caption.
-                                    chkBox.Caption = "Accept Terms";
-                                }
-                            }
-                            // Additional control types can be handled similarly.
+                            // Additional ActiveX control types can be handled here
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram to a new file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

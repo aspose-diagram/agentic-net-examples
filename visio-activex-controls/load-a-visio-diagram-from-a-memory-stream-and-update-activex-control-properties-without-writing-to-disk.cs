@@ -7,96 +7,71 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path (loaded into memory)
+        string inputPath = "input.vsdx";
+        // Output Visio file path (saved after modifications)
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the Visio file into a memory stream.
-        byte[] fileBytes;
         try
         {
-            fileBytes = File.ReadAllBytes(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error reading file into memory: {ex.Message}");
-            return;
-        }
-
-        using (MemoryStream inputStream = new MemoryStream(fileBytes))
-        {
-            // Load the diagram from the memory stream.
-            try
+            // Load the diagram into a memory stream
+            byte[] fileBytes = File.ReadAllBytes(inputPath);
+            using (MemoryStream memoryStream = new MemoryStream(fileBytes))
             {
-                using (Diagram diagram = new Diagram(inputStream))
+                // Create Diagram from the memory stream
+                using (Diagram diagram = new Diagram(memoryStream))
                 {
-                    // Iterate through all pages in the diagram.
+                    // Iterate through all pages
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through all shapes on the current page.
+                        // Iterate through all shapes on the page
                         for (int i = 0; i < page.Shapes.Count; i++)
                         {
                             Shape shape = page.Shapes[i];
 
-                            // Skip logically deleted shapes.
-                            if (shape.Del == BOOL.True)
-                                continue;
-
-                            // Check whether the shape hosts an ActiveX control.
+                            // Check if the shape contains an ActiveX control
                             if (shape.ActiveXControl != null)
                             {
-                                // Determine the specific control type.
-                                ControlType ctrlType = shape.ActiveXControl.Type;
-
-                                if (ctrlType == ControlType.TextBox)
+                                // Example: Update TextBox ActiveX control text
+                                if (shape.ActiveXControl.Type == ControlType.TextBox)
                                 {
-                                    // Cast to TextBoxActiveXControl and update its text.
                                     TextBoxActiveXControl txtCtrl = (TextBoxActiveXControl)shape.ActiveXControl;
-                                    txtCtrl.Text = "Updated Text via Aspose.Diagram";
-                                    // No IsEnabled property (bool) is set here to avoid BOOL conversion errors.
+                                    txtCtrl.Text = "Updated Text";
                                 }
-                                else if (ctrlType == ControlType.CheckBox)
+
+                                // Example: Enable a CheckBox ActiveX control (if present)
+                                if (shape.ActiveXControl.Type == ControlType.CheckBox)
                                 {
-                                    // Cast to CheckBoxActiveXControl and set its checked state.
-                                    CheckBoxActiveXControl chkCtrl = (CheckBoxActiveXControl)shape.ActiveXControl;
-                                    chkCtrl.Value = CheckValueType.Checked; // Mark as checked.
+                                    // The IsEnabled property is a plain bool
+                                    shape.ActiveXControl.IsEnabled = true;
                                 }
-                                else if (ctrlType == ControlType.Image)
+
+                                // Example: Disable any other ActiveX control
+                                // (demonstrates use of the generic IsEnabled property)
+                                if (shape.ActiveXControl.Type != ControlType.TextBox && shape.ActiveXControl.Type != ControlType.CheckBox)
                                 {
-                                    // Cast to ImageActiveXControl and assign a placeholder picture.
-                                    ImageActiveXControl imgCtrl = (ImageActiveXControl)shape.ActiveXControl;
-                                    imgCtrl.Picture = new byte[0]; // Empty byte array as placeholder.
+                                    shape.ActiveXControl.IsEnabled = false;
                                 }
-                                // Additional control types can be handled similarly.
                             }
                         }
                     }
 
-                    // Save the modified diagram to a memory stream (no disk I/O).
-                    using (MemoryStream outputStream = new MemoryStream())
-                    {
-                        diagram.Save(outputStream, SaveFileFormat.Vsdx);
-                        Console.WriteLine($"Diagram successfully updated and saved to memory. Output size: {outputStream.Length} bytes.");
-                    }
+                    // Save the modified diagram to the output file
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-                return;
-            }
+        }
+        catch (Exception ex)
+        {
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

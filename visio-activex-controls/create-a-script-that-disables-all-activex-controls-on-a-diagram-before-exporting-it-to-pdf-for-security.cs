@@ -8,57 +8,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages and shapes to locate ActiveX controls.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // If the shape hosts an ActiveX control, disable it.
+                        // If the shape contains an ActiveX control, disable it
                         if (shape.ActiveXControl != null)
                         {
-                            // The IsEnabled property expects a native bool, not Aspose.Diagram.BOOL.
-                            shape.ActiveXControl.IsEnabled = false; // Disabled for security.
+                            // IsEnabled expects a plain bool, not BOOL enum
+                            shape.ActiveXControl.IsEnabled = false;
                         }
                     }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format tracker as required.
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // Export hidden pages is a plain bool, not BOOL
+                pdfOptions.ExportHiddenPage = false;
 
-                // Save the modified diagram as PDF.
+                // Save the diagram as PDF with the configured options
                 diagram.Save(outputPath, pdfOptions);
             }
-
-            Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -8,99 +8,101 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure at least one diagram file path is supplied.
-        if (args.Length == 0)
+        // Input folder containing diagrams to benchmark
+        string inputFolder = "input";
+        // Image file used for ImageActiveXControl updates
+        string imagePath = "image.png";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide at least one diagram file path as an argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        foreach (string inputPath in args)
+        // Verify image file exists (used only if ImageActiveXControl is present)
+        if (!File.Exists(imagePath))
         {
-            // Guard: verify the file exists before processing.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"File not found: {inputPath}");
-                continue;
-            }
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
+            return;
+        }
+
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        // Iterate over each diagram file
+        foreach (string diagramPath in diagramFiles)
+        {
+            // Measure the time for retrieving and modifying ActiveX controls
+            Stopwatch stopwatch = Stopwatch.StartNew();
 
             try
             {
-                // Load the diagram inside a using block as required by the API.
-                using (Diagram diagram = new Diagram(inputPath))
+                // Load diagram inside a using block as required
+                using (Diagram diagram = new Diagram(diagramPath))
                 {
-                    // Start timing the retrieval and modification of ActiveX controls.
-                    Stopwatch sw = Stopwatch.StartNew();
-
-                    // Iterate through all pages.
+                    // Iterate through all pages
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through all shapes on the current page.
+                        // Iterate through all shapes on the page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Retrieve the ActiveX control attached to the shape, if any.
-                            ActiveXControl activeX = shape.ActiveXControl;
-                            if (activeX == null)
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
                                 continue;
 
-                            // Modify properties based on the control type.
-                            switch (activeX.Type)
+                            // Check if the shape contains an ActiveX control
+                            if (shape.ActiveXControl != null)
                             {
-                                case ControlType.CommandButton:
-                                    // Cast to the concrete CommandButton control.
-                                    CommandButtonActiveXControl cmdBtn = (CommandButtonActiveXControl)activeX;
-                                    // Update the caption.
-                                    cmdBtn.Caption = "Updated Caption";
-                                    break;
+                                // Retrieve the control
+                                var activeX = shape.ActiveXControl;
 
-                                case ControlType.TextBox:
-                                    // Cast to the concrete TextBox control.
-                                    TextBoxActiveXControl txtBox = (TextBoxActiveXControl)activeX;
-                                    // Update the displayed text.
-                                    txtBox.Text = "Updated Text";
-                                    break;
+                                // Modify properties based on control type
+                                switch (activeX.Type)
+                                {
+                                    case ControlType.CommandButton:
+                                        var cmdBtn = (CommandButtonActiveXControl)activeX;
+                                        cmdBtn.Caption = "Updated Caption";
+                                        // IsEnabled is a native bool, use true/false
+                                        cmdBtn.IsEnabled = true;
+                                        break;
 
-                                case ControlType.CheckBox:
-                                    // Cast to the concrete CheckBox control.
-                                    CheckBoxActiveXControl chkBox = (CheckBoxActiveXControl)activeX;
-                                    // Set the checked state using the CheckValueType enum.
-                                    chkBox.Value = CheckValueType.Checked;
-                                    break;
+                                    case ControlType.TextBox:
+                                        var txtBox = (TextBoxActiveXControl)activeX;
+                                        txtBox.Text = "Updated Text";
+                                        txtBox.IsEnabled = true;
+                                        break;
 
-                                case ControlType.SpinButton:
-                                    // Cast to the concrete SpinButton control.
-                                    SpinButtonActiveXControl spinBtn = (SpinButtonActiveXControl)activeX;
-                                    // Set a new position/value.
-                                    spinBtn.Position = 5;
-                                    break;
+                                    case ControlType.Image:
+                                        var imgCtrl = (ImageActiveXControl)activeX;
+                                        // Assign image bytes to the Picture property
+                                        imgCtrl.Picture = File.ReadAllBytes(imagePath);
+                                        imgCtrl.IsEnabled = true;
+                                        break;
 
-                                // Additional control types can be handled here as needed.
-                                default:
-                                    // No modification for unsupported control types.
-                                    break;
+                                    // Handle other control types generically
+                                    default:
+                                        // Enable the control if the property exists
+                                        activeX.IsEnabled = true;
+                                        break;
+                                }
                             }
                         }
                     }
 
-                    sw.Stop();
-
-                    // Output the benchmark result for the current diagram.
-                    Console.WriteLine($"Processed '{Path.GetFileName(inputPath)}' in {sw.ElapsedMilliseconds} ms.");
-
-                    // Save the modified diagram to a new file to avoid overwriting the original.
-                    string outputPath = Path.Combine(
-                        Path.GetDirectoryName(inputPath) ?? string.Empty,
-                        Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Modified diagram saved to: {outputPath}");
+                    // No need to save the diagram for benchmarking purposes
                 }
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during loading or processing.
-                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file {diagramPath}: {ex.Message}");
+                continue;
             }
+
+            stopwatch.Stop();
+
+            // Output benchmark result for the current file
+            Console.WriteLine($"File: {Path.GetFileName(diagramPath)} - Retrieval & Modification Time: {stopwatch.ElapsedMilliseconds} ms");
         }
     }
 }

@@ -2,97 +2,75 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.ActiveXControls;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputVisioFilePath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path; if not supplied, create a default one.
-        string outputPath = args.Length > 1
-            ? args[1]
-            : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Processed_" + Path.GetFileName(inputPath));
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over each shape on the current page.
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked as deleted.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Process only shapes that contain an ActiveX control.
+                        // Check if the shape contains an ActiveX control
                         if (shape.ActiveXControl != null)
                         {
-                            // Output basic information about the shape and its control.
-                            Console.WriteLine($"Shape ID {shape.ID} contains an ActiveX control of type {shape.ActiveXControl.Type}.");
+                            // Output basic information about the shape and its ActiveX control
+                            Console.WriteLine($"Shape ID: {shape.ID}, NameU: {shape.NameU}");
 
-                            // Handle CommandButton controls.
-                            if (shape.ActiveXControl.Type == ControlType.CommandButton)
+                            // Determine the type of ActiveX control and perform type‑specific processing
+                            ControlType ctrlType = shape.ActiveXControl.Type;
+
+                            Console.WriteLine($"  ActiveX Control Type: {ctrlType}");
+
+                            // Example processing for a CommandButton control
+                            if (ctrlType == ControlType.CommandButton)
                             {
-                                // Cast to the concrete CommandButtonActiveXControl.
-                                CommandButtonActiveXControl commandButton = (CommandButtonActiveXControl)shape.ActiveXControl;
-                                // Modify properties of the command button.
-                                commandButton.Caption = "Processed";
-                                // Example: set width and height (these are double values).
-                                commandButton.Width = 2.0;
-                                commandButton.Height = 0.5;
-                                Console.WriteLine($"  -> Updated CommandButton caption to \"{commandButton.Caption}\".");
+                                // Cast to the specific control class
+                                CommandButtonActiveXControl button = (CommandButtonActiveXControl)shape.ActiveXControl;
+                                // Modify the caption property as a demonstration
+                                button.Caption = "Processed Button";
+                                Console.WriteLine($"  Updated Caption: {button.Caption}");
                             }
-                            // Handle CheckBox controls.
-                            else if (shape.ActiveXControl.Type == ControlType.CheckBox)
+                            // Example processing for an Image control
+                            else if (ctrlType == ControlType.Image)
                             {
-                                // Cast to the concrete CheckBoxActiveXControl.
-                                CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)shape.ActiveXControl;
-                                // Set the checkbox to checked.
-                                checkBox.Value = CheckValueType.Checked;
-                                Console.WriteLine("  -> Set CheckBox value to Checked.");
+                                ImageActiveXControl imgCtrl = (ImageActiveXControl)shape.ActiveXControl;
+                                // Example: assign a placeholder image byte array (empty in this demo)
+                                imgCtrl.Picture = new byte[0];
+                                Console.WriteLine("  Image control picture cleared.");
                             }
-                            // Handle Image controls.
-                            else if (shape.ActiveXControl.Type == ControlType.Image)
-                            {
-                                // Cast to the concrete ImageActiveXControl.
-                                ImageActiveXControl imageCtrl = (ImageActiveXControl)shape.ActiveXControl;
-                                // Assign a placeholder image (empty byte array) – replace with real image bytes as needed.
-                                imageCtrl.Picture = new byte[0];
-                                Console.WriteLine("  -> Assigned empty image to ImageActiveXControl.");
-                            }
-                            // Additional control‑type handling can be added here.
+                            // Add additional control type handling as needed
                         }
                     }
                 }
 
-                // Save the modified diagram to the output path.
+                // Optionally, save the modified diagram to a new file
+                string outputPath = "output.vsdx";
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to \"{outputPath}\".");
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

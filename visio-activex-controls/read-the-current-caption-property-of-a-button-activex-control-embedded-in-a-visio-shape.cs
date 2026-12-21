@@ -7,55 +7,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the Visio file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as a command‑line argument.");
-            return;
-        }
+        // Input Visio file containing the shape with a Button ActiveX control.
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(visioPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            bool buttonFound = false;
+            bool captionFound = false;
 
-            // Iterate through all pages and shapes to locate a CommandButton ActiveX control.
+            // Iterate through all pages.
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through all shapes on the page.
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Check if the shape contains an ActiveX control.
-                    if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CommandButton)
+                    // Skip deleted shapes.
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Ensure the shape contains an ActiveX control.
+                    if (shape.ActiveXControl == null)
+                        continue;
+
+                    // Check if the control is a CommandButton (Button).
+                    if (shape.ActiveXControl.Type == ControlType.CommandButton)
                     {
                         // Cast to the specific CommandButtonActiveXControl type.
                         CommandButtonActiveXControl button = (CommandButtonActiveXControl)shape.ActiveXControl;
 
-                        // Output the Caption property of the button.
-                        Console.WriteLine($"Shape ID {shape.ID} - Button Caption: \"{button.Caption}\"");
-                        buttonFound = true;
+                        // Retrieve the Caption property.
+                        string caption = button.Caption ?? string.Empty;
+
+                        Console.WriteLine($"Button Caption: {caption}");
+                        captionFound = true;
+                        // If only the first button is needed, break out of loops.
+                        break;
                     }
                 }
+
+                if (captionFound)
+                    break;
             }
 
-            if (!buttonFound)
+            if (!captionFound)
             {
-                Console.WriteLine("No CommandButton ActiveX control was found in the diagram.");
+                Console.WriteLine("No Button ActiveX control with a Caption was found in the diagram.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -7,110 +7,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: diagram file path and shape ID.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
-            return;
-        }
-
-        // Parse shape ID (long).
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Ensure there is at least one page and one shape
+            if (diagram.Pages.Count == 0)
             {
-                // Ensure the diagram contains at least one page.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
-                    return;
-                }
-
-                // Retrieve the first page (adjust as needed for specific pages).
-                Page page = diagram.Pages[0];
-
-                // Retrieve the shape by its unique ID.
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine($"Error: No shape found with ID {shapeId} on page 0.");
-                    return;
-                }
-
-                // Verify the shape contains an ActiveX control.
-                if (shape.ActiveXControl == null)
-                {
-                    Console.Error.WriteLine($"Info: Shape ID {shapeId} does not contain an ActiveX control.");
-                    return;
-                }
-
-                // Output the generic control type.
-                ControlType ctrlType = shape.ActiveXControl.Type;
-                Console.WriteLine($"Shape ID {shapeId} contains an ActiveX control of type: {ctrlType}");
-
-                // Process specific control types.
-                switch (ctrlType)
-                {
-                    case ControlType.CommandButton:
-                        // Cast to CommandButtonActiveXControl to access its properties.
-                        CommandButtonActiveXControl cmdBtn = (CommandButtonActiveXControl)shape.ActiveXControl;
-                        Console.WriteLine($"CommandButton Caption: {cmdBtn.Caption}");
-                        // Example modification (uncomment if needed):
-                        // cmdBtn.Caption = "New Caption";
-                        break;
-
-                    case ControlType.CheckBox:
-                        // Cast to CheckBoxActiveXControl.
-                        CheckBoxActiveXControl chkBox = (CheckBoxActiveXControl)shape.ActiveXControl;
-                        // The Value property indicates checked state (CheckValueType).
-                        CheckValueType chkValue = chkBox.Value;
-                        bool isChecked = chkValue == CheckValueType.Checked;
-                        Console.WriteLine($"CheckBox is {(isChecked ? "checked" : "unchecked")}");
-                        // Example toggle (uncomment if needed):
-                        // chkBox.Value = isChecked ? (CheckValueType)0 : CheckValueType.Checked;
-                        break;
-
-                    case ControlType.TextBox:
-                        // Cast to TextBoxActiveXControl.
-                        TextBoxActiveXControl txtBox = (TextBoxActiveXControl)shape.ActiveXControl;
-                        Console.WriteLine($"TextBox Text: {txtBox.Text}");
-                        // Example modification (uncomment if needed):
-                        // txtBox.Text = "Updated text";
-                        break;
-
-                    // Add handling for other control types as needed.
-                    default:
-                        Console.WriteLine("No specific handling implemented for this control type.");
-                        break;
-                }
-
-                // Optionally, save the diagram after any modifications.
-                // string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "output.vsdx");
-                // diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                // Console.WriteLine($"Diagram saved to '{outputPath}'.");
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
             }
+
+            Page firstPage = diagram.Pages[0];
+            if (firstPage.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the first page
+            Shape shape = firstPage.Shapes[0];
+
+            // Access the ActiveX control attached to the shape
+            ActiveXControl activeX = shape.ActiveXControl;
+            if (activeX == null)
+            {
+                Console.WriteLine("The selected shape does not contain an ActiveX control.");
+            }
+            else
+            {
+                // Output basic information about the control
+                Console.WriteLine($"ActiveX Control Type: {activeX.Type}");
+
+                // Example: if the control is a CommandButton, cast and modify its Caption
+                if (activeX.Type == ControlType.CommandButton)
+                {
+                    CommandButtonActiveXControl button = (CommandButtonActiveXControl)activeX;
+                    Console.WriteLine($"Original Caption: {button.Caption}");
+                    // Modify the caption
+                    button.Caption = "Updated Caption";
+                    Console.WriteLine($"Updated Caption: {button.Caption}");
+                }
+                // Additional processing for other control types can be added here
+            }
+
+            // Save the diagram (with any modifications) to the output file
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors.
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

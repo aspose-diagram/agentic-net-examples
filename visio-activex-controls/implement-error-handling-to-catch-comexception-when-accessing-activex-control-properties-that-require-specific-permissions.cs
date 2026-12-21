@@ -8,92 +8,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+        string imagePath = "image.png";
+
+        // Verify that required input files exist.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-
-        // Guard: ensure the input file exists
-        if (!File.Exists(diagramPath))
+        if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
 
-            bool controlModified = false;
-
-            // Iterate through all pages and shapes to find ActiveX controls
+            // Iterate through pages and shapes to find an Image ActiveX control.
             foreach (Page page in diagram.Pages)
             {
                 for (int i = 0; i < page.Shapes.Count; i++)
                 {
                     Shape shape = page.Shapes[i];
-
-                    // Check if the shape contains an ActiveX control
-                    if (shape.ActiveXControl != null)
+                    if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.Image)
                     {
+                        // Cast to the specific ImageActiveXControl type.
+                        ImageActiveXControl imgCtrl = (ImageActiveXControl)shape.ActiveXControl;
                         try
                         {
-                            // Determine the type of ActiveX control
-                            if (shape.ActiveXControl.Type == ControlType.CheckBox)
-                            {
-                                // Cast to the specific control class
-                                CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)shape.ActiveXControl;
-
-                                // Attempt to set the checkbox value.
-                                // This operation may require specific permissions and can throw COMException.
-                                checkBox.Value = CheckValueType.Checked;
-
-                                Console.WriteLine($"Checked CheckBox control on shape ID {shape.ID}.");
-                                controlModified = true;
-                            }
-                            else
-                            {
-                                Console.WriteLine($"Shape ID {shape.ID} contains ActiveX control of type {shape.ActiveXControl.Type}, no action taken.");
-                            }
+                            // Attempt to set the picture data; this may require specific permissions.
+                            imgCtrl.Picture = File.ReadAllBytes(imagePath);
                         }
                         catch (COMException comEx)
                         {
-                            // Handle permission-related COM exceptions
-                            Console.Error.WriteLine($"COMException accessing ActiveX control on shape ID {shape.ID}: {comEx.Message}");
+                            // Handle permission-related COM exceptions.
+                            Console.Error.WriteLine($"COMException while setting image for shape ID {shape.ID}: {comEx.Message}");
                         }
-                        catch (Exception ex)
-                        {
-                            // Handle any other unexpected errors for this shape
-                            Console.Error.WriteLine($"Error processing shape ID {shape.ID}: {ex.Message}");
-                        }
+                        // Assuming only one image control is needed; break after handling.
+                        break;
                     }
                 }
             }
 
-            // Save the modified diagram if any control was changed
-            if (controlModified)
-            {
-                string outputDir = Path.GetDirectoryName(diagramPath);
-                string outputFileName = Path.GetFileNameWithoutExtension(diagramPath) + "_modified.vsdx";
-                string outputPath = Path.Combine(outputDir, outputFileName);
-
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Modified diagram saved to: {outputPath}");
-            }
-            else
-            {
-                Console.WriteLine("No ActiveX controls were modified.");
-            }
+            // Save the modified diagram.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // General error handling for diagram loading/saving
-            Console.Error.WriteLine($"Failed to process diagram: {ex.Message}");
+            // Log any unexpected errors.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

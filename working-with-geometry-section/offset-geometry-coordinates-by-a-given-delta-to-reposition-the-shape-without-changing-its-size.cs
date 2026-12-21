@@ -6,39 +6,24 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: inputPath, outputPath, deltaX, deltaY
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisio> <outputVisio> <deltaX> <deltaY>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard for input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse delta values
-        if (!double.TryParse(args[2], out double deltaX))
-        {
-            Console.Error.WriteLine($"Invalid deltaX value: {args[2]}");
-            return;
-        }
-
-        if (!double.TryParse(args[3], out double deltaY))
-        {
-            Console.Error.WriteLine($"Invalid deltaY value: {args[3]}");
-            return;
-        }
+        // Offset values (in inches)
+        double deltaX = 1.0; // horizontal shift
+        double deltaY = 0.5; // vertical shift
 
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
@@ -47,24 +32,21 @@ class Program
                     // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Offset shape position using PinX and PinY (preserves size)
-                        shape.XForm.PinX.Value += deltaX; // changed: use XForm for position
-                        shape.XForm.PinY.Value += deltaY; // changed: use XForm for position
+                        // Move the shape by the specified delta (repositions without resizing)
+                        shape.Move(deltaX, deltaY);
 
                         // Refresh shape data to apply changes
                         shape.RefreshData();
                     }
                 }
 
-                // Save the modified diagram to the output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Geometry offset applied successfully.");
         }
         catch (Exception ex)
         {

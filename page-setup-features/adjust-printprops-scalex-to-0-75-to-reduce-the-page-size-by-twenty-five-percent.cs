@@ -7,54 +7,37 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page.
-            if (diagram.Pages.Count == 0)
+            // Iterate over each page and set the horizontal scaling factor to 75%
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Access the PrintProps through the PageSheet and assign the new scale value
+                page.PageSheet.PrintProps.ScaleX.Value = 0.75;
             }
 
-            // Access the first page explicitly typed as Page.
-            Page page = diagram.Pages[0];
-
-            // Adjust the horizontal print scaling factor to 75% (reduce size by 25%).
-            // ScaleX is a double wrapped in a Cell; assign via the .Value property.
-            page.PageSheet.PrintProps.ScaleX.Value = 0.75;
-
-            // Optionally, you could also adjust ScaleY if uniform scaling is desired.
-            // page.PageSheet.PrintProps.ScaleY.Value = 0.75;
-
-            // Save the modified diagram back to a Visio format.
+            // Save the modified diagram to the output file in VSDX format
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,59 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes.
+            // Iterate over all pages and shapes to set dashed line pattern
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Set the line pattern to dashed.
+                    // Apply dashed line style
                     shape.Line.LinePattern.Value = LinePatternValue.Dash;
                 }
             }
 
-            // Configure PDF save options.
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.SaveFormat = SaveFileFormat.Pdf;          // Explicitly set format tracker.
-            pdfOptions.ExportHiddenPage = false;                // Do not export hidden pages.
-            pdfOptions.HorizontalResolution = 300;              // High‑resolution raster images.
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+            // Optional: set resolution and JPEG quality for raster images in PDF
+            pdfOptions.HorizontalResolution = 300;
             pdfOptions.VerticalResolution = 300;
-            pdfOptions.JpegQuality = 100;                       // Maximum JPEG quality.
+            pdfOptions.JpegQuality = 100;
+            pdfOptions.ExportHiddenPage = false;
 
-            // Save the modified diagram as PDF.
+            // Save the modified diagram as PDF
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

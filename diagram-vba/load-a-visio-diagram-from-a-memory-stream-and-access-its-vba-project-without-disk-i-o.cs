@@ -7,43 +7,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file path (loaded into memory)
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the source file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Read the Visio file into a memory stream (no disk I/O after this point)
+            // Read the file into a byte array and create a memory stream
             byte[] fileBytes = File.ReadAllBytes(inputPath);
             using (MemoryStream memoryStream = new MemoryStream(fileBytes))
             {
-                // Load the diagram from the memory stream
+                // Load the diagram directly from the memory stream
                 using (Diagram diagram = new Diagram(memoryStream))
                 {
                     // Access the VBA project (read‑only)
                     VbaProject vbaProject = diagram.VbaProject;
 
-                    if (vbaProject == null)
-                    {
-                        Console.WriteLine("The diagram does not contain a VBA project.");
-                        return;
-                    }
-
                     // Output basic VBA project information
                     Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
                     Console.WriteLine($"Is Signed: {vbaProject.IsSigned}");
+                    Console.WriteLine($"Is Protected: {vbaProject.IsProtected}");
 
                     // List all VBA modules and their code
                     Console.WriteLine("VBA Modules:");
@@ -51,16 +40,15 @@ class Program
                     {
                         Console.WriteLine($"- Module Name: {module.Name}");
                         Console.WriteLine("  Code:");
-                        Console.WriteLine(module.Codes ?? string.Empty);
-                        Console.WriteLine(new string('-', 40));
+                        Console.WriteLine(module.Codes);
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

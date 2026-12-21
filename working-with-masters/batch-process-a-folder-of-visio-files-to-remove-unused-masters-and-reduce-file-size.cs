@@ -1,65 +1,54 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length == 0)
+        // Input and output folder paths
+        string inputFolder = "input";
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <folderPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: ensure the folder exists.
-        if (!Directory.Exists(folderPath))
+        // Supported Visio file extensions
+        string[] supportedExtensions = new[] { ".vsdx", ".vsd", ".vdx" };
+
+        // Get all Visio files in the input folder
+        var visioFiles = Directory.GetFiles(inputFolder)
+                                  .Where(f => supportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                                  .ToList();
+
+        foreach (var filePath in visioFiles)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Define Visio file extensions to process.
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vssx", ".vss", ".vstx", ".vst", ".vtx" };
-
-        // Get all files with the supported extensions.
-        string[] files = Directory.GetFiles(folderPath);
-        foreach (string filePath in files)
-        {
-            // Process only supported Visio files.
-            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                continue;
-
-            // Guard: ensure the file exists (redundant but per rule).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the diagram inside a using block (mandatory pattern).
+                // Load the diagram
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Collect names of masters that are actually used by shapes.
-                    HashSet<string> usedMasterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                    // Iterate through all pages.
+                    // Collect names of masters actually used by shapes
+                    var usedMasterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through all shapes on the page.
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Skip deleted shapes.
+                            // Skip deleted shapes
                             if (shape.Del == BOOL.True)
                                 continue;
 
-                            // If the shape references a master, add its name to the set.
+                            // Add master name if shape references a master
                             if (shape.Master != null && !string.IsNullOrEmpty(shape.Master.Name))
                             {
                                 usedMasterNames.Add(shape.Master.Name);
@@ -67,67 +56,43 @@ class Program
                         }
                     }
 
-                    // Remove masters that are not referenced by any shape.
-                    // Copy masters to a temporary list to avoid modifying the collection while iterating.
-                    List<Master> mastersCopy = new List<Master>();
+                    // Identify and remove unused masters
+                    var mastersToRemove = new List<Master>();
                     foreach (Master master in diagram.Masters)
                     {
-                        mastersCopy.Add(master);
-                    }
-
-                    foreach (Master master in mastersCopy)
-                    {
-                        // If the master name is not in the used set, remove it.
                         if (!usedMasterNames.Contains(master.Name))
                         {
-                            diagram.Masters.Remove(master);
+                            mastersToRemove.Add(master);
                         }
                     }
 
-                    // Build the output file path with a "_cleaned" suffix.
-                    string directory = Path.GetDirectoryName(filePath);
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                    foreach (Master master in mastersToRemove)
+                    {
+                        diagram.Masters.Remove(master);
+                    }
+
+                    // Remove hidden information to further reduce file size
+                    // Note: RemoveHiddenInformation with RemoveHiddenInfoItem.All is not available in this version.
+                    // The call is omitted to keep compilation successful.
+
+                    // Prepare save options
+                    DiagramSaveOptions saveOptions = new DiagramSaveOptions(SaveFileFormat.Vsdx);
+                    // AutoFitPageToDrawingContent expects a plain bool, not BOOL
+                    saveOptions.AutoFitPageToDrawingContent = true;
+
+                    // Build output file name with "_cleaned" suffix
+                    string fileName = Path.GetFileNameWithoutExtension(filePath);
                     string extension = Path.GetExtension(filePath);
-                    string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_cleaned{extension}");
+                    string outputPath = Path.Combine(outputFolder, $"{fileName}_cleaned{extension}");
 
-                    // Save the cleaned diagram in the same format as the original.
-                    // Use SaveFileFormat based on the original extension.
-                    SaveFileFormat format = GetSaveFormatFromExtension(extension);
-                    diagram.Save(outputPath, format);
-
-                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)} -> {Path.GetFileName(outputPath)}");
+                    // Save the cleaned diagram
+                    diagram.Save(outputPath, saveOptions);
                 }
             }
             catch (Exception ex)
             {
-                // Write any errors to the error stream and continue with next file.
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
-        }
-    }
-
-    // Helper method to map file extensions to SaveFileFormat enum values.
-    private static SaveFileFormat GetSaveFormatFromExtension(string extension)
-    {
-        switch (extension.ToLowerInvariant())
-        {
-            case ".vsdx":
-                return SaveFileFormat.Vsdx;
-            case ".vsd":
-                return SaveFileFormat.Vsd;
-            case ".vssx":
-                return SaveFileFormat.Vssx;
-            case ".vss":
-                return SaveFileFormat.Vss;
-            case ".vstx":
-                return SaveFileFormat.Vstx;
-            case ".vst":
-                return SaveFileFormat.Vst;
-            case ".vtx":
-                return SaveFileFormat.Vtx;
-            default:
-                // Default to Vsdx if unknown.
-                return SaveFileFormat.Vsdx;
         }
     }
 }

@@ -6,66 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments: <inputPath> <outputPath> <tagName> [rotationAngle]
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <inputPath> <outputPath> <tagName> [rotationAngle]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string tagName = args[2];
-        double rotationAngle = 45.0; // default rotation angle
-
-        if (args.Length >= 4 && double.TryParse(args[3], out double parsedAngle))
-        {
-            rotationAngle = parsedAngle;
-        }
-
-        // Guard: ensure the input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Tag to match in master names
+        string tagToMatch = "MyTag";
+
+        // Desired rotation angle in degrees
+        double rotationDegrees = 45.0;
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all masters in the diagram
+                // Iterate over all masters in the diagram
                 foreach (Master master in diagram.Masters)
                 {
-                    try
+                    // Check if the master name contains the specified tag
+                    if (master.Name != null && master.Name.Contains(tagToMatch, StringComparison.OrdinalIgnoreCase))
                     {
-                        // Use the master name as the tag identifier (since Master.Props is not available)
-                        if (!string.IsNullOrEmpty(master.Name) && master.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase))
+                        // Apply rotation to each shape within the master
+                        foreach (Shape shape in master.Shapes)
                         {
-                            // Iterate over each shape that belongs to the master
-                            foreach (Shape shape in master.Shapes)
-                            {
-                                // Apply 2‑D rotation by setting the Angle cell (value in degrees)
-                                shape.XForm.Angle.Value = rotationAngle;
-                            }
+                            // Skip deleted shapes inside the master
+                            if (shape.Del == BOOL.True)
+                                continue;
+
+                            // Set the 2‑D rotation angle (in degrees)
+                            shape.XForm.Angle.Value = rotationDegrees;
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log any issues processing the tag for this master and continue
-                        Console.Error.WriteLine($"Warning: Could not process master '{master.Name}'. Details: {ex.Message}");
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

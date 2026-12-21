@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Styled_" + Path.GetFileName(inputPath));
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -34,25 +28,28 @@ class Program
                 // Iterate over each shape within the master
                 foreach (Shape shape in master.Shapes)
                 {
-                    // Apply a solid fill color (light blue) to the shape
-                    shape.Fill.FillPattern.Value = 1; // Solid fill
-                    shape.Fill.FillForegnd.Value = "#ADD8E6"; // Light blue foreground
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                    // Apply a simple drop shadow
-                    shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple; // Drop shadow type
-                    shape.Fill.ShdwForegnd.Value = "#000000"; // Shadow color (black)
-                    shape.Fill.ShdwForegndTrans.Value = 0.3; // 30% shadow transparency
+                    // Apply solid fill color (example: red)
+                    shape.Fill.FillForegnd.Value = "#FF0000";
+                    shape.Fill.FillPattern.Value = 1; // Solid fill
+
+                    // Apply simple shadow effect
+                    shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;
+                    shape.Fill.ShdwForegnd.Value = "#000000";          // Shadow color (black)
+                    shape.Fill.ShdwForegndTrans.Value = 0.3;          // 30% transparency
                 }
             }
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

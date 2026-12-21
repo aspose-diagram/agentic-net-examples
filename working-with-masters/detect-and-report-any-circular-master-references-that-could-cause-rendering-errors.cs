@@ -7,124 +7,122 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
-
+        Diagram diagram;
         try
         {
             // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
 
-            // Build a graph of master references: master name -> list of referenced master names
-            var masterGraph = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        // Build adjacency list: master -> masters referenced by shapes inside it
+        var adjacency = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
-            // Populate graph nodes
+        try
+        {
             foreach (Master master in diagram.Masters)
             {
-                // Ensure entry exists even if there are no outgoing edges
-                if (!masterGraph.ContainsKey(master.Name))
-                    masterGraph[master.Name] = new List<string>();
+                string masterName = master.Name;
+                if (!adjacency.ContainsKey(masterName))
+                    adjacency[masterName] = new List<string>();
 
-                // Examine each shape inside the master for references to other masters
+                // Examine each shape within the master
                 foreach (Shape shape in master.Shapes)
                 {
-                    // Some shapes may reference another master via the Master property
-                    // Guard against null (shape may be a primitive shape without a master)
-                    if (shape.Master != null && !string.IsNullOrEmpty(shape.Master.Name))
+                    // Skip logically deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // If the shape itself uses another master, record the reference
+                    if (shape.Master != null)
                     {
-                        string targetMasterName = shape.Master.Name;
-
-                        // Add edge from current master to the referenced master
-                        if (!masterGraph[master.Name].Contains(targetMasterName))
-                            masterGraph[master.Name].Add(targetMasterName);
+                        string referencedMasterName = shape.Master.Name;
+                        // Avoid adding duplicate edges
+                        if (!adjacency[masterName].Contains(referencedMasterName))
+                            adjacency[masterName].Add(referencedMasterName);
                     }
-                }
-            }
-
-            // Detect cycles using depth‑first search
-            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var recursionStack = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var cycles = new List<List<string>>();
-
-            foreach (var node in masterGraph.Keys)
-            {
-                if (!visited.Contains(node))
-                {
-                    DetectCyclesDFS(node, masterGraph, visited, recursionStack, new List<string>(), cycles);
-                }
-            }
-
-            // Report results
-            if (cycles.Count == 0)
-            {
-                Console.WriteLine("No circular master references found.");
-            }
-            else
-            {
-                Console.WriteLine("Circular master references detected:");
-                int count = 1;
-                foreach (var cycle in cycles)
-                {
-                    Console.WriteLine($"{count}: {string.Join(" -> ", cycle)} -> {cycle[0]}");
-                    count++;
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error while building master reference graph: {ex.Message}");
+            return;
         }
-    }
 
-    // Recursive DFS helper to find cycles
-    private static void DetectCyclesDFS(
-        string current,
-        Dictionary<string, List<string>> graph,
-        HashSet<string> visited,
-        HashSet<string> recursionStack,
-        List<string> path,
-        List<List<string>> cycles)
-    {
-        visited.Add(current);
-        recursionStack.Add(current);
-        path.Add(current);
+        // Detect cycles using depth‑first search
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var recursionStack = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cycles = new List<List<string>>();
 
-        if (graph.TryGetValue(current, out List<string> neighbours))
+        void Dfs(string node, List<string> path)
         {
-            foreach (var neighbour in neighbours)
+            visited.Add(node);
+            recursionStack.Add(node);
+            path.Add(node);
+
+            if (adjacency.TryGetValue(node, out var neighbours))
             {
-                if (!visited.Contains(neighbour))
+                foreach (var neighbour in neighbours)
                 {
-                    DetectCyclesDFS(neighbour, graph, visited, recursionStack, path, cycles);
-                }
-                else if (recursionStack.Contains(neighbour))
-                {
-                    // Cycle detected – extract the cycle path
-                    int startIndex = path.IndexOf(neighbour);
-                    if (startIndex >= 0)
+                    if (!visited.Contains(neighbour))
                     {
-                        var cycle = path.GetRange(startIndex, path.Count - startIndex);
-                        cycles.Add(cycle);
+                        Dfs(neighbour, path);
+                    }
+                    else if (recursionStack.Contains(neighbour))
+                    {
+                        // Cycle detected – extract the cycle path
+                        int startIndex = path.IndexOf(neighbour);
+                        if (startIndex >= 0)
+                        {
+                            var cycle = path.GetRange(startIndex, path.Count - startIndex);
+                            cycles.Add(cycle);
+                        }
                     }
                 }
             }
+
+            recursionStack.Remove(node);
+            path.RemoveAt(path.Count - 1);
         }
 
-        // Backtrack
-        recursionStack.Remove(current);
-        path.RemoveAt(path.Count - 1);
+        // Run DFS from each master
+        foreach (var masterName in adjacency.Keys)
+        {
+            if (!visited.Contains(masterName))
+            {
+                Dfs(masterName, new List<string>());
+            }
+        }
+
+        // Report results
+        if (cycles.Count == 0)
+        {
+            Console.WriteLine("No circular master references detected.");
+        }
+        else
+        {
+            Console.WriteLine("Circular master references found:");
+            int count = 1;
+            foreach (var cycle in cycles)
+            {
+                Console.WriteLine($"{count}: {string.Join(" -> ", cycle)} -> {cycle[0]}");
+                count++;
+            }
+        }
     }
 }

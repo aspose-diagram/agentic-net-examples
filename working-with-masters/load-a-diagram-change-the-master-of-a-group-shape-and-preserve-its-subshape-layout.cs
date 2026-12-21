@@ -1,23 +1,17 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, new master name, output diagram path.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputPath> <newMasterName> <outputPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string newMasterName = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,17 +20,24 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the active page.
-                Page page = diagram.ActivePage;
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.Error.WriteLine("Diagram contains no pages.");
+                    return;
+                }
 
-                // Find the first group shape on the page.
+                // Work with the first page
+                Page page = diagram.Pages[0];
+
+                // Find the first group shape on the page
                 Shape? groupShape = null;
                 foreach (Shape shape in page.Shapes)
                 {
-                    // A group shape can be identified by its Type being Group.
+                    // A group shape has Type == TypeValue.Group
                     if (shape.Type == TypeValue.Group)
                     {
                         groupShape = shape;
@@ -46,11 +47,25 @@ class Program
 
                 if (groupShape == null)
                 {
-                    Console.Error.WriteLine("No group shape found in the diagram.");
+                    Console.Error.WriteLine("No group shape found on the first page.");
                     return;
                 }
 
-                // Verify that the requested master exists in the diagram's masters collection.
+                // Record the original group's position
+                double originalPinX = groupShape.XForm.PinX.Value;
+                double originalPinY = groupShape.XForm.PinY.Value;
+
+                // Collect child shapes of the group
+                List<Shape> childShapes = new List<Shape>();
+                foreach (Shape child in groupShape.Shapes)
+                {
+                    childShapes.Add(child);
+                }
+
+                // Define the new master name to apply to the group
+                string newMasterName = "Rectangle";
+
+                // Retrieve the master from the diagram's masters collection
                 Master? newMaster = diagram.Masters.GetMasterByName(newMasterName);
                 if (newMaster == null)
                 {
@@ -58,18 +73,25 @@ class Program
                     return;
                 }
 
-                // Change the master of the group shape.
-                // This operation preserves the layout of sub‑shapes automatically.
-                groupShape.Master = newMaster;
+                // Mark the original group shape for deletion (children remain)
+                groupShape.Del = BOOL.True;
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Create a new group with the same child shapes
+                Shape newGroup = page.Shapes.Group(childShapes.ToArray());
+
+                // Assign the new master to the newly created group
+                newGroup.Master = newMaster;
+
+                // Restore the original group's position to preserve layout
+                newGroup.XForm.PinX.Value = originalPinX;
+                newGroup.XForm.PinY.Value = originalPinY;
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

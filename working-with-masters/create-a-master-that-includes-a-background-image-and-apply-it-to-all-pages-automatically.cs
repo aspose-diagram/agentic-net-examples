@@ -7,98 +7,98 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input Visio file and background image file paths
+        string inputPath = "input.vsdx";
+        string imagePath = "background.png";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <backgroundImagePath> <outputVisioPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string inputVisioPath = args[0];
-        string backgroundImagePath = args[1];
-        string outputVisioPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(inputVisioPath))
+        if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Input Visio file not found: {inputVisioPath}");
-            return;
-        }
-        if (!File.Exists(backgroundImagePath))
-        {
-            Console.Error.WriteLine($"Background image file not found: {backgroundImagePath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputVisioPath))
+            // Load the source diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // 1. Create a new master that will hold the background image.
-                // ------------------------------------------------------------
-                Master bgMaster = new Master();
+                // Read image bytes
+                byte[] imageBytes = File.ReadAllBytes(imagePath);
 
-                // Assign a unique ID and name for the master.
+                // Create a new master to hold the background image
+                Master bgMaster = new Master();
                 bgMaster.ID = diagram.Masters.Count + 1;
                 bgMaster.Name = "BackgroundMaster";
                 bgMaster.UniqueID = Guid.NewGuid();
                 bgMaster.BaseID = Guid.NewGuid();
                 bgMaster.Hidden = BOOL.False;
+                bgMaster.MatchByName = BOOL.True;
+                bgMaster.IconUpdate = BOOL.True;
 
-                // Create a shape that contains the image as foreign data.
-                Shape imgShape = new Shape();
-                imgShape.Type = TypeValue.Foreign;                     // Mark as foreign (image) shape.
-                imgShape.ForeignData.ForeignType = ForeignType.Bitmap; // Specify bitmap image type.
-                imgShape.ForeignData.Value = File.ReadAllBytes(backgroundImagePath); // Embed image bytes.
+                // Create a shape inside the master that contains the image
+                Shape masterShape = new Shape();
+                masterShape.Type = TypeValue.Foreign;
+                masterShape.ForeignData.ForeignType = ForeignType.Bitmap;
+                masterShape.ForeignData.CompressionType = CompressionType.PNG;
+                masterShape.ForeignData.Value = imageBytes;
 
-                // Set placeholder geometry; actual size will be defined when the shape is placed on a page.
-                imgShape.XForm.Width.Value = 1.0;
-                imgShape.XForm.Height.Value = 1.0;
-                imgShape.XForm.PinX.Value = 0.0;
-                imgShape.XForm.PinY.Value = 0.0;
+                // The shape size will be set later per page, but assign a default size
+                masterShape.XForm.Width.Value = 1.0;
+                masterShape.XForm.Height.Value = 1.0;
+                masterShape.XForm.PinX.Value = 0.5;
+                masterShape.XForm.PinY.Value = 0.5;
 
-                // Add the image shape to the master.
-                bgMaster.Shapes.Add(imgShape);
+                // Add the shape to the master
+                bgMaster.Shapes.Add(masterShape);
 
-                // Add the master to the diagram's master collection.
+                // Add the master to the diagram
                 diagram.Masters.Add(bgMaster);
 
-                // ------------------------------------------------------------
-                // 2. Apply the background master to every page.
-                // ------------------------------------------------------------
-                foreach (Page page in diagram.Pages)
+                // Iterate through all pages and place the background master shape
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Retrieve page dimensions (in inches).
+                    Page page = diagram.Pages[i];
+
+                    // Retrieve page dimensions (in inches)
                     double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Center coordinates for the shape.
+                    // Center position for the shape
                     double pinX = pageWidth / 2.0;
                     double pinY = pageHeight / 2.0;
 
-                    // Add the master shape to the page with the page size.
-                    long shapeId = page.AddShape(pinX, pinY, pageWidth, pageHeight, bgMaster.Name, false); // isCalculate expects bool
+                    // Add the background shape using the master
+                    long shapeId = diagram.AddShape(pinX, pinY, bgMaster.Name, i);
 
-                    // Retrieve the newly added shape to adjust its properties.
+                    // Retrieve the shape instance to adjust its size and ordering
                     Shape bgShape = page.Shapes.GetShape(shapeId);
-                    bgShape.SendToBack();                                 // Ensure it is behind other content.
-                    bgShape.Protection.LockSelect.Value = BOOL.True;     // Make the background non‑selectable.
+                    bgShape.XForm.Width.Value = pageWidth;
+                    bgShape.XForm.Height.Value = pageHeight;
+                    bgShape.XForm.PinX.Value = pinX;
+                    bgShape.XForm.PinY.Value = pinY;
+
+                    // Send the shape to back so it appears as a page background
+                    bgShape.SendToBack();
+
+                    // Lock the shape to prevent selection
+                    bgShape.Protection.LockSelect.Value = BOOL.True;
                 }
 
-                // ------------------------------------------------------------
-                // 3. Save the modified diagram.
-                // ------------------------------------------------------------
-                diagram.Save(outputVisioPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram with the background applied to all pages
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Background master applied to all pages successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

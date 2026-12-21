@@ -1,26 +1,20 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input diagram, output diagram, source master name, target master name
-        if (args.Length != 4)
-        {
-            Console.Error.WriteLine("Usage: <input.vsdx> <output.vsdx> <sourceMasterName> <targetMasterName>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string sourceMasterName = args[2];
-        string targetMasterName = args[3];
+        // Names of the masters to replace
+        string sourceMasterName = "OldMaster";
+        string targetMasterName = "NewMaster";
 
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -32,34 +26,30 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Verify that both source and target masters exist in the diagram
+            // Ensure both source and target masters exist
             if (!diagram.Masters.IsExist(sourceMasterName))
             {
-                Console.Error.WriteLine($"Source master \"{sourceMasterName}\" does not exist in the diagram.");
+                Console.Error.WriteLine($"Source master not found: {sourceMasterName}");
                 return;
             }
-
             if (!diagram.Masters.IsExist(targetMasterName))
             {
-                Console.Error.WriteLine($"Target master \"{targetMasterName}\" does not exist in the diagram.");
+                Console.Error.WriteLine($"Target master not found: {targetMasterName}");
                 return;
             }
 
-            // Iterate through each page and replace shapes that use the source master
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Map old shape IDs to newly created shape IDs for connection updates
-                Dictionary<long, long> shapeIdMap = new Dictionary<long, long>();
-
-                // Collect shapes to replace to avoid modifying the collection while iterating
-                List<Shape> shapesToReplace = new List<Shape>();
+                // Collect shapes that use the source master
+                var shapesToReplace = new System.Collections.Generic.List<Shape>();
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has an associated master and matches the source master name
+                    // Identify shapes using the source master
                     if (shape.Master != null && shape.Master.Name == sourceMasterName)
                     {
                         shapesToReplace.Add(shape);
@@ -69,63 +59,52 @@ class Program
                 // Replace each identified shape
                 foreach (Shape oldShape in shapesToReplace)
                 {
-                    // Preserve geometry of the old shape
+                    long oldId = oldShape.ID;
+
+                    // Preserve geometry
                     double pinX = oldShape.XForm.PinX.Value;
                     double pinY = oldShape.XForm.PinY.Value;
                     double width = oldShape.XForm.Width.Value;
                     double height = oldShape.XForm.Height.Value;
 
-                    // Add a new shape using the target master at the same position and size
-                    long newShapeIdLong = page.AddShape(pinX, pinY, width, height, targetMasterName);
-                    // GetShape expects an int ID, so cast safely
-                    int newShapeId = (int)newShapeIdLong;
-                    Shape newShape = page.Shapes.GetShape(newShapeId);
+                    // Add new shape based on the target master
+                    long newId = page.AddShape(pinX, pinY, width, height, targetMasterName);
+                    Shape newShape = page.Shapes.GetShape(newId);
 
-                    // Copy text content from the old shape to the new shape
-                    if (oldShape.Text != null && oldShape.Text.Value != null)
+                    // Copy text runs from the old shape to the new shape
+                    if (oldShape.Text != null && oldShape.Text.Value != null && oldShape.Text.Value.Count > 0)
                     {
-                        // Clear existing text runs
                         newShape.Text.Value.Clear();
-                        // Add each text run from the old shape
-                        foreach (var txt in oldShape.Text.Value)
+                        foreach (var item in oldShape.Text.Value)
                         {
-                            if (txt is Txt t)
+                            if (item is Txt txt)
                             {
-                                newShape.Text.Value.Add(new Txt(t.Text));
+                                // Create a new Txt instance with the same text content
+                                newShape.Text.Value.Add(new Txt(txt.Text));
                             }
                         }
                     }
 
-                    // Record the ID mapping for later connection updates
-                    shapeIdMap[oldShape.ID] = newShapeIdLong;
-
-                    // Remove the old shape from the page
-                    // Fixed: Remove expects a Shape object, not an ID
-                    page.Shapes.Remove(oldShape);
-                }
-
-                // Update connections to point to the new shape IDs
-                foreach (Connect conn in page.Connects)
-                {
-                    if (shapeIdMap.TryGetValue(conn.FromSheet, out long newFrom))
+                    // Update all connections that referenced the old shape
+                    foreach (Connect conn in page.Connects)
                     {
-                        conn.FromSheet = newFrom;
+                        if (conn.FromSheet == oldId)
+                            conn.FromSheet = newId;
+                        if (conn.ToSheet == oldId)
+                            conn.ToSheet = newId;
                     }
 
-                    if (shapeIdMap.TryGetValue(conn.ToSheet, out long newTo))
-                    {
-                        conn.ToSheet = newTo;
-                    }
+                    // Mark the old shape as deleted
+                    oldShape.Del = BOOL.True;
                 }
             }
 
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

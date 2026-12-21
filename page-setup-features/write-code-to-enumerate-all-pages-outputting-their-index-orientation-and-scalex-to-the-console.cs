@@ -6,63 +6,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram
-                for (int i = 0; i < diagram.Pages.Count; i++)
-                {
-                    Page page = diagram.Pages[i];
+                int pageIndex = 0;
 
+                // Iterate through all pages in the diagram
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
+                {
                     // Retrieve orientation from PrintProps
-                    string orientationStr = "Unknown";
-                    try
-                    {
-                        var orientation = page.PageSheet.PrintProps.PrintPageOrientation.Value;
-                        orientationStr = orientation.ToString();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Unable to read orientation for page {i}: {ex.Message}");
-                    }
+                    var orientationValue = page.PageSheet.PrintProps.PrintPageOrientation.Value;
+                    string orientation = orientationValue.ToString();
 
                     // Retrieve ScaleX from PrintProps
-                    double scaleX = 0;
-                    try
-                    {
-                        scaleX = page.PageSheet.PrintProps.ScaleX.Value;
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Unable to read ScaleX for page {i}: {ex.Message}");
-                    }
+                    double scaleX = page.PageSheet.PrintProps.ScaleX.Value;
 
-                    // Output the page information
-                    Console.WriteLine($"Page Index: {i}, Orientation: {orientationStr}, ScaleX: {scaleX}");
+                    // Output page information to the console
+                    Console.WriteLine($"Page Index: {pageIndex}, Orientation: {orientation}, ScaleX: {scaleX}");
+
+                    pageIndex++;
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

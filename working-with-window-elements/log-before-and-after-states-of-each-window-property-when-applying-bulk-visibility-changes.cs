@@ -1,24 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputVisioFilePath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
-                                                                     Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,65 +19,52 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one window; add a default one if none exist
-            if (diagram.Windows.Count == 0)
-            {
-                Window newWindow = new Window
-                {
-                    // Set a reasonable default size and state
-                    WindowWidth = 1100,
-                    WindowHeight = 700,
-                    WindowState = (WindowStateValue)0 // Normal state (cast from 0)
-                };
-                diagram.Windows.Add(newWindow);
-            }
-
-            // Iterate over each window and log before/after states
+            // Iterate over each window in the diagram
             foreach (Window window in diagram.Windows)
             {
-                // Log before changes
+                // Capture before states
+                BOOL showGridBefore = window.ShowGrid;
+                BOOL showGuidesBefore = window.ShowGuides;
+                BOOL showRulersBefore = window.ShowRulers;
+                BOOL showPageBreaksBefore = window.ShowPageBreaks;
+                BOOL dynamicGridEnabledBefore = window.DynamicGridEnabled;
+                BOOL showConnectionPointsBefore = window.ShowConnectionPoints;
+
+                // Apply bulk visibility changes (set all to TRUE)
+                window.ShowGrid = BOOL.True;
+                window.ShowGuides = BOOL.True;
+                window.ShowRulers = BOOL.True;
+                window.ShowPageBreaks = BOOL.True;
+                window.DynamicGridEnabled = BOOL.True;
+                window.ShowConnectionPoints = BOOL.True;
+
+                // Capture after states
+                BOOL showGridAfter = window.ShowGrid;
+                BOOL showGuidesAfter = window.ShowGuides;
+                BOOL showRulersAfter = window.ShowRulers;
+                BOOL showPageBreaksAfter = window.ShowPageBreaks;
+                BOOL dynamicGridEnabledAfter = window.DynamicGridEnabled;
+                BOOL showConnectionPointsAfter = window.ShowConnectionPoints;
+
+                // Log before and after states
                 Console.WriteLine($"Window ID: {window.ID}");
-                Console.WriteLine("Before Change:");
-                LogWindowProperties(window);
-
-                // Apply bulk visibility changes (hide all UI aids)
-                window.ShowGrid = BOOL.False;
-                window.ShowGuides = BOOL.False;
-                window.ShowRulers = BOOL.False;
-                window.ShowPageBreaks = BOOL.False;
-                window.DynamicGridEnabled = BOOL.False;
-                window.ShowConnectionPoints = BOOL.False;
-
-                // Log after changes
-                Console.WriteLine("After Change:");
-                LogWindowProperties(window);
-                Console.WriteLine(new string('-', 40));
+                Console.WriteLine($"  ShowGrid:    Before = {showGridBefore}, After = {showGridAfter}");
+                Console.WriteLine($"  ShowGuides: Before = {showGuidesBefore}, After = {showGuidesAfter}");
+                Console.WriteLine($"  ShowRulers: Before = {showRulersBefore}, After = {showRulersAfter}");
+                Console.WriteLine($"  ShowPageBreaks: Before = {showPageBreaksBefore}, After = {showPageBreaksAfter}");
+                Console.WriteLine($"  DynamicGridEnabled: Before = {dynamicGridEnabledBefore}, After = {dynamicGridEnabledAfter}");
+                Console.WriteLine($"  ShowConnectionPoints: Before = {showConnectionPointsBefore}, After = {showConnectionPointsAfter}");
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Helper method to log relevant window properties
-    private static void LogWindowProperties(Window window)
-    {
-        Console.WriteLine($"  ShowGrid: {(window.ShowGrid == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  ShowGuides: {(window.ShowGuides == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  ShowRulers: {(window.ShowRulers == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  ShowPageBreaks: {(window.ShowPageBreaks == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  DynamicGridEnabled: {(window.DynamicGridEnabled == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  ShowConnectionPoints: {(window.ShowConnectionPoints == BOOL.True ? "True" : "False")}");
-        Console.WriteLine($"  WindowState: {window.WindowState}");
-        Console.WriteLine($"  WindowWidth: {window.WindowWidth}");
-        Console.WriteLine($"  WindowHeight: {window.WindowHeight}");
     }
 }

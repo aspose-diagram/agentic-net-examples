@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.Json;
 using Aspose.Diagram;
 using Aspose.Diagram.ActiveXControls;
@@ -11,112 +12,84 @@ class Program
     {
         // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         // Output JSON file path
-        string outputPath = "activex_controls.json";
+        string outputPath = "output.json";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // List to hold serialized control information
-            List<ActiveXControlInfo> controlsInfo = new List<ActiveXControlInfo>();
+            // List to hold serialized control data
+            List<Dictionary<string, object>> controlsData = new List<Dictionary<string, object>>();
 
             // Iterate through all pages and shapes to find ActiveX controls
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
                     // Check if the shape contains an ActiveX control
                     if (shape.ActiveXControl != null)
                     {
-                        // Base information common to all controls
-                        var baseInfo = new ActiveXControlInfo
+                        var control = shape.ActiveXControl;
+                        var controlInfo = new Dictionary<string, object>();
+
+                        // Store the control type
+                        controlInfo["ControlType"] = control.Type.ToString();
+
+                        // Use reflection to read all readable properties of the specific control
+                        PropertyInfo[] properties = control.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                        foreach (PropertyInfo prop in properties)
                         {
-                            ShapeId = shape.ID,
-                            ControlType = shape.ActiveXControl.Type.ToString(),
-                            Width = shape.ActiveXControl.Width,
-                            Height = shape.ActiveXControl.Height
-                        };
+                            // Skip the Type property (already captured) and indexers
+                            if (!prop.CanRead || prop.GetIndexParameters().Length > 0)
+                                continue;
 
-                        // Retrieve type‑specific properties
-                        switch (shape.ActiveXControl.Type)
-                        {
-                            case ControlType.CommandButton:
-                                var cmdBtn = (CommandButtonActiveXControl)shape.ActiveXControl;
-                                baseInfo.Caption = cmdBtn.Caption;
-                                break;
-
-                            case ControlType.TextBox:
-                                var txtBox = (TextBoxActiveXControl)shape.ActiveXControl;
-                                baseInfo.Text = txtBox.Text;
-                                break;
-
-                            case ControlType.CheckBox:
-                                var chkBox = (CheckBoxActiveXControl)shape.ActiveXControl;
-                                // Checked state is represented by CheckValueType.Checked or 0 for unchecked
-                                baseInfo.IsChecked = chkBox.Value == CheckValueType.Checked;
-                                break;
-
-                            case ControlType.Image:
-                                var imgCtrl = (ImageActiveXControl)shape.ActiveXControl;
-                                // Image data is stored as a byte array; we capture its size
-                                baseInfo.ImageSizeBytes = imgCtrl.Picture?.Length ?? 0;
-                                break;
-
-                            case ControlType.SpinButton:
-                                var spinBtn = (SpinButtonActiveXControl)shape.ActiveXControl;
-                                baseInfo.Position = spinBtn.Position;
-                                break;
-
-                            // Add other control types as needed
-                            default:
-                                // For unsupported types, no additional properties are captured
-                                break;
+                            try
+                            {
+                                object value = prop.GetValue(control);
+                                if (value is byte[] bytes)
+                                {
+                                    // Convert binary data to Base64 string for JSON
+                                    controlInfo[prop.Name] = Convert.ToBase64String(bytes);
+                                }
+                                else
+                                {
+                                    controlInfo[prop.Name] = value;
+                                }
+                            }
+                            catch
+                            {
+                                // Ignore any property that throws during get
+                            }
                         }
 
-                        controlsInfo.Add(baseInfo);
+                        controlsData.Add(controlInfo);
                     }
                 }
             }
 
-            // Serialize the collected information to JSON
+            // Serialize the collected control data to JSON
             var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(controlsInfo, jsonOptions);
+            string json = JsonSerializer.Serialize(controlsData, jsonOptions);
+
+            // Write JSON to output file
             File.WriteAllText(outputPath, json);
-            Console.WriteLine($"ActiveX control data serialized to: {outputPath}");
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
-    }
-
-    // DTO class representing the serializable properties of an ActiveX control
-    private class ActiveXControlInfo
-    {
-        public long ShapeId { get; set; }
-        public string ControlType { get; set; } = string.Empty;
-        public double Width { get; set; }
-        public double Height { get; set; }
-
-        // Optional properties for specific control types
-        public string? Caption { get; set; }
-        public string? Text { get; set; }
-        public bool? IsChecked { get; set; }
-        public int? ImageSizeBytes { get; set; }
-        public int? Position { get; set; }
     }
 }

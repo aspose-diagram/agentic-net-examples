@@ -8,74 +8,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <diagram-file-path>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Dictionary to track layer names and the pages they appear on.
-                var layerMap = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                // Dictionary to track layer names and the pages they appear on
+                var layerOccurrences = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
-                // Iterate over each page explicitly typed.
-                foreach (Page page in diagram.Pages)
+                // Iterate each page in the diagram
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate over each layer in the page's PageSheet.
-                    foreach (Layer layer in page.PageSheet.Layers)
+                    // Iterate each layer on the current page
+                    foreach (Aspose.Diagram.Layer layer in page.PageSheet.Layers)
                     {
-                        // Retrieve the layer name via the Str2Value wrapper.
+                        // Retrieve the layer name
                         string layerName = layer.Name.Value ?? string.Empty;
 
-                        // Use the page name (or index if name is empty) for reporting.
-                        string pageIdentifier = !string.IsNullOrEmpty(page.Name) ? page.Name : $"Page_{page.ID}";
-
-                        // Record the occurrence.
-                        if (!layerMap.TryGetValue(layerName, out List<string> pages))
+                        // Initialize list for this name if not present
+                        if (!layerOccurrences.ContainsKey(layerName))
                         {
-                            pages = new List<string>();
-                            layerMap[layerName] = pages;
+                            layerOccurrences[layerName] = new List<string>();
                         }
-                        pages.Add(pageIdentifier);
+
+                        // Record the page name where this layer appears
+                        layerOccurrences[layerName].Add(page.Name);
                     }
                 }
 
-                // Flag to indicate whether any duplicates were found.
-                bool duplicatesFound = false;
+                // Find duplicate layer names (appearing on more than one page)
+                var duplicates = layerOccurrences
+                    .Where(kvp => kvp.Value.Count > 1)
+                    .ToList();
 
-                // Examine the collected data for duplicate layer names.
-                foreach (var kvp in layerMap)
-                {
-                    if (kvp.Value.Count > 1)
-                    {
-                        duplicatesFound = true;
-                        Console.WriteLine($"Duplicate layer name: \"{kvp.Key}\" found on pages: {string.Join(", ", kvp.Value.Distinct())}");
-                    }
-                }
-
-                if (!duplicatesFound)
+                // Report results
+                if (duplicates.Count == 0)
                 {
                     Console.WriteLine("No duplicate layer names found.");
+                }
+                else
+                {
+                    Console.WriteLine("Duplicate layer names detected:");
+                    foreach (var dup in duplicates)
+                    {
+                        // Join page names with commas
+                        string pages = string.Join(", ", dup.Value.Distinct());
+                        Console.WriteLine($"- Layer name \"{dup.Key}\" appears on pages: {pages}");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any unexpected errors during processing.
+            // Output any errors encountered during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

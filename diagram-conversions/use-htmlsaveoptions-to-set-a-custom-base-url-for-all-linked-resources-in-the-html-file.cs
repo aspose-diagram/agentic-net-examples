@@ -3,67 +3,60 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class CustomStreamProvider : IStreamProvider
-{
-    // Initialize the stream provider with a custom base URL for linked resources.
-    public void InitStream(StreamProviderOptions options)
-    {
-        // Set the custom base URL that will be prefixed to all resource links in the generated HTML.
-        options.CustomPath = "https://example.com/resources/";
-        // No stream is assigned because resources are referenced via the custom URL.
-    }
-
-    // CloseStream is required by the interface but no action is needed for this scenario.
-    public void CloseStream(StreamProviderOptions options)
-    {
-        // No resources to release.
-    }
-}
-
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputHtmlFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output HTML file
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure HTML save options.
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                {
-                    // Do not export hidden pages.
-                    ExportHiddenPage = false,
-                    // Assign the custom stream provider to control resource URLs.
-                    StreamProvider = new CustomStreamProvider()
-                };
+                // Configure HTML save options
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+                // Do not export hidden pages
+                htmlOptions.ExportHiddenPage = false;
+                // Assign custom stream provider to set base URL for resources
+                htmlOptions.StreamProvider = new CustomStreamProvider();
 
-                // Save the diagram to HTML using the configured options.
+                // Save the diagram as HTML with the configured options
                 diagram.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Diagram successfully saved to HTML: {outputPath}");
+                Console.WriteLine($"Diagram saved to HTML: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
+    }
+}
+
+// Custom stream provider to set a custom base URL for linked resources
+class CustomStreamProvider : IStreamProvider
+{
+    // Called when a resource stream is initialized
+    public void InitStream(StreamProviderOptions options)
+    {
+        // Set the custom base URL (CustomPath) for all linked resources
+        options.CustomPath = "https://example.com/resources/";
+        // No stream is provided here; default handling will be used
+    }
+
+    // Called when a resource stream is closed
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // No special cleanup required
     }
 }

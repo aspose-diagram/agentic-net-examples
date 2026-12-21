@@ -9,98 +9,81 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Configuration for the network source and retry logic
-        const string diagramUrl = "https://example.com/unstable/diagram.vsdx";
-        const string tempFilePath = "downloaded_diagram.vsdx";
-        const int maxRetryAttempts = 5;
-        const int delayBetweenRetriesMs = 2000; // 2 seconds
+        // URL of the diagram file located on an unstable network source.
+        string dataUrl = "https://example.com/sample.vsdx";
+        if (!System.IO.File.Exists(dataUrl))
+        {
+            Console.Error.WriteLine($"File not found: {dataUrl}");
+            return;
+        }
 
-        // Attempt to download the diagram file with retry logic
-        bool downloadSucceeded = false;
+        // Local path where the updated diagram will be saved.
+        string outputPath = "output.vsdx";
+
+        // Maximum number of download attempts.
+        int maxRetryAttempts = 3;
+        // Initial delay between retries in milliseconds.
+        int delayMilliseconds = 1000;
+
+        byte[] diagramData = null;
+
+        // Retry logic for downloading the diagram file.
         using (HttpClient httpClient = new HttpClient())
         {
             for (int attempt = 1; attempt <= maxRetryAttempts; attempt++)
             {
                 try
                 {
-                    Console.WriteLine($"Attempt {attempt} to download diagram from network source...");
-                    using (HttpResponseMessage response = httpClient.GetAsync(diagramUrl).Result)
-                    {
-                        response.EnsureSuccessStatusCode();
-                        using (Stream networkStream = response.Content.ReadAsStreamAsync().Result)
-                        using (FileStream fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                        {
-                            networkStream.CopyTo(fileStream);
-                        }
-                    }
-
-                    // Verify that the file was written
-                    if (File.Exists(tempFilePath))
-                    {
-                        downloadSucceeded = true;
-                        Console.WriteLine("Download succeeded.");
-                        break;
-                    }
+                    // Attempt to download the file.
+                    HttpResponseMessage response = httpClient.GetAsync(dataUrl).Result;
+                    response.EnsureSuccessStatusCode();
+                    diagramData = response.Content.ReadAsByteArrayAsync().Result;
+                    // Download succeeded; exit the retry loop.
+                    break;
                 }
                 catch (Exception ex)
                 {
                     Console.Error.WriteLine($"Download attempt {attempt} failed: {ex.Message}");
-                    if (attempt < maxRetryAttempts)
+                    if (attempt == maxRetryAttempts)
                     {
-                        Console.WriteLine($"Waiting {delayBetweenRetriesMs} ms before next attempt...");
-                        Thread.Sleep(delayBetweenRetriesMs);
+                        Console.Error.WriteLine("Maximum retry attempts reached. Exiting.");
+                        return;
                     }
+                    // Wait before the next retry.
+                    Thread.Sleep(delayMilliseconds);
+                    // Exponential back‑off for subsequent attempts.
+                    delayMilliseconds *= 2;
                 }
             }
         }
 
-        // Guard: ensure the file was downloaded before proceeding
-        if (!downloadSucceeded || !File.Exists(tempFilePath))
+        // Ensure we have data before proceeding.
+        if (diagramData == null || diagramData.Length == 0)
         {
-            Console.Error.WriteLine("Failed to download the diagram after multiple attempts.");
+            Console.Error.WriteLine("Failed to obtain diagram data.");
             return;
         }
 
-        // Load the diagram from the downloaded file and perform an update
+        // Load the diagram from the downloaded byte array and perform updates.
         try
         {
-            using (FileStream diagramStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read))
-            using (Diagram diagram = new Diagram(diagramStream))
+            using (MemoryStream ms = new MemoryStream(diagramData))
+            using (Diagram diagram = new Diagram(ms))
             {
-                // Example update: modify the first data connection if it exists
-                if (diagram.DataConnections.Count > 0)
-                {
-                    // Update connection string and command (replace with real values as needed)
-                    diagram.DataConnections[0].ConnectionString = "Data Source=Server;Initial Catalog=Database;Integrated Security=True";
-                    diagram.DataConnections[0].Command = "SELECT * FROM SampleTable";
-                    // Refresh the diagram to apply the data changes
-                    diagram.Refresh();
-                }
+                // Example update: refresh all data connections (if any) to ensure latest data.
+                // This call synchronizes shape data after any external changes.
+                diagram.Refresh();
 
-                // Save the updated diagram to a new file
-                const string outputPath = "updated_diagram.vsdx";
+                // Save the updated diagram to the local output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
-        finally
-        {
-            // Clean up the temporary downloaded file
-            try
-            {
-                if (File.Exists(tempFilePath))
-                {
-                    File.Delete(tempFilePath);
-                }
-            }
-            catch (Exception cleanupEx)
-            {
-                Console.Error.WriteLine($"Failed to delete temporary file: {cleanupEx.Message}");
-            }
-        }
+
+        Console.WriteLine($"Diagram successfully saved to {outputPath}");
     }
 }

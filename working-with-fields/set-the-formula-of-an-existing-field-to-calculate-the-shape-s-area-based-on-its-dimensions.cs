@@ -6,32 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Prompt for input Visio file path
-        Console.Write("Enter the path to the Visio file (e.g., diagram.vsdx): ");
-        string inputPath = Console.ReadLine();
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
-        if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Input file does not exist.");
-            return;
-        }
-
-        // Prompt for the shape ID to modify
-        Console.Write("Enter the Shape ID (numeric) whose area formula you want to set: ");
-        string shapeIdText = Console.ReadLine();
-        if (!long.TryParse(shapeIdText, out long shapeId))
-        {
-            Console.Error.WriteLine("Invalid Shape ID.");
-            return;
-        }
-
-        // Prompt for output file path
-        Console.Write("Enter the output file path (e.g., diagram_modified.vsdx): ");
-        string outputPath = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(outputPath))
-        {
-            Console.Error.WriteLine("Output path cannot be empty.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -40,45 +22,46 @@ class Program
             // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Assume we work with the first page; adjust as needed
-                if (diagram.Pages.Count == 0)
+                // Iterate through pages
+                for (int p = 0; p < diagram.Pages.Count; p++)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Get the current page
+                    Page page = diagram.Pages[p];
+
+                    // Iterate through shapes on the page
+                    for (int s = 0; s < page.Shapes.Count; s++)
+                    {
+                        Shape shape = page.Shapes[s];
+
+                        // Check if the shape has any fields (text-insertion fields)
+                        if (shape.Fields.Count > 0)
+                        {
+                            // Use the first field for demonstration
+                            Field field = shape.Fields[0];
+
+                            // Set the formula to calculate area (Width * Height)
+                            // The formula string uses Visio cell names
+                            field.Value.Ufev.F = "Width*Height";
+
+                            // Ensure the unit is undefined (default)
+                            field.Value.Ufev.Unit = MeasureConst.Undefined;
+
+                            // Optionally, you could also set a format string if needed
+                            // field.Format.Val = "0.00";
+
+                            // Break after updating the first matching shape
+                            break;
+                        }
+                    }
                 }
 
-                Page page = diagram.Pages[0];
-
-                // Retrieve the shape by its ID
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on the first page.");
-                    return;
-                }
-
-                // Create a new field that calculates area = Width * Height
-                Field areaField = new Field();
-
-                // Set the formula for the field. Visio formula syntax uses cell names.
-                // Width and Height refer to the shape's XForm.Width and XForm.Height cells.
-                areaField.Value.Ufev.F = "Width*Height";
-
-                // Optionally set the unit to undefined (default)
-                areaField.Value.Ufev.Unit = MeasureConst.Undefined;
-
-                // Add the field to the shape's Fields collection
-                shape.Fields.Add(areaField);
-
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

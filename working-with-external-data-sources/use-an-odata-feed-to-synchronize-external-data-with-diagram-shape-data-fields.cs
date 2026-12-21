@@ -1,150 +1,104 @@
 using System;
 using System.IO;
-using System.Net.Http;
-using System.Text.Json;
+using System.Data;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Simple POCO to hold OData items
-    private class ODataItem
-    {
-        public long Id { get; set; }
-        public string FieldValue { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify that the input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <outputPath> <odataUrl>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string outputPath = args[1];
-        string odataUrl = args[2];
-
-        // Guard against missing diagram file
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
-        // Load the diagram inside a try/catch block
-        Diagram diagram;
         try
         {
-            diagram = new Diagram(diagramPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
-        }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Fetch OData JSON synchronously
-        string json;
-        try
-        {
-            using (HttpClient client = new HttpClient())
-            {
-                json = client.GetStringAsync(odataUrl).Result;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error fetching OData from '{odataUrl}': {ex.Message}");
-            return;
-        }
+            // Simulate fetching data from an OData feed by creating an in‑memory DataTable
+            DataTable odataTable = new DataTable();
+            odataTable.Columns.Add("ShapeId", typeof(long));
+            odataTable.Columns.Add("ExternalValue", typeof(string));
 
-        // Deserialize OData into a list of items
-        List<ODataItem> odataItems;
-        try
-        {
-            odataItems = JsonSerializer.Deserialize<List<ODataItem>>(json);
-            if (odataItems == null)
-            {
-                Console.Error.WriteLine("OData response deserialized to null.");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error parsing OData JSON: {ex.Message}");
-            return;
-        }
+            // Sample rows – in a real scenario these would come from an OData service
+            DataRow row1 = odataTable.NewRow();
+            row1["ShapeId"] = 1L;
+            row1["ExternalValue"] = "Customer A";
+            odataTable.Rows.Add(row1);
 
-        // Create a lookup dictionary for fast ID matching
-        Dictionary<long, string> dataMap = new Dictionary<long, string>();
-        foreach (ODataItem item in odataItems)
-        {
-            if (!dataMap.ContainsKey(item.Id))
-            {
-                dataMap.Add(item.Id, item.FieldValue ?? string.Empty);
-            }
-        }
+            DataRow row2 = odataTable.NewRow();
+            row2["ShapeId"] = 2L;
+            row2["ExternalValue"] = "Customer B";
+            odataTable.Rows.Add(row2);
 
-        // Iterate through all pages and shapes to synchronize data
-        try
-        {
-            foreach (Aspose.Diagram.Page page in diagram.Pages)
+            // Build a lookup dictionary for quick access while iterating shapes
+            Dictionary<long, string> odataLookup = new Dictionary<long, string>();
+            foreach (DataRow dataRow in odataTable.Rows)
             {
-                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                long shapeId = Convert.ToInt64(dataRow["ShapeId"]);
+                string externalValue = dataRow["ExternalValue"].ToString();
+                if (!odataLookup.ContainsKey(shapeId))
                 {
-                    // Check if the shape ID exists in the OData payload
-                    if (dataMap.TryGetValue(shape.ID, out string newValue))
+                    odataLookup.Add(shapeId, externalValue);
+                }
+            }
+
+            // Iterate through all pages and shapes in the diagram
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Check if there is external data for the current shape ID
+                    if (odataLookup.ContainsKey(shape.ID))
                     {
-                        // Look for an existing user-defined cell named "ODataValue"
-                        Aspose.Diagram.User existingUser = null;
-                        foreach (Aspose.Diagram.User user in shape.Users)
+                        string newValue = odataLookup[shape.ID];
+
+                        // Update a custom property named "ExternalValue" if it exists
+                        bool propertyFound = false;
+                        for (int i = 0; i < shape.Props.Count; i++)
                         {
-                            if (string.Equals(user.NameU, "ODataValue", StringComparison.OrdinalIgnoreCase))
+                            Prop prop = shape.Props[i];
+                            if (prop.Name == "ExternalValue")
                             {
-                                existingUser = user;
+                                prop.Value.Val = newValue;
+                                propertyFound = true;
                                 break;
                             }
                         }
 
-                        if (existingUser != null)
+                        // If the property does not exist, create it
+                        if (!propertyFound)
                         {
-                            // Update the existing user-defined cell
-                            existingUser.Value.Val = newValue;
+                            Prop newProp = new Prop();
+                            newProp.Name = "ExternalValue";
+                            newProp.Label.Value = "External Value";
+                            newProp.Type.Value = TypePropValue.String;
+                            newProp.Value.Val = newValue;
+                            shape.Props.Add(newProp);
                         }
-                        else
-                        {
-                            // Create a new user-defined cell and add it to the shape
-                            Aspose.Diagram.User newUser = new Aspose.Diagram.User();
-                            newUser.NameU = "ODataValue";
-                            newUser.Value.Val = newValue;
-                            shape.Users.Add(newUser);
-                        }
+
+                        // Refresh the shape to apply the updated property values
+                        shape.RefreshData();
                     }
                 }
             }
 
-            // Refresh the diagram to apply any data connection changes
-            diagram.Refresh();
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error during synchronization: {ex.Message}");
-            return;
-        }
-
-        // Save the updated diagram
-        try
-        {
+            // Save the updated diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

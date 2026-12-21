@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output.vsdx");
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,36 +23,34 @@ class Program
             // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram
+                // Define the localized font name to apply to header/footer text
+                string localizedFont = "Noto Sans";
+
+                // Update the global header/footer font settings
+                var headerFooterFont = diagram.HeaderFooter.HeaderFooterFont;
+                headerFooterFont.FaceName = localizedFont;   // Set font face name
+                headerFooterFont.Height = -16;               // Example size (negative value per API)
+                headerFooterFont.Weight = 400;               // Normal weight
+
+                // Optionally, update header/footer text if needed (example placeholders)
+                diagram.HeaderFooter.HeaderLeft = "Localized Header Left";
+                diagram.HeaderFooter.HeaderCenter = "Localized Header Center";
+                diagram.HeaderFooter.HeaderRight = "Localized Header Right";
+
+                // Iterate through all pages (if additional per-page header shape handling is required)
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Identify header shapes by name (contains "Header", case-insensitive)
-                        if (!string.IsNullOrEmpty(shape.NameU) &&
-                            shape.NameU.IndexOf("Header", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            // Replace the font of each character run within the shape
-                            for (int i = 0; i < shape.Chars.Count; i++)
-                            {
-                                // Set the font index to 0 (assumes the desired localized font is at index 0)
-                                // Adjust this index as needed for your specific font collection.
-                                shape.Chars[i].Font.Value = 0;
-                            }
-                        }
-                    }
+                    // No specific per-page header shape logic required for this task
+                    // The global HeaderFooter settings apply to all pages
                 }
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

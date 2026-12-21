@@ -9,76 +9,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect input Visio file path and output folder path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Define input diagram path and output folder.
+        string inputPath = "input.vsdx";
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: check input file existence.
+        // Verify input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure output directory exists.
-        try
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output directory '{outputFolder}': {ex.Message}");
-            return;
-        }
+        // Ensure output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
-        // Load diagram inside a using block as required.
         try
         {
+            // Load diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Collect pages into a list for Parallel.For (type inference issue with PageCollection).
-                List<Page> pages = new List<Page>();
-                foreach (Page p in diagram.Pages)
+                // Collect page indices for parallel processing.
+                List<int> pageIndices = new List<int>();
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    pages.Add(p);
+                    pageIndices.Add(i);
                 }
 
-                // Parallel processing of each page.
-                Parallel.For(0, pages.Count, i =>
+                // Process each page in parallel.
+                Parallel.ForEach(pageIndices, pageIndex =>
                 {
                     try
                     {
-                        Page page = pages[i];
+                        // Retrieve the page (not strictly needed for saving but kept for clarity).
+                        Page page = diagram.Pages[pageIndex];
 
                         // Prepare PDF save options for a single page.
                         PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                        pdfOptions.PageIndex = i;          // Zero‑based page index.
-                        pdfOptions.PageCount = 1;          // Export only this page.
-                        pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                        pdfOptions.PageIndex = pageIndex; // zero‑based index of the page to export.
+                        pdfOptions.PageCount = 1; // export only one page.
 
-                        // Build output file name (e.g., Page_1.pdf).
-                        string outputPath = Path.Combine(outputFolder, $"Page_{i + 1}.pdf");
+                        // Build output file name.
+                        string outputPath = Path.Combine(outputFolder, $"page_{pageIndex + 1}.pdf");
 
                         // Save the specific page to PDF.
                         diagram.Save(outputPath, pdfOptions);
-                        Console.WriteLine($"Saved page {i + 1} to '{outputPath}'.");
                     }
-                    catch (Exception exPage)
+                    catch (Exception ex)
                     {
-                        Console.Error.WriteLine($"Error processing page index {i}: {exPage.Message}");
+                        // Log any errors that occur while processing an individual page.
+                        Console.Error.WriteLine($"Error processing page {pageIndex + 1}: {ex.Message}");
                     }
                 });
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to process diagram: {ex.Message}");
+            // Log errors related to loading the diagram or overall processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

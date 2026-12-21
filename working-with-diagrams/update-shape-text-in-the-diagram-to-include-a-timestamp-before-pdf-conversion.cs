@@ -7,26 +7,21 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output PDF path
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Prepare timestamp string
@@ -37,31 +32,35 @@ class Program
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Get existing plain text
-                    string existingText = shape.Text?.Value?.Text ?? string.Empty;
+                    // Ensure the shape has a Text object
+                    if (shape.Text != null)
+                    {
+                        // Retrieve existing plain text
+                        string existingText = shape.Text.Value.Text ?? string.Empty;
 
-                    // Build new text with timestamp prefix
-                    string newText = $"{timestamp} {existingText}".Trim();
+                        // Build new text with timestamp prefix
+                        string newText = $"{timestamp} {existingText}";
 
-                    // Clear existing text collection
-                    shape.Text.Value.Clear();
+                        // Clear current text collection
+                        shape.Text.Value.Clear();
 
-                    // Add the new text as a Txt object
-                    shape.Text.Value.Add(new Txt(newText));
+                        // Add the new text
+                        shape.Text.Value.Add(new Txt(newText));
+                    }
                 }
             }
 
-            // Configure PDF save options
+            // Set up PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Ensure format is set explicitly
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
             // Save the updated diagram as PDF
-            diagram.Save(outputPath, pdfOptions);
+            diagram.Save(outputPdfPath, pdfOptions);
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

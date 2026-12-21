@@ -1,29 +1,14 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> [scaleFactor]");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-        double scaleFactor = 2.0; // default scaling factor
-
-        // Optional scaling factor argument
-        if (args.Length >= 3 && !double.TryParse(args[2], out scaleFactor))
-        {
-            Console.Error.WriteLine("Invalid scale factor. Using default value 2.0.");
-            scaleFactor = 2.0;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
         // Guard against missing input file
         if (!File.Exists(inputPath))
@@ -32,70 +17,70 @@ class Program
             return;
         }
 
+        // Scaling factor to enlarge geometry uniformly
+        double scaleFactor = 2.0;
+
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
-                for (int p = 0; p < diagram.Pages.Count; p++)
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[p];
-
                     // Iterate through all shapes on the page
-                    for (int s = 0; s < page.Shapes.Count; s++)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[s];
-
                         // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Iterate through all geometries of the shape
-                        for (int g = 0; g < shape.Geoms.Count; g++)
+                        // Iterate through each geometry of the shape
+                        foreach (Geom geom in shape.Geoms)
                         {
-                            Geom geom = shape.Geoms[g];
-
-                            // Scale each coordinate in the geometry
-                            for (int i = 0; i < geom.CoordinateCol.Count; i++)
+                            // Iterate through each coordinate object in the geometry
+                            foreach (object obj in geom.CoordinateCol)
                             {
-                                // The collection holds various coordinate types (MoveTo, LineTo, ArcTo, etc.)
-                                // All of them expose X and Y DoubleValue properties.
-                                object coord = geom.CoordinateCol[i];
-
-                                if (coord is MoveTo move)
+                                // Apply scaling to MoveTo vertices
+                                if (obj is MoveTo move)
                                 {
                                     move.X.Value *= scaleFactor;
                                     move.Y.Value *= scaleFactor;
                                 }
-                                else if (coord is LineTo line)
+                                // Apply scaling to LineTo vertices
+                                else if (obj is LineTo line)
                                 {
                                     line.X.Value *= scaleFactor;
                                     line.Y.Value *= scaleFactor;
                                 }
-                                else if (coord is ArcTo arc)
+                                // Apply scaling to ArcTo vertices (if present)
+                                else if (obj is ArcTo arc)
                                 {
                                     arc.X.Value *= scaleFactor;
                                     arc.Y.Value *= scaleFactor;
-                                    // Additional arc parameters (A, B, C) are radii/angles; they are not vertex positions
-                                    // and are left unchanged to preserve the arc shape.
                                 }
-                                // Add other coordinate types here if needed (e.g., EllipticalArcTo, SplineKnot, etc.)
+                                // Apply scaling to EllipticalArcTo vertices (if present)
+                                else if (obj is EllipticalArcTo eArc)
+                                {
+                                    eArc.X.Value *= scaleFactor;
+                                    eArc.Y.Value *= scaleFactor;
+                                }
+                                // Additional coordinate types can be handled similarly if needed
                             }
                         }
 
-                        // Refresh shape data to apply geometry changes
+                        // Refresh shape data after geometry modification
                         shape.RefreshData();
                     }
                 }
 
-                // Save the modified diagram using a valid overload
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

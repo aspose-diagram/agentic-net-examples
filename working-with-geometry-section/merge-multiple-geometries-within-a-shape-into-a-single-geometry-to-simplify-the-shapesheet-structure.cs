@@ -6,71 +6,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages.
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all shapes on the page.
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all pages in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // Skip logically deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Ensure the shape has a geometry collection.
-                    if (shape.Geoms == null)
-                        continue;
-
-                    // If the shape contains more than one geometry, merge them.
-                    if (shape.Geoms.Count > 1)
+                    // Iterate through all shapes on the current page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // TODO: Implement geometry merging logic.
-                        // The typical approach is to move all rows from the secondary
-                        // geometries into the first geometry and then remove the extra
-                        // geometry objects from the collection.
-                        // Example (pseudocode):
-                        // Geometry primary = shape.Geoms[0];
-                        // for (int i = 1; i < shape.Geoms.Count; i++)
-                        // {
-                        //     Geometry secondary = shape.Geoms[i];
-                        //     foreach (var row in secondary.Rows)
-                        //         primary.Rows.Add(row);
-                        // }
-                        // // Remove secondary geometries after merging.
-                        // for (int i = shape.Geoms.Count - 1; i > 0; i--)
-                        //     shape.Geoms.RemoveAt(i);
+                        // Skip shapes that are marked as deleted
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Process shapes that contain more than one geometry
+                        if (shape.Geoms != null && shape.Geoms.Count > 1)
+                        {
+                            // Use the first geometry as the target for merging
+                            Geom targetGeom = (Geom)shape.Geoms[0];
+
+                            // Merge geometries starting from the last to avoid index shift when removing
+                            for (int g = shape.Geoms.Count - 1; g > 0; g--)
+                            {
+                                // Get the source geometry to be merged
+                                Geom sourceGeom = (Geom)shape.Geoms[g];
+
+                                // Copy all coordinate entries from source geometry to target geometry
+                                if (sourceGeom.CoordinateCol != null && targetGeom.CoordinateCol != null)
+                                {
+                                    foreach (var coord in sourceGeom.CoordinateCol)
+                                    {
+                                        // Add the coordinate entry to the target geometry
+                                        targetGeom.CoordinateCol.Add(coord);
+                                    }
+                                }
+
+                                // Remove the source geometry after its coordinates have been merged
+                                shape.Geoms.RemoveAt(g);
+                            }
+                        }
                     }
                 }
-            }
 
-            // Save the modified diagram to the specified output path.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

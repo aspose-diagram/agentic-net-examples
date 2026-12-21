@@ -6,154 +6,113 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Run geometry manipulation tests
-        TestAddVertex();
-        TestUpdateVertex();
-        TestRemoveVertex();
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        Console.WriteLine("All geometry tests passed.");
-    }
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
+            return;
+        }
 
-    // Test adding a vertex to a shape's geometry and verify ShapeSheet values
-    static void TestAddVertex()
-    {
         try
         {
-            // Create an empty diagram (no file required)
-            using (Diagram diagram = new Diagram())
+            // Load the diagram inside a using block (mandatory pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Add a rectangle shape to the active page
-                // Fourth parameter is a plain bool (not BOOL)
-                long shapeId = diagram.ActivePage.AddShape(1.0, 1.0, "Rectangle", false);
-                Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
+                // Get the active page
+                Page page = diagram.ActivePage;
 
-                // Ensure the shape contains at least one geometry section
-                if (shape.Geoms == null || shape.Geoms.Count == 0)
-                    throw new Exception("Shape does not contain any geometry sections.");
+                // ------------------------------------------------------------
+                // Add a rectangle shape to the page
+                // ------------------------------------------------------------
+                long rectId = page.AddShape(1.0, 1.0, "Rectangle", false);
+                Shape rect = page.Shapes.GetShape(rectId);
 
-                // Retrieve the first geometry section (explicit cast to Geom)
-                Geom geom = (Geom)shape.Geoms[0];
+                // Ensure the shape has at least one geometry section
+                if (rect.Geoms == null || rect.Geoms.Count == 0)
+                    throw new Exception("Rectangle shape does not contain any geometry sections.");
 
-                // Record the initial number of vertices (segments)
-                int initialCount = geom.CoordinateCol.Count;
-
-                // Create a new LineTo vertex with specific coordinates
+                // ------------------------------------------------------------
+                // Add a new vertex (LineTo) to the first geometry
+                // ------------------------------------------------------------
                 LineTo newVertex = new LineTo();
-                newVertex.X.Value = 2.5;
-                newVertex.Y.Value = 3.5;
+                newVertex.X.Value = 2.0;
+                newVertex.Y.Value = 2.0;
 
-                // Append the new vertex to the geometry
-                geom.CoordinateCol.Add(newVertex);
+                int initialVertexCount = rect.Geoms[0].CoordinateCol.Count;
+                rect.Geoms[0].CoordinateCol.Add(newVertex);
+                int afterAddCount = rect.Geoms[0].CoordinateCol.Count;
 
                 // Verify that the vertex count increased by one
-                int afterAddCount = geom.CoordinateCol.Count;
-                if (afterAddCount != initialCount + 1)
-                    throw new Exception($"Vertex addition failed. Expected count {initialCount + 1}, got {afterAddCount}.");
+                if (afterAddCount != initialVertexCount + 1)
+                    throw new Exception("Vertex addition failed: vertex count did not increase as expected.");
 
-                // Verify that the last vertex has the expected coordinates
-                LineTo addedVertex = geom.CoordinateCol[afterAddCount - 1] as LineTo;
-                if (addedVertex == null)
-                    throw new Exception("Added segment is not a LineTo instance.");
+                // Verify that the added vertex has the expected coordinates
+                LineTo addedVertex = (LineTo)rect.Geoms[0].CoordinateCol[afterAddCount - 1];
+                if (Math.Abs(addedVertex.X.Value - 2.0) > 0.0001 || Math.Abs(addedVertex.Y.Value - 2.0) > 0.0001)
+                    throw new Exception("Added vertex coordinates are not as expected.");
 
-                if (Math.Abs(addedVertex.X.Value - 2.5) > 0.0001 || Math.Abs(addedVertex.Y.Value - 3.5) > 0.0001)
-                    throw new Exception("Added vertex coordinates do not match expected values.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"TestAddVertex failed: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Test updating an existing vertex and verify ShapeSheet values
-    static void TestUpdateVertex()
-    {
-        try
-        {
-            using (Diagram diagram = new Diagram())
-            {
-                long shapeId = diagram.ActivePage.AddShape(1.0, 1.0, "Rectangle", false);
-                Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
-
-                if (shape.Geoms == null || shape.Geoms.Count == 0)
-                    throw new Exception("Shape does not contain any geometry sections.");
-
-                Geom geom = (Geom)shape.Geoms[0];
-
-                // Ensure there is at least one segment to update
-                if (geom.CoordinateCol.Count == 0)
-                    throw new Exception("Geometry has no segments to update.");
-
-                // Attempt to update the first segment (could be MoveTo or LineTo)
-                object firstSeg = geom.CoordinateCol[0];
-                if (firstSeg is LineTo lineToSeg)
+                // ------------------------------------------------------------
+                // Remove the first vertex from the geometry (if it exists)
+                // ------------------------------------------------------------
+                if (rect.Geoms[0].CoordinateCol.Count > 0)
                 {
-                    lineToSeg.X.Value = 1.0;
-                    lineToSeg.Y.Value = 1.0;
+                    // Capture the coordinates of the vertex to be removed for later comparison
+                    LineTo removedVertex = (LineTo)rect.Geoms[0].CoordinateCol[0];
+                    double removedX = removedVertex.X.Value;
+                    double removedY = removedVertex.Y.Value;
 
-                    if (Math.Abs(lineToSeg.X.Value - 1.0) > 0.0001 || Math.Abs(lineToSeg.Y.Value - 1.0) > 0.0001)
-                        throw new Exception("Vertex update failed: coordinates do not match expected values.");
+                    rect.Geoms[0].CoordinateCol.RemoveAt(0);
+                    int afterRemoveCount = rect.Geoms[0].CoordinateCol.Count;
+
+                    // Verify that the vertex count decreased by one
+                    if (afterRemoveCount != afterAddCount - 1)
+                        throw new Exception("Vertex removal failed: vertex count did not decrease as expected.");
+
+                    // Ensure the removed vertex is no longer present
+                    foreach (object seg in rect.Geoms[0].CoordinateCol)
+                    {
+                        LineTo lt = seg as LineTo;
+                        if (lt != null && Math.Abs(lt.X.Value - removedX) < 0.0001 && Math.Abs(lt.Y.Value - removedY) < 0.0001)
+                            throw new Exception("Removed vertex still present in geometry collection.");
+                    }
                 }
-                else if (firstSeg is MoveTo moveToSeg)
+                else
                 {
-                    moveToSeg.X.Value = 1.0;
-                    moveToSeg.Y.Value = 1.0;
+                    throw new Exception("No vertices available to remove.");
+                }
 
-                    if (Math.Abs(moveToSeg.X.Value - 1.0) > 0.0001 || Math.Abs(moveToSeg.Y.Value - 1.0) > 0.0001)
+                // ------------------------------------------------------------
+                // Update the first remaining vertex's coordinates
+                // ------------------------------------------------------------
+                if (rect.Geoms[0].CoordinateCol.Count > 0)
+                {
+                    LineTo vertexToUpdate = (LineTo)rect.Geoms[0].CoordinateCol[0];
+                    vertexToUpdate.X.Value = 5.0;
+                    vertexToUpdate.Y.Value = 5.0;
+
+                    // Verify the update
+                    if (Math.Abs(vertexToUpdate.X.Value - 5.0) > 0.0001 || Math.Abs(vertexToUpdate.Y.Value - 5.0) > 0.0001)
                         throw new Exception("Vertex update failed: coordinates do not match expected values.");
                 }
                 else
                 {
-                    throw new Exception("First geometry segment is neither LineTo nor MoveTo.");
+                    throw new Exception("No vertices available to update.");
                 }
+
+                // ------------------------------------------------------------
+                // Save the modified diagram
+                // ------------------------------------------------------------
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine("Geometry manipulation tests passed and diagram saved successfully.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"TestUpdateVertex failed: {ex.Message}");
-            throw;
-        }
-    }
-
-    // Test removing a vertex from a shape's geometry and verify ShapeSheet values
-    static void TestRemoveVertex()
-    {
-        try
-        {
-            using (Diagram diagram = new Diagram())
-            {
-                long shapeId = diagram.ActivePage.AddShape(1.0, 1.0, "Rectangle", false);
-                Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
-
-                if (shape.Geoms == null || shape.Geoms.Count == 0)
-                    throw new Exception("Shape does not contain any geometry sections.");
-
-                Geom geom = (Geom)shape.Geoms[0];
-
-                // Add a temporary vertex to ensure there is something to remove
-                LineTo tempVertex = new LineTo();
-                tempVertex.X.Value = 5.0;
-                tempVertex.Y.Value = 5.0;
-                geom.CoordinateCol.Add(tempVertex);
-
-                int countBeforeRemove = geom.CoordinateCol.Count;
-                if (countBeforeRemove == 0)
-                    throw new Exception("No vertices available to remove.");
-
-                // Remove the last vertex
-                geom.CoordinateCol.RemoveAt(countBeforeRemove - 1);
-
-                // Verify that the count decreased by one
-                int countAfterRemove = geom.CoordinateCol.Count;
-                if (countAfterRemove != countBeforeRemove - 1)
-                    throw new Exception($"Vertex removal failed. Expected count {countBeforeRemove - 1}, got {countAfterRemove}.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"TestRemoveVertex failed: {ex.Message}");
-            throw;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

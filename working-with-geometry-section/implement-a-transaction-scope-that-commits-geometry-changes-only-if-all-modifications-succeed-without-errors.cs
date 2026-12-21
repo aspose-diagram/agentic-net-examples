@@ -7,98 +7,118 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (provide via command line or use defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Wrap the whole operation in a try/catch to handle any unexpected errors
+        // Load the original diagram
+        Diagram originalDiagram;
         try
         {
-            // Load the diagram from the specified file
-            Diagram diagram = new Diagram(inputPath);
+            originalDiagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
 
-            // Begin a logical transaction: all geometry changes will be applied here
-            // If any step throws, the catch block will prevent saving the diagram
-            // (i.e., changes are not committed)
-            // --------------------------------------------------------------
-            // Example modification: add a simple line segment to the first shape
-            // --------------------------------------------------------------
+        // Create an in‑memory backup of the original diagram
+        MemoryStream backupStream = new MemoryStream();
+        try
+        {
+            originalDiagram.Save(backupStream, SaveFileFormat.Vsdx);
+            backupStream.Position = 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to create backup: {ex.Message}");
+            return;
+        }
 
-            // Ensure there is at least one page and one shape to work with
-            if (diagram.Pages.Count == 0)
-                throw new Exception("The diagram contains no pages.");
+        // Load a working copy from the backup
+        Diagram workingDiagram;
+        try
+        {
+            workingDiagram = new Diagram(backupStream);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load working copy: {ex.Message}");
+            return;
+        }
 
-            Page firstPage = diagram.Pages[0];
-            if (firstPage.Shapes.Count == 0)
-                throw new Exception("The first page contains no shapes.");
+        // Begin transaction scope: apply all geometry changes
+        bool transactionSucceeded = false;
+        try
+        {
+            // Access the first page
+            if (workingDiagram.Pages.Count == 0)
+                throw new Exception("Diagram contains no pages.");
 
-            // Retrieve the first shape
-            Shape shape = firstPage.Shapes[0];
+            Page page = workingDiagram.Pages[0];
+
+            // Ensure there is at least one shape on the page
+            if (page.Shapes.Count == 0)
+                throw new Exception("Page contains no shapes.");
+
+            // Get the first shape
+            Shape shape = page.Shapes[0];
 
             // Ensure the shape has at least one geometry section
             if (shape.Geoms.Count == 0)
-                throw new Exception("The shape has no geometry sections.");
+                throw new Exception("Shape contains no geometry sections.");
 
-            // Access the first geometry (explicit cast as required)
+            // Work with the first geometry
             Geom geom = (Geom)shape.Geoms[0];
 
-            // --------------------------------------------------------------
-            // 1. Optionally delete an existing segment (demonstrates BOOL usage)
-            // --------------------------------------------------------------
-            if (geom.CoordinateCol.Count > 0)
-            {
-                // Mark the first segment for deletion
-                // The segment type can be MoveTo, LineTo, etc.; we treat it generically
-                // by accessing the base class (Cell) and setting its Del flag.
-                // Since the collection stores specific segment objects, we cast to
-                // the appropriate type based on its actual runtime type.
-                var firstSegment = geom.CoordinateCol[0];
-                // All segment types inherit from Cell which has the Del property
-                // (using dynamic cast to access the property safely)
-                if (firstSegment is MoveTo moveTo)
-                {
-                    moveTo.Del = BOOL.True;
-                }
-                else if (firstSegment is LineTo lineTo)
-                {
-                    lineTo.Del = BOOL.True;
-                }
-                // Add handling for other segment types if needed
-            }
+            // Create a MoveTo segment (starting point)
+            MoveTo move = new MoveTo();
+            move.X.Value = 0.0;
+            move.Y.Value = 0.0;
+            geom.CoordinateCol.Add(move);
 
-            // --------------------------------------------------------------
-            // 2. Append a new MoveTo (starting point) and a LineTo (ending point)
-            // --------------------------------------------------------------
-
-            // Create a MoveTo segment at (0,0)
-            MoveTo start = new MoveTo();
-            start.X.Value = 0.0;
-            start.Y.Value = 0.0;
-            geom.CoordinateCol.Add(start);
-
-            // Create a LineTo segment to (2,2)
+            // Create a LineTo segment (draw a line)
             LineTo line = new LineTo();
             line.X.Value = 2.0;
             line.Y.Value = 2.0;
             geom.CoordinateCol.Add(line);
 
-            // --------------------------------------------------------------
-            // All modifications succeeded; commit by saving the diagram
-            // --------------------------------------------------------------
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            // Additional geometry modifications can be added here
+            // ...
+
+            // If all modifications reach this point, mark transaction as successful
+            transactionSucceeded = true;
         }
         catch (Exception ex)
         {
-            // Log any errors; the diagram is not saved, so changes are not committed
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during geometry modifications: {ex.Message}");
+        }
+
+        // Commit or rollback based on transaction outcome
+        if (transactionSucceeded)
+        {
+            try
+            {
+                // Save the modified diagram to the output file
+                workingDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved successfully to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to save modified diagram: {ex.Message}");
+            }
+        }
+        else
+        {
+            Console.Error.WriteLine("Transaction failed. No changes were saved.");
         }
     }
 }

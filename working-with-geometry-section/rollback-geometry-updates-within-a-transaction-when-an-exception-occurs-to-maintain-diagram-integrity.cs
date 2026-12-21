@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
@@ -9,26 +8,21 @@ class Program
     {
         // Define input and output file paths.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a mandatory using block.
+            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page and one shape to work with.
+                // Ensure there is at least one page and one shape.
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
@@ -42,41 +36,38 @@ class Program
                     return;
                 }
 
-                // Retrieve the first shape on the page.
+                // Retrieve the first shape.
                 Shape shape = page.Shapes[0];
 
-                // Store original geometry values for rollback.
+                // Store original geometry (position) values for rollback.
                 double originalPinX = shape.XForm.PinX.Value;
                 double originalPinY = shape.XForm.PinY.Value;
-                double originalWidth = shape.XForm.Width.Value;
-                double originalHeight = shape.XForm.Height.Value;
 
                 try
                 {
-                    // Begin simulated transaction: modify geometry.
-                    shape.XForm.PinX.Value = originalPinX + 1.0; // Move right by 1 inch.
-                    shape.XForm.PinY.Value = originalPinY + 1.0; // Move up by 1 inch.
-                    shape.XForm.Width.Value = originalWidth * 1.5; // Increase width by 50%.
-                    shape.XForm.Height.Value = originalHeight * 1.5; // Increase height by 50%.
+                    // Begin a logical transaction: modify geometry.
+                    shape.XForm.PinX.Value = originalPinX + 2.0; // Move shape right.
+                    shape.XForm.PinY.Value = originalPinY + 1.0; // Move shape up.
 
                     // Simulate an error occurring after geometry changes.
                     throw new InvalidOperationException("Simulated exception during geometry update.");
+                    
+                    // If no exception, commit changes (nothing to do here).
                 }
                 catch (Exception ex)
                 {
-                    // Rollback geometry changes to maintain diagram integrity.
+                    // Rollback geometry to original values.
                     shape.XForm.PinX.Value = originalPinX;
                     shape.XForm.PinY.Value = originalPinY;
-                    shape.XForm.Width.Value = originalWidth;
-                    shape.XForm.Height.Value = originalHeight;
 
-                    Console.Error.WriteLine($"Error occurred: {ex.Message}");
-                    Console.Error.WriteLine("Geometry changes have been rolled back.");
+                    // Refresh shape data to ensure consistency.
+                    shape.RefreshData();
+
+                    Console.Error.WriteLine($"Error occurred: {ex.Message}. Geometry changes have been rolled back.");
                 }
 
-                // Save the diagram after rollback (or if no error occurred).
+                // Save the diagram after handling the transaction.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception e)

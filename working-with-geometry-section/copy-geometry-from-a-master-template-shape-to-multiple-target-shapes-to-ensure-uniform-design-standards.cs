@@ -6,94 +6,85 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument) – validate existence.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output file path – same folder with suffix "_updated.vsdx".
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", Path.GetFileNameWithoutExtension(inputPath) + "_updated.vsdx");
-
         try
         {
-            // Load the diagram.
+            // Load the source Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Assume the template shape is identified by its NameU property "TemplateMaster".
-            // Adjust this name as needed for your specific template.
-            const string templateShapeNameU = "TemplateMaster";
-
-            // Locate the template shape on the first page.
-            Shape? templateShape = null;
-            if (diagram.Pages.Count > 0)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                Page firstPage = diagram.Pages[0];
-                foreach (Shape shape in firstPage.Shapes)
-                {
-                    if (shape.NameU != null && shape.NameU.Equals(templateShapeNameU, StringComparison.OrdinalIgnoreCase))
-                    {
-                        templateShape = shape;
-                        break;
-                    }
-                }
-            }
-
-            if (templateShape == null)
-            {
-                Console.Error.WriteLine($"Template shape with NameU \"{templateShapeNameU}\" not found.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Copy geometry from the template shape to all other shapes on the first page.
-            if (diagram.Pages.Count > 0)
+            // Work with the first page (adjust as needed)
+            Page page = diagram.Pages[0];
+
+            // Locate the template shape by its NameU (change "TemplateShape" as required)
+            Shape? templateShape = null;
+            foreach (Shape shape in page.Shapes)
             {
-                Page firstPage = diagram.Pages[0];
-                foreach (Shape targetShape in firstPage.Shapes)
+                if (shape.NameU == "TemplateShape")
                 {
-                    // Skip the template shape itself.
-                    if (targetShape.ID == templateShape.ID)
-                        continue;
-
-                    // ----- Copy Position and Size (XForm) -----
-                    targetShape.XForm.PinX.Value = templateShape.XForm.PinX.Value;
-                    targetShape.XForm.PinY.Value = templateShape.XForm.PinY.Value;
-                    targetShape.XForm.Width.Value = templateShape.XForm.Width.Value;
-                    targetShape.XForm.Height.Value = templateShape.XForm.Height.Value;
-                    targetShape.XForm.Angle.Value = templateShape.XForm.Angle.Value;
-
-                    // ----- Copy Fill Properties -----
-                    targetShape.Fill.FillForegnd.Value = templateShape.Fill.FillForegnd.Value;
-                    targetShape.Fill.FillForegndTrans.Value = templateShape.Fill.FillForegndTrans.Value;
-                    targetShape.Fill.FillBkgnd.Value = templateShape.Fill.FillBkgnd.Value;
-                    targetShape.Fill.FillPattern.Value = templateShape.Fill.FillPattern.Value;
-                    targetShape.Fill.ShdwForegnd.Value = templateShape.Fill.ShdwForegnd.Value;
-                    targetShape.Fill.ShdwBkgnd.Value = templateShape.Fill.ShdwBkgnd.Value;
-                    targetShape.Fill.ShdwPattern.Value = templateShape.Fill.ShdwPattern.Value;
-                    targetShape.Fill.ShapeShdwType.Value = templateShape.Fill.ShapeShdwType.Value;
-                    targetShape.Fill.ShapeShdwObliqueAngle.Value = templateShape.Fill.ShapeShdwObliqueAngle.Value;
-                    targetShape.Fill.ShapeShdwOffsetX.Value = templateShape.Fill.ShapeShdwOffsetX.Value;
-                    targetShape.Fill.ShapeShdwOffsetY.Value = templateShape.Fill.ShapeShdwOffsetY.Value;
-
-                    // ----- Copy Line (Border) Properties -----
-                    targetShape.Line.LineWeight.Value = templateShape.Line.LineWeight.Value;
-                    targetShape.Line.LineColor.Value = templateShape.Line.LineColor.Value;
-                    targetShape.Line.BeginArrow.Value = templateShape.Line.BeginArrow.Value;
-                    targetShape.Line.BeginArrowSize.Value = templateShape.Line.BeginArrowSize.Value;
-                    targetShape.Line.EndArrow.Value = templateShape.Line.EndArrow.Value;
-                    targetShape.Line.EndArrowSize.Value = templateShape.Line.EndArrowSize.Value;
-                    targetShape.Line.LinePattern.Value = templateShape.Line.LinePattern.Value;
+                    templateShape = shape;
+                    break;
                 }
             }
 
-            // Save the updated diagram.
+            // Fallback: use the first shape if a named template is not found
+            if (templateShape == null && page.Shapes.Count > 0)
+            {
+                templateShape = page.Shapes[0];
+            }
+
+            // If still not found, abort
+            if (templateShape == null)
+            {
+                Console.Error.WriteLine("No template shape found in the diagram.");
+                return;
+            }
+
+            // Store geometry values from the template shape
+            double templatePinX = templateShape.XForm.PinX.Value;
+            double templatePinY = templateShape.XForm.PinY.Value;
+            double templateWidth = templateShape.XForm.Width.Value;
+            double templateHeight = templateShape.XForm.Height.Value;
+            double templateAngle = templateShape.XForm.Angle.Value;
+
+            // Copy geometry to all other shapes on the page
+            foreach (Shape shape in page.Shapes)
+            {
+                // Skip the template shape itself
+                if (shape.ID == templateShape.ID)
+                    continue;
+
+                // Apply geometry from the template
+                shape.XForm.PinX.Value = templatePinX;
+                shape.XForm.PinY.Value = templatePinY;
+                shape.XForm.Width.Value = templateWidth;
+                shape.XForm.Height.Value = templateHeight;
+                shape.XForm.Angle.Value = templateAngle;
+            }
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with updated geometry to: {outputPath}");
+            Console.WriteLine("Geometry copied and diagram saved successfully.");
         }
         catch (Exception ex)
         {
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

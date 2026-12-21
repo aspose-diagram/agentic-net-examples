@@ -6,95 +6,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <expectedGeometryCount>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-        string expectedCountStr = args[1];
-
-        // Guard: check file existence
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse expected geometry count
-        if (!int.TryParse(expectedCountStr, out int expectedCount) || expectedCount < 0)
-        {
-            Console.Error.WriteLine("Error: Expected geometry count must be a non‑negative integer.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure the diagram has at least one page.
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: Diagram contains no pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Work with the first page
+            // Work with the first page.
             Page page = diagram.Pages[0];
 
-            // Ensure there is at least one shape
+            // Ensure the page has at least one shape.
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("Error: First page contains no shapes.");
+                Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            // Retrieve the first shape (skip logically deleted shapes)
-            Shape shape = null;
-            foreach (Shape s in page.Shapes)
-            {
-                if (s.Del == BOOL.False)
-                {
-                    shape = s;
-                    break;
-                }
-            }
+            // Retrieve the first shape on the page.
+            Shape shape = page.Shapes[0];
 
-            if (shape == null)
-            {
-                Console.Error.WriteLine("Error: No non‑deleted shapes found on the first page.");
-                return;
-            }
-
-            // Record original geometry count
+            // Record the original number of geometries.
             int originalGeomCount = shape.Geoms.Count;
 
-            // Add a new geometry to the shape
+            // Add a new empty geometry to the shape.
             Geom newGeom = new Geom();
             shape.Geoms.Add(newGeom);
 
-            // Validate the geometry count after modification
-            int actualGeomCount = shape.Geoms.Count;
+            // Calculate the expected geometry count after the addition.
+            int expectedGeomCount = originalGeomCount + 1;
 
-            if (actualGeomCount != expectedCount)
+            // Validate that the geometry count matches the expectation.
+            int actualGeomCount = shape.Geoms.Count;
+            if (actualGeomCount != expectedGeomCount)
             {
-                throw new Exception($"Geometry count mismatch. Expected: {expectedCount}, Actual: {actualGeomCount}");
+                throw new Exception($"Geometry count validation failed. Expected: {expectedGeomCount}, Actual: {actualGeomCount}");
             }
             else
             {
-                Console.WriteLine($"Success: Geometry count is as expected ({actualGeomCount}).");
+                Console.WriteLine($"Geometry count validation succeeded. Count: {actualGeomCount}");
             }
 
-            // Optional: Save the modified diagram (not required for validation)
-            // string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "Modified_" + Path.GetFileName(diagramPath));
-            // diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            // Save the modified diagram to the output file.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,30 +1,25 @@
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram
@@ -37,56 +32,44 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        int geomIndex = 0;
-
-                        // Iterate through each Geometry object of the shape
+                        // Iterate through each geometry section of the shape
                         foreach (Geom geom in shape.Geoms)
                         {
-                            int segmentIndex = 0;
-
-                            // Iterate through each vertex/segment in the geometry's coordinate collection
-                            foreach (object segment in geom.CoordinateCol)
+                            // Iterate through each coordinate (vertex/segment) in the geometry
+                            foreach (object coord in geom.CoordinateCol)
                             {
-                                string segmentType = segment.GetType().Name;
-                                double x = double.NaN;
-                                double y = double.NaN;
+                                // Use reflection to retrieve property names and values
+                                Type coordType = coord.GetType();
+                                PropertyInfo[] properties = coordType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                                string log = $"Shape ID {shape.ID} - {coordType.Name}: ";
 
-                                // Extract X and Y values based on the concrete segment type
-                                if (segment is MoveTo moveTo)
+                                foreach (PropertyInfo prop in properties)
                                 {
-                                    x = moveTo.X.Value;
-                                    y = moveTo.Y.Value;
+                                    // Get the property value (e.g., X, Y, A, B, C)
+                                    object propValue = prop.GetValue(coord);
+                                    if (propValue != null)
+                                    {
+                                        // Attempt to read the .Value of DoubleValue-like objects
+                                        PropertyInfo valueProp = propValue.GetType().GetProperty("Value");
+                                        if (valueProp != null)
+                                        {
+                                            object actualValue = valueProp.GetValue(propValue);
+                                            log += $"{prop.Name}={actualValue}, ";
+                                        }
+                                        else
+                                        {
+                                            // Fallback for non-DoubleValue properties
+                                            log += $"{prop.Name}={propValue}, ";
+                                        }
+                                    }
                                 }
-                                else if (segment is LineTo lineTo)
-                                {
-                                    x = lineTo.X.Value;
-                                    y = lineTo.Y.Value;
-                                }
-                                else if (segment is ArcTo arcTo)
-                                {
-                                    x = arcTo.X.Value;
-                                    y = arcTo.Y.Value;
-                                }
-                                else if (segment is EllipticalArcTo ellArcTo)
-                                {
-                                    x = ellArcTo.X.Value;
-                                    y = ellArcTo.Y.Value;
-                                }
-                                else if (segment is SplineKnot splineKnot)
-                                {
-                                    x = splineKnot.X.Value;
-                                    y = splineKnot.Y.Value;
-                                }
-                                // Additional segment types can be handled here as needed
 
-                                // Log the vertex coordinates for debugging
-                                Console.WriteLine(
-                                    $"Page {page.ID}, Shape {shape.ID}, Geom {geomIndex}, Segment {segmentIndex} ({segmentType}) - X: {x}, Y: {y}");
+                                // Trim trailing comma and space
+                                if (log.EndsWith(", "))
+                                    log = log.Substring(0, log.Length - 2);
 
-                                segmentIndex++;
+                                Console.WriteLine(log);
                             }
-
-                            geomIndex++;
                         }
                     }
                 }
@@ -94,7 +77,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

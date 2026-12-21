@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,57 +20,62 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages.
-                for (int p = 0; p < diagram.Pages.Count; p++)
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    Page page = diagram.Pages[p];
+                    Page page = diagram.Pages[pageIndex];
 
-                    // Iterate through all shapes on the current page.
-                    for (int s = 0; s < page.Shapes.Count; s++)
+                    // Iterate through all shapes on the page.
+                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                     {
-                        Shape shape = page.Shapes[s];
+                        Shape shape = page.Shapes[shapeIndex];
 
-                        // Retrieve the shape's text (if any).
-                        string text = string.Empty;
-                        if (shape.Text != null && shape.Text.Value != null)
-                        {
-                            text = shape.Text.Value.ToString();
-                        }
-
-                        // Skip shapes without text.
-                        if (string.IsNullOrEmpty(text))
+                        // Skip deleted shapes.
+                        if (shape.Del == BOOL.True)
                             continue;
 
-                        // Determine font size based on text length.
-                        // Example policy: short ≤20 chars → 10pt, 21‑50 chars → 12pt, >50 chars → 14pt.
-                        double fontSize = 10.0;
-                        int length = text.Length;
-                        if (length > 50)
-                            fontSize = 14.0;
-                        else if (length > 20)
-                            fontSize = 12.0;
+                        // Retrieve plain text of the shape.
+                        string plainText = shape.Text?.Value?.Text ?? string.Empty;
+                        int length = plainText.Length;
 
-                        // Apply the calculated font size to all characters in the shape.
-                        for (int c = 0; c < shape.Chars.Count; c++)
+                        // Determine font size (points) based on text length.
+                        double fontSizePoints;
+                        if (length > 50)
+                            fontSizePoints = 14.0; // Larger font for long texts.
+                        else if (length > 20)
+                            fontSizePoints = 12.0; // Medium font.
+                        else
+                            fontSizePoints = 10.0; // Small font.
+
+                        // Convert points to inches (Aspose.Diagram uses inches for size).
+                        double fontSizeInches = fontSizePoints / 72.0;
+
+                        // Apply formatting to each character in the shape.
+                        for (int charIndex = 0; charIndex < shape.Chars.Count; charIndex++)
                         {
-                            // The Size cell holds the font size; assign the new value.
-                            shape.Chars[c].Size.Value = fontSize;
+                            // Use fully qualified Aspose.Diagram.Char to avoid ambiguity.
+                            Aspose.Diagram.Char ch = shape.Chars[charIndex];
+
+                            // Set the font size.
+                            ch.Size.Value = fontSizeInches;
+
+                            // Apply bold style while preserving existing styles.
+                            ch.Style.Value |= StyleValue.Bold;
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

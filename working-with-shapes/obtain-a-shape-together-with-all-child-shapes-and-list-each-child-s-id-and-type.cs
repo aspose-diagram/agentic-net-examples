@@ -6,66 +6,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeName>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeName = args[1];
-
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Shape targetShape = null;
+                // Name of the shape whose children we want to list
+                string targetShapeName = "ParentShape";
 
-                // Search each page for the shape (including nested group children) by name.
+                // Attempt to retrieve the shape, searching within groups as well
+                Shape parentShape = null;
                 foreach (Page page in diagram.Pages)
                 {
-                    // GetShapeIncludingChild searches within the page's shape collection,
-                    // returning the shape itself or a group child that matches the name.
-                    Shape found = page.Shapes.GetShapeIncludingChild(shapeName);
-                    if (found != null)
-                    {
-                        targetShape = found;
+                    // GetShapeIncludingChild searches the page's shape collection including nested group shapes
+                    parentShape = page.Shapes.GetShapeIncludingChild(targetShapeName);
+                    if (parentShape != null)
                         break;
-                    }
                 }
 
-                if (targetShape == null)
+                if (parentShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with name '{shapeName}' not found.");
+                    Console.WriteLine($"Shape named '{targetShapeName}' was not found.");
                     return;
                 }
 
-                // Output basic information about the found shape.
-                Console.WriteLine($"Target Shape ID: {targetShape.ID}, NameU: {targetShape.NameU}");
+                // List each child shape's ID and type
+                // For group shapes, child shapes are accessible via the Shapes collection of the parent shape
+                foreach (Shape child in parentShape.Shapes)
+                {
+                    // Skip logically deleted shapes
+                    if (child.Del == BOOL.True)
+                        continue;
 
-                // -----------------------------------------------------------------
-                // TODO: Enumerate child shapes of the target shape.
-                // The Aspose.Diagram API provides methods to access child shapes
-                // of a group shape (e.g., via a ChildShapes collection or similar).
-                // Insert the appropriate code here to iterate over each child,
-                // writing its ID and type to the console, e.g.:
-                //   foreach (Shape child in targetShape.ChildShapes) { ... }
-                // -----------------------------------------------------------------
-                Console.WriteLine("Child shape enumeration not implemented – add appropriate API calls here.");
+                    // Output child information
+                    Console.WriteLine($"Child ID: {child.ID}, Type: {child.Type}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any exception details to the error stream.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

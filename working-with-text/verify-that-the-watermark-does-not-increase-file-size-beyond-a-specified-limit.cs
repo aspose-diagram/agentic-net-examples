@@ -6,62 +6,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [sizeLimitInBytes]");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output Visio file after adding watermark
+        string outputPath = "output.vsdx";
+        // Maximum allowed increase in file size (bytes)
+        long sizeLimit = 500000; // 500 KB
 
-        string inputPath = args[0];
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse optional size limit (default 1024 bytes)
-        long sizeLimit = 1024;
-        if (args.Length >= 2 && !long.TryParse(args[1], out sizeLimit))
-        {
-            Console.Error.WriteLine("Invalid size limit argument. It must be a numeric value.");
-            return;
-        }
-
-        // Determine output (watermarked) file path
-        string directory = Path.GetDirectoryName(inputPath) ?? "";
-        string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-        string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_watermarked.vsdx");
-
         try
         {
-            // Load the original diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Add watermark to each page
-            foreach (Page page in diagram.Pages)
+            // Assume we work with the first page
+            if (diagram.Pages.Count == 0)
             {
-                // Retrieve page dimensions (in inches)
-                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
-                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
-
-                // Center position for the watermark
-                double pinX = pageWidth / 2.0;
-                double pinY = pageHeight / 2.0;
-
-                // Watermark text and styling
-                string watermarkText = "Watermark";
-                string fontName = "Calibri";
-                string fontColor = "#a5a5a5";
-                // Font size in points converted to inches (e.g., 36pt -> 0.5in)
-                double fontSizeInPoints = 36;
-                double fontSizeInInches = fontSizeInPoints / 72.0;
-
-                // Add the watermark covering the full page
-                page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSizeInInches);
+                Console.Error.WriteLine("Diagram contains no pages.");
+                return;
             }
 
-            // Save the watermarked diagram
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Retrieve page dimensions (in inches)
+            double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+            double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+            // Define watermark properties
+            string watermarkText = "Watermark";
+            string fontName = "Calibri";
+            string fontColor = "#a5a5a5";
+            // Font size in points converted to inches (e.g., 36pt -> 0.5 inches)
+            double fontSizeInches = 36.0 / 72.0;
+
+            // Add watermark covering the full page
+            // pinX and pinY set to 0 to start at top‑left corner
+            page.AddText(0, 0, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSizeInches);
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
@@ -70,29 +59,21 @@ class Program
             return;
         }
 
-        // Verify file size increase does not exceed the limit
-        try
+        // Compare file sizes
+        long originalSize = new FileInfo(inputPath).Length;
+        long newSize = new FileInfo(outputPath).Length;
+        long sizeIncrease = newSize - originalSize;
+
+        // Verify the size increase does not exceed the limit
+        if (sizeIncrease > sizeLimit)
         {
-            long originalSize = new FileInfo(inputPath).Length;
-            long newSize = new FileInfo(outputPath).Length;
-            long increase = newSize - originalSize;
-
-            Console.WriteLine($"Original size: {originalSize} bytes");
-            Console.WriteLine($"Watermarked size: {newSize} bytes");
-            Console.WriteLine($"Size increase: {increase} bytes");
-
-            if (increase <= sizeLimit)
-            {
-                Console.WriteLine("Watermark size increase is within the specified limit.");
-            }
-            else
-            {
-                Console.Error.WriteLine("Watermark size increase exceeds the specified limit.");
-            }
+            Console.Error.WriteLine($"File size increase ({sizeIncrease} bytes) exceeds the limit of {sizeLimit} bytes.");
+            // Optionally, throw to indicate failure
+            throw new Exception("Watermark caused excessive file size growth.");
         }
-        catch (Exception ex)
+        else
         {
-            Console.Error.WriteLine($"Error evaluating file sizes: {ex.Message}");
+            Console.WriteLine($"Watermark added successfully. Size increase: {sizeIncrease} bytes (limit: {sizeLimit} bytes).");
         }
     }
 }

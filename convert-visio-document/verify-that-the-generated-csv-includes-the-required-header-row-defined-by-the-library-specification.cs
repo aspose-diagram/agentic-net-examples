@@ -1,66 +1,55 @@
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Perform the conversion from Visio to CSV.
+        // Load diagram and export to CSV
         try
         {
-            // Load the Visio diagram.
             Diagram diagram = new Diagram(inputPath);
-
-            // Save the diagram as CSV.
             diagram.Save(outputPath, SaveFileFormat.Csv);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during Visio to CSV conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram export: {ex.Message}");
             return;
         }
 
-        // Guard: ensure the CSV file was created.
-        if (!File.Exists(outputPath))
-        {
-            Console.Error.WriteLine($"Failed to create CSV file: {outputPath}");
-            return;
-        }
-
-        // Verify that the CSV contains the required header row.
+        // Verify that the generated CSV contains the required header row
         try
         {
-            // Read the first line of the CSV file.
-            string headerLine = File.ReadLines(outputPath).FirstOrDefault();
-
-            if (headerLine == null)
+            if (!File.Exists(outputPath))
             {
-                Console.Error.WriteLine("CSV file is empty; no header row found.");
+                Console.Error.WriteLine($"CSV file was not created: {outputPath}");
                 return;
             }
 
-            // Check for required header fields defined by the library specification.
-            bool hasApplication = headerLine.Contains("Application", StringComparison.OrdinalIgnoreCase);
-            bool hasCsvProducer = headerLine.Contains("CSV Producer", StringComparison.OrdinalIgnoreCase);
+            string[] lines = File.ReadAllLines(outputPath);
+            if (lines.Length == 0)
+            {
+                Console.Error.WriteLine("CSV file is empty.");
+                return;
+            }
+
+            string headerLine = lines[0];
+            // Check for required fields defined by the library specification
+            bool hasApplication = headerLine.Contains("Application");
+            bool hasCsvProducer = headerLine.Contains("CSV Producer");
 
             if (hasApplication && hasCsvProducer)
             {
@@ -68,13 +57,14 @@ class Program
             }
             else
             {
-                Console.Error.WriteLine("CSV header verification failed.");
-                Console.Error.WriteLine($"Header line content: {headerLine}");
+                Console.Error.WriteLine("CSV header missing required fields.");
+                if (!hasApplication) Console.Error.WriteLine("- Missing 'Application' field.");
+                if (!hasCsvProducer) Console.Error.WriteLine("- Missing 'CSV Producer' field.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error while verifying CSV header: {ex.Message}");
+            Console.Error.WriteLine($"Error during CSV verification: {ex.Message}");
         }
     }
 }

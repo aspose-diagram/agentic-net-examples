@@ -6,59 +6,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path and output file path as arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output file path (PDF format)
+        string outputPath = "output.pdf";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(inputPath))
+        Diagram diagram;
+        try
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            // Load the diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
             return;
+        }
+
+        const long maxSizeBytes = 2L * 1024 * 1024; // 2 MB limit
+
+        // Iterate through all pages and shapes to validate embedded images
+        foreach (Page page in diagram.Pages)
+        {
+            foreach (Shape shape in page.Shapes)
+            {
+                // Identify foreign (image) shapes
+                if (shape.Type == TypeValue.Foreign)
+                {
+                    try
+                    {
+                        // Retrieve the raw image data
+                        byte[] imageData = shape.ForeignData.Value as byte[];
+                        if (imageData == null)
+                        {
+                            // If the data is not a byte array, skip validation
+                            continue;
+                        }
+
+                        // Check size against the limit
+                        if (imageData.Length > maxSizeBytes)
+                        {
+                            Console.Error.WriteLine($"Image in shape ID {shape.ID} exceeds 2 MB limit (size: {imageData.Length} bytes).");
+                            return;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error processing shape ID {shape.ID}: {ex.Message}");
+                        return;
+                    }
+                }
+            }
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Define the maximum allowed image size (2 MB).
-            const long maxImageSizeBytes = 2 * 1024 * 1024;
-
-            // Iterate through all pages and shapes to locate embedded images.
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Identify foreign (image) shapes.
-                    if (shape.Type == TypeValue.Foreign && shape.ForeignData != null && shape.ForeignData.Value != null)
-                    {
-                        long imageSize = shape.ForeignData.Value.Length;
-
-                        // Validate image size against the limit.
-                        if (imageSize > maxImageSizeBytes)
-                        {
-                            Console.Error.WriteLine($"Embedded image in shape ID {shape.ID} exceeds 2 MB limit ({imageSize} bytes).");
-                            return;
-                        }
-                    }
-                }
-            }
-
-            // All images are within the size limit; proceed to export the diagram.
+            // Export the diagram after successful validation
             diagram.Save(outputPath, SaveFileFormat.Pdf);
             Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Failed to export diagram: {ex.Message}");
         }
     }
 }

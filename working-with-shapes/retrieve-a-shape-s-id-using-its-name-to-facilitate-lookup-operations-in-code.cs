@@ -6,60 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
+        // Input Visio file path.
+        string inputPath = "input.vsdx";
+
+        // Guard to ensure the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeName>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string targetShapeName = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Name of the shape whose ID we want to retrieve.
+        string targetShapeName = "MyShape";
 
         try
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                bool shapeFound = false;
+                long foundShapeId = -1;
 
-                // Iterate through all pages and shapes to locate the shape by name.
-                foreach (Page page in diagram.Pages)
+                // Iterate through all pages.
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    Aspose.Diagram.Page page = diagram.Pages[pageIndex];
+
+                    // Iterate through all shapes on the current page.
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Compare the shape's NameU (universal name) with the target name.
+                        // Compare the shape's universal name with the target name.
                         if (shape.NameU != null && shape.NameU.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
                         {
-                            // Shape ID is a long value.
-                            long shapeId = shape.ID;
-                            Console.WriteLine($"Shape found. Name: {targetShapeName}, ID: {shapeId}");
-                            shapeFound = true;
+                            foundShapeId = shape.ID;
                             break;
                         }
                     }
 
-                    if (shapeFound)
+                    if (foundShapeId != -1)
+                    {
                         break;
+                    }
                 }
 
-                if (!shapeFound)
+                // Output the result.
+                if (foundShapeId != -1)
                 {
-                    Console.WriteLine($"Shape with name \"{targetShapeName}\" was not found in the diagram.");
+                    Console.WriteLine($"Shape \"{targetShapeName}\" found with ID: {foundShapeId}");
+                }
+                else
+                {
+                    Console.WriteLine($"Shape \"{targetShapeName}\" not found in the diagram.");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -7,30 +7,24 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: DiagnosticTool <diagram-file-path>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Lists to collect diagnostic information
-            var shapesWithNoUserCells = new List<(Page page, Shape shape)>();
-            var userCellNameMap = new Dictionary<string, List<(Page page, Shape shape)>>();
+            // Dictionaries to track missing and duplicate user-defined cell names
+            var shapesMissingUserCells = new List<(long ShapeId, string ShapeName)>();
+            var userCellNameMap = new Dictionary<string, List<(long ShapeId, string ShapeName)>>();
 
             // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
@@ -41,72 +35,74 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Check for missing user-defined cells
+                    // If the shape has no user-defined cells, record it as missing
                     if (shape.Users == null || shape.Users.Count == 0)
                     {
-                        shapesWithNoUserCells.Add((page, shape));
+                        shapesMissingUserCells.Add((shape.ID, shape.NameU));
+                        continue;
                     }
 
                     // Process each user-defined cell
-                    if (shape.Users != null)
+                    foreach (User user in shape.Users)
                     {
-                        foreach (User user in shape.Users)
+                        // Use the universal name of the user-defined cell
+                        string cellName = user.NameU?.Trim() ?? string.Empty;
+
+                        // Skip empty names (treated as missing)
+                        if (string.IsNullOrEmpty(cellName))
                         {
-                            // Use NameU if available, otherwise fallback to Name
-                            string cellName = !string.IsNullOrEmpty(user.NameU) ? user.NameU : user.Name;
-
-                            if (string.IsNullOrEmpty(cellName))
-                                continue; // Skip unnamed cells
-
-                            if (!userCellNameMap.ContainsKey(cellName))
-                            {
-                                userCellNameMap[cellName] = new List<(Page, Shape)>();
-                            }
-                            userCellNameMap[cellName].Add((page, shape));
+                            shapesMissingUserCells.Add((shape.ID, shape.NameU));
+                            continue;
                         }
+
+                        // Add to the map for duplicate detection
+                        if (!userCellNameMap.TryGetValue(cellName, out var list))
+                        {
+                            list = new List<(long ShapeId, string ShapeName)>();
+                            userCellNameMap[cellName] = list;
+                        }
+                        list.Add((shape.ID, shape.NameU));
                     }
                 }
             }
 
             // Output shapes with missing user-defined cells
-            Console.WriteLine("=== Shapes Missing User-Defined Cells ===");
-            if (shapesWithNoUserCells.Count == 0)
+            Console.WriteLine("Shapes with missing user-defined cells:");
+            if (shapesMissingUserCells.Count == 0)
             {
-                Console.WriteLine("None");
+                Console.WriteLine("  None");
             }
             else
             {
-                foreach (var entry in shapesWithNoUserCells)
+                foreach (var entry in shapesMissingUserCells)
                 {
-                    Console.WriteLine($"Page: {entry.page.Name}, Shape ID: {entry.shape.ID}, Shape NameU: {entry.shape.NameU}");
+                    Console.WriteLine($"  Shape ID: {entry.ShapeId}, Name: {entry.ShapeName}");
                 }
             }
 
-            // Detect duplicate user-defined cell names across the diagram
-            Console.WriteLine();
-            Console.WriteLine("=== Duplicate User-Defined Cell Names ===");
+            // Output duplicate user-defined cell names
+            Console.WriteLine("\nDuplicate user-defined cell names across shapes:");
             bool anyDuplicates = false;
             foreach (var kvp in userCellNameMap)
             {
                 if (kvp.Value.Count > 1)
                 {
                     anyDuplicates = true;
-                    Console.WriteLine($"Cell Name: {kvp.Key}");
-                    foreach (var loc in kvp.Value)
+                    Console.WriteLine($"  Cell Name: {kvp.Key}");
+                    foreach (var shapeInfo in kvp.Value)
                     {
-                        Console.WriteLine($"  Page: {loc.page.Name}, Shape ID: {loc.shape.ID}, Shape NameU: {loc.shape.NameU}");
+                        Console.WriteLine($"    Shape ID: {shapeInfo.ShapeId}, Name: {shapeInfo.ShapeName}");
                     }
                 }
             }
-
             if (!anyDuplicates)
             {
-                Console.WriteLine("None");
+                Console.WriteLine("  None");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

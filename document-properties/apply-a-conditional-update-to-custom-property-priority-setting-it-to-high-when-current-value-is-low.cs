@@ -1,23 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Properties;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
-                                                                   Path.GetFileNameWithoutExtension(inputPath) + "_updated.vsdx");
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -29,38 +23,37 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages
-            foreach (Page page in diagram.Pages)
-            {
-                // Iterate through all shapes on the page
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Ensure the shape has custom properties
-                    if (shape.Props == null)
-                        continue;
+            // Access document custom properties
+            var customProps = diagram.DocumentProps.CustomProps;
+            bool updated = false;
 
-                    // Iterate through each custom property
-                    foreach (Prop prop in shape.Props)
+            // Find the "Priority" custom property and update its value if needed
+            for (int i = 0; i < customProps.Count; i++)
+            {
+                var prop = customProps[i];
+                if (prop.Name == "Priority")
+                {
+                    if (prop.CustomValue.ValueString == "Low")
                     {
-                        // Check for the "Priority" property with value "Low"
-                        if (prop.Name == "Priority" && prop.Value != null && prop.Value.Val == "Low")
-                        {
-                            // Update the value to "High"
-                            prop.Value.Val = "High";
-                            Console.WriteLine($"Updated shape ID {shape.ID} on page {page.ID} - Priority set to High.");
-                        }
+                        prop.CustomValue.ValueString = "High";
+                        updated = true;
                     }
+                    break;
                 }
             }
 
-            // Save the updated diagram
+            // Save the diagram (whether updated or not)
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+
+            // Inform the user about the result
+            if (updated)
+                Console.WriteLine("Priority property updated to High and diagram saved.");
+            else
+                Console.WriteLine("Priority property not found or not set to Low; diagram saved unchanged.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -7,73 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure PDF save options.
+            // Create PDF save options and configure format tracking
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Set the format tracker explicitly as required.
             pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-            // Assign the custom page‑saving callback.
-            pdfOptions.PageSavingCallback = new CustomPageSavingCallback();
+            // Assign custom page saving callback
+            pdfOptions.PageSavingCallback = new MyPageSavingCallback();
 
-            // Save the diagram to PDF using the configured options.
+            // Save the diagram as PDF using the configured options
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }
 
-/// <summary>
-/// Custom implementation of IPageSavingCallback to receive page‑saving events during PDF export.
-/// </summary>
-class CustomPageSavingCallback : IPageSavingCallback
+// Custom implementation of IPageSavingCallback to handle page save events
+class MyPageSavingCallback : IPageSavingCallback
 {
-    /// <summary>
-    /// Called before a page starts saving.
-    /// </summary>
-    /// <param name="args">Event arguments containing page information.</param>
+    // Called before a page starts saving
     public void PageStartSaving(PageStartSavingArgs args)
     {
         Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
-        // Additional per‑page initialization logic can be placed here.
     }
 
-    /// <summary>
-    /// Called after a page has been saved.
-    /// </summary>
-    /// <param name="args">Event arguments containing page information.</param>
+    // Called after a page has finished saving
     public void PageEndSaving(PageEndSavingArgs args)
     {
         Console.WriteLine($"Finished saving page {args.PageIndex + 1} of {args.PageCount}.");
-        // To stop further page processing, uncomment the following line:
-        // args.HasMorePages = BOOL.False;
+
+        // Example: stop further processing after the first page
+        // args.HasMorePages = false;
     }
 }

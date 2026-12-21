@@ -8,74 +8,55 @@ class Program
     {
         // Define input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input Visio file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Verify that the diagram contains at least one page
+            // Ensure the diagram has at least one page and one shape
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Get the first page of the diagram
             Page page = diagram.Pages[0];
-
-            // Verify that the page contains at least one shape
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("The page contains no shapes.");
+                Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            // Retrieve the first shape on the page
+            // Retrieve the first shape on the first page
             Shape shape = page.Shapes[0];
 
-            // ------------------------------------------------------------
-            // Apply a preset theme and variant to the shape (write‑only properties)
-            // ------------------------------------------------------------
+            // Apply a preset theme to the shape
             shape.PresetTheme = PresetThemeValue.Bubble;
-            shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+            shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
+            shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
 
-            // ------------------------------------------------------------
-            // Apply 3‑D rotation to create a perspective view
-            // ------------------------------------------------------------
-            // Set the rotation type to Perspective
+            // Apply 3‑D rotation properties to create a perspective view
             shape.ThreeDFormat.RotationType.Value = RotationTypeValue.Perspective;
+            shape.ThreeDFormat.RotationXAngle.Value = 30.0; // Rotate 30° around X‑axis
+            shape.ThreeDFormat.RotationYAngle.Value = 30.0; // Rotate 30° around Y‑axis
+            shape.ThreeDFormat.RotationZAngle.Value = 0.0;  // No Z‑axis rotation
+            shape.ThreeDFormat.KeepTextFlat.Value = BOOL.True; // Keep text flat while rotating
 
-            // Set rotation angles (degrees) for X, Y, and Z axes
-            shape.ThreeDFormat.RotationXAngle.Value = 30.0; // X‑axis rotation
-            shape.ThreeDFormat.RotationYAngle.Value = 20.0; // Y‑axis rotation
-            shape.ThreeDFormat.RotationZAngle.Value = 0.0;  // Z‑axis rotation
-
-            // Keep text flat while rotating the shape
-            shape.ThreeDFormat.KeepTextFlat.Value = BOOL.True;
-
-            // ------------------------------------------------------------
-            // Save the modified diagram to a new file
-            // ------------------------------------------------------------
+            // Save the modified diagram to the output file in VSDX format
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

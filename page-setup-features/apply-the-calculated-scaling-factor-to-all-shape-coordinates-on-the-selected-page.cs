@@ -6,71 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, page index (0‑based), scaling factor.
-        if (args.Length != 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <pageIndex> <scaleFactor>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
+        // Page index to process (0‑based)
+        int pageIndex = 0;
+
+        // Calculated scaling factor to apply
+        double scalingFactor = 1.5;
+
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        if (!int.TryParse(args[1], out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Invalid page index.");
-            return;
-        }
-
-        if (!double.TryParse(args[2], out double scaleFactor) || scaleFactor <= 0)
-        {
-            Console.Error.WriteLine("Invalid scaling factor. Must be a positive number.");
-            return;
-        }
-
-        // Load the diagram inside a using block as required.
         try
         {
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Validate requested page index.
-                if (pageIndex >= diagram.Pages.Count)
+                // Validate page index
+                if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
                 {
-                    Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram has {diagram.Pages.Count} pages.");
+                    Console.Error.WriteLine($"Invalid page index: {pageIndex}");
                     return;
                 }
 
-                // Retrieve the target page.
+                // Get the selected page
                 Page page = diagram.Pages[pageIndex];
 
-                // Iterate over all shapes on the page and apply scaling.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip deleted shapes.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Scale position.
-                    shape.XForm.PinX.Value *= scaleFactor;
-                    shape.XForm.PinY.Value *= scaleFactor;
+                    // Apply scaling to position coordinates
+                    shape.XForm.PinX.Value *= scalingFactor;
+                    shape.XForm.PinY.Value *= scalingFactor;
 
-                    // Scale size.
-                    shape.XForm.Width.Value *= scaleFactor;
-                    shape.XForm.Height.Value *= scaleFactor;
+                    // Apply scaling to size dimensions
+                    shape.XForm.Width.Value *= scalingFactor;
+                    shape.XForm.Height.Value *= scalingFactor;
+
+                    // Apply scaling to local pin offsets (optional but keeps relative geometry consistent)
+                    shape.XForm.LocPinX.Value *= scalingFactor;
+                    shape.XForm.LocPinY.Value *= scalingFactor;
                 }
 
-                // Prepare output path (original name with "_scaled" suffix).
-                string directory = Path.GetDirectoryName(inputPath);
-                string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_scaled.vsdx");
-
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with scaled shapes to: {outputPath}");
             }
         }
         catch (Exception ex)

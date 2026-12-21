@@ -6,51 +6,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through each page in the diagram
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Iterate through each page in the diagram.
-                foreach (Page page in diagram.Pages)
+                Console.WriteLine($"Page: {page.Name}");
+
+                // Iterate through each shape on the page
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
-                    Console.WriteLine($"Page: {page.Name}");
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                    // Iterate through each shape on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    // Determine if the shape participates in any glue connections
+                    bool hasGluedConnectors = false;
+                    var attachedConnectorIds = new System.Collections.Generic.List<long>();
+
+                    foreach (Aspose.Diagram.Connect conn in page.Connects)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Skip connector shapes (1‑D shapes).
-                        if (shape.OneD)
-                            continue;
-
-                        // Retrieve IDs of connectors glued to this shape.
-                        long[] gluedConnectorIds = shape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
-
-                        // If there are any glued connectors, output the shape information.
-                        if (gluedConnectorIds != null && gluedConnectorIds.Length > 0)
+                        if (conn.FromSheet == shape.ID)
                         {
-                            string connectorList = string.Join(", ", gluedConnectorIds);
-                            Console.WriteLine($"  Shape ID: {shape.ID}, Name: {shape.Name}, Attached Connectors: {connectorList}");
+                            hasGluedConnectors = true;
+                            attachedConnectorIds.Add(conn.ToSheet);
+                        }
+                        else if (conn.ToSheet == shape.ID)
+                        {
+                            hasGluedConnectors = true;
+                            attachedConnectorIds.Add(conn.FromSheet);
+                        }
+                    }
+
+                    // If the shape has gluing enabled (i.e., participates in any connection), list it
+                    if (hasGluedConnectors)
+                    {
+                        Console.WriteLine($"  Shape ID: {shape.ID}, Name: {shape.Name}");
+
+                        // List each attached connector shape
+                        foreach (long connectorId in attachedConnectorIds)
+                        {
+                            // Retrieve the connector shape safely
+                            Aspose.Diagram.Shape connectorShape = null;
+                            try
+                            {
+                                connectorShape = page.Shapes.GetShape(connectorId);
+                            }
+                            catch
+                            {
+                                // If the connector shape cannot be retrieved, skip it
+                                continue;
+                            }
+
+                            if (connectorShape != null && connectorShape.Del == BOOL.False)
+                            {
+                                Console.WriteLine($"    Connected Connector ID: {connectorShape.ID}, Name: {connectorShape.Name}");
+                            }
                         }
                     }
                 }
@@ -58,7 +82,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

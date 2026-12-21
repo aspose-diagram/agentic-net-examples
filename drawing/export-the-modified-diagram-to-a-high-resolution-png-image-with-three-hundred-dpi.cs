@@ -7,44 +7,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputPngPath]");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-
-        // Guard: ensure input file exists
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path; if not supplied, replace extension with .png in the same folder
-        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".png");
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image save options for high‑resolution PNG (300 DPI)
+                // Configure image save options for high‑resolution PNG (300 DPI).
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                saveOptions.Resolution = 300f; // DPI
+                saveOptions.Resolution = 300f; // Set DPI.
 
-                // Export the entire diagram to PNG using the configured options
+                // Export the diagram to PNG using the configured options.
                 diagram.Save(outputPath, saveOptions);
             }
 
-            Console.WriteLine($"Diagram successfully exported to PNG at: {outputPath}");
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

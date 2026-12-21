@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -31,8 +25,11 @@ class Program
             // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Iterate shapes using the collection count
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
+                    Shape shape = page.Shapes[i];
+
                     // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
@@ -41,25 +38,23 @@ class Program
                     if (shape.OneD)
                     {
                         // Enable line inheritance for connectors
-                        // Set the line color to inherit from parent style/master
+                        // Set the line color to inherit from parent/master
                         shape.Line.LineColor.Ufe.F = "INHERITED()";
                     }
                     else
                     {
-                        // Disable line inheritance for non-connector shapes
-                        // Assign the current line color value to itself to break inheritance
-                        shape.Line.LineColor.Value = shape.Line.LineColor.Value;
+                        // Disable line inheritance for non-connectors
+                        // Assign the inherited line color value explicitly to the shape's line color
+                        shape.Line.LineColor.Value = shape.InheritLine.LineColor.Value;
                     }
                 }
             }
 
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

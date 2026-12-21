@@ -6,82 +6,80 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the diagram file path as a command-line argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output report file
+        string outputReportPath = "outputReport.txt";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            // Open a writer for the report
+            using (StreamWriter writer = new StreamWriter(outputReportPath))
             {
-                // Iterate through each shape on the current page
-                foreach (Shape shape in page.Shapes)
+                // Write header
+                writer.WriteLine("ShapeID,Name,Width,Height,AbsPinX,AbsPinY");
+
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    // Compute absolute PinX and PinY (simple additive approach for nested groups)
-                    double absolutePinX = GetAbsolutePinX(shape);
-                    double absolutePinY = GetAbsolutePinY(shape);
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Retrieve basic shape information
+                        long shapeId = shape.ID;
+                        string shapeName = shape.NameU ?? string.Empty;
+                        double width = shape.XForm.Width.Value;
+                        double height = shape.XForm.Height.Value;
 
-                    // Retrieve width and height from the shape's XForm
-                    double width = shape.XForm.Width.Value;
-                    double height = shape.XForm.Height.Value;
+                        // Compute absolute pin coordinates
+                        GetAbsolutePin(shape, out double absPinX, out double absPinY);
 
-                    // Output the shape summary
-                    Console.WriteLine(
-                        $"Shape ID: {shape.ID}, " +
-                        $"Name: {shape.Name}, " +
-                        $"Width: {width}, " +
-                        $"Height: {height}, " +
-                        $"AbsPinX: {absolutePinX}, " +
-                        $"AbsPinY: {absolutePinY}");
+                        // Write CSV line
+                        writer.WriteLine($"{shapeId},{shapeName},{width},{height},{absPinX},{absPinY}");
+                    }
                 }
             }
+
+            Console.WriteLine($"Report generated successfully at: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    // Helper method to calculate absolute PinX by traversing parent hierarchy
-    static double GetAbsolutePinX(Shape shape)
+    // Recursively calculates absolute PinX and PinY for a shape, accounting for parent groups
+    private static void GetAbsolutePin(Shape shape, out double absPinX, out double absPinY)
     {
+        // Base pin values of the current shape
         double pinX = shape.XForm.PinX.Value;
-        Shape parent = shape.ParentShape;
-        while (parent != null)
-        {
-            pinX += parent.XForm.PinX.Value;
-            parent = parent.ParentShape;
-        }
-        return pinX;
-    }
-
-    // Helper method to calculate absolute PinY by traversing parent hierarchy
-    static double GetAbsolutePinY(Shape shape)
-    {
         double pinY = shape.XForm.PinY.Value;
-        Shape parent = shape.ParentShape;
-        while (parent != null)
+
+        // If the shape has a parent (i.e., it is part of a group), add the parent's absolute position
+        if (shape.ParentShape != null && shape.ParentShape.ID != 0)
         {
-            pinY += parent.XForm.PinY.Value;
-            parent = parent.ParentShape;
+            // Recursively obtain the parent's absolute pin
+            GetAbsolutePin(shape.ParentShape, out double parentPinX, out double parentPinY);
+
+            // Simple additive approach (ignores rotation/scaling of the parent for brevity)
+            absPinX = parentPinX + pinX;
+            absPinY = parentPinY + pinY;
         }
-        return pinY;
+        else
+        {
+            // Top‑level shape: its pin is already absolute
+            absPinX = pinX;
+            absPinY = pinY;
+        }
     }
 }

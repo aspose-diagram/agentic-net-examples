@@ -7,18 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [modifiedOutputFile] [rollbackOutputFile]");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string modifiedOutputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "modified.vsdx");
-        string rollbackOutputPath = args.Length > 2 ? args[2] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "rollback.vsdx");
-
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,75 +20,72 @@ class Program
 
         try
         {
-            // Load the diagram from the input file
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Backup dictionary: shape ID (long) -> event name -> formula
-            var eventBackup = new Dictionary<long, Dictionary<string, string>>();
+            // Backup dictionary: shape ID (long) -> event formulas
+            var eventBackup = new Dictionary<long, ShapeEventBackup>();
 
-            // Iterate through all pages and shapes to backup EventSection formulas
+            // Iterate through all pages and shapes to backup EventSection data
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    var shapeEvents = new Dictionary<string, string>();
-
-                    // Backup each supported event cell formula (use empty string if null)
-                    shapeEvents["EventDrop"] = shape.Event.EventDrop.Ufe.F ?? string.Empty;
-                    shapeEvents["EventDblClick"] = shape.Event.EventDblClick.Ufe.F ?? string.Empty;
-                    shapeEvents["EventXFMod"] = shape.Event.EventXFMod.Ufe.F ?? string.Empty;
-                    shapeEvents["EventMultiDrop"] = shape.Event.EventMultiDrop.Ufe.F ?? string.Empty;
-                    shapeEvents["TheText"] = shape.Event.TheText.Ufe.F ?? string.Empty;
-                    shapeEvents["TheData"] = shape.Event.TheData.Ufe.F ?? string.Empty;
-
-                    eventBackup[shape.ID] = shapeEvents;
-                }
-            }
-
-            // Perform bulk modifications: set a sample formula for each event cell
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    shape.Event.EventDrop.Ufe.F = "CALLTHIS(\"OnDrop\")";
-                    shape.Event.EventDblClick.Ufe.F = "CALLTHIS(\"OnDblClick\")";
-                    shape.Event.EventXFMod.Ufe.F = "CALLTHIS(\"OnXFMod\")";
-                    shape.Event.EventMultiDrop.Ufe.F = "CALLTHIS(\"OnMultiDrop\")";
-                    shape.Event.TheText.Ufe.F = "CALLTHIS(\"OnTheText\")";
-                    shape.Event.TheData.Ufe.F = "CALLTHIS(\"OnTheData\")";
-                }
-            }
-
-            // Save the modified diagram
-            diagram.Save(modifiedOutputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {modifiedOutputPath}");
-
-            // --- Rollback demonstration ---
-            // Restore the original event formulas from the backup
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    if (eventBackup.TryGetValue(shape.ID, out var originalEvents))
+                    // Store current event formulas
+                    var backup = new ShapeEventBackup
                     {
-                        shape.Event.EventDrop.Ufe.F = originalEvents["EventDrop"];
-                        shape.Event.EventDblClick.Ufe.F = originalEvents["EventDblClick"];
-                        shape.Event.EventXFMod.Ufe.F = originalEvents["EventXFMod"];
-                        shape.Event.EventMultiDrop.Ufe.F = originalEvents["EventMultiDrop"];
-                        shape.Event.TheText.Ufe.F = originalEvents["TheText"];
-                        shape.Event.TheData.Ufe.F = originalEvents["TheData"];
+                        EventDrop = shape.Event.EventDrop.Ufe.F,
+                        EventDblClick = shape.Event.EventDblClick.Ufe.F,
+                        EventXFMod = shape.Event.EventXFMod.Ufe.F,
+                        EventMultiDrop = shape.Event.EventMultiDrop.Ufe.F
+                    };
+                    eventBackup[shape.ID] = backup;
+                }
+            }
+
+            // Perform bulk modifications on the EventSection of each shape
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Example modification: set EventDrop formula to a custom CALLTHIS
+                    shape.Event.EventDrop.Ufe.F = "CALLTHIS(\"ModifiedEvent\")";
+
+                    // Additional modifications can be added here as needed
+                    // shape.Event.EventDblClick.Ufe.F = "CALLTHIS(\"ModifiedDblClick\")";
+                }
+            }
+
+            // Rollback: restore original event formulas from the backup
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (eventBackup.TryGetValue(shape.ID, out ShapeEventBackup backup))
+                    {
+                        shape.Event.EventDrop.Ufe.F = backup.EventDrop;
+                        shape.Event.EventDblClick.Ufe.F = backup.EventDblClick;
+                        shape.Event.EventXFMod.Ufe.F = backup.EventXFMod;
+                        shape.Event.EventMultiDrop.Ufe.F = backup.EventMultiDrop;
                     }
                 }
             }
 
-            // Save the rolled‑back diagram
-            diagram.Save(rollbackOutputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Rollback diagram saved to: {rollbackOutputPath}");
+            // Save the diagram after rollback (or after modifications if rollback is omitted)
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Log any Aspose or IO errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // Helper class to store event formulas for a shape
+    private class ShapeEventBackup
+    {
+        public string EventDrop { get; set; }
+        public string EventDblClick { get; set; }
+        public string EventXFMod { get; set; }
+        public string EventMultiDrop { get; set; }
     }
 }

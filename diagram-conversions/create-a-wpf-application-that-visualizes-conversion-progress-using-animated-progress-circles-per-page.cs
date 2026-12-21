@@ -7,33 +7,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path and output PDF path as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options and attach the page‑saving callback.
+                // Configure PDF save options with a page‑saving callback to track progress
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.PageSavingCallback = new PageProgressCallback();
 
-                // Perform the conversion.
+                // Save the diagram to PDF using the configured options
                 diagram.Save(outputPath, pdfOptions);
             }
 
@@ -41,31 +36,26 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }
 }
 
-// Implements per‑page progress reporting for PDF conversion.
+// Implementation of IPageSavingCallback to report per‑page progress
 class PageProgressCallback : IPageSavingCallback
 {
-    // Called before a page starts saving.
+    // Called before a page starts saving
     public void PageStartSaving(PageStartSavingArgs args)
     {
-        // args.PageIndex is zero‑based; display as 1‑based for user friendliness.
-        Console.WriteLine($"[Page {args.PageIndex + 1}/{args.PageCount}] Starting export...");
+        Console.WriteLine($"Starting page {args.PageIndex + 1} of {args.PageCount}...");
     }
 
-    // Called after a page has been saved.
+    // Called after a page has finished saving
     public void PageEndSaving(PageEndSavingArgs args)
     {
-        Console.WriteLine($"[Page {args.PageIndex + 1}/{args.PageCount}] Completed.");
-
-        // Example of a simple animated progress indicator using console characters.
-        // Here we just print a rotating bar based on the page index.
-        char[] spinner = new[] { '/', '-', '\\', '|' };
-        char current = spinner[args.PageIndex % spinner.Length];
-        Console.WriteLine($"Progress: {current}");
+        Console.WriteLine($"Finished page {args.PageIndex + 1} of {args.PageCount}.");
+        // Continue processing remaining pages
+        args.HasMorePages = true;
     }
 }

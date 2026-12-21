@@ -1,24 +1,16 @@
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file existence.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,36 +19,71 @@ class Program
 
         try
         {
-            // Load the source diagram inside a using block as required.
-            using (Diagram srcDiagram = new Diagram(inputPath))
+            // Load the source diagram
+            using (Diagram sourceDiagram = new Diagram(inputPath))
             {
-                // Find the layer named "Export" in each page and adjust visibility.
-                foreach (Page page in srcDiagram.Pages)
+                // Create a new empty diagram (contains a default page)
+                using (Diagram targetDiagram = new Diagram())
                 {
-                    // Iterate through layers on the page's PageSheet.
-                    foreach (Layer layer in page.PageSheet.Layers)
+                    // Copy all masters from source to target to preserve shape definitions
+                    foreach (Master srcMaster in sourceDiagram.Masters)
                     {
-                        // Compare layer name (case-sensitive) with "Export".
+                        targetDiagram.Masters.Add(srcMaster);
+                    }
+
+                    // Locate the layer named "Export" (searching the first page's layers)
+                    Layer exportLayer = null;
+                    foreach (Layer layer in sourceDiagram.Pages[0].PageSheet.Layers)
+                    {
                         if (layer.Name.Value == "Export")
                         {
-                            // Ensure the Export layer is visible.
-                            layer.Visible.Value = BOOL.True;
-                        }
-                        else
-                        {
-                            // Hide all other layers.
-                            layer.Visible.Value = BOOL.False;
+                            exportLayer = layer;
+                            break;
                         }
                     }
-                }
 
-                // Save the modified diagram to the output path in VSDX format.
-                srcDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    if (exportLayer == null)
+                    {
+                        Console.Error.WriteLine("Layer named 'Export' was not found in the source diagram.");
+                        return;
+                    }
+
+                    // Reference to the target page (the default page)
+                    Page targetPage = targetDiagram.Pages[0];
+
+                    // Iterate through each page of the source diagram
+                    foreach (Page srcPage in sourceDiagram.Pages)
+                    {
+                        // Iterate through each shape on the source page
+                        foreach (Shape srcShape in srcPage.Shapes)
+                        {
+                            // Retrieve the layer membership string (semicolon‑separated indices)
+                            string membership = srcShape.LayerMem.LayerMember.Value;
+                            if (string.IsNullOrEmpty(membership))
+                                continue;
+
+                            // Split the membership string and check for the Export layer index
+                            string[] indices = membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                            foreach (string idx in indices)
+                            {
+                                if (idx.Trim() == exportLayer.IX.ToString())
+                                {
+                                    // Shape belongs to the Export layer – copy it to the target page
+                                    // Add the shape object to the target page's shape collection
+                                    targetPage.Shapes.Add(srcShape);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // Save the new diagram containing only Export‑layer shapes
+                    targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

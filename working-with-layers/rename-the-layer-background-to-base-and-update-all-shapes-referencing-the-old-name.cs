@@ -1,101 +1,51 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Ensure output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
         }
 
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Store old layer index for later shape updates
-                int oldLayerIndex = -1;
-                bool layerFound = false;
-
-                // Iterate through all pages to locate the layer named "Background"
+                // Iterate through all pages to find and rename the target layer
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through the layer collection of the page sheet
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
+                        // Compare layer name using the wrapped Value property
                         if (layer.Name.Value == "Background")
                         {
-                            // Capture the original index before renaming
-                            oldLayerIndex = layer.IX;
-                            // Rename the layer to "Base"
+                            // Rename the layer to the new name
                             layer.Name.Value = "Base";
-                            layerFound = true;
-                            // No need to continue searching on this page
-                            break;
-                        }
-                    }
-                    if (layerFound) break;
-                }
-
-                if (!layerFound)
-                {
-                    Console.Error.WriteLine("Layer named 'Background' was not found in the document.");
-                }
-                else
-                {
-                    // Update shapes that reference the old layer index (if any custom handling is needed)
-                    foreach (Page page in diagram.Pages)
-                    {
-                        foreach (Shape shape in page.Shapes)
-                        {
-                            // Skip deleted shapes
-                            if (shape.Del == BOOL.True) continue;
-
-                            // Retrieve current layer membership string (semicolon‑separated indexes)
-                            string membership = shape.LayerMem.LayerMember.Value;
-
-                            // If the shape references the old layer index, ensure the membership string remains valid.
-                            // Since the index does not change, no modification is required, but this block
-                            // demonstrates where custom updates would be applied if needed.
-                            if (!string.IsNullOrEmpty(membership))
-                            {
-                                // Example placeholder: could replace old index with new if index changed.
-                                // Here we simply leave the membership unchanged.
-                            }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

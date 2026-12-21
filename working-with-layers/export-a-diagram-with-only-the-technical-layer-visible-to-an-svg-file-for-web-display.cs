@@ -7,23 +7,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputSvgFilePath]");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path; if not provided, use same folder with .svg extension
-        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".svg");
 
         try
         {
@@ -33,10 +26,10 @@ class Program
                 // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each layer in the current page's sheet
+                    // Iterate through all layers on the current page
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // Set visibility: only the layer named "Technical" stays visible
+                        // Make only the 'Technical' layer visible; hide others
                         if (layer.Name.Value == "Technical")
                         {
                             layer.Visible.Value = BOOL.True;
@@ -51,13 +44,11 @@ class Program
                 // Export the diagram to SVG format
                 diagram.Save(outputPath, SaveFileFormat.Svg);
             }
-
-            Console.WriteLine($"Diagram exported successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -6,112 +6,143 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, custom tag value
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> <customTag>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string customTag = args[2];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Assume we work with the first page (layers are page‑specific)
+            // Assume the first page contains the layers we need
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
+                Console.Error.WriteLine("Diagram contains no pages.");
                 return;
             }
 
-            Aspose.Diagram.Page page = diagram.Pages[0];
+            // Get the first page
+            Page page = diagram.Pages[0];
 
-            // Search for an existing layer whose base name is "Legal"
-            Layer targetLayer = null;
+            // Find the 'Legal' layer
+            Layer legalLayer = null;
             foreach (Layer layer in page.PageSheet.Layers)
             {
-                // Layer.Name.Value holds the full name (may contain our custom tag)
-                string fullName = layer.Name.Value;
-                // Base name is the part before any delimiter '|'
-                string baseName = fullName.Split('|')[0];
-                if (string.Equals(baseName, "Legal", StringComparison.OrdinalIgnoreCase))
+                if (layer.Name.Value == "Legal")
                 {
-                    targetLayer = layer;
+                    legalLayer = layer;
                     break;
                 }
             }
 
-            // If the "Legal" layer does not exist, create it
-            if (targetLayer == null)
+            // If the 'Legal' layer does not exist, create it
+            if (legalLayer == null)
             {
-                targetLayer = new Layer();
-                targetLayer.Name.Value = "Legal"; // initial name without tag
-                targetLayer.Visible.Value = BOOL.True;
-                targetLayer.Print.Value = BOOL.True;
-                targetLayer.Lock.Value = BOOL.False;
-                targetLayer.IsColorChecked = BOOL.False;
-                // Add the new layer to the collection
-                page.PageSheet.Layers.Add(targetLayer);
+                legalLayer = new Layer();
+                legalLayer.Name.Value = "Legal";
+                legalLayer.Visible.Value = BOOL.True;
+                legalLayer.Print.Value = BOOL.True;
+                legalLayer.IsColorChecked = BOOL.False;
+                page.PageSheet.Layers.Add(legalLayer);
             }
 
-            // Embed the custom tag into the layer name using a delimiter
-            // Format: BaseName|Tag=customTag
-            string newFullName = $"Legal|Tag={customTag}";
-            targetLayer.Name.Value = newFullName;
+            // Add a custom tag to the layer using a delimited string in the layer name
+            // Format: OriginalName|Tag=Compliance
+            string tagKey = "Tag";
+            string tagValue = "Compliance";
+            string delimiter = "|";
+
+            // Check if the tag already exists
+            bool tagExists = false;
+            string[] nameParts = legalLayer.Name.Value.Split(new[] { delimiter }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string part in nameParts)
+            {
+                if (part.StartsWith($"{tagKey}="))
+                {
+                    tagExists = true;
+                    break;
+                }
+            }
+
+            // Append the tag if it's not already present
+            if (!tagExists)
+            {
+                legalLayer.Name.Value = legalLayer.Name.Value + delimiter + $"{tagKey}={tagValue}";
+            }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
+        }
 
-            // ----- Runtime retrieval for compliance check -----
-            // Re‑load the saved diagram (simulating a separate runtime session)
+        // Retrieve and verify the custom tag at runtime
+        try
+        {
+            // Reload the saved diagram to simulate runtime retrieval
             Diagram loadedDiagram = new Diagram(outputPath);
-            Aspose.Diagram.Page loadedPage = loadedDiagram.Pages[0];
-            string retrievedTag = null;
 
+            if (loadedDiagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("Loaded diagram contains no pages.");
+                return;
+            }
+
+            Page loadedPage = loadedDiagram.Pages[0];
+            Layer loadedLegalLayer = null;
             foreach (Layer layer in loadedPage.PageSheet.Layers)
             {
-                string fullName = layer.Name.Value;
-                string[] parts = fullName.Split('|');
-                if (parts.Length > 0 && string.Equals(parts[0], "Legal", StringComparison.OrdinalIgnoreCase))
+                // The original name part before the delimiter is still "Legal"
+                string baseName = layer.Name.Value.Split('|')[0];
+                if (baseName == "Legal")
                 {
-                    // Look for a part that starts with "Tag="
-                    foreach (string part in parts)
-                    {
-                        if (part.StartsWith("Tag=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            retrievedTag = part.Substring(4); // extract value after "Tag="
-                            break;
-                        }
-                    }
+                    loadedLegalLayer = layer;
                     break;
                 }
             }
 
-            if (retrievedTag != null)
+            if (loadedLegalLayer == null)
             {
-                Console.WriteLine($"Compliance tag retrieved from 'Legal' layer: {retrievedTag}");
+                Console.Error.WriteLine("Legal layer not found in the loaded diagram.");
+                return;
+            }
+
+            // Parse the tag from the layer name
+            string[] parts = loadedLegalLayer.Name.Value.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+            string retrievedTagValue = null;
+            foreach (string part in parts)
+            {
+                if (part.StartsWith("Tag="))
+                {
+                    retrievedTagValue = part.Substring("Tag=".Length);
+                    break;
+                }
+            }
+
+            // Output compliance check result
+            if (retrievedTagValue == "Compliance")
+            {
+                Console.WriteLine("Compliance tag found on 'Legal' layer.");
             }
             else
             {
-                Console.WriteLine("Compliance tag not found on the 'Legal' layer.");
+                Console.WriteLine("Compliance tag not found or mismatched on 'Legal' layer.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error retrieving tag: {ex.Message}");
         }
     }
 }

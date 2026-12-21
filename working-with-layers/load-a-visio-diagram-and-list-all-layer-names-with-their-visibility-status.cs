@@ -1,58 +1,45 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram
+                // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Output page information
-                    Console.WriteLine($"Page: {page.Name}");
-
-                    // Iterate through each layer on the current page's PageSheet
+                    // Iterate over each layer on the page
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // Retrieve layer name
-                        string layerName = layer.Name.Value;
-
                         // Determine visibility status using BOOL enum
-                        string visibility = layer.Visible.Value == BOOL.True ? "Visible" : "Hidden";
+                        string visibility = layer.Visible.Value == BOOL.True ? "True" : "False";
 
-                        // Output layer details
-                        Console.WriteLine($"  Layer: {layerName}, Visibility: {visibility}");
+                        // Output page name, layer name, and visibility
+                        Console.WriteLine($"Page: {page.Name}, Layer: {layer.Name.Value}, Visible: {visibility}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

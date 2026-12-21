@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output image file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputImagePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output snapshot image (PNG)
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,43 +21,42 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each layer defined on the page's sheet.
+                    // Hide all layers on the current page
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // Make only the 'Presentation' layer visible; hide all others.
-                        if (layer.Name != null && layer.Name.Value == "Presentation")
+                        layer.Visible.Value = BOOL.False;
+                    }
+
+                    // Find the 'Presentation' layer and make it visible
+                    foreach (Layer layer in page.PageSheet.Layers)
+                    {
+                        if (layer.Name.Value == "Presentation")
                         {
                             layer.Visible.Value = BOOL.True;
-                        }
-                        else
-                        {
-                            layer.Visible.Value = BOOL.False;
+                            break;
                         }
                     }
                 }
 
-                // Configure image export options (PNG format, first page only).
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                {
-                    PageIndex = 0,   // Export the first page.
-                    PageCount = 1    // Export a single page.
-                };
+                // Configure image save options for PNG format
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                // Export the first page as a snapshot (adjust PageIndex if needed)
+                saveOptions.PageIndex = 0;
+                saveOptions.PageCount = 1;
 
-                // Save the diagram snapshot as an image.
+                // Save the diagram snapshot as an image
                 diagram.Save(outputPath, saveOptions);
             }
-
-            Console.WriteLine($"Snapshot image saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

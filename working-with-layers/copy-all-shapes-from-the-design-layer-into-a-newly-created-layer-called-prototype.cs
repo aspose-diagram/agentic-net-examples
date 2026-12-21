@@ -1,37 +1,32 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect input and output file paths.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page because layers are stored per page.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Locate the 'Design' layer in the current page's layer collection.
+                    // Find the 'Design' layer on the current page
                     Layer designLayer = null;
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
@@ -42,90 +37,75 @@ class Program
                         }
                     }
 
+                    // If the Design layer is not present, skip this page
                     if (designLayer == null)
                     {
-                        Console.Error.WriteLine("Design layer not found on a page. Skipping this page.");
+                        Console.Error.WriteLine("Design layer not found on a page; skipping.");
                         continue;
                     }
 
-                    // Create a new layer named 'Prototype' and add it to the page.
-                    Layer prototypeLayer = new Layer();
-                    prototypeLayer.Name.Value = "Prototype";
-                    // Set default visibility and print settings.
-                    prototypeLayer.Visible.Value = BOOL.True;
-                    prototypeLayer.Print.Value = BOOL.True;
-                    prototypeLayer.Lock.Value = BOOL.False;
-                    prototypeLayer.IsColorChecked = BOOL.False;
-                    // Add the new layer to the page's layer collection.
-                    page.PageSheet.Layers.Add(prototypeLayer);
+                    // Check if a 'Prototype' layer already exists; if not, create it
+                    Layer prototypeLayer = null;
+                    foreach (Layer layer in page.PageSheet.Layers)
+                    {
+                        if (layer.Name.Value == "Prototype")
+                        {
+                            prototypeLayer = layer;
+                            break;
+                        }
+                    }
 
-                    // Retrieve the index (IX) of the newly added prototype layer as string.
+                    if (prototypeLayer == null)
+                    {
+                        // Create a new layer named 'Prototype'
+                        prototypeLayer = new Layer();
+                        prototypeLayer.Name.Value = "Prototype";
+                        prototypeLayer.Visible.Value = BOOL.True;
+                        prototypeLayer.Print.Value = BOOL.True;
+                        prototypeLayer.Lock.Value = BOOL.False;
+                        prototypeLayer.IsColorChecked = BOOL.False;
+
+                        // Add the new layer to the page's layer collection
+                        page.PageSheet.Layers.Add(prototypeLayer);
+                    }
+
+                    // Prepare the layer index strings for comparison
+                    string designLayerIndex = designLayer.IX.ToString();
                     string prototypeLayerIndex = prototypeLayer.IX.ToString();
 
-                    // Iterate over all shapes on the page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve current layer membership string.
-                        string currentMembership = shape.LayerMem.LayerMember.Value ?? string.Empty;
+                        // Get current layer membership string (may be empty)
+                        string memberValue = shape.LayerMem.LayerMember.Value ?? string.Empty;
 
-                        // Determine if the shape belongs to the Design layer.
-                        // LayerMember stores semicolon‑separated layer indexes.
-                        bool belongsToDesign = false;
-                        if (!string.IsNullOrEmpty(currentMembership))
+                        // Split the membership into a list of indices
+                        List<string> memberIndices = new List<string>(memberValue.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+
+                        // If the shape belongs to the Design layer, ensure it also belongs to Prototype
+                        if (memberIndices.Contains(designLayerIndex))
                         {
-                            string[] members = currentMembership.Split(';');
-                            foreach (string member in members)
+                            if (!memberIndices.Contains(prototypeLayerIndex))
                             {
-                                if (member == designLayer.IX.ToString())
-                                {
-                                    belongsToDesign = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        // If the shape is on the Design layer, add it to the Prototype layer.
-                        if (belongsToDesign)
-                        {
-                            // Avoid duplicate addition of the prototype layer index.
-                            bool alreadyInPrototype = false;
-                            if (!string.IsNullOrEmpty(currentMembership))
-                            {
-                                string[] members = currentMembership.Split(';');
-                                foreach (string member in members)
-                                {
-                                    if (member == prototypeLayerIndex)
-                                    {
-                                        alreadyInPrototype = true;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // Append the prototype layer index if not already present.
-                            if (!alreadyInPrototype)
-                            {
-                                string newMembership = string.IsNullOrEmpty(currentMembership)
-                                    ? prototypeLayerIndex
-                                    : currentMembership + ";" + prototypeLayerIndex;
-                                shape.LayerMem.LayerMember.Value = newMembership;
+                                memberIndices.Add(prototypeLayerIndex);
+                                // Update the shape's layer membership
+                                shape.LayerMem.LayerMember.Value = string.Join(";", memberIndices);
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,23 +1,18 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output CSV report
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,79 +21,94 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (required by the API)
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                const string targetLayerName = "Analysis";
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                // Iterate over each page in the diagram
-                foreach (Page page in diagram.Pages)
+            // Prepare CSV rows with header
+            List<string> csvRows = new List<string>();
+            csvRows.Add("ShapeID,NameU,Text");
+
+            // Iterate through each page
+            foreach (Page page in diagram.Pages)
+            {
+                // Find the index of the 'Analysis' layer on this page
+                int analysisLayerIx = -1;
+                foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    // Find the index (IX) of the target layer on this page
-                    int targetLayerIndex = -1;
-                    foreach (Layer layer in page.PageSheet.Layers)
+                    if (layer.Name.Value == "Analysis")
                     {
-                        // Layer.Name is a Str2Value wrapper; compare its Value property
-                        if (layer.Name != null && layer.Name.Value == targetLayerName)
+                        analysisLayerIx = layer.IX;
+                        break;
+                    }
+                }
+
+                // If the layer does not exist on this page, skip it
+                if (analysisLayerIx == -1)
+                    continue;
+
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Get the layer membership string
+                    string layerMember = shape.LayerMem.LayerMember.Value;
+                    if (string.IsNullOrEmpty(layerMember))
+                        continue;
+
+                    // Determine if the shape belongs to the 'Analysis' layer
+                    bool belongsToAnalysis = false;
+                    string[] members = layerMember.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string member in members)
+                    {
+                        if (member.Trim() == analysisLayerIx.ToString())
                         {
-                            targetLayerIndex = layer.IX;
+                            belongsToAnalysis = true;
                             break;
                         }
                     }
 
-                    // If the target layer is not present, delete all shapes on this page
-                    if (targetLayerIndex == -1)
-                    {
-                        foreach (Shape shape in page.Shapes)
-                        {
-                            shape.Del = BOOL.True;
-                        }
+                    if (!belongsToAnalysis)
                         continue;
-                    }
 
-                    // Process each shape on the page
-                    foreach (Shape shape in page.Shapes)
+                    // Retrieve shape information
+                    string shapeId = shape.ID.ToString();
+                    string nameU = shape.NameU ?? "";
+
+                    // Extract shape text safely
+                    string text = "";
+                    try
                     {
-                        // Skip shapes already marked as deleted
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Retrieve the layer membership string (e.g., "0;2;5")
-                        string layerMember = shape.LayerMem?.LayerMember?.Value;
-
-                        bool belongsToTarget = false;
-
-                        if (!string.IsNullOrEmpty(layerMember))
-                        {
-                            // Split the semicolon‑separated list and check for the target index
-                            string[] parts = layerMember.Split(';');
-                            foreach (string part in parts)
-                            {
-                                if (int.TryParse(part, out int idx) && idx == targetLayerIndex)
-                                {
-                                    belongsToTarget = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        // If the shape is not on the target layer, mark it as deleted
-                        if (!belongsToTarget)
-                        {
-                            shape.Del = BOOL.True;
-                        }
+                        text = shape.Text.Value.Text;
                     }
-                }
+                    catch
+                    {
+                        // If text extraction fails, leave it empty
+                        text = "";
+                    }
 
-                // Export the filtered diagram to CSV format
-                diagram.Save(outputPath, SaveFileFormat.Csv);
-                Console.WriteLine($"CSV report generated at: {outputPath}");
+                    // Escape commas and quotes for CSV compliance
+                    string escapedName = nameU.Contains(",") || nameU.Contains("\"")
+                        ? $"\"{nameU.Replace("\"", "\"\"")}\""
+                        : nameU;
+
+                    string escapedText = text.Contains(",") || text.Contains("\"")
+                        ? $"\"{text.Replace("\"", "\"\"")}\""
+                        : text;
+
+                    // Add the row to the CSV collection
+                    csvRows.Add($"{shapeId},{escapedName},{escapedText}");
+                }
             }
+
+            // Write all rows to the CSV file
+            File.WriteAllLines(outputPath, csvRows);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

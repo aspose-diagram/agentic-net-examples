@@ -6,47 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path (loaded into memory)
+        string inputPath = "input.vsdx";
+        // Output Visio file path after applying theme
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Read the entire file into a memory buffer
+            // Read the input file into a memory stream
             byte[] fileBytes = File.ReadAllBytes(inputPath);
-            using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+            using (MemoryStream ms = new MemoryStream(fileBytes))
             {
                 // Load diagram directly from the memory stream
-                using (Diagram diagram = new Diagram(memoryStream))
+                using (Diagram diagram = new Diagram(ms))
                 {
                     // Apply a preset theme to each page in the diagram
-                    // Here we use the "Bubble" theme as an example
                     foreach (Page page in diagram.Pages)
                     {
+                        // Set the preset theme (e.g., Bubble)
                         page.PresetTheme = PresetThemeValue.Bubble;
-                        // Optionally set a variant; using the first variant as an example
+                        // Optionally set a variant for the theme
                         page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                     }
 
-                    // Save the modified diagram to the specified output path
+                    // Save the modified diagram to the output file
                     diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
             }
 
-            Console.WriteLine($"Diagram processed and saved to: {outputPath}");
+            Console.WriteLine("Diagram loaded from memory, theme applied, and saved successfully.");
         }
         catch (Exception ex)
         {

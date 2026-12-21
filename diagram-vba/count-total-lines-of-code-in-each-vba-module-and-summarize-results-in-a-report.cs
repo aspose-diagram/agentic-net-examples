@@ -7,63 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file containing VBA project
+        string inputPath = "input.vsdx";
+        // Output text report summarizing line counts
+        string outputReportPath = "report.txt";
 
-        string visioPath = args[0];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(visioPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
-
-            // Check whether the diagram contains a VBA project.
-            if (diagram.VbaProject == null)
+            // Load diagram inside a using block as required by the API
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.WriteLine("The diagram does not contain a VBA project.");
-                return;
+                // Ensure the diagram contains a VBA project
+                if (diagram.VbaProject == null || diagram.VbaProject.Modules == null || diagram.VbaProject.Modules.Count == 0)
+                {
+                    Console.WriteLine("No VBA modules found in the diagram.");
+                    return;
+                }
+
+                // Prepare to write the report
+                using (StreamWriter writer = new StreamWriter(outputReportPath, false))
+                {
+                    int totalLines = 0;
+                    // Iterate through each VBA module
+                    foreach (VbaModule module in diagram.VbaProject.Modules)
+                    {
+                        // Get the VBA source code
+                        string code = module.Codes ?? string.Empty;
+
+                        // Count lines by splitting on newline characters
+                        int lineCount = code.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).Length;
+
+                        // Write module summary
+                        string moduleLine = $"Module: {module.Name}, Lines: {lineCount}";
+                        Console.WriteLine(moduleLine);
+                        writer.WriteLine(moduleLine);
+
+                        totalLines += lineCount;
+                    }
+
+                    // Write total summary
+                    string totalLine = $"Total lines of code across all modules: {totalLines}";
+                    Console.WriteLine(totalLine);
+                    writer.WriteLine(totalLine);
+                }
+
+                Console.WriteLine($"Report written to {outputReportPath}");
             }
-
-            // Prepare counters for the report.
-            long totalLines = 0;
-            int moduleIndex = 0;
-
-            // Iterate through each VBA module in the project.
-            foreach (VbaModule module in diagram.VbaProject.Modules)
-            {
-                moduleIndex++;
-
-                // Retrieve the VBA source code.
-                string code = module.Codes ?? string.Empty;
-
-                // Count lines – split on both CRLF and LF.
-                string[] lines = code.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-                long lineCount = lines.Length;
-
-                totalLines += lineCount;
-
-                // Output per‑module statistics.
-                Console.WriteLine($"Module {moduleIndex}: \"{module.Name}\" – {lineCount} line(s)");
-            }
-
-            // Summarize the overall result.
-            Console.WriteLine($"Total lines of VBA code across all modules: {totalLines}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

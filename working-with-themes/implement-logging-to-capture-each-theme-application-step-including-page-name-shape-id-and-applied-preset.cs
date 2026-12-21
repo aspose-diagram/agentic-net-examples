@@ -6,53 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths
-        string inputPath = args.Length > 0 ? args[0] : "Themes1.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "Themes1_Themed.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Define the preset theme to apply
-            PresetThemeValue preset = PresetThemeValue.Bubble;
+            PresetThemeValue presetTheme = PresetThemeValue.Bubble;
 
             // Iterate through each page in the diagram
-            foreach (Aspose.Diagram.Page page in diagram.Pages)
+            foreach (Page page in diagram.Pages)
             {
-                // Log the theme application for the page
-                Console.WriteLine($"Applying preset '{preset}' to page '{page.NameU}'.");
-
                 // Apply the preset theme to the page
-                page.PresetTheme = preset;
+                page.PresetTheme = presetTheme;
+
+                // Log the theme application for the page
+                Console.WriteLine($"Applied preset theme '{presetTheme}' to page '{page.NameU}'.");
 
                 // Iterate through each shape on the current page
-                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Log the theme application for the shape
-                    Console.WriteLine($"Applying preset '{preset}' to shape ID {shape.ID} on page '{page.NameU}'.");
-
                     // Apply the preset theme to the shape
-                    shape.PresetTheme = preset;
+                    shape.PresetTheme = presetTheme;
+
+                    // Log the theme application for the shape
+                    Console.WriteLine($"Applied preset theme '{presetTheme}' to shape ID {shape.ID} on page '{page.NameU}'.");
                 }
             }
 
-            // Save the modified diagram to the output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
             // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

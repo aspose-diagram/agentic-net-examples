@@ -7,78 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages.
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over all shapes on the page.
+                    // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Ensure the shape contains text.
+                        // Check if the shape contains any text
                         if (shape.Text != null && shape.Text.Value != null && shape.Text.Value.Count > 0)
                         {
-                            // Apply character formatting if there are character runs.
-                            if (shape.Chars != null && shape.Chars.Count > 0)
+                            // Ensure there is at least one character run to format
+                            for (int i = 0; i < shape.Chars.Count; i++)
                             {
-                                for (int i = 0; i < shape.Chars.Count; i++)
-                                {
-                                    // Set font name.
-                                    shape.Chars[i].FontName.Value = "Arial";
+                                // Set the font name for the character run
+                                shape.Chars[i].FontName.Value = "Arial";
 
-                                    // Set font size (points are converted to inches internally; 12 points = 12/72 inches).
-                                    shape.Chars[i].Size.Value = 12.0 / 72.0;
+                                // Set the font size (points). Convert points to inches (1 point = 1/72 inch)
+                                shape.Chars[i].Size.Value = 12.0 / 72.0;
 
-                                    // Set font color (black) using a hex string.
-                                    shape.Chars[i].Color.Value = "#000000";
+                                // Apply bold style using the StyleValue enum
+                                shape.Chars[i].Style.Value = StyleValue.Bold;
 
-                                    // Apply bold style.
-                                    shape.Chars[i].Style.Value = StyleValue.Bold;
-                                }
-                            }
-
-                            // Apply paragraph line spacing if there are paragraphs.
-                            if (shape.Paras != null && shape.Paras.Count > 0)
-                            {
-                                for (int p = 0; p < shape.Paras.Count; p++)
-                                {
-                                    // Set line spacing to 1.5 lines.
-                                    shape.Paras[p].SpLine.Value = 1.5;
-                                }
+                                // Set the font color to black using a hex string
+                                shape.Chars[i].Color.Value = "#000000";
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the new file using the two‑argument overload.
+                // Save the modified diagram to a new file in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

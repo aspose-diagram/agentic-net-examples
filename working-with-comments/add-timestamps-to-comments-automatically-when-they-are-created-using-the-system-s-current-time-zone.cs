@@ -6,49 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the first page (index 0). Adjust as needed.
+            // Get the first page (index 0)
+            if (diagram.Pages.Count == 0)
+            {
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
             Page page = diagram.Pages[0];
 
-            // Define comment coordinates (in inches). Adjust as needed.
+            // Define comment location (example coordinates)
             double commentX = 1.0;
             double commentY = 1.0;
 
-            // Build the comment text with a timestamp using the system's current time zone.
-            string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz");
-            string commentText = $"Comment added at {timestamp}";
+            // Base comment text
+            string baseComment = "New comment";
 
-            // Add the comment to the page at the specified coordinates.
-            page.AddComment(commentX, commentY, commentText);
+            // Append current timestamp using the system's local time zone
+            string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            string fullComment = $"{baseComment} - {timestamp}";
 
-            // Save the modified diagram to the output path in VSDX format.
+            // Add the timestamped comment to the page
+            page.AddComment(commentX, commentY, fullComment);
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

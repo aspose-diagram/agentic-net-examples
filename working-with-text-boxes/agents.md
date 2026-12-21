@@ -4,10 +4,10 @@ display_name: Working With Text Boxes
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 35
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 35 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,9 +63,11 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 35 | Core diagram API |
 | `System` | 35 | Console, Math, DateTime, Exception |
 | `System.IO` | 35 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 8 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `Aspose.Diagram.Saving` | 5 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `System.Text` | 2 | StringBuilder |
 | `System.Text.Json` | 1 | JSON serialization |
 | `System.Collections.Generic` | 1 | List, Dictionary, HashSet |
+| `System.Text.RegularExpressions` | 1 | Supporting utilities |
 
 ## Common Code Pattern
 
@@ -129,7 +131,7 @@ class Program
 | [serialize-a-shape-s-textblock-properties-to-json-for-configuration-backup-and-reuse.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/serialize-a-shape-s-textblock-properties-to-json-for-configuration-backup-and-reuse.cs) | `Diagram`, `Pages`, `Shapes` | Serialize a shape s textblock properties to json for configuration backup and reuse |
 | [set-the-text-block-width-and-height-to-match-the-shape-s-dimensions-for-full-coverage.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/set-the-text-block-width-and-height-to-match-the-shape-s-dimensions-for-full-coverage.cs) | `Diagram`, `Pages`, `Save` | Set the text block width and height to match the shape s dimensions for full coverage |
 | [use-conditional-logic-to-apply-a-transparent-background-only-to-shapes-containing-warning-messages.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/use-conditional-logic-to-apply-a-transparent-background-only-to-shapes-containing-warning-messages.cs) | `Diagram`, `Pages`, `Save` | Use conditional logic to apply a transparent background only to shapes containing warning messages |
-| [use-txtpin-to-anchor-shape-text-at-the-exact-center-point-of-the-shape-s-geometry.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/use-txtpin-to-anchor-shape-text-at-the-exact-center-point-of-the-shape-s-geometry.cs) | `Diagram`, `Pages`, `Save` | Use txtpin to anchor shape text at the exact center point of the shape s geometry |
+| [use-txtpin-to-anchor-shape-text-at-the-exact-center-point-of-the-shape-s-geometry.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/use-txtpin-to-anchor-shape-text-at-the-exact-center-point-of-the-shape-s-geometry.cs) | `Diagram`, `Save`, `Shapes` | Use txtpin to anchor shape text at the exact center point of the shape s geometry |
 | [validate-that-each-shape-s-text-background-color-meets-a-predefined-corporate-color-palette.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-text-boxes/validate-that-each-shape-s-text-background-color-meets-a-predefined-corporate-color-palette.cs) | `Diagram`, `Pages`, `Shapes` | Validate that each shape s text background color meets a predefined corporate color palette |
 
 ## Command Reference
@@ -236,7 +238,7 @@ Frequently asked questions about **Working With Text Boxes** in **Aspose.Diagram
 
 **Q: How do I get started with Working With Text Boxes in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -267,4 +269,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 35 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 35 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

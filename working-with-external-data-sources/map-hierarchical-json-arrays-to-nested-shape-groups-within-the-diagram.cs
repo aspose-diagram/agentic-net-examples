@@ -3,12 +3,13 @@ using System.IO;
 using System.Text.Json;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Manipulation;
 using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Model representing a node in the hierarchical JSON
-    private class Node
+    // Model representing a node in the hierarchical JSON.
+    class Node
     {
         public string Name { get; set; }
         public List<Node> Children { get; set; }
@@ -16,102 +17,165 @@ class Program
 
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputJsonPath> <outputDiagramPath>");
-            return;
-        }
+        // Input JSON file containing hierarchical data.
+        string jsonPath = "input.json";
+        // Stencil file that provides shape masters.
+        string stencilPath = "basic.vssx";
+        // Output Visio diagram.
+        string outputPath = "output.vsdx";
 
-        string jsonPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Guard against missing input files.
         if (!File.Exists(jsonPath))
         {
-            Console.Error.WriteLine($"Input JSON file not found: {jsonPath}");
+            Console.Error.WriteLine($"Input file does not exist: {jsonPath}");
+            return;
+        }
+        if (!File.Exists(stencilPath))
+        {
+            Console.Error.WriteLine($"Stencil file does not exist: {stencilPath}");
             return;
         }
 
+        // Load hierarchical data from JSON.
+        Node rootNode;
         try
         {
-            // Read and deserialize the hierarchical JSON
             string jsonContent = File.ReadAllText(jsonPath);
-            List<Node> rootNodes = JsonSerializer.Deserialize<List<Node>>(jsonContent, new JsonSerializerOptions
+            rootNode = JsonSerializer.Deserialize<Node>(jsonContent);
+            if (rootNode == null)
             {
-                PropertyNameCaseInsensitive = true
-            });
-
-            if (rootNodes == null)
-            {
-                Console.Error.WriteLine("Failed to parse JSON or JSON is empty.");
+                Console.Error.WriteLine("Failed to deserialize JSON.");
                 return;
-            }
-
-            // Create a new empty diagram inside a using block (mandatory)
-            using (Diagram diagram = new Diagram())
-            {
-                // Ensure there is at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    diagram.Pages.Add(new Page());
-                }
-
-                // Use the first page for adding shapes
-                Page page = diagram.Pages[0];
-
-                // Process each top‑level node and create nested groups
-                foreach (Node rootNode in rootNodes)
-                {
-                    AddNodeGroup(page, rootNode);
-                }
-
-                // Save the diagram to the specified output path as VSDX
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error reading JSON: {ex.Message}");
+            return;
         }
-    }
 
-    /// <summary>
-    /// Recursively creates a rectangle shape for the given node, processes its children,
-    /// and groups the parent shape with all child groups into a single group shape.
-    /// </summary>
-    private static Shape AddNodeGroup(Page page, Node node)
-    {
-        // Add a rectangle shape for the current node (pinX, pinY, width, height)
-        long rectId = page.DrawRectangle(2.0, 2.0, 2.0, 1.0);
-        Shape rectShape = page.Shapes.GetShape(rectId);
-
-        // Set the shape's displayed text to the node's name
-        rectShape.Text.Value.Clear();
-        rectShape.Text.Value.Add(new Txt(node.Name ?? string.Empty));
-
-        // List to hold the shapes of all child groups
-        List<Shape> childGroupShapes = new List<Shape>();
-
-        // Process child nodes recursively
-        if (node.Children != null)
+        // Create a new diagram inside a using block.
+        try
         {
-            foreach (Node child in node.Children)
+            using (Diagram diagram = new Diagram())
             {
-                Shape childGroup = AddNodeGroup(page, child);
-                childGroupShapes.Add(childGroup);
+                // Load the master shape (Rectangle) from the stencil.
+                try
+                {
+                    diagram.AddMaster(stencilPath, "Rectangle");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error adding master from stencil: {ex.Message}");
+                    return;
+                }
+
+                // Get the active page where shapes will be placed.
+                Page page = diagram.ActivePage;
+
+                // Recursive method to add shapes and group them according to hierarchy.
+                Shape AddNodeRecursive(Node node, Page pg, double posX, double posY, double offsetX, double offsetY)
+                {
+                    // Add a shape for the current node.
+                    long parentId;
+                    try
+                    {
+                        parentId = pg.AddShape(posX, posY, "Rectangle", false);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error adding shape for node '{node.Name}': {ex.Message}");
+                        return null;
+                    }
+
+                    Shape parentShape = pg.Shapes.GetShape(parentId);
+                    // Set the shape's text to the node name.
+                    try
+                    {
+                        parentShape.Text.Value.Clear();
+                        parentShape.Text.Value.Add(new Txt(node.Name ?? string.Empty));
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error setting text for node '{node.Name}': {ex.Message}");
+                    }
+
+                    // Collect shapes that will belong to this group (parent + children).
+                    List<Shape> groupMembers = new List<Shape> { parentShape };
+
+                    // If the node has children, process them recursively.
+                    if (node.Children != null && node.Children.Count > 0)
+                    {
+                        double childStartX = posX - ((node.Children.Count - 1) * offsetX) / 2.0;
+                        double childY = posY + offsetY;
+                        double childX = childStartX;
+
+                        foreach (Node child in node.Children)
+                        {
+                            // Recursively add child node and obtain its shape (or group shape).
+                            Shape childShape = AddNodeRecursive(child, pg, childX, childY, offsetX, offsetY);
+                            if (childShape != null)
+                            {
+                                groupMembers.Add(childShape);
+                            }
+
+                            // Move to next child position.
+                            childX += offsetX;
+                        }
+                    }
+
+                    // If there are multiple shapes, group them.
+                    if (groupMembers.Count > 1)
+                    {
+                        try
+                        {
+                            Shape groupShape = pg.Shapes.Group(groupMembers.ToArray());
+                            return groupShape;
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.Error.WriteLine($"Error grouping shapes for node '{node.Name}': {ex.Message}");
+                            return parentShape; // Fallback to returning the parent shape.
+                        }
+                    }
+                    else
+                    {
+                        // No children, return the single shape.
+                        return parentShape;
+                    }
+                }
+
+                // Starting coordinates and offsets for layout.
+                double startX = 5.0;
+                double startY = 5.0;
+                double offsetX = 3.0;
+                double offsetY = 2.5;
+
+                // Build the diagram hierarchy.
+                try
+                {
+                    AddNodeRecursive(rootNode, page, startX, startY, offsetX, offsetY);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error during diagram construction: {ex.Message}");
+                    return;
+                }
+
+                // Save the resulting diagram.
+                try
+                {
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
+                }
             }
         }
-
-        // Prepare the collection of shapes to be grouped: parent shape + child groups
-        List<Shape> shapesToGroup = new List<Shape> { rectShape };
-        shapesToGroup.AddRange(childGroupShapes);
-
-        // Group the shapes; the Group method returns the new group shape
-        Shape groupShape = page.Shapes.Group(shapesToGroup.ToArray());
-
-        return groupShape;
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+        }
     }
 }

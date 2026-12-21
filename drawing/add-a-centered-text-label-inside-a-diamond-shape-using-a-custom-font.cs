@@ -2,81 +2,73 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Define the output Visio file path
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the existing Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new blank diagram inside a using block
+            using (Diagram diagram = new Diagram())
             {
-                // Work with the first page of the diagram.
-                Page page = diagram.Pages[0];
+                // Get the active page where the shape will be added
+                Page page = diagram.ActivePage;
 
-                // Define points that form a diamond shape (flat double array).
+                // Define points for a diamond shape (flat double array: x1, y1, x2, y2, ...)
                 double[] diamondPoints = new double[]
                 {
-                    2, 0,   // top
-                    4, 2,   // right
-                    2, 4,   // bottom
-                    0, 2,   // left
-                    2, 0    // close the shape
+                    2, 1,   // top
+                    3, 2,   // right
+                    2, 3,   // bottom
+                    1, 2,   // left
+                    2, 1    // close the shape
                 };
 
-                // Draw the diamond polyline; returns the structural shape ID.
+                // Draw the diamond polyline; returns the shape ID
                 long shapeId = page.DrawPolyline(diamondPoints);
 
-                // Retrieve the newly created shape.
+                // Retrieve the shape object using the ID
                 Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Clear any existing text and add the custom label.
+                // Clear any existing text and add the centered label
                 shape.Text.Value.Clear();
-                shape.Text.Value.Add(new Txt("Custom Font Label"));
+                shape.Text.Value.Add(new Txt("Centered Label"));
 
-                // Add a paragraph to control horizontal alignment.
-                Para para = new Para();
-                shape.Paras.Add(para);
-                // Center the text horizontally within the shape.
-                para.HorzAlign.Value = HorzAlignValue.Center; // corrected enum member
+                // Ensure there is at least one paragraph for alignment
+                if (shape.Paras.Count == 0)
+                {
+                    shape.Paras.Add(new Para());
+                }
 
-                // Center the text vertically within the shape.
+                // Set horizontal alignment of the paragraph to center
+                shape.Paras[0].HorzAlign.Value = HorzAlignValue.Center;
+
+                // Set vertical alignment of the text block to middle
                 shape.TextBlock.VerticalAlign.Value = VerticalAlignValue.Middle;
 
-                // Add character formatting for the first text run.
-                Aspose.Diagram.Char ch = new Aspose.Diagram.Char();
-                ch.IX = 0; // Index of the character run.
-                ch.FontName.Value = "Arial Unicode MS"; // Custom font name.
-                ch.Color.Value = "#FF0000"; // Red color in hex format.
-                ch.Size.Value = 12.0 / 72.0; // Font size: 12 points (Visio uses inches, 1pt = 1/72 inch).
-                shape.Chars.Add(ch);
+                // Position the text block at the center of the diamond shape
+                shape.TextXForm.TxtPinX.Value = shape.XForm.Width.Value / 2.0;
+                shape.TextXForm.TxtPinY.Value = shape.XForm.Height.Value / 2.0;
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Add a character run to set custom font properties
+                Aspose.Diagram.Char ch = new Aspose.Diagram.Char();
+                shape.Chars.Add(ch);
+                ch.IX = 0; // character index
+                ch.FontName.Value = "CustomFont"; // custom font name
+                ch.Color.Value = "#0000FF"; // blue color
+                ch.Size.Value = 12.0 / 72.0; // 12 pt (converted to inches)
+
+                // Save the diagram to VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -6,62 +6,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as an argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages
+            // Retrieve diagram creation date from document properties
+            DateTime diagramCreated = diagram.DocumentProps.TimeCreated;
+
+            // Iterate through all pages and shapes to find OLE objects
             foreach (Aspose.Diagram.Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page
                 foreach (Aspose.Diagram.Shape shape in page.Shapes)
                 {
                     // Check if the shape contains foreign (OLE) data
-                    if (shape.ForeignData != null && shape.ForeignData.ObjectData != null)
+                    if (shape.ForeignData != null &&
+                        shape.ForeignData.ObjectData != null &&
+                        shape.ForeignData.ObjectData.Length > 0)
                     {
-                        // Retrieve the source file name/path of the embedded OLE object
-                        string sourceFile = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
+                        // Source file name of the embedded OLE object
+                        string sourceFileName = shape.ForeignData.ObjectSourceFullName ?? "Unknown";
 
-                        // Prepare creation date information
-                        string creationInfo = "N/A";
-
-                        // If the source file path points to an existing file, get its creation time
-                        if (!string.IsNullOrEmpty(sourceFile) && File.Exists(sourceFile))
-                        {
-                            try
-                            {
-                                DateTime fileCreation = File.GetCreationTime(sourceFile);
-                                creationInfo = fileCreation.ToString("u");
-                            }
-                            catch (Exception ex)
-                            {
-                                // If accessing file info fails, log the error but continue
-                                Console.Error.WriteLine($"Failed to get creation time for '{sourceFile}': {ex.Message}");
-                            }
-                        }
-
-                        // Output the OLE object metadata
+                        // Output metadata for audit
                         Console.WriteLine($"Page ID: {page.ID}, Shape ID: {shape.ID}");
-                        Console.WriteLine($"  Source File: {sourceFile}");
-                        Console.WriteLine($"  Source File Creation Date (UTC): {creationInfo}");
-                        Console.WriteLine($"  Show As Icon: {(shape.ForeignData.ShowAsIcon == BOOL.True ? "True" : "False")}");
+                        Console.WriteLine($"  OLE Source File: {sourceFileName}");
+                        Console.WriteLine($"  Diagram Creation Date: {diagramCreated}");
                         Console.WriteLine();
                     }
                 }
@@ -69,8 +48,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -1,89 +1,84 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path (original name with suffix).
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_caption.vsdx");
-
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Collect all foreign (image) shapes together with their page.
-            var imageShapes = new List<(Page page, Shape shape)>();
-
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Identify image shapes by Type == Foreign.
-                    if (shape.Type == TypeValue.Foreign)
-                    {
-                        imageShapes.Add((page, shape));
-                    }
-                }
-            }
-
-            // Add a caption text shape below each image.
-            foreach (var entry in imageShapes)
-            {
-                Page page = entry.page;
-                Shape imgShape = entry.shape;
-
-                // Retrieve geometry of the image shape.
-                double pinX = imgShape.XForm.PinX.Value;
-                double pinY = imgShape.XForm.PinY.Value;
-                double width = imgShape.XForm.Width.Value;
-                double height = imgShape.XForm.Height.Value;
-
-                // Define caption dimensions.
-                double captionHeight = 0.5; // reasonable height for a single line of text
-                double captionWidth = width; // match image width
-
-                // Compute position: directly below the image with a small gap.
-                double gap = 0.1;
-                double captionPinY = pinY - (height / 2) - (captionHeight / 2) - gap;
-                double captionPinX = pinX;
-
-                // Use the image shape's name as caption text. Fallback to empty string if null.
-                string captionText = imgShape.Name ?? string.Empty;
-
-                // Add the text shape to the page.
-                page.AddText(captionPinX, captionPinY, captionWidth, captionHeight, captionText);
-            }
-
-            // Save the modified diagram.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with captions: {outputPath}");
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Iterate through all pages and shapes to find image (foreign) shapes
+        foreach (Page page in diagram.Pages)
+        {
+            // Collect shapes to process to avoid modifying collection while iterating
+            var foreignShapes = new System.Collections.Generic.List<Shape>();
+            foreach (Shape shape in page.Shapes)
+            {
+                if (shape.Type == TypeValue.Foreign)
+                {
+                    foreignShapes.Add(shape);
+                }
+            }
+
+            // Add a caption below each image shape
+            foreach (Shape imgShape in foreignShapes)
+            {
+                try
+                {
+                    // Retrieve geometry of the image shape
+                    double pinX = imgShape.XForm.PinX.Value;
+                    double pinY = imgShape.XForm.PinY.Value;
+                    double width = imgShape.XForm.Width.Value;
+                    double height = imgShape.XForm.Height.Value;
+
+                    // Determine caption position (below the image)
+                    double offset = 0.2; // small gap between image and caption
+                    double captionPinY = pinY - (height / 2) - offset;
+                    double captionHeight = 0.3; // reasonable height for a single line of text
+
+                    // Use the shape's name as the caption text (image file name)
+                    string captionText = imgShape.Name ?? string.Empty;
+
+                    // Add the text shape to the page
+                    page.AddText(pinX, captionPinY, width, captionHeight, captionText);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to add caption for shape ID {imgShape.ID}: {ex.Message}");
+                }
+            }
+        }
+
+        try
+        {
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

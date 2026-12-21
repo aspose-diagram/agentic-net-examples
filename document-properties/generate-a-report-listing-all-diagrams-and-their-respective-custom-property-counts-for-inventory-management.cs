@@ -6,66 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that a directory path argument was provided
-        if (args.Length == 0)
+        // Input folder containing diagram files
+        string inputFolder = "input";
+        // Output report file path
+        string outputReportPath = "outputReport.txt";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Error: Please provide the path to the directory containing diagram files as the first argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string directoryPath = args[0];
-
-        // Guard: ensure the directory exists
-        if (!Directory.Exists(directoryPath))
+        // Prepare the report file
+        try
         {
-            Console.Error.WriteLine($"Error: Directory does not exist: {directoryPath}");
-            return;
-        }
-
-        // Define supported Visio file extensions
-        string[] supportedExtensions = new[] { ".vsdx", ".vsd", ".vdx", ".vssx", ".vstx", ".vss", ".vst", ".vsx", ".vtx" };
-
-        // Retrieve all files with supported extensions
-        string[] diagramFiles = Directory.GetFiles(directoryPath);
-        bool anyFileFound = false;
-
-        foreach (string filePath in diagramFiles)
-        {
-            // Filter by supported extensions (case-insensitive)
-            if (Array.IndexOf(supportedExtensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                continue;
-
-            anyFileFound = true;
-
-            // Guard: ensure the file exists (redundant after GetFiles but required by rules)
-            if (!File.Exists(filePath))
+            using (StreamWriter reportWriter = new StreamWriter(outputReportPath))
             {
-                Console.Error.WriteLine($"Error: File not found: {filePath}");
-                continue;
-            }
+                // Write header
+                reportWriter.WriteLine("Diagram File,Custom Property Count");
 
-            try
-            {
-                // Load the diagram inside a using block as required
-                using (Diagram diagram = new Diagram(filePath))
+                // Enumerate supported diagram files in the input folder
+                string[] supportedExtensions = new[] { ".vsdx", ".vsd", ".vssx", ".vss", ".vstx", ".vst", ".vdx" };
+                string[] diagramFiles = Directory.GetFiles(inputFolder);
+
+                foreach (string filePath in diagramFiles)
                 {
-                    // Count custom document properties
-                    int customPropCount = diagram.DocumentProps?.CustomProps?.Count ?? 0;
+                    // Process only files with supported extensions
+                    string ext = Path.GetExtension(filePath);
+                    if (Array.IndexOf(supportedExtensions, ext.ToLowerInvariant()) < 0)
+                        continue;
 
-                    // Output the result
-                    Console.WriteLine($"{Path.GetFileName(filePath)}: {customPropCount} custom properties");
+                    try
+                    {
+                        // Load diagram inside a using block
+                        using (Diagram diagram = new Diagram(filePath))
+                        {
+                            // Count document-level custom properties
+                            int customPropCount = diagram.DocumentProps?.CustomProps?.Count ?? 0;
+
+                            // Prepare report line
+                            string fileName = Path.GetFileName(filePath);
+                            string line = $"{fileName},{customPropCount}";
+
+                            // Write to console and report file
+                            Console.WriteLine(line);
+                            reportWriter.WriteLine(line);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log loading or processing errors
+                        Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                // Report any errors that occur while processing the diagram
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
-        }
 
-        if (!anyFileFound)
+            Console.WriteLine($"Report generated at: {outputReportPath}");
+        }
+        catch (Exception ex)
         {
-            Console.Error.WriteLine("No supported diagram files were found in the specified directory.");
+            // Log errors related to report file creation/writing
+            Console.Error.WriteLine($"Failed to create or write the report: {ex.Message}");
         }
     }
 }

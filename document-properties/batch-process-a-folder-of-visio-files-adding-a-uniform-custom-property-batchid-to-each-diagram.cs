@@ -6,95 +6,76 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder to process: first argument or prompt the user.
-        string folderPath;
-        if (args.Length > 0)
-        {
-            folderPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the folder containing Visio files: ");
-            folderPath = Console.ReadLine();
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed files
+        string outputFolder = "output";
 
-        // Guard: ensure the folder exists.
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Folder does not exist: " + folderPath);
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Define supported Visio extensions and their corresponding SaveFileFormat values.
-        var supportedExtensions = new (string Ext, SaveFileFormat Format)[]
-        {
-            (".vsdx", SaveFileFormat.Vsdx),
-            (".vsd",  SaveFileFormat.Vsd),
-            (".vsx",  SaveFileFormat.Vsx),
-            (".vtx",  SaveFileFormat.Vtx),
-            (".vssx", SaveFileFormat.Vssx),
-            (".vss",  SaveFileFormat.Vss),
-            (".vstx", SaveFileFormat.Vstx),
-            (".vst",  SaveFileFormat.Vst)
-        };
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Retrieve all files in the folder.
-        string[] allFiles = Directory.GetFiles(folderPath);
+        // Generate a uniform BatchId value for this run
+        string batchIdValue = Guid.NewGuid().ToString();
+
+        // Get all Visio files in the input folder (VSDX and VSD formats)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        string[] visioFilesLegacy = Directory.GetFiles(inputFolder, "*.vsd");
+        string[] allFiles = new string[visioFiles.Length + visioFilesLegacy.Length];
+        visioFiles.CopyTo(allFiles, 0);
+        visioFilesLegacy.CopyTo(allFiles, visioFiles.Length);
+
         foreach (string filePath in allFiles)
         {
-            // Guard: ensure the file still exists (it could have been removed meanwhile).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine("File not found, skipping: " + filePath);
-                continue;
-            }
-
-            // Determine the file extension in lower case.
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-
-            // Find a matching SaveFileFormat for the extension.
-            SaveFileFormat? targetFormat = null;
-            foreach (var pair in supportedExtensions)
-            {
-                if (pair.Ext == ext)
-                {
-                    targetFormat = pair.Format;
-                    break;
-                }
-            }
-
-            // If the extension is not supported, skip the file.
-            if (targetFormat == null)
-            {
-                Console.WriteLine("Unsupported file type, skipping: " + filePath);
-                continue;
-            }
-
             try
             {
-                // Load the Visio diagram inside a using block to ensure proper disposal.
+                // Load the diagram
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Create a new custom property named "BatchId".
+                    // Access custom properties collection
+                    var customProps = diagram.DocumentProps.CustomProps;
+
+                    // Remove existing BatchId property if present
+                    CustomProp existingProp = null;
+                    foreach (CustomProp prop in customProps)
+                    {
+                        if (string.Equals(prop.Name, "BatchId", StringComparison.OrdinalIgnoreCase))
+                        {
+                            existingProp = prop;
+                            break;
+                        }
+                    }
+                    if (existingProp != null)
+                    {
+                        customProps.Remove(existingProp);
+                    }
+
+                    // Create and add new BatchId custom property
                     CustomProp batchProp = new CustomProp();
                     batchProp.Name = "BatchId";
-                    // Set the property type to String.
                     batchProp.PropType = PropType.String;
-                    // Assign a uniform value to the property.
-                    batchProp.CustomValue.ValueString = "Batch_001";
+                    batchProp.CustomValue.ValueString = batchIdValue;
+                    customProps.Add(batchProp);
 
-                    // Add the custom property to the document's custom properties collection.
-                    diagram.DocumentProps.CustomProps.Add(batchProp);
+                    // Prepare output file path with "_batch" suffix
+                    string fileName = Path.GetFileNameWithoutExtension(filePath);
+                    string extension = Path.GetExtension(filePath);
+                    string outputPath = Path.Combine(outputFolder, $"{fileName}_batch{extension}");
 
-                    // Save the diagram back to the original file, preserving its format.
-                    diagram.Save(filePath, targetFormat.Value);
+                    // Save the updated diagram
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 }
 
-                Console.WriteLine("Processed file successfully: " + filePath);
+                Console.WriteLine($"Processed and saved: {filePath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

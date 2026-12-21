@@ -1,52 +1,45 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Properties;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create a new custom document property named "Timestamp".
+                // Create a new custom property for the timestamp
                 CustomProp timestampProp = new CustomProp();
                 timestampProp.Name = "Timestamp";
-                // Set the property type to string.
                 timestampProp.PropType = PropType.String;
-                // Assign the current UTC time in ISO‑8601 format.
                 timestampProp.CustomValue.ValueString = DateTime.UtcNow.ToString("o");
 
-                // Add the custom property to the document's custom properties collection.
+                // Add the custom property to the document's custom properties collection
                 diagram.DocumentProps.CustomProps.Add(timestampProp);
 
-                // Save the modified diagram back to the specified output path.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

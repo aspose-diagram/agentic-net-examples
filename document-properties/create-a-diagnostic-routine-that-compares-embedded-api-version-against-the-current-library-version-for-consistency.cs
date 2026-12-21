@@ -7,57 +7,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: DiagnosticRoutine <path-to-visio-file>");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the embedded API version from the document
+            // Retrieve the embedded API version from the diagram.
             string embeddedVersion = diagram.Version;
 
-            // Retrieve the current Aspose.Diagram library version via assembly metadata
-            Version assemblyVersion = typeof(Diagram).Assembly.GetName().Version;
-            string libraryVersion = assemblyVersion != null ? assemblyVersion.ToString() : "Unknown";
+            // Get the current Aspose.Diagram library version via reflection.
+            string libraryVersion = typeof(Diagram).Assembly.GetName().Version?.ToString() ?? "unknown";
 
-            // Output both versions for diagnostic purposes
-            Console.WriteLine($"Embedded Diagram API Version : {embeddedVersion}");
-            Console.WriteLine($"Current Aspose.Diagram Library Version : {libraryVersion}");
-
-            // Compare versions and report consistency
-            if (string.Equals(embeddedVersion, libraryVersion, StringComparison.Ordinal))
+            // Compare the versions and output the result.
+            if (embeddedVersion == libraryVersion)
             {
-                Console.WriteLine("Diagnostic Result: Versions are consistent.");
+                Console.WriteLine($"Version match: {embeddedVersion}");
             }
             else
             {
-                Console.WriteLine("Diagnostic Result: Version mismatch detected.");
-                Console.WriteLine("Recommendation: Consider updating the diagram or the library to ensure compatibility.");
+                Console.WriteLine($"Version mismatch. Embedded: {embeddedVersion}, Library: {libraryVersion}");
             }
-
-            // Additional optional diagnostics: display build numbers from document properties
-            Console.WriteLine($"Document Build Number (Created) : {diagram.DocumentProps.BuildNumberCreated}");
-            Console.WriteLine($"Document Build Number (Edited)  : {diagram.DocumentProps.BuildNumberEdited}");
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram operations
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

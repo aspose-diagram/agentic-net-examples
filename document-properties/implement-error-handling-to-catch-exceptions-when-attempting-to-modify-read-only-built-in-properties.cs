@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Diagram;
 using Aspose.Diagram.Properties;
 
@@ -7,82 +8,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "Drawing1.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output diagram path
-        string outputPath = "Drawing1_Modified.vsdx";
+        Diagram diagram = null;
 
+        // Load the diagram with error handling
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Display current built‑in properties (read‑only examples)
-            Console.WriteLine($"Diagram Version: {diagram.Version}");
-            Console.WriteLine($"Build Number Created: {diagram.DocumentProps.BuildNumberCreated}");
-            Console.WriteLine($"Build Number Edited: {diagram.DocumentProps.BuildNumberEdited}");
-
-            // Attempt to modify read‑only built‑in properties
-            // These operations are expected to throw exceptions because the properties are read‑only
-            try
-            {
-                // Attempt to change the API version (read‑only)
-                // This will raise an exception
-                // Note: Version is a string property with only a getter
-                // The following line is intentionally incorrect to demonstrate error handling
-                // diagram.Version = "99.99"; // Uncommenting this line would cause a compile error
-                // Instead, we simulate the attempt via reflection (which will still fail at runtime)
-                var versionProp = typeof(Diagram).GetProperty("Version");
-                if (versionProp != null && versionProp.CanWrite)
-                {
-                    versionProp.SetValue(diagram, "99.99");
-                }
-                else
-                {
-                    Console.WriteLine("Version property is read‑only; cannot modify.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error modifying Version: {ex.Message}");
-            }
-
-            try
-            {
-                // Attempt to change BuildNumberCreated (read‑only)
-                // This property has only a getter
-                // The following line would not compile, so we use reflection to simulate the attempt
-                var buildCreatedProp = typeof(DocumentProperties).GetProperty("BuildNumberCreated");
-                if (buildCreatedProp != null && buildCreatedProp.CanWrite)
-                {
-                    buildCreatedProp.SetValue(diagram.DocumentProps, 9999);
-                }
-                else
-                {
-                    Console.WriteLine("BuildNumberCreated property is read‑only; cannot modify.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error modifying BuildNumberCreated: {ex.Message}");
-            }
-
-            // Save the diagram (even though no changes were applied)
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions from Aspose operations
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Modify a writable built‑in property (Title)
+        try
+        {
+            diagram.DocumentProps.Title = "Updated Title";
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error modifying Title property: {ex.Message}");
+        }
+
+        // Attempt to modify a read‑only built‑in property (Version) via reflection
+        try
+        {
+            PropertyInfo versionProp = typeof(Diagram).GetProperty("Version", BindingFlags.Instance | BindingFlags.Public);
+            if (versionProp != null)
+            {
+                // This will throw because the property is read‑only
+                versionProp.SetValue(diagram, "1.0.0");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Caught exception while modifying read‑only Version property: {ex.Message}");
+        }
+
+        // Attempt to modify another read‑only built‑in property (BuildNumberCreated) via reflection
+        try
+        {
+            PropertyInfo buildProp = typeof(DocumentProperties).GetProperty("BuildNumberCreated", BindingFlags.Instance | BindingFlags.Public);
+            if (buildProp != null)
+            {
+                // Property expects a string; using a string value to avoid type mismatch
+                buildProp.SetValue(diagram.DocumentProps, "9999");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Caught exception while modifying read‑only BuildNumberCreated property: {ex.Message}");
+        }
+
+        // Save the diagram with error handling
+        try
+        {
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

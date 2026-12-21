@@ -8,68 +8,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input diagram path as first argument
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as an argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Define output path (same directory, new file name)
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
-                                         Path.GetFileNameWithoutExtension(inputPath) + "_Modified.vsdx");
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Create ISO 8601 formatted date string
-            string isoDate = DateTime.UtcNow.ToString("o"); // e.g., 2023-08-15T13:45:30.0000000Z
+            // Create a date value in ISO 8601 format (UTC)
+            DateTime isoDate = DateTime.UtcNow;
 
-            // Create a new custom property
+            // Add a custom property with the date value
             CustomProp customProp = new CustomProp();
-            customProp.Name = "MyDate";
-            // Set the property type to String
-            customProp.PropType = PropType.String;
-            // Assign the ISO date value
-            customProp.CustomValue.ValueString = isoDate;
-
-            // Add the custom property to the document's custom properties collection
+            customProp.Name = "ISODate";
+            customProp.PropType = PropType.Date;
+            customProp.CustomValue.ValueDate = isoDate;
             diagram.DocumentProps.CustomProps.Add(customProp);
 
-            // Verify that the property was added correctly
-            var retrievedProp = diagram.DocumentProps.CustomProps.FirstOrDefault(p => p.Name == "MyDate");
-            if (retrievedProp == null)
+            // Verify that the property was added and stored correctly
+            var storedProp = diagram.DocumentProps.CustomProps.FirstOrDefault(p => p.Name == "ISODate");
+            if (storedProp == null)
             {
-                throw new Exception("Custom property 'MyDate' was not found after addition.");
+                Console.Error.WriteLine("Failed to retrieve the added custom property.");
+                return;
             }
 
-            if (retrievedProp.CustomValue.ValueString != isoDate)
+            // Compare the stored date with the original date
+            if (storedProp.CustomValue.ValueDate == isoDate)
             {
-                throw new Exception($"Custom property value mismatch. Expected: {isoDate}, Actual: {retrievedProp.CustomValue.ValueString}");
+                Console.WriteLine($"Custom property stored correctly: {storedProp.Name} = {storedProp.CustomValue.ValueDate:O}");
             }
-
-            Console.WriteLine("Custom property added and verified successfully.");
-            Console.WriteLine($"Property Name: {retrievedProp.Name}");
-            Console.WriteLine($"Property Value: {retrievedProp.CustomValue.ValueString}");
+            else
+            {
+                Console.Error.WriteLine("Stored date does not match the original value.");
+                Console.Error.WriteLine($"Original: {isoDate:O}, Stored: {storedProp.CustomValue.ValueDate:O}");
+                return;
+            }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

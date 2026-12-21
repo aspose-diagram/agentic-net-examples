@@ -7,38 +7,31 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Ensure the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Access the built‑in Author property (named Creator) from DocumentProps.
-                string author = diagram.DocumentProps.Creator;
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                // Log the Author value (empty string if not set).
-                Console.WriteLine($"Author: {author}");
-            }
+            // Read the built‑in Author (Creator) property
+            string author = diagram.DocumentProps.Creator;
+
+            // Log the author value
+            Console.WriteLine($"Author: {author}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors encountered
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

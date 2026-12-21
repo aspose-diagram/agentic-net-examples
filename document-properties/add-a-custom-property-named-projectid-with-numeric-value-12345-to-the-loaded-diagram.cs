@@ -7,55 +7,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the input Visio file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Optional: define an output path (same folder, new file name).
-        string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
-                                         Path.GetFileNameWithoutExtension(inputPath) + "_WithProjectId.vsdx");
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Create a new custom property.
                 CustomProp customProp = new CustomProp();
-
-                // Set the property name.
                 customProp.Name = "ProjectId";
-
-                // Define the property type as numeric.
                 customProp.PropType = PropType.Number;
-
-                // Assign the numeric value (as string) to the custom property.
-                customProp.CustomValue.ValueString = "12345";
+                // Assign numeric value (double) to the custom property.
+                customProp.CustomValue.ValueNumber = 12345;
 
                 // Add the custom property to the document's custom properties collection.
                 diagram.DocumentProps.CustomProps.Add(customProp);
 
-                // Save the modified diagram to a new file.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved with custom property to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
+            // Write any errors that occur during processing to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -7,44 +7,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Create a very long string (e.g., 10,000 characters) to test storage limits.
-            string longString = new string('A', 10000);
+            // Create a very long string value to test storage limits.
+            string longString = new string('A', 5000); // 5,000 characters of 'A'.
 
-            // Create a new custom property.
+            // Initialize a new custom property.
             CustomProp customProp = new CustomProp();
             customProp.Name = "LongStringProperty";
             customProp.PropType = PropType.String;
-
-            // Assign the long string value to the custom property's value holder.
-            CustomValue customValue = new CustomValue();
-            customValue.ValueString = longString;
-            customProp.CustomValue = customValue;
+            customProp.CustomValue.ValueString = longString;
 
             // Add the custom property to the document's custom properties collection.
             diagram.DocumentProps.CustomProps.Add(customProp);
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

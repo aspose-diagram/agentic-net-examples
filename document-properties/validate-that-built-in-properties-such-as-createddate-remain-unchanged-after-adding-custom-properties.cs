@@ -7,64 +7,88 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Variables to hold original built‑in property values
+        DateTime originalCreated;
+        string originalCreator;
+        string originalTitle;
+
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Capture the built‑in CreatedDate (TimeCreated) before modification
-            DateTime createdBefore = diagram.DocumentProps.TimeCreated;
+            // Capture built‑in properties before modification
+            originalCreated = diagram.DocumentProps.TimeCreated;
+            originalCreator = diagram.DocumentProps.Creator;
+            originalTitle = diagram.DocumentProps.Title;
 
-            // -------------------- Add a custom document property --------------------
-            // Create a new CustomProp instance
+            // Create a new custom property
             CustomProp customProp = new CustomProp();
-
-            // Set the name of the custom property
-            customProp.Name = "MyCustomProperty";
-
-            // Define the property type as string using PropType enum
+            customProp.Name = "SampleCustomProp";
             customProp.PropType = PropType.String;
+            customProp.CustomValue.ValueString = "CustomValue";
 
-            // Set the value of the custom property
-            // Use CustomValue.ValueString as per API guidance
-            customProp.CustomValue.ValueString = "SampleValue";
-
-            // Add the custom property to the document's custom properties collection
+            // Add the custom property to the document
             diagram.DocumentProps.CustomProps.Add(customProp);
-            // ---------------------------------------------------------------------
 
-            // Capture the built‑in CreatedDate after adding the custom property
-            DateTime createdAfter = diagram.DocumentProps.TimeCreated;
-
-            // Validate that the built‑in property has not changed
-            if (createdBefore != createdAfter)
-            {
-                throw new Exception("Built‑in CreatedDate changed after adding a custom property.");
-            }
-            else
-            {
-                Console.WriteLine("Validation succeeded: CreatedDate unchanged after adding custom property.");
-            }
-
-            // Optional: save the modified diagram to a new file
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "output_modified.vsdx");
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during modification and saving: {ex.Message}");
+            return;
+        }
+
+        // Variables to hold built‑in property values after reload
+        DateTime reloadedCreated;
+        string reloadedCreator;
+        string reloadedTitle;
+
+        try
+        {
+            // Reload the saved diagram
+            Diagram reloadedDiagram = new Diagram(outputPath);
+
+            // Capture built‑in properties after modification
+            reloadedCreated = reloadedDiagram.DocumentProps.TimeCreated;
+            reloadedCreator = reloadedDiagram.DocumentProps.Creator;
+            reloadedTitle = reloadedDiagram.DocumentProps.Title;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during reloading the diagram: {ex.Message}");
+            return;
+        }
+
+        // Validate that built‑in properties have not changed
+        try
+        {
+            if (originalCreated != reloadedCreated)
+                throw new Exception("Created date has changed after adding custom properties.");
+
+            if (!string.Equals(originalCreator, reloadedCreator, StringComparison.Ordinal))
+                throw new Exception("Creator property has changed after adding custom properties.");
+
+            if (!string.Equals(originalTitle, reloadedTitle, StringComparison.Ordinal))
+                throw new Exception("Title property has changed after adding custom properties.");
+
+            Console.WriteLine("Validation successful: Built‑in properties remain unchanged.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Validation failed: {ex.Message}");
         }
     }
 }

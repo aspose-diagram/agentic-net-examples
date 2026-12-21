@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -9,129 +8,107 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for HTML and thumbnails
+        string outputFolder = "output";
+        // Output HTML index file path
+        string outputHtmlPath = Path.Combine(outputFolder, "index.html");
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <OutputDirectory>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string outputDir = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
-            return;
-        }
-
-        // Ensure the output directory exists.
-        try
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory: {ex.Message}");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Configure HTML save options with a custom stream provider.
-            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = new ThumbnailStreamProvider(diagram);
+            // Prepare a dictionary to hold thumbnail image data keyed by the default resource path
+            Dictionary<string, byte[]> thumbnailResources = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
 
-            // Save the HTML index file.
-            string htmlPath = Path.Combine(outputDir, "index.html");
-            diagram.Save(htmlPath, htmlOptions);
+            // Generate a PNG thumbnail for each page
+            for (int i = 0; i < diagram.Pages.Count; i++)
+            {
+                // Configure image save options for a single page PNG
+                ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png)
+                {
+                    PageIndex = i,
+                    PageCount = 1
+                };
 
-            Console.WriteLine($"HTML export completed: {htmlPath}");
+                // Save the page to a memory stream
+                using (MemoryStream imgStream = new MemoryStream())
+                {
+                    diagram.Save(imgStream, imgOptions);
+                    imgStream.Position = 0;
+                    byte[] imgBytes = imgStream.ToArray();
+
+                    // Determine the default resource name the HTML exporter will request (e.g., "page1.png")
+                    string resourceName = $"page{i + 1}.png";
+
+                    // Store the thumbnail bytes for later retrieval by the stream provider
+                    thumbnailResources[resourceName] = imgBytes;
+                }
+            }
+
+            // Implement a custom IStreamProvider that supplies the generated thumbnails
+            IStreamProvider streamProvider = new CustomStreamProvider(thumbnailResources);
+
+            // Configure HTML save options and assign the custom stream provider
+            HTMLSaveOptions htmlOptions = new HTMLSaveOptions
+            {
+                StreamProvider = streamProvider
+            };
+
+            // Save the diagram as HTML; the stream provider will embed the thumbnails
+            diagram.Save(outputHtmlPath, htmlOptions);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
-}
 
-/// <summary>
-/// Custom IStreamProvider that generates thumbnail PNG images for each page on demand
-/// and supplies them to the HTML export process.
-/// </summary>
-class ThumbnailStreamProvider : IStreamProvider
-{
-    private readonly Diagram _diagram;
-    private readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-    private static readonly Regex _pageImageRegex = new Regex(@"page(\d+)_\d+\.png$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    public ThumbnailStreamProvider(Diagram diagram)
+    // Custom stream provider that returns pre-generated thumbnail streams based on the requested path
+    private class CustomStreamProvider : IStreamProvider
     {
-        _diagram = diagram ?? throw new ArgumentNullException(nameof(diagram));
-    }
+        private readonly Dictionary<string, byte[]> _resources;
 
-    // Called by Aspose when a resource stream is required.
-    public void InitStream(StreamProviderOptions options)
-    {
-        if (options == null)
-            throw new ArgumentNullException(nameof(options));
-
-        string resourcePath = options.DefaultPath ?? string.Empty;
-
-        // If we have already generated this resource, reuse it.
-        if (_cache.TryGetValue(resourcePath, out byte[] cachedBytes))
+        public CustomStreamProvider(Dictionary<string, byte[]> resources)
         {
-            options.Stream = new MemoryStream(cachedBytes);
-            return;
+            _resources = resources;
         }
 
-        // Determine if the requested resource is a page thumbnail image.
-        Match match = _pageImageRegex.Match(resourcePath);
-        if (match.Success && int.TryParse(match.Groups[1].Value, out int pageIndex))
+        // Called by Aspose when a resource stream is needed
+        public void InitStream(StreamProviderOptions options)
         {
-            // Generate thumbnail for the requested page.
-            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-            imgOptions.PageIndex = pageIndex;
-            imgOptions.PageCount = 1;
-            // Optional: set a reasonable resolution for thumbnails.
-            imgOptions.Resolution = 96f;
-
-            using (MemoryStream ms = new MemoryStream())
+            // Try to find the requested resource by its default path
+            if (_resources.TryGetValue(options.DefaultPath, out byte[] data))
             {
-                // Save the specific page as PNG into the memory stream.
-                _diagram.Save(ms, imgOptions);
-                byte[] imageBytes = ms.ToArray();
-
-                // Cache the generated image for potential reuse.
-                _cache[resourcePath] = imageBytes;
-
-                // Provide the stream to Aspose.
-                options.Stream = new MemoryStream(imageBytes);
+                // Provide a memory stream containing the thumbnail image
+                options.Stream = new MemoryStream(data);
+            }
+            else
+            {
+                // If not found, provide an empty stream to avoid null reference issues
+                options.Stream = new MemoryStream();
             }
         }
-        else
-        {
-            // For any other resource, provide an empty stream to avoid errors.
-            options.Stream = new MemoryStream();
-        }
-    }
 
-    // Called by Aspose after the stream is no longer needed.
-    public void CloseStream(StreamProviderOptions options)
-    {
-        if (options?.Stream != null)
+        // Called after the resource has been written; no cleanup needed for memory streams
+        public void CloseStream(StreamProviderOptions options)
         {
-            try
+            // Dispose the stream if it implements IDisposable
+            if (options.Stream is IDisposable disposable)
             {
-                options.Stream.Dispose();
-            }
-            catch
-            {
-                // Suppress any disposal exceptions.
+                disposable.Dispose();
             }
         }
     }

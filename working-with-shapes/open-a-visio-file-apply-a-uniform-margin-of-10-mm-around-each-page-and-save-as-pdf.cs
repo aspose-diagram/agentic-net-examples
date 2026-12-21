@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,35 +20,34 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Convert 10 mm to inches (1 inch = 25.4 mm).
-                double marginInInches = 10.0 / 25.4; // ≈0.3937 inches
+                // Convert 10 mm to inches (1 inch = 25.4 mm)
+                double marginInches = 10.0 / 25.4;
 
-                // Apply the same margin to all four sides of every page.
+                // Apply uniform margins to each page
                 foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    page.PageSheet.PrintProps.PageLeftMargin.Value = marginInInches;
-                    page.PageSheet.PrintProps.PageRightMargin.Value = marginInInches;
-                    page.PageSheet.PrintProps.PageTopMargin.Value = marginInInches;
-                    page.PageSheet.PrintProps.PageBottomMargin.Value = marginInInches;
+                    // Set left, right, top, and bottom margins (values are in inches)
+                    page.PageSheet.PrintProps.PageLeftMargin.Value = marginInches;
+                    page.PageSheet.PrintProps.PageRightMargin.Value = marginInches;
+                    page.PageSheet.PrintProps.PageTopMargin.Value = marginInches;
+                    page.PageSheet.PrintProps.PageBottomMargin.Value = marginInches;
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format tracker as required.
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save the diagram as a PDF file.
+                // Save the diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
             }
-
-            Console.WriteLine($"PDF successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Output any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,58 +7,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Output Visio file path (used to verify successful load)
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Create an InterruptMonitor to allow aborting the load operation
-        InterruptMonitor monitor = new InterruptMonitor();
-
-        // Configure LoadOptions with the monitor
-        LoadOptions loadOptions = new LoadOptions();
-        loadOptions.InterruptMonitor = monitor;
-
-        // Start a background thread that will interrupt after 10 seconds
-        Thread interruptThread = new Thread(() =>
-        {
-            // Wait for 10,000 milliseconds (10 seconds)
-            Thread.Sleep(10000);
-            // Signal the monitor to abort the loading process
-            monitor.Interrupt();
-        });
-        interruptThread.Start();
 
         try
         {
-            // Load the diagram using the configured LoadOptions inside a using block
-            using (Diagram diagram = new Diagram(inputPath, loadOptions))
+            // Create an InterruptMonitor instance
+            InterruptMonitor monitor = new InterruptMonitor();
+
+            // Set up a timer thread that will interrupt after 10 seconds
+            Thread interruptThread = new Thread(() =>
             {
-                // Save the diagram to verify successful load (if not interrupted)
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram loaded and saved to: {outputPath}");
-            }
+                // Wait for 10,000 milliseconds (10 seconds)
+                Thread.Sleep(10000);
+                // Trigger the interrupt
+                monitor.Interrupt();
+            });
+            interruptThread.IsBackground = true;
+            interruptThread.Start();
+
+            // Configure LoadOptions with the interrupt monitor
+            LoadOptions loadOptions = new LoadOptions();
+            loadOptions.InterruptMonitor = monitor;
+
+            // Load the diagram using the configured LoadOptions
+            Diagram diagram = new Diagram(inputPath, loadOptions);
+
+            // Save the diagram to verify successful loading (optional)
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Capture and report any errors, including interruption
-            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
-        }
-        finally
-        {
-            // Ensure the interrupt thread finishes before exiting
-            interruptThread.Join();
+            // Output any errors, including interruption due to timeout
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -6,47 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <pageName>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string pageName = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Name of the page to retrieve
+        string pageName = "MyPage";
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the page by its name.
+                // Retrieve the page by its name
                 Page page = diagram.Pages.GetPage(pageName);
 
                 if (page == null)
                 {
-                    Console.Error.WriteLine($"Page \"{pageName}\" not found in the diagram.");
-                    return;
+                    Console.WriteLine($"Page with name \"{pageName}\" was not found.");
                 }
-
-                // Output basic information about the retrieved page.
-                Console.WriteLine($"Page found:");
-                Console.WriteLine($"  ID   : {page.ID}");
-                Console.WriteLine($"  Name : {page.Name}");
+                else
+                {
+                    // Output basic page information
+                    Console.WriteLine($"Page found: Name = {page.NameU}, ID = {page.ID}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any Aspose or IO errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

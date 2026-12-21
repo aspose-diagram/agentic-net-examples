@@ -7,103 +7,106 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the Visio file path as the first argument.
-        if (args.Length == 0)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <input.vsdx>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {visioPath}");
-            return;
-        }
-
-        // Define the output PDF path for the full document.
-        string fullPdfPath = Path.ChangeExtension(visioPath, ".pdf");
-
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(visioPath))
-            {
-                // Iterate through each page to validate orientation after PDF conversion.
-                for (int i = 0; i < diagram.Pages.Count; i++)
-                {
-                    // Retrieve the page object.
-                    Page page = diagram.Pages[i];
-
-                    // Get the page width and height (in inches) from the page properties.
-                    double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
-                    double pageHeightInches = page.PageSheet.PageProps.PageHeight.Value;
-
-                    // Determine the intended orientation from the print settings.
-                    PrintPageOrientationValue orientation = page.PageSheet.PrintProps.PrintPageOrientation.Value;
-                    bool isVisioLandscape = orientation == PrintPageOrientationValue.Landscape;
-
-                    // Configure PDF save options to export only the current page.
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                    pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicit format tracker.
-                    pdfOptions.PageIndex = i;   // Zero‑based page index.
-                    pdfOptions.PageCount = 1;   // Export a single page.
-
-                    // Create a temporary PDF file for this page.
-                    string tempPdfPath = Path.Combine(Path.GetTempPath(),
-                        $"temp_page_{i}_{Guid.NewGuid()}.pdf");
-
-                    // Save the current page to the temporary PDF.
-                    diagram.Save(tempPdfPath, pdfOptions);
-
-                    // Load the generated PDF using Aspose.Pdf (fully qualified to avoid ambiguity).
-                    Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(tempPdfPath);
-                    // PDF pages are 1‑based.
-                    Aspose.Pdf.Page pdfPage = pdfDoc.Pages[1];
-
-                    // Retrieve PDF page dimensions (in points). 1 point = 1/72 inch.
-                    double pdfWidthPoints = pdfPage.PageInfo.Width;
-                    double pdfHeightPoints = pdfPage.PageInfo.Height;
-
-                    // Convert PDF dimensions to inches for a fair comparison.
-                    double pdfWidthInches = pdfWidthPoints / 72.0;
-                    double pdfHeightInches = pdfHeightPoints / 72.0;
-
-                    bool isPdfLandscape = pdfWidthInches > pdfHeightInches;
-
-                    // Validate orientation by comparing the expected and actual landscape flags.
-                    if (isVisioLandscape != isPdfLandscape)
-                    {
-                        string message = $"Orientation mismatch on page {i + 1}: " +
-                                         $"Visio = {(isVisioLandscape ? "Landscape" : "Portrait")}, " +
-                                         $"PDF = {(isPdfLandscape ? "Landscape" : "Portrait")} " +
-                                         $"(PDF size {pdfWidthInches:F2}in x {pdfHeightInches:F2}in)";
-                        Console.Error.WriteLine(message);
-                        // Throw to stop further processing as per original intent.
-                        throw new Exception(message);
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Page {i + 1} orientation validated successfully.");
-                    }
-
-                    // Clean up the temporary PDF file.
-                    try { File.Delete(tempPdfPath); } catch { /* ignore cleanup errors */ }
-                }
-
-                // After all pages are validated, save the full diagram as a single PDF.
-                PdfSaveOptions fullPdfOptions = new PdfSaveOptions();
-                fullPdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                diagram.Save(fullPdfPath, fullPdfOptions);
-                Console.WriteLine($"Full PDF saved to: {fullPdfPath}");
-            }
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Store page orientation information (true = landscape, false = portrait)
+        bool[] diagramOrientations = new bool[diagram.Pages.Count];
+        for (int i = 0; i < diagram.Pages.Count; i++)
+        {
+            var page = diagram.Pages[i];
+            double width = page.PageSheet.PageProps.PageWidth.Value;
+            double height = page.PageSheet.PageProps.PageHeight.Value;
+            diagramOrientations[i] = width > height; // true if landscape
+        }
+
+        // Prepare PDF save options
+        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+        pdfOptions.ExportHiddenPage = false;
+        // Ensure the options know the target format
+        pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+
+        try
+        {
+            // Save diagram as PDF
+            diagram.Save(outputPdfPath, pdfOptions);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save PDF: {ex.Message}");
+            return;
+        }
+
+        // Verify the PDF was created
+        if (!File.Exists(outputPdfPath))
+        {
+            Console.Error.WriteLine($"PDF file was not created: {outputPdfPath}");
+            return;
+        }
+
+        // Load the generated PDF using Aspose.Pdf (fully qualified to avoid namespace clash)
+        Aspose.Pdf.Document pdfDocument;
+        try
+        {
+            pdfDocument = new Aspose.Pdf.Document(outputPdfPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load PDF: {ex.Message}");
+            return;
+        }
+
+        // Validate orientation for each page
+        bool allMatch = true;
+        int pageCount = Math.Min(diagram.Pages.Count, pdfDocument.Pages.Count);
+        for (int i = 1; i <= pageCount; i++) // Aspose.Pdf pages are 1‑based
+        {
+            // Diagram orientation
+            bool diagramIsLandscape = diagramOrientations[i - 1];
+
+            // PDF page dimensions
+            Aspose.Pdf.Page pdfPage = pdfDocument.Pages[i];
+            double pdfWidth = pdfPage.PageInfo.Width;
+            double pdfHeight = pdfPage.PageInfo.Height;
+            bool pdfIsLandscape = pdfWidth > pdfHeight;
+
+            if (diagramIsLandscape != pdfIsLandscape)
+            {
+                allMatch = false;
+                string diagramOri = diagramIsLandscape ? "Landscape" : "Portrait";
+                string pdfOri = pdfIsLandscape ? "Landscape" : "Portrait";
+                Console.Error.WriteLine($"Orientation mismatch on page {i}: Diagram {diagramOri} vs PDF {pdfOri}");
+            }
+        }
+
+        if (allMatch)
+        {
+            Console.WriteLine("All pages orientation match between Visio and PDF.");
+        }
+        else
+        {
+            throw new Exception("Page orientation validation failed.");
         }
     }
 }

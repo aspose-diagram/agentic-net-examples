@@ -1,64 +1,53 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing Visio diagram inside a using block.
+            // Load the existing diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Determine the maximum existing page ID to assign a unique ID to the new page.
-                int maxPageId = 0; // ID is an int, so use int here.
-                foreach (Page existingPage in diagram.Pages)
+                // Determine the maximum existing page ID
+                int maxPageId = 0;
+                foreach (Page page in diagram.Pages)
                 {
-                    if (existingPage.ID > maxPageId)
-                        maxPageId = existingPage.ID;
+                    if (page.ID > maxPageId)
+                        maxPageId = page.ID;
                 }
 
-                // Create a new blank page instance.
+                // Create a new blank page and assign a unique ID
                 Page newPage = new Page();
-                newPage.ID = maxPageId + 1;                     // Assign a unique ID (int).
-                newPage.Name = $"Page-{newPage.ID}";           // Optional: give the page a name.
+                newPage.ID = maxPageId + 1;
+                newPage.Name = "InsertedPage";
 
-                // Add the new page to the diagram's Pages collection.
+                // Add the new page to the diagram
                 diagram.Pages.Add(newPage);
 
-                // Insert the new page at index 2 (zero‑based). MoveTo repositions the page.
-                // If the diagram has fewer than 3 pages, the page will be placed at the end.
+                // Move the newly added page to index 2 (third position)
                 newPage.MoveTo(2);
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

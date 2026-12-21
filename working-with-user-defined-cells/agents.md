@@ -4,10 +4,10 @@ display_name: Working With User Defined Cells
 language: csharp
 framework: net8.0
 package: Aspose.Diagram
-version: 26.11.0
+version: 26.12.0
 examples: 30
 pass_rate: 100.0
-generated: 2026-11-30
+generated: 2026-12-21
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -21,9 +21,9 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 |--------|-------|
 | Examples | 30 |
 | Pass Rate | 100.0% |
-| Aspose.Diagram Version | 26.11.0 |
+| Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-11-30 |
+| Last Updated | 2026-12-21 |
 
 ## Persona
 
@@ -63,13 +63,11 @@ You always use explicit types (never `var`), include all required `using` direct
 | `Aspose.Diagram` | 30 | Core diagram API |
 | `System` | 30 | Console, Math, DateTime, Exception |
 | `System.IO` | 30 | File, Stream, Path, Directory operations |
-| `Aspose.Diagram.Saving` | 15 | Save options (PDF, PNG, HTML, SVG, XPS) |
+| `Aspose.Diagram.Saving` | 10 | Save options (PDF, PNG, HTML, SVG, XPS) |
 | `System.Collections.Generic` | 9 | List, Dictionary, HashSet |
-| `Aspose.Diagram.Manipulation` | 1 | Supporting utilities |
-| `System.Xml.Linq` | 1 | Supporting utilities |
-| `System.Data` | 1 | Supporting utilities |
 | `System.Linq` | 1 | LINQ queries on collections |
-| `System.Globalization` | 1 | Supporting utilities |
+| `System.Xml` | 1 | Supporting utilities |
+| `Aspose.Cells` | 1 | Supporting utilities |
 | `System.Text.Json` | 1 | JSON serialization |
 | `System.Threading.Tasks` | 1 | Supporting utilities |
 
@@ -112,21 +110,21 @@ class Program
 | [create-a-template-diagram-with-predefined-user-defined-cells-for-reuse-in-automated-document-generation.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/create-a-template-diagram-with-predefined-user-defined-cells-for-reuse-in-automated-document-generation.cs) | `Diagram`, `Page`, `Pages` | Create a template diagram with predefined user defined cells for reuse in automated document generation |
 | [create-a-ui-dialog-that-allows-users-to-edit-user-defined-cell-values-interactively.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/create-a-ui-dialog-that-allows-users-to-edit-user-defined-cell-values-interactively.cs) | `Diagram`, `Pages`, `Save` | Create a ui dialog that allows users to edit user defined cell values interactively |
 | [delete-all-user-defined-cells-that-contain-empty-values-across-all-pages-of-a-visio-document.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/delete-all-user-defined-cells-that-contain-empty-values-across-all-pages-of-a-visio-document.cs) | `Diagram`, `Pages`, `Save` | Delete all user defined cells that contain empty values across all pages of a visio document |
-| [export-diagram-with-user-defined-cells-to-svg-preserving-cell-metadata-as-custom-attributes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/export-diagram-with-user-defined-cells-to-svg-preserving-cell-metadata-as-custom-attributes.cs) | `AutoSpaceOptions`, `AutoSpaceShapes`, `Diagram` | Export diagram with user defined cells to svg preserving cell metadata as custom attributes |
+| [export-diagram-with-user-defined-cells-to-svg-preserving-cell-metadata-as-custom-attributes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/export-diagram-with-user-defined-cells-to-svg-preserving-cell-metadata-as-custom-attributes.cs) | `Diagram`, `Pages`, `SVGSaveOptions` | Export diagram with user defined cells to svg preserving cell metadata as custom attributes |
 | [export-user-defined-cell-data-to-a-csv-file-including-shape-identifiers-and-cell-values.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/export-user-defined-cell-data-to-a-csv-file-including-shape-identifiers-and-cell-values.cs) | `Diagram`, `Pages`, `Shapes` | Export user defined cell data to a csv file including shape identifiers and cell values |
 | [extract-user-defined-cell-formulas-and-evaluate-them-using-the-built-in-expression-engine.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/extract-user-defined-cell-formulas-and-evaluate-them-using-the-built-in-expression-engine.cs) | `Diagram`, `Pages`, `Shapes` | Extract user defined cell formulas and evaluate them using the built in expression engine |
-| [filter-shapes-to-process-only-those-containing-a-specific-user-defined-cell-name-pattern.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/filter-shapes-to-process-only-those-containing-a-specific-user-defined-cell-name-pattern.cs) | `Diagram`, `Pages`, `Shapes` | Filter shapes to process only those containing a specific user defined cell name pattern |
+| [filter-shapes-to-process-only-those-containing-a-specific-user-defined-cell-name-pattern.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/filter-shapes-to-process-only-those-containing-a-specific-user-defined-cell-name-pattern.cs) | `Diagram`, `Pages`, `Save` | Filter shapes to process only those containing a specific user defined cell name pattern |
 | [generate-a-report-summarizing-the-count-of-user-defined-cells-per-shape-category-in-the-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/generate-a-report-summarizing-the-count-of-user-defined-cells-per-shape-category-in-the-diagram.cs) | `Diagram`, `Pages`, `Shapes` | Generate a report summarizing the count of user defined cells per shape category in the diagram |
 | [generate-a-visual-preview-of-shape-changes-after-modifying-user-defined-cell-values-programmatically.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/generate-a-visual-preview-of-shape-changes-after-modifying-user-defined-cell-values-programmatically.cs) | `Diagram`, `ImageSaveOptions`, `Pages` | Generate a visual preview of shape changes after modifying user defined cell values programmatically |
 | [implement-a-rollback-mechanism-that-restores-previous-user-defined-cell-values-if-validation-fails.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/implement-a-rollback-mechanism-that-restores-previous-user-defined-cell-values-if-validation-fails.cs) | `Diagram`, `Pages`, `Save` | Implement a rollback mechanism that restores previous user defined cell values if validation fails |
 | [implement-a-versioning-system-that-records-changes-to-user-defined-cells-in-a-separate-log-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/implement-a-versioning-system-that-records-changes-to-user-defined-cells-in-a-separate-log-file.cs) | `Diagram`, `Pages`, `Save` | Implement a versioning system that records changes to user defined cells in a separate log file |
-| [implement-error-handling-for-missing-user-defined-cells-when-performing-calculations-on-diagram-shapes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/implement-error-handling-for-missing-user-defined-cells-when-performing-calculations-on-diagram-shapes.cs) | `Diagram`, `Pages`, `Save` | Implement error handling for missing user defined cells when performing calculations on diagram shapes |
+| [implement-error-handling-for-missing-user-defined-cells-when-performing-calculations-on-diagram-shapes.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/implement-error-handling-for-missing-user-defined-cells-when-performing-calculations-on-diagram-shapes.cs) | `AddShape`, `Diagram`, `Pages` | Implement error handling for missing user defined cells when performing calculations on diagram shapes |
 | [import-a-spreadsheet-and-map-its-columns-to-corresponding-user-defined-cells-in-the-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/import-a-spreadsheet-and-map-its-columns-to-corresponding-user-defined-cells-in-the-diagram.cs) | `Diagram`, `Pages`, `Save` | Import a spreadsheet and map its columns to corresponding user defined cells in the diagram |
 | [import-user-defined-cell-values-from-a-json-file-and-assign-them-to-matching-shapes-in-the-diagram.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/import-user-defined-cell-values-from-a-json-file-and-assign-them-to-matching-shapes-in-the-diagram.cs) | `Diagram`, `Pages`, `Save` | Import user defined cell values from a json file and assign them to matching shapes in the diagram |
 | [iterate-through-shapes-and-log-each-user-defined-cell-s-name-and-current-value-to-a-text-file.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/iterate-through-shapes-and-log-each-user-defined-cell-s-name-and-current-value-to-a-text-file.cs) | `Diagram`, `Pages`, `Shapes` | Iterate through shapes and log each user defined cell s name and current value to a text file |
 | [load-a-visio-file-and-retrieve-values-of-all-user-defined-cells-from-each-shape.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/load-a-visio-file-and-retrieve-values-of-all-user-defined-cells-from-each-shape.cs) | `Diagram`, `Pages`, `Shapes` | Load a visio file and retrieve values of all user defined cells from each shape |
 | [set-a-user-defined-cell-to-read-only-mode-to-prevent-further-modifications-during-runtime.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/set-a-user-defined-cell-to-read-only-mode-to-prevent-further-modifications-during-runtime.cs) | `Diagram`, `Pages`, `Save` | Set a user defined cell to read only mode to prevent further modifications during runtime |
-| [synchronize-user-defined-cell-values-between-two-diagrams-to-maintain-consistent-metadata-across-files.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/synchronize-user-defined-cell-values-between-two-diagrams-to-maintain-consistent-metadata-across-files.cs) | `Diagram`, `Pages`, `Shapes` | Synchronize user defined cell values between two diagrams to maintain consistent metadata across files |
+| [synchronize-user-defined-cell-values-between-two-diagrams-to-maintain-consistent-metadata-across-files.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/synchronize-user-defined-cell-values-between-two-diagrams-to-maintain-consistent-metadata-across-files.cs) | `Diagram`, `Shapes`, `User` | Synchronize user defined cell values between two diagrams to maintain consistent metadata across files |
 | [update-the-formula-of-a-specific-user-defined-cell-and-save-the-diagram-in-vdx-format.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/update-the-formula-of-a-specific-user-defined-cell-and-save-the-diagram-in-vdx-format.cs) | `Diagram`, `Pages`, `Save` | Update the formula of a specific user defined cell and save the diagram in vdx format |
 | [use-conditional-formatting-to-change-shape-colors-based-on-values-of-associated-user-defined-cells.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/use-conditional-formatting-to-change-shape-colors-based-on-values-of-associated-user-defined-cells.cs) | `Diagram`, `Pages`, `Save` | Use conditional formatting to change shape colors based on values of associated user defined cells |
 | [use-multithreading-to-concurrently-update-user-defined-cells-in-large-diagrams-for-performance-improvement.cs](https://github.com/aspose-diagram/agentic-net-examples/tree/main/working-with-user-defined-cells/use-multithreading-to-concurrently-update-user-defined-cells-in-large-diagrams-for-performance-improvement.cs) | `Diagram`, `Pages`, `Save` | Use multithreading to concurrently update user defined cells in large diagrams for performance improvement |
@@ -217,8 +215,7 @@ Only examples that pass both `dotnet build` and `dotnet run` are committed.
 
 ## Key API Surface
 
-- `AutoSpaceOptions`
-- `AutoSpaceShapes`
+- `AddShape`
 - `Diagram`
 - `ImageSaveOptions`
 - `Page`
@@ -249,7 +246,7 @@ Frequently asked questions about **Working With User Defined Cells** in **Aspose
 
 **Q: How do I get started with Working With User Defined Cells in Aspose.Diagram for .NET?**
 
-A: Add a reference to `Aspose.Diagram.dll` (v26.11.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
+A: Add a reference to `Aspose.Diagram.dll` (v26.12.0), include `using Aspose.Diagram;` and `using Aspose.Diagram.Saving;`, then use `Diagram diagram = new Diagram("input.vsdx");` to load a file. All examples in this category target `net8.0`.
 
 **Q: Can I use `using (Diagram diagram = ...)` to ensure the diagram is disposed?**
 
@@ -284,4 +281,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-11-30 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-21 | Examples: 30 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)

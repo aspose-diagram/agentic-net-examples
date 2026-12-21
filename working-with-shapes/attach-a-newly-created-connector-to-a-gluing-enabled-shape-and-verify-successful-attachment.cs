@@ -7,80 +7,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Output file path for the generated diagram
-        string outputPath = "GluedDiagram.vsdx";
+        // Define the output file path.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram
+            // Create a new empty diagram.
             Diagram diagram = new Diagram();
 
-            // Get the active page where shapes will be added
+            // Get the active page where shapes will be added.
             Page page = diagram.ActivePage;
 
-            // -----------------------------------------------------------------
-            // Add the first rectangle shape (gluing-enabled by default)
-            // -----------------------------------------------------------------
-            long rect1Id = page.AddShape(2.0, 2.0, "Rectangle", false);
-            Shape rect1 = page.Shapes.GetShape(rect1Id);
+            // Add a rectangle shape that will serve as the gluing-enabled shape.
+            long rectShapeId = page.AddShape(2.0, 2.0, "Rectangle", false);
+            Shape rectShape = page.Shapes.GetShape(rectShapeId);
 
-            // -----------------------------------------------------------------
-            // Add the second rectangle shape
-            // -----------------------------------------------------------------
-            long rect2Id = page.AddShape(5.0, 2.0, "Rectangle", false);
-            Shape rect2 = page.Shapes.GetShape(rect2Id);
+            // Add a second rectangle shape to serve as the target for the connector.
+            long targetShapeId = page.AddShape(5.0, 5.0, "Rectangle", false);
+            Shape targetShape = page.Shapes.GetShape(targetShapeId);
 
-            // -----------------------------------------------------------------
-            // Add a dynamic connector shape
-            // -----------------------------------------------------------------
+            // Add a dynamic connector shape.
             long connectorId = page.AddShape(0.0, 0.0, "Dynamic connector", false);
-            Shape connector = page.Shapes.GetShape(connectorId);
+            Shape connectorShape = page.Shapes.GetShape(connectorId);
 
-            // Set connector routing style (straight line)
-            connector.SetConnectorsType(ConnectorsTypeValue.StraightLines);
-
-            // -----------------------------------------------------------------
-            // Attach (glue) the connector between the two rectangle shapes
-            // -----------------------------------------------------------------
+            // Connect the two rectangles via the connector.
             page.ConnectShapesViaConnector(
-                rect1Id,
-                ConnectionPointPlace.Right,
-                rect2Id,
-                ConnectionPointPlace.Left,
+                rectShapeId,
+                ConnectionPointPlace.Center,
+                targetShapeId,
+                ConnectionPointPlace.Center,
                 connectorId);
 
-            // -----------------------------------------------------------------
-            // Verify that the connector has been attached successfully
-            // -----------------------------------------------------------------
-            bool connectionFound = false;
-            foreach (Connect conn in page.Connects)
+            // Verify that the connector is glued to the first rectangle.
+            long[] gluedConnectorIds = rectShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
+            bool isGlued = false;
+            if (gluedConnectorIds != null)
             {
-                // A successful connection will have FromSheet and ToSheet matching our shapes
-                if (conn.FromSheet == rect1Id && conn.ToSheet == rect2Id)
+                foreach (long id in gluedConnectorIds)
                 {
-                    connectionFound = true;
-                    break;
+                    if (id == connectorId)
+                    {
+                        isGlued = true;
+                        break;
+                    }
                 }
             }
 
-            if (connectionFound)
+            if (isGlued)
             {
-                Console.WriteLine("Connector successfully attached between the two shapes.");
+                Console.WriteLine("Connector successfully attached to the gluing-enabled shape.");
             }
             else
             {
-                throw new Exception("Failed to attach connector to the shapes.");
+                Console.Error.WriteLine("Failed to attach connector to the shape.");
+                throw new Exception("Connector attachment verification failed.");
             }
 
-            // -----------------------------------------------------------------
-            // Save the diagram to a VSDX file
-            // -----------------------------------------------------------------
+            // Save the resulting diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error console.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

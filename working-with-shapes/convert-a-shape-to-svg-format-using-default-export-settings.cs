@@ -7,64 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file path, shape ID, optional output path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <shapeId> [outputSvgFile]");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args.Length >= 3 ? args[2] : Path.ChangeExtension(inputPath, $"_shape_{shapeIdArg}.svg");
-
-        // Guard: ensure the input Visio file exists
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the first page (or you could iterate pages to find the shape)
+            // Ensure the diagram contains at least one page.
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
+                Console.Error.WriteLine("The diagram does not contain any pages.");
                 return;
             }
 
+            // Get the first page of the diagram.
             Page page = diagram.Pages[0];
 
-            // Retrieve the shape by its ID
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
+            // Ensure the page contains at least one shape.
+            if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                Console.Error.WriteLine("The first page does not contain any shapes.");
                 return;
             }
 
-            // Create default SVG export options
+            // Retrieve the first shape on the page.
+            Shape shape = page.Shapes[0];
+
+            // Create default SVG export options.
             SVGSaveOptions svgOptions = new SVGSaveOptions();
 
-            // Export the shape to SVG using default settings
+            // Export the selected shape to SVG using default settings.
             shape.ToSvg(outputPath, svgOptions);
 
-            Console.WriteLine($"Shape {shapeId} successfully exported to SVG: {outputPath}");
+            Console.WriteLine($"Shape exported successfully to SVG: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

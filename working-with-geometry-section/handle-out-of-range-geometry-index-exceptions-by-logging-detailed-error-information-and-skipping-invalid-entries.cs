@@ -6,80 +6,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        Diagram diagram = null;
 
         try
         {
-            // Load the Visio diagram.
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load diagram '{inputPath}'. Exception: {ex.Message}");
-            return;
-        }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Iterate over all pages in the diagram.
-        for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
-        {
-            Page page = diagram.Pages[pageIndex];
+            // Define geometry indices to process (some may be out of range)
+            int[] geometryIndices = new int[] { 0, 1, 5 };
 
-            // Iterate over all shapes on the current page.
-            for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
+            // Iterate through all pages
+            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
             {
-                Shape shape = page.Shapes[shapeIdx];
+                Page page = diagram.Pages[pageIndex];
 
-                // Attempt to access a geometry at a specific index that may be out of range.
-                // This demonstrates handling of out‑of‑range geometry index exceptions.
-                int targetGeomIndex = 10; // Example index that could be invalid.
-
-                try
+                // Iterate through all shapes on the current page
+                for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
                 {
-                    // The Geoms collection returns objects; cast to Geom.
-                    Geom geom = (Geom)shape.Geoms[targetGeomIndex];
+                    Shape shape = page.Shapes[shapeIndex];
 
-                    // Example operation: mark the geometry as deleted.
-                    // This uses the BOOL enum as required by Aspose.Diagram.
-                    geom.Del = BOOL.True;
-                }
-                catch (Exception ex)
-                {
-                    // Log detailed error information and continue with the next shape.
-                    Console.Error.WriteLine(
-                        $"[Error] Page {pageIndex}, Shape ID {shape.ID} (Name: {shape.NameU}) - " +
-                        $"Failed to access geometry at index {targetGeomIndex}. " +
-                        $"Exception: {ex.GetType().Name} - {ex.Message}");
-                    // Optionally, you could log ex.StackTrace for deeper diagnostics.
+                    // Process each requested geometry index for the current shape
+                    foreach (int geomIdx in geometryIndices)
+                    {
+                        try
+                        {
+                            // Attempt to retrieve the geometry at the specified index
+                            Geom geom = (Geom)shape.Geoms[geomIdx];
+
+                            // Example operation: mark the first segment for deletion if it exists
+                            if (geom.CoordinateCol.Count > 0)
+                            {
+                                // Retrieve the first segment (could be MoveTo, LineTo, etc.)
+                                var segment = geom.CoordinateCol[0];
+                                // Set the deletion flag
+                                segment.Del = BOOL.True;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // Log detailed error information and continue with the next index
+                            Console.Error.WriteLine($"Error processing geometry index {geomIdx} for shape ID {shape.ID} on page {pageIndex}: {ex.Message}");
+                            // Skip to the next geometry index
+                            continue;
+                        }
+                    }
                 }
             }
-        }
 
-        try
-        {
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to save diagram to '{outputPath}'. Exception: {ex.Message}");
+            // Log any unexpected errors that occur during loading or saving
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

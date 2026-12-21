@@ -7,84 +7,102 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure correct number of arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Run the asynchronous processing synchronously.
-        ProcessDiagramAsync(inputPath, outputPath).GetAwaiter().GetResult();
-    }
-
-    private static async Task ProcessDiagramAsync(string inputPath, string outputPath)
-    {
+        // Load the diagram asynchronously using a memory stream.
+        byte[] fileBytes = null;
         try
         {
-            // Asynchronously read the diagram file into a byte array.
-            byte[] diagramBytes = await File.ReadAllBytesAsync(inputPath);
-
-            // Load the diagram from a memory stream.
-            using (var inputStream = new MemoryStream(diagramBytes))
-            using (var diagram = new Diagram(inputStream))
-            {
-                // Iterate through all pages.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
-                {
-                    var page = diagram.Pages[pageIndex];
-
-                    // Iterate through all shapes on the page.
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
-                    {
-                        var shape = page.Shapes[shapeIndex];
-
-                        // Iterate through all hyperlinks of the shape.
-                        for (int linkIndex = 0; linkIndex < shape.Hyperlinks.Count; linkIndex++)
-                        {
-                            var link = shape.Hyperlinks[linkIndex];
-
-                            // Modify the hyperlink address (example: prepend a query string).
-                            string originalAddress = link.Address?.Value ?? string.Empty;
-                            string modifiedAddress = string.IsNullOrEmpty(originalAddress)
-                                ? "https://example.com/modified"
-                                : originalAddress + "?modified";
-
-                            link.Address.Value = modifiedAddress;
-
-                            // Optionally, update the description.
-                            link.Description.Value = "Modified hyperlink";
-                        }
-                    }
-                }
-
-                // Save the modified diagram to a memory stream.
-                using (var outputStream = new MemoryStream())
-                {
-                    diagram.Save(outputStream, SaveFileFormat.Vsdx);
-                    byte[] outputBytes = outputStream.ToArray();
-
-                    // Asynchronously write the modified diagram to the output file.
-                    await File.WriteAllBytesAsync(outputPath, outputBytes);
-                }
-            }
-
-            Console.WriteLine("Diagram processing completed successfully.");
+            // Asynchronously read all bytes from the input file.
+            Task<byte[]> readTask = File.ReadAllBytesAsync(inputPath);
+            fileBytes = readTask.GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error reading input file: {ex.Message}");
+            return;
         }
+
+        // Process the diagram (modify hyperlinks) on a background thread to avoid blocking.
+        Diagram diagram = null;
+        try
+        {
+            // Load diagram from memory stream inside a using block.
+            using (MemoryStream ms = new MemoryStream(fileBytes))
+            {
+                diagram = new Diagram(ms);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            return;
+        }
+
+        // Modify hyperlinks in a separate task.
+        try
+        {
+            Task modifyTask = Task.Run(() =>
+            {
+                // Iterate through all pages.
+                foreach (Page page in diagram.Pages)
+                {
+                    // Iterate through all shapes on the page.
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Iterate through each hyperlink of the shape.
+                        for (int i = 0; i < shape.Hyperlinks.Count; i++)
+                        {
+                            var link = shape.Hyperlinks[i];
+                            // Ensure the address cell exists.
+                            if (link.Address != null && link.Address.Value != null)
+                            {
+                                string current = link.Address.Value.ToString();
+                                // Example modification: prepend a base URL if not already present.
+                                if (!current.StartsWith("https://example.com/", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    link.Address.Value = $"https://example.com/{current}";
+                                }
+                            }
+
+                            // Example: set the hyperlink to open in the same window.
+                            link.NewWindow.Value = BOOL.False;
+                        }
+                    }
+                }
+            });
+            modifyTask.GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error modifying hyperlinks: {ex.Message}");
+            return;
+        }
+
+        // Save the modified diagram asynchronously (wrapped in Task.Run).
+        try
+        {
+            Task saveTask = Task.Run(() =>
+            {
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            });
+            saveTask.GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error saving diagram: {ex.Message}");
+            return;
+        }
+
+        Console.WriteLine("Diagram processing completed successfully.");
     }
 }

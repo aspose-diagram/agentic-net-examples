@@ -6,54 +6,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Current timestamp to be written to each shape.
-            string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-            // Iterate through all pages and shapes.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Set the EventAfterUpdate (closest available) cell.
-                    // Using EventXFMod as the nearest equivalent event cell.
-                    // The formula stores the timestamp as a literal string.
-                    shape.Event.EventXFMod.Ufe.F = $"\"{timestamp}\"";
+                    // The requested EventAfterUpdate cell does not exist in Aspose.Diagram.
+                    // Use the available EventXFMod cell to store a timestamp formula.
+                    shape.Event.EventXFMod.Ufe.F = "NOW()";
+
+                    // Inform the user that EventAfterUpdate is not supported
+                    Console.WriteLine($"Shape ID {shape.ID} does not have EventAfterUpdate cell; timestamp set in EventXFMod.");
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

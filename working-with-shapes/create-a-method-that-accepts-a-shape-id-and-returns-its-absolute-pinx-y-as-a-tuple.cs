@@ -6,111 +6,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Prompt for diagram file path
-        Console.Write("Enter the path to the Visio diagram file: ");
-        string diagramPath = Console.ReadLine();
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists
-        if (string.IsNullOrWhiteSpace(diagramPath) || !File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Diagram file not found.");
-            return;
-        }
-
-        // Prompt for shape ID
-        Console.Write("Enter the shape ID (numeric): ");
-        string idInput = Console.ReadLine();
-
-        if (!long.TryParse(idInput, out long shapeId))
-        {
-            Console.Error.WriteLine("Invalid shape ID.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the diagram inside a using block as required
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve absolute PinX and PinY for the specified shape
-                var (pinX, pinY) = GetAbsolutePin(diagram, shapeId);
+                // Example shape ID – replace with the actual ID you need
+                long shapeId = 1;
 
-                // Output the results
-                Console.WriteLine($"Shape ID {shapeId} absolute PinX: {pinX}");
-                Console.WriteLine($"Shape ID {shapeId} absolute PinY: {pinY}");
+                // Retrieve absolute PinX/Y for the specified shape
+                var (absPinX, absPinY) = GetAbsolutePinCoordinates(diagram, shapeId);
+
+                // Output the result
+                Console.WriteLine($"Shape ID {shapeId} absolute PinX: {absPinX}, PinY: {absPinY}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
     /// <summary>
     /// Returns the absolute PinX and PinY coordinates of a shape identified by its ID.
+    /// Handles nested group shapes by walking up the parent hierarchy.
     /// </summary>
     /// <param name="diagram">The loaded Diagram instance.</param>
-    /// <param name="shapeId">The numeric ID of the shape.</param>
-    /// <returns>Tuple containing absolute PinX and PinY.</returns>
-    private static (double PinX, double PinY) GetAbsolutePin(Diagram diagram, long shapeId)
+    /// <param name="shapeId">The ID of the shape.</param>
+    /// <returns>A tuple containing absolute PinX and PinY.</returns>
+    static (double PinX, double PinY) GetAbsolutePinCoordinates(Diagram diagram, long shapeId)
     {
-        // Iterate through all pages to locate the shape
+        // Locate the shape across all pages
+        Shape targetShape = null;
         foreach (Page page in diagram.Pages)
         {
-            Shape shape = null;
-            try
-            {
-                // Attempt to retrieve the shape directly from the page
-                shape = page.Shapes.GetShape(shapeId);
-            }
-            catch
-            {
-                // If not found on this page, continue searching
-            }
-
-            if (shape != null)
-            {
-                // Compute absolute coordinates, taking group nesting into account
-                return ComputeAbsolute(shape, page);
-            }
+            targetShape = page.Shapes.GetShape(shapeId);
+            if (targetShape != null)
+                break;
         }
 
-        // Shape not found in any page
-        throw new Exception($"Shape with ID {shapeId} not found in the diagram.");
-    }
-
-    /// <summary>
-    /// Recursively computes the absolute PinX and PinY for a shape, handling group nesting.
-    /// </summary>
-    /// <param name="shape">The shape whose coordinates are being calculated.</param>
-    /// <param name="page">The page containing the shape.</param>
-    /// <returns>Tuple of absolute PinX and PinY.</returns>
-    private static (double PinX, double PinY) ComputeAbsolute(Shape shape, Page page)
-    {
-        // Search for a parent group that contains this shape
-        foreach (Shape potentialGroup in page.Shapes)
+        if (targetShape == null)
         {
-            if (potentialGroup.Type == TypeValue.Group)
-            {
-                foreach (Shape child in potentialGroup.Shapes)
-                {
-                    if (child.ID == shape.ID)
-                    {
-                        // Recursively compute the group's absolute position
-                        var parentAbs = ComputeAbsolute(potentialGroup, page);
-
-                        // Apply the formula to convert local to absolute coordinates
-                        double absX = parentAbs.PinX + shape.XForm.PinX.Value - potentialGroup.XForm.LocPinX.Value;
-                        double absY = parentAbs.PinY + shape.XForm.PinY.Value - potentialGroup.XForm.LocPinY.Value;
-
-                        return (absX, absY);
-                    }
-                }
-            }
+            Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+            return (0.0, 0.0);
         }
 
-        // Shape is not inside any group; its PinX/Y are already absolute
-        return (shape.XForm.PinX.Value, shape.XForm.PinY.Value);
+        // Start with the shape's own PinX/Y values
+        double absX = targetShape.XForm.PinX.Value;
+        double absY = targetShape.XForm.PinY.Value;
+
+        // Walk up the parent hierarchy to compute absolute coordinates
+        Shape current = targetShape;
+        while (current.ParentShape != null)
+        {
+            Shape parent = current.ParentShape;
+
+            // Apply the parent's transformation
+            absX = parent.XForm.PinX.Value + (absX - parent.XForm.LocPinX.Value);
+            absY = parent.XForm.PinY.Value + (absY - parent.XForm.LocPinY.Value);
+
+            current = parent;
+        }
+
+        return (absX, absY);
     }
 }

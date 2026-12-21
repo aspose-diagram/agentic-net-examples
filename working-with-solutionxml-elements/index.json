@@ -1,11 +1,11 @@
 {
   "category": "working-with-solutionxml-elements",
   "display_name": "Working With Solutionxml Elements",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 34,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -14,9 +14,10 @@
       "task": "Add a custom data row to a specific shape within the solutionxml and update the file",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",
@@ -32,16 +33,15 @@
       "task": "Add a hyperlink element to a shape in the solutionxml and define its target url",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "SolutionXMLs"
+        "Shapes"
       ]
     },
     {
@@ -50,6 +50,7 @@
       "task": "Apply a conditional formatting rule in the solutionxml that highlights shapes based on data values",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -67,8 +68,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO",
-        "System.Text.RegularExpressions"
+        "System.Collections.Generic",
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -101,7 +102,6 @@
       "task": "Batch process a folder of visio files updating each solutionxml to include a timestamp attribute",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
         "System.Xml.Linq"
@@ -124,11 +124,11 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "SolutionXMLs"
+        "Shapes"
       ]
     },
     {
@@ -139,10 +139,15 @@
         "Aspose.Diagram",
         "System",
         "System.Collections.Generic",
-        "System.IO",
-        "System.Xml.Linq"
+        "System.IO"
       ],
-      "key_apis": []
+      "key_apis": [
+        "Diagram",
+        "Pages",
+        "Shapes",
+        "diagram",
+        "page"
+      ]
     },
     {
       "slug": "compress-the-solutionxml-content-using-gzip-before-embedding-it-into-a-vsdx-package",
@@ -150,10 +155,10 @@
       "task": "Compress the solutionxml content using gzip before embedding it into a vsdx package",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.IO.Compression"
+        "System.IO.Compression",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -185,7 +190,6 @@
       "task": "Create a new page node in the solutionxml and assign a background style",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -271,10 +275,9 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections",
         "System.IO",
-        "System.Linq",
-        "System.Xml.Linq"
+        "System.Text",
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",
@@ -307,10 +310,9 @@
       "task": "Implement a version control system that stores incremental solutionxml changes as separate diff files",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Linq"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -343,6 +345,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO",
         "System.Text.Json"
       ],
@@ -359,10 +362,8 @@
       "task": "Integrate a third party library to validate xml namespaces within the solutionxml before saving",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Xml",
         "System.Xml.Linq"
       ],
       "key_apis": [
@@ -378,15 +379,14 @@
       "task": "Iterate through all connectors in the solutionxml and adjust their line weight uniformly",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
-        "Shapes",
+        "SolutionXMLs",
         "diagram"
       ]
     },
@@ -421,7 +421,6 @@
         "Diagram",
         "Save",
         "SolutionXMLs",
-        "StyleSheets",
         "diagram"
       ]
     },
@@ -447,10 +446,11 @@
       "task": "Remove all comments from the solutionxml document to clean up metadata before saving",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO",
-        "System.Xml"
+        "System.Linq",
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -465,11 +465,11 @@
       "task": "Remove orphaned shape references from the solutionxml to prevent rendering errors",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections",
         "System.Collections.Generic",
         "System.IO",
-        "System.Xml"
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -502,14 +502,11 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO",
-        "System.Xml"
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
-        "Shapes",
         "SolutionXMLs",
         "diagram"
       ]
@@ -537,7 +534,6 @@
       "task": "Set a custom document level property in the solutionxml for version tracking",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -554,13 +550,14 @@
       "task": "Update page dimensions in the solutionxml to modify the diagram canvas size programmatically",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Globalization",
         "System.IO",
-        "System.Xml"
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "SolutionXMLs",
         "diagram"
@@ -589,10 +586,10 @@
       "task": "Validate the solutionxml against the visio schema to ensure structural integrity",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
-        "System.Xml",
-        "System.Xml.Schema"
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",

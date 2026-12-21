@@ -2,119 +2,71 @@ using System;
 using System.IO;
 using System.Xml.Linq;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder to process
-        string folderPath;
-        if (args.Length > 0)
-        {
-            folderPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the folder containing Visio files: ");
-            folderPath = Console.ReadLine();
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed Visio files
+        string outputFolder = "output";
 
-        // Guard: folder must exist
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Folder does not exist: " + folderPath);
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Define supported Visio extensions
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vssx", ".vss", ".vstx", ".vst" };
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Get all files with supported extensions
-        string[] files = Directory.GetFiles(folderPath);
-        foreach (string filePath in files)
+        // Get all Visio files in the input folder (using .vsdx extension)
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in visioFiles)
         {
-            // Process only supported Visio files
-            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLower()) < 0)
-                continue;
-
-            // Guard: file must exist (redundant but per rule)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine("File not found: " + filePath);
-                continue;
-            }
+            // Build output file path preserving the original file name
+            string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
             try
             {
                 // Load the Visio diagram
-                Diagram diagram = new Diagram(filePath);
+                Diagram diagram = new Diagram(inputPath);
 
-                // Iterate over all SolutionXML elements
-                foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
+                // Iterate over each SolutionXML element
+                foreach (SolutionXML solXml in diagram.SolutionXMLs)
                 {
                     // Parse the existing XML value
                     XDocument xmlDoc;
                     try
                     {
-                        xmlDoc = XDocument.Parse(solutionXml.XmlValue);
+                        xmlDoc = XDocument.Parse(solXml.XmlValue);
                     }
                     catch (Exception ex)
                     {
-                        Console.Error.WriteLine($"Failed to parse SolutionXML '{solutionXml.Name}' in file '{filePath}': {ex.Message}");
+                        Console.Error.WriteLine($"Failed to parse SolutionXML '{solXml.Name}' in file '{inputPath}': {ex.Message}");
                         continue;
                     }
 
-                    // Add or update the timestamp attribute on the root element
+                    // Add or update the timestamp attribute with current UTC time
                     XElement root = xmlDoc.Root;
                     if (root != null)
                     {
-                        string timestamp = DateTime.UtcNow.ToString("o"); // ISO 8601 format
-                        root.SetAttributeValue("timestamp", timestamp);
-                        // Write the modified XML back to the SolutionXML object
-                        solutionXml.XmlValue = xmlDoc.Declaration != null
-                            ? xmlDoc.Declaration + Environment.NewLine + xmlDoc.ToString()
-                            : xmlDoc.ToString();
+                        root.SetAttributeValue("timestamp", DateTime.UtcNow.ToString("o"));
+                        // Save the modified XML back to the SolutionXML element
+                        solXml.XmlValue = xmlDoc.ToString();
                     }
                 }
 
-                // Determine appropriate save format based on original extension
-                SaveFileFormat saveFormat = GetSaveFormat(Path.GetExtension(filePath));
-
-                // Save the updated diagram, overwriting the original file
-                diagram.Save(filePath, saveFormat);
-                Console.WriteLine($"Processed and saved: {filePath}");
+                // Save the modified diagram to the output path
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
             catch (Exception ex)
             {
-                // Capture any Aspose.Diagram related errors
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
-        }
-    }
-
-    // Helper method to map file extensions to SaveFileFormat enum values
-    private static SaveFileFormat GetSaveFormat(string extension)
-    {
-        switch (extension.ToLower())
-        {
-            case ".vsdx":
-                return SaveFileFormat.Vsdx;
-            case ".vsd":
-                return SaveFileFormat.Vsd;
-            case ".vdx":
-                return SaveFileFormat.Vdx;
-            case ".vssx":
-                return SaveFileFormat.Vssx;
-            case ".vss":
-                return SaveFileFormat.Vss;
-            case ".vstx":
-                return SaveFileFormat.Vstx;
-            case ".vst":
-                return SaveFileFormat.Vst;
-            default:
-                // Default to Vsdx if unknown
-                return SaveFileFormat.Vsdx;
         }
     }
 }

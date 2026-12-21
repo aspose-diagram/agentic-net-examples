@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,68 +22,36 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // ------------------------------------------------------------
-            // Remove redundant SolutionXML elements (identical XmlValue)
-            // ------------------------------------------------------------
-            var seenXmlValues = new HashSet<string>();
-            var solutionXmlsToRemove = new List<SolutionXML>();
+            // HashSet to track unique XML values of SolutionXML elements
+            HashSet<string> uniqueXml = new HashSet<string>();
+            // List to collect duplicate SolutionXML elements for removal
+            List<SolutionXML> duplicates = new List<SolutionXML>();
 
+            // Iterate over a snapshot of the SolutionXML collection
             foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                // If the same XML content has been seen, mark for removal
-                if (seenXmlValues.Contains(solXml.XmlValue))
+                // If the XML value has been seen before, mark it as duplicate
+                if (!uniqueXml.Add(solXml.XmlValue))
                 {
-                    solutionXmlsToRemove.Add(solXml);
-                }
-                else
-                {
-                    seenXmlValues.Add(solXml.XmlValue);
+                    duplicates.Add(solXml);
                 }
             }
 
-            // Remove duplicates from the collection
-            foreach (SolutionXML dup in solutionXmlsToRemove)
+            // Remove all identified duplicate SolutionXML elements
+            foreach (SolutionXML dup in duplicates)
             {
                 diagram.SolutionXMLs.Remove(dup);
             }
 
-            // ------------------------------------------------------------
-            // Remove redundant StyleSheet definitions (identical Name)
-            // ------------------------------------------------------------
-            var seenStyleNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var styleSheetsToRemove = new List<StyleSheet>();
-
-            foreach (StyleSheet styleSheet in diagram.StyleSheets)
-            {
-                // If a style sheet with the same name already exists, mark for removal
-                if (seenStyleNames.Contains(styleSheet.Name))
-                {
-                    styleSheetsToRemove.Add(styleSheet);
-                }
-                else
-                {
-                    seenStyleNames.Add(styleSheet.Name);
-                }
-            }
-
-            // Remove duplicate style sheets
-            foreach (StyleSheet dupStyle in styleSheetsToRemove)
-            {
-                diagram.StyleSheets.Remove(dupStyle);
-            }
-
-            // ------------------------------------------------------------
-            // Save the optimized diagram
-            // ------------------------------------------------------------
+            // Save the optimized diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Optimized diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

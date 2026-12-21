@@ -8,46 +8,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the input Visio file path (first argument or default)
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file containing SolutionXML elements
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists before proceeding
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at path '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram inside a using block as required by the API
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all SolutionXML elements in the diagram
+                // Iterate over each SolutionXML element stored in the diagram
                 foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
                 {
-                    // Retrieve the raw XML string stored in the SolutionXML element
-                    string xmlContent = solutionXml.XmlValue;
+                    // Skip empty or null XML content
+                    if (string.IsNullOrWhiteSpace(solutionXml.XmlValue))
+                        continue;
 
-                    // Parse the XML content using LINQ to XML
-                    XDocument xDoc = XDocument.Parse(xmlContent);
+                    // Parse the XML string into an XDocument for LINQ to XML queries
+                    XDocument xDoc = XDocument.Parse(solutionXml.XmlValue);
 
-                    // Query: find all <Shape> elements that have a "Name" attribute
-                    var shapeElements = xDoc.Descendants("Shape")
-                                            .Where(e => e.Attribute("Name") != null);
+                    // Example query: retrieve all <Shape> elements that have a "Name" attribute
+                    var shapeInfo = xDoc.Descendants("Shape")
+                                        .Where(e => e.Attribute("Name") != null)
+                                        .Select(e => new
+                                        {
+                                            Name = e.Attribute("Name")?.Value,
+                                            Id = e.Attribute("ID")?.Value
+                                        });
 
-                    // Output the queried shape attributes
-                    foreach (XElement shapeElem in shapeElements)
+                    // Output the queried shape information
+                    foreach (var info in shapeInfo)
                     {
-                        string shapeName = shapeElem.Attribute("Name")?.Value ?? "(no name)";
-                        Console.WriteLine($"Found Shape - Name: {shapeName}");
+                        Console.WriteLine($"Shape ID: {info.Id}, Name: {info.Name}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Write any errors that occur during processing to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

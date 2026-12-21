@@ -1,74 +1,61 @@
 using System;
 using System.IO;
-using System.Xml.Linq;
 using Aspose.Diagram;
+using System.Xml.Linq;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all SolutionXML elements stored in the document
+                // Iterate through each SolutionXML element stored in the document
                 foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
                 {
-                    // The XML content is stored in the XmlValue property
-                    string xmlContent = solutionXml.XmlValue;
-
-                    if (string.IsNullOrWhiteSpace(xmlContent))
+                    // Skip empty XML values
+                    if (string.IsNullOrEmpty(solutionXml.XmlValue))
                     {
-                        continue; // Skip empty entries
-                    }
-
-                    // Parse the XML content
-                    XDocument doc;
-                    try
-                    {
-                        doc = XDocument.Parse(xmlContent);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to parse SolutionXML '{solutionXml.Name}': {ex.Message}");
                         continue;
                     }
 
-                    // Look for <Shape> elements with ID and Name attributes
-                    foreach (XElement shapeElem in doc.Descendants("Shape"))
-                    {
-                        XAttribute idAttr = shapeElem.Attribute("ID");
-                        XAttribute nameAttr = shapeElem.Attribute("Name");
+                    // Parse the XML content of the SolutionXML element
+                    XDocument xDoc = XDocument.Parse(solutionXml.XmlValue);
 
-                        if (idAttr != null && nameAttr != null)
+                    // Find all Shape nodes and extract their ID and Name attributes
+                    foreach (XElement shapeElement in xDoc.Descendants("Shape"))
+                    {
+                        XAttribute idAttribute = shapeElement.Attribute("ID");
+                        XAttribute nameAttribute = shapeElement.Attribute("Name");
+
+                        // Ensure both attributes are present
+                        if (idAttribute == null || nameAttribute == null)
                         {
-                            Console.WriteLine($"Shape ID: {idAttr.Value}, Name: {nameAttr.Value}");
+                            continue;
                         }
+
+                        // Output the shape ID and name
+                        Console.WriteLine($"Shape ID: {idAttribute.Value}, Name: {nameAttribute.Value}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Catch any Aspose.Diagram related errors
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

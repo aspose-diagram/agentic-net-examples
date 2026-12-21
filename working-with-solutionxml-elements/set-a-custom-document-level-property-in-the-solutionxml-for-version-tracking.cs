@@ -1,63 +1,62 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine output path. If not supplied, create a new file name with a suffix.
-        string outputPath;
-        if (args.Length > 1)
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            string directory = Path.GetDirectoryName(inputPath) ?? string.Empty;
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_updated.vsdx");
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Create a SolutionXML element to store version tracking information.
-            SolutionXML versionInfo = new SolutionXML();
-            versionInfo.Name = "VersionInfo";                     // Identifier for the custom XML.
-            versionInfo.XmlValue = $"<Version>{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC</Version>";
+            // Define version information to store
+            string versionInfo = "1.0.0";
+            // Build simple XML content for the SolutionXML element
+            string xmlContent = $"<Version>{versionInfo}</Version>";
 
-            // Add the SolutionXML element to the document‑level collection.
-            diagram.SolutionXMLs.Add(versionInfo);
+            // Try to find an existing SolutionXML element with the target name
+            bool found = false;
+            foreach (SolutionXML sol in diagram.SolutionXMLs)
+            {
+                if (sol.Name == "VersionInfo")
+                {
+                    // Update the existing element's XML value
+                    sol.XmlValue = xmlContent;
+                    found = true;
+                    break;
+                }
+            }
 
-            // Save the modified diagram using the VSDX format.
+            // If not found, create a new SolutionXML element and add it to the diagram
+            if (!found)
+            {
+                SolutionXML solXml = new SolutionXML();
+                solXml.Name = "VersionInfo";
+                solXml.XmlValue = xmlContent;
+                diagram.SolutionXMLs.Add(solXml);
+            }
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

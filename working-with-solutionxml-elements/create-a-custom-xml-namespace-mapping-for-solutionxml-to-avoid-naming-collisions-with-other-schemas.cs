@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,46 +20,34 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the existing Visio diagram.
             Diagram diagram = new Diagram(inputPath);
 
-            // -----------------------------------------------------------------
-            // Create a custom XML namespace mapping for SolutionXML.
-            // The XML content includes a unique namespace (http://example.com/custom)
-            // to avoid collisions with other schemas.
-            // -----------------------------------------------------------------
-            string customXml = @"<root xmlns:custom=""http://example.com/custom"">" +
-                               @"<custom:Data>Sample value</custom:Data>" +
-                               @"</root>";
+            // Create a custom XML namespace mapping to avoid naming collisions.
+            // The XML includes a custom namespace declaration (xmlns:custom).
+            string customXml = @"<customRoot xmlns:custom=""http://example.com/custom""><custom:Data>SampleValue</custom:Data></customRoot>";
 
-            SolutionXML solXml = new SolutionXML();
-            solXml.Name = "CustomSolutionData";   // Identifier for the SolutionXML element.
-            solXml.XmlValue = customXml;          // Store the XML with the custom namespace.
+            // Add a new SolutionXML element with a unique name and the custom XML content.
+            SolutionXML solutionXml = new SolutionXML();
+            solutionXml.Name = "CustomSolutionData";
+            solutionXml.XmlValue = customXml;
+            diagram.SolutionXMLs.Add(solutionXml);
 
-            // Add the SolutionXML element to the diagram.
-            diagram.SolutionXMLs.Add(solXml);
-
-            // Save the modified diagram to the specified output path.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-
-            // -----------------------------------------------------------------
-            // Reload the saved diagram to demonstrate reading the custom SolutionXML.
-            // -----------------------------------------------------------------
-            Diagram loadedDiagram = new Diagram(outputPath);
-
-            Console.WriteLine("Reading SolutionXML elements from the saved diagram:");
-            foreach (SolutionXML sXml in loadedDiagram.SolutionXMLs)
+            // Optional: List all SolutionXML elements to verify addition.
+            Console.WriteLine("Current SolutionXML elements in the diagram:");
+            foreach (SolutionXML sXml in diagram.SolutionXMLs)
             {
-                Console.WriteLine($"Name: {sXml.Name}");
-                Console.WriteLine($"XML Value: {sXml.XmlValue}");
-                Console.WriteLine(new string('-', 40));
+                Console.WriteLine($"- Name: {sXml.Name}");
+                Console.WriteLine($"  XmlValue: {sXml.XmlValue}");
             }
+
+            // Save the modified diagram back to a VSDX file.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

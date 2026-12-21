@@ -7,66 +7,56 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path (preserves original resources)
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define the name of the SolutionXML element we want to ensure exists.
-                const string targetName = "MySolutionXML";
+                // Define the SolutionXML element to add or update
+                string targetName = "MySolutionData";
+                string newXml = "<data><value>123</value></data>";
 
-                // Try to find an existing SolutionXML with the target name.
-                SolutionXML existing = null;
-                foreach (SolutionXML solXml in diagram.SolutionXMLs)
+                // Check if an element with the same name already exists
+                bool found = false;
+                foreach (SolutionXML s in diagram.SolutionXMLs)
                 {
-                    if (solXml.Name == targetName)
+                    if (s.Name == targetName)
                     {
-                        existing = solXml;
+                        // Update existing element
+                        s.XmlValue = newXml;
+                        found = true;
                         break;
                     }
                 }
 
-                if (existing != null)
+                // If not found, create and add a new SolutionXML element
+                if (!found)
                 {
-                    // Update the XML content of the existing element.
-                    existing.XmlValue = "<root><updated>true</updated></root>";
-                    Console.WriteLine($"Updated existing SolutionXML \"{targetName}\".");
-                }
-                else
-                {
-                    // Create a new SolutionXML element and add it to the diagram.
-                    SolutionXML newSolXml = new SolutionXML();
-                    newSolXml.Name = targetName;
-                    newSolXml.XmlValue = "<root><value>Sample</value></root>";
-                    diagram.SolutionXMLs.Add(newSolXml);
-                    Console.WriteLine($"Added new SolutionXML \"{targetName}\".");
+                    SolutionXML sol = new SolutionXML();
+                    sol.Name = targetName;
+                    sol.XmlValue = newXml;
+                    diagram.SolutionXMLs.Add(sol);
                 }
 
-                // Save the modified diagram back to a VSDX package, preserving all resources.
+                // Save the modified diagram back to a VSDX package, preserving all resources
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

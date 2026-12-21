@@ -1,104 +1,72 @@
 using System;
 using System.IO;
-using System.Xml;
-using System.Globalization;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
+using System.Xml.Linq;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <pageWidthInInches> <pageHeightInInches>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string widthArg = args[2];
-        string heightArg = args[3];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse width and height values.
-        if (!double.TryParse(widthArg, NumberStyles.Float, CultureInfo.InvariantCulture, out double newWidth) ||
-            !double.TryParse(heightArg, NumberStyles.Float, CultureInfo.InvariantCulture, out double newHeight))
-        {
-            Console.Error.WriteLine("Invalid page width or height. Provide numeric values (in inches).");
-            return;
-        }
+        // Desired new page dimensions (in inches)
+        double newPageWidth = 11.0;
+        double newPageHeight = 8.5;
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                bool anySolutionXmlUpdated = false;
-
-                // Iterate over all SolutionXML elements in the document.
-                foreach (SolutionXML solXml in diagram.SolutionXMLs)
+                // Update each page's canvas size
+                foreach (Page page in diagram.Pages)
                 {
-                    if (string.IsNullOrEmpty(solXml.XmlValue))
-                        continue; // Skip empty entries.
+                    page.PageSheet.PageProps.PageWidth.Value = newPageWidth;
+                    page.PageSheet.PageProps.PageHeight.Value = newPageHeight;
+                }
 
-                    // Load the XML content into an XmlDocument for manipulation.
-                    XmlDocument xmlDoc = new XmlDocument();
-                    try
-                    {
-                        xmlDoc.LoadXml(solXml.XmlValue);
-                    }
-                    catch (XmlException)
-                    {
-                        // If the XML is malformed, skip this element.
+                // Update page dimensions stored in SolutionXML elements
+                foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
+                {
+                    if (string.IsNullOrWhiteSpace(solutionXml.XmlValue))
                         continue;
-                    }
 
-                    // Attempt to locate <PageWidth> and <PageHeight> nodes.
-                    XmlNode widthNode = xmlDoc.SelectSingleNode("//PageWidth");
-                    XmlNode heightNode = xmlDoc.SelectSingleNode("//PageHeight");
+                    // Parse the XML content
+                    XDocument xmlDoc = XDocument.Parse(solutionXml.XmlValue);
 
-                    // Update nodes if they exist.
-                    if (widthNode != null)
+                    // Update <PageWidth> elements if present
+                    foreach (XElement elem in xmlDoc.Descendants("PageWidth"))
                     {
-                        widthNode.InnerText = newWidth.ToString(CultureInfo.InvariantCulture);
-                        anySolutionXmlUpdated = true;
+                        elem.Value = newPageWidth.ToString();
                     }
 
-                    if (heightNode != null)
+                    // Update <PageHeight> elements if present
+                    foreach (XElement elem in xmlDoc.Descendants("PageHeight"))
                     {
-                        heightNode.InnerText = newHeight.ToString(CultureInfo.InvariantCulture);
-                        anySolutionXmlUpdated = true;
+                        elem.Value = newPageHeight.ToString();
                     }
 
-                    // If any changes were made, write the modified XML back to the SolutionXML element.
-                    if (anySolutionXmlUpdated)
-                    {
-                        solXml.XmlValue = xmlDoc.OuterXml;
-                    }
+                    // Write the modified XML back to the SolutionXML object
+                    solutionXml.XmlValue = xmlDoc.ToString();
                 }
 
-                // Save the modified diagram only if we updated at least one SolutionXML entry.
-                if (anySolutionXmlUpdated)
-                {
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved with updated page dimensions to: {outputPath}");
-                }
-                else
-                {
-                    Console.WriteLine("No SolutionXML elements containing page dimensions were found. Diagram not modified.");
-                }
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or IO related exceptions.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

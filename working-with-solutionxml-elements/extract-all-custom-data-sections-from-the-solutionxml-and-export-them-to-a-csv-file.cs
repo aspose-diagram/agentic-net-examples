@@ -6,57 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio file containing SolutionXML elements.
+        string inputPath = "input.vsdx";
+        // Output CSV file that will contain the extracted data.
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block as required by the API.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare to write CSV output.
+                // Open a StreamWriter for the CSV output.
                 using (StreamWriter writer = new StreamWriter(outputPath, false))
                 {
                     // Write CSV header.
                     writer.WriteLine("Name,XmlValue");
 
-                    // Iterate over all SolutionXML elements.
+                    // Iterate over all SolutionXML elements in the document.
                     foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
                     {
-                        // Retrieve name and XML value.
+                        // Retrieve the name and XML content.
                         string name = solutionXml.Name ?? string.Empty;
-                        string xmlValue = solutionXml.XmlValue ?? string.Empty;
+                        string xml = solutionXml.XmlValue ?? string.Empty;
 
-                        // Escape double quotes by doubling them and wrap fields in quotes.
-                        string escapedName = $"\"{name.Replace("\"", "\"\"")}\"";
-                        string escapedXml = $"\"{xmlValue.Replace("\"", "\"\"")}\"";
+                        // Escape double quotes by doubling them.
+                        string escapedName = name.Replace("\"", "\"\"");
+                        string escapedXml = xml.Replace("\"", "\"\"");
 
-                        // Write CSV line.
-                        writer.WriteLine($"{escapedName},{escapedXml}");
+                        // Enclose fields in double quotes to handle commas and newlines.
+                        writer.WriteLine($"\"{escapedName}\",\"{escapedXml}\"");
                     }
                 }
-
-                Console.WriteLine($"Successfully exported {diagram.SolutionXMLs.Count} SolutionXML entries to CSV.");
             }
+
+            Console.WriteLine($"Extraction completed successfully. CSV saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

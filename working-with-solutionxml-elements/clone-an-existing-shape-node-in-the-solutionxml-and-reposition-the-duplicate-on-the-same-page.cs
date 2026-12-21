@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check if input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -29,66 +23,65 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Get the first page
+            // Work with the first page
             Page page = diagram.Pages[0];
 
-            // Ensure the page has at least one shape
-            if (page.Shapes.Count == 0)
+            // Find the first shape on the page to clone
+            Shape originalShape = null;
+            foreach (Shape s in page.Shapes)
             {
-                Console.Error.WriteLine("The first page contains no shapes to clone.");
+                originalShape = s;
+                break;
+            }
+
+            if (originalShape == null)
+            {
+                Console.Error.WriteLine("No shapes found on the first page to clone.");
                 return;
             }
 
-            // Retrieve the first shape on the page
-            Shape originalShape = page.Shapes[0];
+            // Clone the shape by adding a new shape with the same master
+            string masterName = originalShape.Master.Name;
+            double originalPinX = originalShape.XForm.PinX.Value;
+            double originalPinY = originalShape.XForm.PinY.Value;
 
-            // TODO: Clone the original shape.
-            // The Aspose.Diagram API provides a way to duplicate a shape.
-            // Replace the following placeholder with the correct cloning logic,
-            // then add the cloned shape to the page and reposition it.
-            Shape clonedShape = null; // = originalShape.Clone(); // Example placeholder
+            // Offset the cloned shape position (e.g., 1 inch to the right)
+            double offsetX = 1.0;
+            long newShapeId = page.AddShape(originalPinX + offsetX, originalPinY, masterName);
+            Shape clonedShape = page.Shapes.GetShape(newShapeId);
 
-            if (clonedShape != null)
+            // Copy text content from the original shape to the cloned shape
+            clonedShape.Text.Value.Clear();
+            foreach (FormatTxt txt in originalShape.Text.Value)
             {
-                // Add the cloned shape to the same page
-                // TODO: Use the appropriate method to add the cloned shape to the page.
-                // Example (may vary): long newShapeId = page.Shapes.Add(clonedShape);
-                // Retrieve the shape instance if needed:
-                // Shape addedShape = page.Shapes.GetShape(newShapeId);
-
-                // Reposition the duplicated shape (offset by 2 inches on both axes)
-                clonedShape.XForm.PinX.Value += 2.0;
-                clonedShape.XForm.PinY.Value += 2.0;
-            }
-            else
-            {
-                Console.Error.WriteLine("Cloning of the shape is not implemented. Please replace the placeholder with actual cloning code.");
+                // Directly add the existing text objects (they are reference types)
+                clonedShape.Text.Value.Add(txt);
             }
 
-            // Clone the first SolutionXML element, if any
+            // Optionally copy other visual properties (fill, line) if needed
+            clonedShape.Fill.FillForegnd.Value = originalShape.Fill.FillForegnd.Value;
+            clonedShape.Line.LineColor.Value = originalShape.Line.LineColor.Value;
+
+            // Duplicate the first SolutionXML element
             if (diagram.SolutionXMLs.Count > 0)
             {
-                SolutionXML originalXml = diagram.SolutionXMLs[0];
-                SolutionXML clonedXml = new SolutionXML();
-                clonedXml.Name = originalXml.Name + "_Copy";
-                clonedXml.XmlValue = originalXml.XmlValue;
-                diagram.SolutionXMLs.Add(clonedXml);
-            }
-            else
-            {
-                Console.WriteLine("No SolutionXML elements found to clone.");
+                var sourceXml = diagram.SolutionXMLs[0];
+                SolutionXML duplicatedXml = new SolutionXML();
+                duplicatedXml.Name = sourceXml.Name + "_Copy";
+                duplicatedXml.XmlValue = sourceXml.XmlValue;
+                diagram.SolutionXMLs.Add(duplicatedXml);
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+            Console.WriteLine("Shape cloned and repositioned successfully.");
         }
         catch (Exception ex)
         {

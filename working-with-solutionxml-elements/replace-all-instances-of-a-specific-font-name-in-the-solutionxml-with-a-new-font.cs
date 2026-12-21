@@ -6,48 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect four arguments: input diagram path, old font name, new font name, output diagram path
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <oldFontName> <newFontName> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths and font names.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+        string oldFontName = "OldFont";
+        string newFontName = "NewFont";
 
-        string inputPath = args[0];
-        string oldFontName = args[1];
-        string newFontName = args[2];
-        string outputPath = args[3];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram.
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over all SolutionXML elements and replace the font name in their XML content
-            foreach (SolutionXML solutionXml in diagram.SolutionXMLs)
+            // Iterate through all SolutionXML elements and replace the font name.
+            foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                if (solutionXml.XmlValue != null && solutionXml.XmlValue.Contains(oldFontName))
+                if (solXml.XmlValue != null && solXml.XmlValue.Contains(oldFontName))
                 {
-                    solutionXml.XmlValue = solutionXml.XmlValue.Replace(oldFontName, newFontName);
+                    solXml.XmlValue = solXml.XmlValue.Replace(oldFontName, newFontName);
                 }
             }
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine("Font replacement completed successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

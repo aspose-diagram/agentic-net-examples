@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Xml.Linq;
 using System.Collections.Generic;
 using Aspose.Diagram;
 
@@ -8,117 +7,111 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <oldSolutionXmlPath> <newSolutionXmlPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string oldPath = args[0];
-        string newPath = args[1];
-
-        // Guard against missing files.
-        if (!File.Exists(oldPath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {oldPath}");
-            return;
-        }
-        if (!File.Exists(newPath))
-        {
-            Console.Error.WriteLine($"File not found: {newPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load both SolutionXML files.
-            XDocument oldDoc = XDocument.Load(oldPath);
-            XDocument newDoc = XDocument.Load(newPath);
+            // Load the two diagrams
+            Diagram diagramA = new Diagram(inputPath);
+            Diagram diagramB = new Diagram(secondPath);
 
-            // Extract shape elements. Assumes each shape is represented by a <Shape> element
-            // with an "ID" attribute (or "Name" if ID is missing).
-            var oldShapes = ExtractShapes(oldDoc);
-            var newShapes = ExtractShapes(newDoc);
+            // Extract shape information from both diagrams
+            var shapesA = ExtractShapes(diagramA);
+            var shapesB = ExtractShapes(diagramB);
 
-            // Determine added shapes (present only in new).
-            var added = new List<XElement>();
-            foreach (var kvp in newShapes)
+            // Determine added, removed, and modified shapes
+            var added = new List<string>();
+            var removed = new List<string>();
+            var modified = new List<string>();
+
+            // Shapes present in B but not in A -> added
+            foreach (var key in shapesB.Keys)
             {
-                if (!oldShapes.ContainsKey(kvp.Key))
-                    added.Add(kvp.Value);
-            }
-
-            // Determine removed shapes (present only in old).
-            var removed = new List<XElement>();
-            foreach (var kvp in oldShapes)
-            {
-                if (!newShapes.ContainsKey(kvp.Key))
-                    removed.Add(kvp.Value);
-            }
-
-            // Determine modified shapes (present in both but content differs).
-            var modified = new List<(XElement oldShape, XElement newShape)>();
-            foreach (var kvp in oldShapes)
-            {
-                if (newShapes.TryGetValue(kvp.Key, out XElement newShape))
+                if (!shapesA.ContainsKey(key))
                 {
-                    // Compare the XML representation of the shape.
-                    if (!XNode.DeepEquals(kvp.Value, newShape))
-                        modified.Add((kvp.Value, newShape));
+                    added.Add(key);
+                }
+                else if (shapesA[key] != shapesB[key])
+                {
+                    // Same key but different details -> modified
+                    modified.Add(key);
                 }
             }
 
-            // Output results.
-            Console.WriteLine("=== Added Shapes ===");
-            foreach (var shape in added)
-                Console.WriteLine(ShapeSummary(shape));
-
-            Console.WriteLine("\n=== Removed Shapes ===");
-            foreach (var shape in removed)
-                Console.WriteLine(ShapeSummary(shape));
-
-            Console.WriteLine("\n=== Modified Shapes ===");
-            foreach (var pair in modified)
+            // Shapes present in A but not in B -> removed
+            foreach (var key in shapesA.Keys)
             {
-                Console.WriteLine("Old: " + ShapeSummary(pair.oldShape));
-                Console.WriteLine("New: " + ShapeSummary(pair.newShape));
-                Console.WriteLine("---");
+                if (!shapesB.ContainsKey(key))
+                {
+                    removed.Add(key);
+                }
             }
+
+            // Output results
+            Console.WriteLine("=== Shape Comparison Report ===");
+            Console.WriteLine();
+
+            Console.WriteLine("Added Shapes:");
+            if (added.Count == 0) Console.WriteLine("  (none)");
+            else foreach (var k in added) Console.WriteLine($"  {k}");
+
+            Console.WriteLine();
+
+            Console.WriteLine("Removed Shapes:");
+            if (removed.Count == 0) Console.WriteLine("  (none)");
+            else foreach (var k in removed) Console.WriteLine($"  {k}");
+
+            Console.WriteLine();
+
+            Console.WriteLine("Modified Shapes:");
+            if (modified.Count == 0) Console.WriteLine("  (none)");
+            else foreach (var k in modified) Console.WriteLine($"  {k}");
         }
         catch (Exception ex)
         {
-            // Report any unexpected errors.
-            Console.Error.WriteLine($"Error processing files: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagrams: {ex.Message}");
         }
     }
 
-    // Helper to extract shapes into a dictionary keyed by ID (or Name if ID missing).
-    private static Dictionary<string, XElement> ExtractShapes(XDocument doc)
+    // Extracts a dictionary of shape identifiers to a string representation of their key properties
+    private static Dictionary<string, string> ExtractShapes(Diagram diagram)
     {
-        var dict = new Dictionary<string, XElement>();
-        foreach (XElement shape in doc.Descendants("Shape"))
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Page page in diagram.Pages)
         {
-            // Prefer the "ID" attribute; fall back to "Name" if ID is absent.
-            XAttribute idAttr = shape.Attribute("ID");
-            XAttribute nameAttr = shape.Attribute("Name");
-            string key = idAttr != null ? idAttr.Value : (nameAttr != null ? nameAttr.Value : Guid.NewGuid().ToString());
+            foreach (Shape shape in page.Shapes)
+            {
+                // Build a unique key for the shape (prefer NameU, fallback to ID)
+                string key = !string.IsNullOrEmpty(shape.NameU) ? shape.NameU : shape.ID.ToString();
 
-            // Ensure unique keys; if duplicate, append a suffix.
-            if (dict.ContainsKey(key))
-                key = key + "_" + Guid.NewGuid().ToString();
+                // Build a simple representation of shape properties
+                string masterName = shape.Master != null ? shape.Master.Name : "None";
+                string pinX = shape.XForm.PinX?.Value.ToString() ?? "0";
+                string pinY = shape.XForm.PinY?.Value.ToString() ?? "0";
+                string width = shape.XForm.Width?.Value.ToString() ?? "0";
+                string height = shape.XForm.Height?.Value.ToString() ?? "0";
+                string text = shape.Text?.Value?.Text ?? string.Empty;
 
-            dict[key] = shape;
+                string representation = $"{masterName}|{pinX}|{pinY}|{width}|{height}|{text}";
+                dict[key] = representation;
+            }
         }
-        return dict;
-    }
 
-    // Helper to create a concise description of a shape for console output.
-    private static string ShapeSummary(XElement shape)
-    {
-        string id = shape.Attribute("ID")?.Value ?? "N/A";
-        string name = shape.Attribute("Name")?.Value ?? "N/A";
-        string type = shape.Attribute("Type")?.Value ?? "N/A";
-        return $"Shape ID: {id}, Name: {name}, Type: {type}";
+        return dict;
     }
 }

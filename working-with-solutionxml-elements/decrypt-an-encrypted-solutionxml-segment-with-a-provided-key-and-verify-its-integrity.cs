@@ -8,83 +8,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: diagram file path, SolutionXML name, base64-encoded AES key
-        if (args.Length != 3)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <solutionXmlName> <base64Key>");
-            return;
-        }
+        // Input Visio file containing the encrypted SolutionXML.
+        string inputPath = "input.vsdx";
+        // Decryption key (plain text).
+        string key = "mySecretKey";
 
-        string diagramPath = args[0];
-        string solutionXmlName = args[1];
-        string base64Key = args[2];
-
-        // Guard against missing diagram file
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
-            return;
-        }
-
-        // Validate key format
-        byte[] keyBytes;
-        try
-        {
-            keyBytes = Convert.FromBase64String(base64Key);
-        }
-        catch (FormatException)
-        {
-            Console.Error.WriteLine("Error: Provided key is not a valid Base64 string.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Locate the requested SolutionXML element
-            SolutionXML targetXml = null;
+            // Locate the encrypted SolutionXML element (by name).
+            SolutionXML? encryptedXml = null;
             foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                if (string.Equals(solXml.Name, solutionXmlName, StringComparison.OrdinalIgnoreCase))
+                if (solXml.Name == "EncryptedSolution")
                 {
-                    targetXml = solXml;
+                    encryptedXml = solXml;
                     break;
                 }
             }
 
-            if (targetXml == null)
+            if (encryptedXml == null)
             {
-                Console.Error.WriteLine($"Error: No SolutionXML element named '{solutionXmlName}' was found.");
+                Console.Error.WriteLine("Encrypted SolutionXML element not found.");
                 return;
             }
 
-            // The stored XmlValue is expected to be Base64-encoded encrypted data
-            string encryptedBase64 = targetXml.XmlValue;
-            byte[] encryptedData;
+            // Assume the stored XmlValue is Base64‑encoded encrypted data.
+            byte[] encryptedBytes;
             try
             {
-                encryptedData = Convert.FromBase64String(encryptedBase64);
+                encryptedBytes = Convert.FromBase64String(encryptedXml.XmlValue);
             }
             catch (FormatException)
             {
-                Console.Error.WriteLine("Error: SolutionXML XmlValue is not a valid Base64 string.");
+                Console.Error.WriteLine("The SolutionXML XmlValue is not valid Base64.");
                 return;
             }
 
-            // Decrypt using AES (CBC) – assume first 16 bytes are IV
-            if (encryptedData.Length < 16)
-            {
-                Console.Error.WriteLine("Error: Encrypted data is too short to contain an IV.");
-                return;
-            }
-
+            // Derive a 256‑bit AES key from the provided key string.
+            byte[] keyBytes = SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(key));
+            // Use a zero IV for simplicity (must match the encryption side).
             byte[] iv = new byte[16];
-            Array.Copy(encryptedData, 0, iv, 0, 16);
-            byte[] cipherText = new byte[encryptedData.Length - 16];
-            Array.Copy(encryptedData, 16, cipherText, 0, cipherText.Length);
 
+            // Decrypt the data using AES‑CBC with PKCS7 padding.
             string decryptedXml;
             using (Aes aes = Aes.Create())
             {
@@ -93,51 +68,58 @@ class Program
                 aes.Mode = CipherMode.CBC;
                 aes.Padding = PaddingMode.PKCS7;
 
-                using (ICryptoTransform decryptor = aes.CreateDecryptor())
+                using (MemoryStream ms = new MemoryStream())
+                using (CryptoStream cs = new CryptoStream(ms, aes.CreateDecryptor(), CryptoStreamMode.Write))
                 {
-                    byte[] plainBytes = decryptor.TransformFinalBlock(cipherText, 0, cipherText.Length);
-                    decryptedXml = Encoding.UTF8.GetString(plainBytes);
+                    cs.Write(encryptedBytes, 0, encryptedBytes.Length);
+                    cs.FlushFinalBlock();
+                    decryptedXml = Encoding.UTF8.GetString(ms.ToArray());
                 }
             }
 
-            Console.WriteLine("Decrypted SolutionXML content:");
+            Console.WriteLine("Decrypted SolutionXML:");
             Console.WriteLine(decryptedXml);
 
-            // Verify integrity: look for a companion SolutionXML named "<name>_Hash"
-            string hashElementName = solutionXmlName + "_Hash";
-            string storedHashBase64 = null;
+            // Verify integrity by comparing a stored SHA‑256 hash (if present).
+            // Expected hash is stored in a separate SolutionXML element named "EncryptedSolutionHash".
+            string? expectedHashBase64 = null;
             foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                if (string.Equals(solXml.Name, hashElementName, StringComparison.OrdinalIgnoreCase))
+                if (solXml.Name == "EncryptedSolutionHash")
                 {
-                    storedHashBase64 = solXml.XmlValue;
+                    expectedHashBase64 = solXml.XmlValue;
                     break;
                 }
             }
 
-            if (storedHashBase64 != null)
+            if (!string.IsNullOrEmpty(expectedHashBase64))
             {
-                // Compute SHA256 of decrypted XML
-                byte[] computedHash;
-                using (SHA256 sha256 = SHA256.Create())
+                byte[] expectedHash;
+                try
                 {
-                    computedHash = sha256.ComputeHash(Encoding.UTF8.GetBytes(decryptedXml));
+                    expectedHash = Convert.FromBase64String(expectedHashBase64);
+                }
+                catch (FormatException)
+                {
+                    Console.Error.WriteLine("Stored hash is not valid Base64.");
+                    return;
                 }
 
-                string computedHashBase64 = Convert.ToBase64String(computedHash);
+                byte[] actualHash = SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(decryptedXml));
 
-                if (computedHashBase64 == storedHashBase64)
+                bool hashesMatch = CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+                if (hashesMatch)
                 {
-                    Console.WriteLine("Integrity check passed: computed hash matches stored hash.");
+                    Console.WriteLine("Integrity check passed: hash matches.");
                 }
                 else
                 {
-                    Console.WriteLine("Integrity check FAILED: computed hash does not match stored hash.");
+                    Console.Error.WriteLine("Integrity check failed: hash does not match.");
                 }
             }
             else
             {
-                Console.WriteLine("No integrity hash element found; skipping integrity verification.");
+                Console.WriteLine("No integrity hash found; skipping verification.");
             }
         }
         catch (Exception ex)

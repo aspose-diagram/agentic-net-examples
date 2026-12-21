@@ -6,61 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting arguments: inputVisioPath sourceShapeId targetShapeId outputVisioPath
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <inputVisioPath> <sourceShapeId> <targetShapeId> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string sourceIdStr = args[1];
-        string targetIdStr = args[2];
-        string outputPath = args[3];
-
-        // Guard for input file existence
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape IDs
-        if (!long.TryParse(sourceIdStr, out long sourceShapeId))
-        {
-            Console.Error.WriteLine($"Invalid source shape ID: {sourceIdStr}");
-            return;
-        }
-
-        if (!long.TryParse(targetIdStr, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Invalid target shape ID: {targetIdStr}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve source and target shapes
-            Shape sourceShape = FindShapeById(diagram, sourceShapeId);
-            Shape targetShape = FindShapeById(diagram, targetShapeId);
+            // Names of the source and target shapes
+            string sourceShapeName = "SourceShape";
+            string targetShapeName = "TargetShape";
 
-            if (sourceShape == null)
+            Shape? sourceShape = null;
+            Shape? targetShape = null;
+
+            // Locate the source and target shapes by NameU
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine($"Source shape with ID {sourceShapeId} not found.");
-                return;
+                for (int i = 0; i < page.Shapes.Count; i++)
+                {
+                    Shape shape = page.Shapes[i];
+                    if (shape.NameU == sourceShapeName)
+                        sourceShape = shape;
+                    else if (shape.NameU == targetShapeName)
+                        targetShape = shape;
+
+                    if (sourceShape != null && targetShape != null)
+                        break;
+                }
+                if (sourceShape != null && targetShape != null)
+                    break;
             }
 
+            // Validate that both shapes were found
+            if (sourceShape == null)
+            {
+                Console.Error.WriteLine($"Source shape \"{sourceShapeName}\" not found.");
+                return;
+            }
             if (targetShape == null)
             {
-                Console.Error.WriteLine($"Target shape with ID {targetShapeId} not found.");
+                Console.Error.WriteLine($"Target shape \"{targetShapeName}\" not found.");
                 return;
             }
 
             // Clone protection settings from source to target
-            // Each property is a BoolValue; copy the underlying BOOL value
             targetShape.Protection.LockAspect.Value = sourceShape.Protection.LockAspect.Value;
             targetShape.Protection.LockBegin.Value = sourceShape.Protection.LockBegin.Value;
             targetShape.Protection.LockCalcWH.Value = sourceShape.Protection.LockCalcWH.Value;
@@ -84,34 +83,10 @@ class Program
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Protection settings cloned successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Searches all pages in the diagram for a shape with the specified ID.
-    /// Returns null if not found.
-    /// </summary>
-    static Shape FindShapeById(Diagram diagram, long shapeId)
-    {
-        foreach (Page page in diagram.Pages)
-        {
-            try
-            {
-                // GetShape throws if the shape does not exist on this page; catch and continue
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape != null)
-                    return shape;
-            }
-            catch
-            {
-                // Ignore and continue searching other pages
-            }
-        }
-        return null;
     }
 }

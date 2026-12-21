@@ -1,109 +1,90 @@
 using System;
 using System.IO;
+using System.Threading;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "Themes1.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Ensure there is at least one page and one shape
+            if (diagram.Pages.Count == 0)
             {
-                // Ensure there is at least one page and one shape.
-                if (diagram.Pages.Count == 0)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            var page = diagram.Pages[0];
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the page
+            Shape shape = page.Shapes[0];
+
+            // Unlock theme-related protection if it is locked
+            if (shape.Protection.LockThemeColors.Value == BOOL.True)
+                shape.Protection.LockThemeColors.Value = BOOL.False;
+            if (shape.Protection.LockThemeEffects.Value == BOOL.True)
+                shape.Protection.LockThemeEffects.Value = BOOL.False;
+
+            // Define retry parameters
+            const int maxAttempts = 3;
+            int attempt = 0;
+            bool success = false;
+
+            // Attempt to set the preset theme with retries
+            while (attempt < maxAttempts && !success)
+            {
+                try
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Apply preset theme, variant, and quick style to the shape
+                    shape.PresetTheme = PresetThemeValue.Bubble;
+                    shape.PresetThemeVariant = PresetThemeVariantValue.Variant3;
+                    shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle2;
+
+                    // If no exception, mark as successful
+                    success = true;
                 }
-
-                Page firstPage = diagram.Pages[0];
-                if (firstPage.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The first page contains no shapes.");
-                    return;
-                }
-
-                // Retrieve the first shape as the target for theme application.
-                Shape shape = firstPage.Shapes[0];
-
-                // Define the preset theme values to apply.
-                PresetThemeValue theme = PresetThemeValue.Bubble;
-                PresetThemeVariantValue variant = PresetThemeVariantValue.Variant1;
-                PresetQuickStyleValue quickStyle = PresetQuickStyleValue.VariantStyle1;
-
-                const int maxAttempts = 3;
-                int attempt = 0;
-                bool success = false;
-
-                while (attempt < maxAttempts && !success)
+                catch (Exception ex)
                 {
                     attempt++;
-                    try
+                    Console.Error.WriteLine($"Attempt {attempt} failed to set theme: {ex.Message}");
+                    if (attempt >= maxAttempts)
                     {
-                        // Attempt to set the theme properties on the shape.
-                        shape.PresetTheme = theme;
-                        shape.PresetThemeVariant = variant;
-                        shape.PresetThemeQuickStyle = quickStyle;
-
-                        // If no exception, the operation succeeded.
-                        success = true;
-                        Console.WriteLine($"Theme applied successfully on attempt {attempt}.");
+                        // Rethrow after final attempt
+                        throw;
                     }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Attempt {attempt} failed: {ex.Message}");
-
-                        // Unlock possible theme‑related protection cells.
-                        try
-                        {
-                            // Only valid protection properties are unlocked.
-                            shape.Protection.LockThemeColors.Value = BOOL.False;
-                            shape.Protection.LockThemeEffects.Value = BOOL.False;
-                            // Removed invalid properties LockThemeFonts and LockThemeIndex.
-                        }
-                        catch (Exception unlockEx)
-                        {
-                            // Log unlocking errors but continue retrying.
-                            Console.Error.WriteLine($"Failed to modify lock cells: {unlockEx.Message}");
-                        }
-
-                        // If this was the final attempt, rethrow to be caught by outer handler.
-                        if (attempt >= maxAttempts)
-                        {
-                            throw;
-                        }
-                    }
+                    // Optional delay before retry
+                    Thread.Sleep(100);
                 }
-
-                // Save the modified diagram.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception e)
         {
-            // Log any unexpected errors.
-            Console.Error.WriteLine($"Error: {e.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {e.Message}");
         }
     }
 }

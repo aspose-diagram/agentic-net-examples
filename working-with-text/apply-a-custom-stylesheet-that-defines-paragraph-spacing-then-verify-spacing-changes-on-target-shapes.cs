@@ -1,116 +1,93 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // ------------------------------------------------------------
-            // Create a custom stylesheet that will be applied to the page.
-            // ------------------------------------------------------------
-            StyleSheet customStyle = new StyleSheet();
-            customStyle.ID = diagram.StyleSheets.Count + 1;
-            customStyle.Name = "CustomParagraphStyle";
-
-            // (Optional) Define character style as part of the stylesheet.
-            // Here we just set a sample font color.
-            Aspose.Diagram.Char sampleChar = new Aspose.Diagram.Char();
-            sampleChar.Color.Value = "#0000FF"; // Blue text
-            sampleChar.IX = 0;
-            customStyle.Chars.Add(sampleChar);
-
-            // Add the stylesheet to the document.
-            diagram.StyleSheets.Add(customStyle);
-
-            // ------------------------------------------------------------
-            // Apply the stylesheet to the first page of the diagram.
-            // ------------------------------------------------------------
-            if (diagram.Pages.Count == 0)
+            // Load the diagram inside a using block (mandatory pattern)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            Page page = diagram.Pages[0];
-            // ApplyStyle takes three style IDs: character, paragraph, and line.
-            page.ApplyStyle(customStyle.ID, customStyle.ID, customStyle.ID);
-
-            // ------------------------------------------------------------
-            // Define the desired paragraph line spacing (in lines).
-            // ------------------------------------------------------------
-            double targetSpacing = 2.0; // Example: double line spacing
-
-            // ------------------------------------------------------------
-            // Apply paragraph spacing to each shape on the page.
-            // ------------------------------------------------------------
-            foreach (Shape shape in page.Shapes)
-            {
-                // Skip deleted shapes.
-                if (shape.Del == BOOL.True)
-                    continue;
-
-                // Iterate over all paragraphs of the shape.
-                for (int i = 0; i < shape.Paras.Count; i++)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    // Set the paragraph line spacing.
-                    shape.Paras[i].SpLine.Value = targetSpacing;
+                    Console.Error.WriteLine("Diagram contains no pages.");
+                    return;
                 }
-            }
 
-            // ------------------------------------------------------------
-            // Verify that the paragraph spacing was applied correctly.
-            // ------------------------------------------------------------
-            foreach (Shape shape in page.Shapes)
-            {
-                if (shape.Del == BOOL.True)
-                    continue;
+                // Create a custom stylesheet (ID must be unique)
+                StyleSheet customStyle = new StyleSheet();
+                customStyle.ID = diagram.StyleSheets.Count + 1;
+                customStyle.Name = "CustomParagraphSpacing";
 
-                for (int i = 0; i < shape.Paras.Count; i++)
+                // Example: add a character style to the stylesheet (optional)
+                Aspose.Diagram.Char styleChar = new Aspose.Diagram.Char();
+                styleChar.IX = 0;
+                styleChar.Color.Value = "#0000FF"; // blue text
+                customStyle.Chars.Add(styleChar);
+
+                // Add the stylesheet to the document
+                diagram.StyleSheets.Add(customStyle);
+
+                // Apply the stylesheet to the first page (Char, Line, Fill IDs are the same)
+                diagram.Pages[0].ApplyStyle(customStyle.ID, customStyle.ID, customStyle.ID);
+
+                // Insert a text shape on the first page
+                Page firstPage = diagram.Pages[0];
+                Shape textShape = firstPage.AddText(2.0, 2.0, 3.0, 1.0, "First paragraph.\nSecond paragraph.");
+
+                // Desired paragraph line spacing (in lines)
+                double desiredSpacing = 2.0; // 2 lines
+
+                // Apply paragraph spacing to all paragraphs of the text shape
+                for (int i = 0; i < textShape.Paras.Count; i++)
                 {
-                    double actualSpacing = shape.Paras[i].SpLine.Value;
-                    if (Math.Abs(actualSpacing - targetSpacing) > 0.001)
+                    // Set the line spacing value
+                    textShape.Paras[i].SpLine.Value = desiredSpacing;
+                }
+
+                // Verify that the spacing was applied correctly
+                bool allMatch = true;
+                for (int i = 0; i < textShape.Paras.Count; i++)
+                {
+                    double actual = textShape.Paras[i].SpLine.Value;
+                    if (Math.Abs(actual - desiredSpacing) > 0.0001)
                     {
-                        Console.WriteLine($"[Mismatch] Shape ID {shape.ID}, Paragraph {i}: Spacing = {actualSpacing}");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"[OK] Shape ID {shape.ID}, Paragraph {i}: Spacing correctly set to {actualSpacing}");
+                        allMatch = false;
+                        Console.Error.WriteLine($"Paragraph {i} spacing mismatch. Expected: {desiredSpacing}, Actual: {actual}");
                     }
                 }
-            }
 
-            // ------------------------------------------------------------
-            // Save the modified diagram to the specified output path.
-            // ------------------------------------------------------------
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                if (!allMatch)
+                {
+                    throw new Exception("Paragraph spacing verification failed.");
+                }
+                else
+                {
+                    Console.WriteLine("Paragraph spacing applied and verified successfully.");
+                }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

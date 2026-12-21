@@ -2,118 +2,88 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Manipulation;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <shapeNameOrId>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdentifier = args[1];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Use the first page (index 0) for operations
-                Page page = diagram.Pages[0];
-
-                // Locate the target shape by ID (if numeric) or by universal name (NameU)
-                Shape targetShape = null;
-                if (long.TryParse(shapeIdentifier, out long shapeId))
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    // Retrieve shape by ID
-                    targetShape = page.Shapes.GetShape(shapeId);
-                }
-                else
-                {
-                    // Search for shape by its universal name (NameU)
-                    foreach (Shape shp in page.Shapes)
-                    {
-                        if (shp.NameU == shapeIdentifier)
-                        {
-                            targetShape = shp;
-                            break;
-                        }
-                    }
-                }
-
-                // Guard: ensure the shape was found
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine($"Error: Shape '{shapeIdentifier}' not found on the first page.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // -----------------------------------------------------------------
-                // Determine whether the shape is gluing-enabled.
-                // A shape is considered gluing-enabled when its GlueType is set to
-                // AllowDynamicGlue. The GlueType cell resides in shape.Misc.
-                // -----------------------------------------------------------------
-                bool isGluingEnabled = false;
+                // Work with the first page
+                Page page = diagram.Pages[0];
 
-                if (targetShape.Misc != null && targetShape.Misc.GlueType != null &&
-                    targetShape.Misc.GlueType.Value == GlueTypeValue.AllowDynamicGlue)
+                // Ensure there are at least two shapes to work with
+                if (page.Shapes.Count < 2)
                 {
-                    isGluingEnabled = true;
+                    Console.Error.WriteLine("The page does not contain enough shapes to demonstrate gluing.");
+                    return;
                 }
 
-                Console.WriteLine($"Shape '{shapeIdentifier}' gluing-enabled: {isGluingEnabled}");
+                // Retrieve two shapes from the page
+                Shape shapeA = page.Shapes[0];
+                Shape shapeB = page.Shapes[1];
 
-                // -----------------------------------------------------------------
-                // If gluing-enabled, add a dynamic connector and glue it to the shape.
-                // -----------------------------------------------------------------
-                if (isGluingEnabled)
+                // Check if shapeA is gluing-enabled (AllowDynamicGlue)
+                if (shapeA.Misc.GlueType.Value != GlueTypeValue.AllowDynamicGlue)
                 {
-                    // Add a dynamic connector shape to the page.
-                    // The AddShape overload returns the new shape ID (long).
-                    long connectorId = page.AddShape(0, 0, "Dynamic connector", false);
-
-                    // Retrieve the connector shape object (optional, for further customization).
-                    Shape connector = page.Shapes.GetShape(connectorId);
-
-                    // Optionally set the connector's routing style to curved lines.
-                    connector.SetConnectorsType(ConnectorsTypeValue.CurvedLines);
-
-                    // Glue the target shape to the connector at the connector's beginning point.
-                    // GlueShapes(sourceShapeId, connectionPointPlace, targetShapeId)
-                    page.GlueShapes(targetShape.ID, ConnectionPointPlace.Bottom, connectorId);
-
-                    Console.WriteLine("Connector added and glued successfully.");
+                    Console.WriteLine("Shape A is not gluing-enabled; connector will not be added.");
                 }
                 else
                 {
-                    Console.WriteLine("Connector not added because the shape is not gluing-enabled.");
+                    // Check if shapeA is already glued to shapeB
+                    bool isGlued = shapeA.IsGlued(shapeB); // Returns a bool in current API
+
+                    // If not glued, create a dynamic connector and attach it
+                    if (!isGlued)
+                    {
+                        // Add a dynamic connector shape to the page (isCalculate = false)
+                        long connectorId = page.AddShape(0, 0, "Dynamic connector", false);
+                        Shape connector = page.Shapes.GetShape(connectorId);
+
+                        // Connect shapeA to shapeB via the new connector
+                        // Use bottom of shapeA and top of shapeB as connection points
+                        page.ConnectShapesViaConnector(
+                            shapeA.ID,
+                            ConnectionPointPlace.Bottom,
+                            shapeB.ID,
+                            ConnectionPointPlace.Top,
+                            connectorId);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Shape A is already glued to Shape B; no connector added.");
+                    }
                 }
 
-                // Save the modified diagram to a new file in VSDX format.
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                    "output.vsdx");
-
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to '{outputPath}'.");
             }
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

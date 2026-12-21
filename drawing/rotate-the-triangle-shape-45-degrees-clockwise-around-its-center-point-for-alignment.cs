@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,49 +22,42 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate whether a triangle was found
-            bool triangleFound = false;
-
-            // Iterate through all pages and shapes to locate a triangle shape
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                Page page = diagram.Pages[pageIndex];
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
 
-                // Iterate shapes using the Shapes collection
-                for (int i = 0; i < page.Shapes.Count; i++)
+            // Work with the first page
+            Page page = diagram.Pages[0];
+
+            // Find the first triangle shape by its master name
+            Shape? triangleShape = null;
+            for (int i = 0; i < page.Shapes.Count; i++)
+            {
+                Shape shape = page.Shapes[i];
+                if (shape.Master != null && shape.Master.Name == "Triangle")
                 {
-                    Shape shape = page.Shapes[i];
-
-                    // Ensure the shape has a master (template) before accessing its name
-                    if (shape.Master != null && shape.Master.Name != null && shape.Master.Name.Equals("Triangle", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Rotate the shape 45 degrees clockwise around its center (pin point)
-                        shape.XForm.Angle.Value = 45.0;
-
-                        triangleFound = true;
-                        // Assuming only one triangle needs rotation; break out of loops
-                        break;
-                    }
-                }
-
-                if (triangleFound)
+                    triangleShape = shape;
                     break;
+                }
             }
 
-            if (!triangleFound)
+            if (triangleShape == null)
             {
-                Console.Error.WriteLine("No triangle shape was found in the diagram.");
-                // Continue to save the diagram unchanged if desired, or exit
-                // return;
+                Console.Error.WriteLine("No triangle shape found in the diagram.");
+                return;
             }
 
-            // Save the modified diagram in VSDX format
+            // Rotate the triangle 45 degrees clockwise around its center
+            triangleShape.XForm.Angle.Value = 45.0;
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

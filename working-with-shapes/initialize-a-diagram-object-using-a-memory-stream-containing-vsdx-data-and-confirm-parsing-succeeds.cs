@@ -6,48 +6,42 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the source VSDX file (replace with your actual file path)
-        string sourcePath = "input.vsdx";
-        if (!System.IO.File.Exists(sourcePath))
-        {
-            Console.Error.WriteLine($"File not found: {sourcePath}");
-            return;
-        }
+        // Input Visio file path (VSDX) to be loaded into memory.
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the source file exists before proceeding
-        if (!File.Exists(sourcePath))
+        // Verify the input file exists before proceeding.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {sourcePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Read the VSDX file into a memory stream
-            byte[] fileBytes = File.ReadAllBytes(sourcePath);
-            using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+            // Read the entire file into a byte array.
+            byte[] fileBytes = File.ReadAllBytes(inputPath);
+
+            // Initialize a memory stream with the VSDX data.
+            using (MemoryStream ms = new MemoryStream(fileBytes))
             {
-                // Initialize the Diagram object directly from the memory stream
-                using (Diagram diagram = new Diagram(memoryStream))
+                // Load the diagram directly from the memory stream.
+                using (Diagram diagram = new Diagram(ms))
                 {
-                    // If we reach this point, parsing succeeded
-                    Console.WriteLine("Diagram loaded successfully.");
-
-                    // Output basic information to confirm the diagram content
-                    Console.WriteLine($"Number of pages: {diagram.Pages.Count}");
-
-                    // Iterate through pages and display their IDs and names
-                    foreach (Page page in diagram.Pages)
+                    // Simple validation: ensure at least one page was loaded.
+                    if (diagram.Pages.Count > 0)
                     {
-                        string pageName = page.Name ?? "(no name)";
-                        Console.WriteLine($"Page ID: {page.ID}, Name: {pageName}");
+                        Console.WriteLine("Diagram loaded successfully from memory stream.");
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine("Diagram loaded but contains no pages.");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram operations
+            // Output any errors that occur during loading or validation.
             Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }

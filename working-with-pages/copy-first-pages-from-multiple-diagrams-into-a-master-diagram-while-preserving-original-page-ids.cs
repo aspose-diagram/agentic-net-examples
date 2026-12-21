@@ -1,89 +1,94 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument is output file, remaining are input diagram files
-        if (args.Length < 2)
+        // Input folder containing source diagrams
+        string inputFolder = "input";
+        // Output master diagram file
+        string outputPath = "master.vsdx";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <output.vsdx> <input1.vsdx> [<input2.vsdx> ...]");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string outputPath = args[0];
-
-        // Verify each input file exists
-        for (int i = 1; i < args.Length; i++)
-        {
-            if (!File.Exists(args[i]))
-            {
-                Console.Error.WriteLine($"Input file not found: {args[i]}");
-                return;
-            }
-        }
-
+        // Create a new empty master diagram
         try
         {
-            // Load the first diagram to serve as the master diagram
-            using (Diagram masterDiagram = new Diagram(args[1]))
+            using (Diagram masterDiagram = new Diagram())
             {
-                // Keep only the first page of the master diagram
-                while (masterDiagram.Pages.Count > 1)
-                {
-                    // Remove pages from the end to avoid index shifting
-                    masterDiagram.Pages.Remove(masterDiagram.Pages[masterDiagram.Pages.Count - 1]);
-                }
+                // Keep track of masters already added to avoid duplicates
+                HashSet<string> addedMasterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                // Process remaining source diagrams (if any)
-                for (int i = 2; i < args.Length; i++)
+                // Iterate over each Visio file in the input folder
+                foreach (string filePath in Directory.GetFiles(inputFolder, "*.vsdx"))
                 {
-                    string srcPath = args[i];
-                    using (Diagram srcDiagram = new Diagram(srcPath))
+                    // Load source diagram
+                    try
                     {
-                        // Copy masters from source diagram to master diagram (avoid duplicates)
-                        foreach (Master srcMaster in srcDiagram.Masters)
+                        using (Diagram sourceDiagram = new Diagram(filePath))
                         {
-                            // Check if a master with the same name already exists
-                            if (masterDiagram.Masters.GetMasterByName(srcMaster.Name) == null)
+                            // Ensure the source diagram has at least one page
+                            if (sourceDiagram.Pages.Count == 0)
                             {
-                                masterDiagram.Masters.Add(srcMaster);
+                                Console.Error.WriteLine($"Source diagram has no pages: {filePath}");
+                                continue;
                             }
+
+                            // Get the first page from the source diagram
+                            Page sourcePage = sourceDiagram.Pages[0];
+
+                            // Copy all masters used by the source diagram into the master diagram
+                            foreach (Master srcMaster in sourceDiagram.Masters)
+                            {
+                                if (!addedMasterNames.Contains(srcMaster.Name))
+                                {
+                                    // Clone the master and add it to the master diagram
+                                    Master clonedMaster = (Master)srcMaster.Clone();
+                                    masterDiagram.Masters.Add(clonedMaster);
+                                    addedMasterNames.Add(clonedMaster.Name);
+                                }
+                            }
+
+                            // Create a new page in the master diagram and copy the source page content
+                            Page newPage = new Page();
+                            newPage.Copy(sourcePage);
+
+                            // Preserve the original page ID
+                            newPage.ID = sourcePage.ID;
+
+                            // Add the copied page to the master diagram
+                            masterDiagram.Pages.Add(newPage);
                         }
-
-                        // Ensure the source diagram has at least one page
-                        if (srcDiagram.Pages.Count == 0)
-                        {
-                            Console.Error.WriteLine($"Source diagram has no pages: {srcPath}");
-                            continue;
-                        }
-
-                        // Get the first page from the source diagram
-                        Page srcPage = srcDiagram.Pages[0];
-
-                        // Create a new page in the master diagram and copy content
-                        Page newPage = new Page();
-                        newPage.Copy(srcPage);
-
-                        // Preserve original page ID and name
-                        newPage.ID = srcPage.ID;
-                        newPage.Name = srcPage.Name;
-
-                        // Add the copied page to the master diagram
-                        masterDiagram.Pages.Add(newPage);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                     }
                 }
 
-                // Save the combined master diagram to the specified output path
-                masterDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Master diagram saved to: {outputPath}");
+                // Save the combined master diagram
+                try
+                {
+                    masterDiagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    Console.WriteLine($"Master diagram saved to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving master diagram: {ex.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to create master diagram: {ex.Message}");
         }
     }
 }

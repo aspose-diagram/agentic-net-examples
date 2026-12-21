@@ -1,11 +1,11 @@
 {
   "category": "drawing",
   "display_name": "Drawing",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 125,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -15,16 +15,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -60,8 +59,8 @@
         "AddShape",
         "ConnectShapesViaConnector",
         "Diagram",
-        "Save",
-        "Shapes"
+        "Pages",
+        "Save"
       ]
     },
     {
@@ -74,10 +73,10 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -119,7 +118,6 @@
       "task": "Add a shadow effect to the triangle with default parameters",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -137,8 +135,6 @@
       "task": "Add a tiled background image to the page covering the full page dimensions",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -173,7 +169,6 @@
       "task": "Adjust the triangle s opacity to 75 percent for semi transparent effect",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -191,7 +186,6 @@
       "task": "Adjust z order to bring the circle shape to the front of overlapping shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -279,7 +273,6 @@
       "task": "Apply a linear gradient fill from red to yellow on the triangle",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -302,9 +295,7 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -332,6 +323,7 @@
       "task": "Apply a solid red fill color to the triangle shape for visual emphasis",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -349,12 +341,12 @@
       "task": "Apply a text outline effect with a one pixel black border around white text",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
         "diagram"
@@ -371,11 +363,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "PdfSaveOptions",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -417,7 +409,6 @@
       "task": "Center the triangle on the page using page dimensions for alignment",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -435,7 +426,6 @@
       "task": "Change the connector s arrowhead style to a filled triangle at the target end",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -470,7 +460,6 @@
       "task": "Clone the triangle shape and place the copy on the second page at offset coordinates",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -489,7 +478,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -507,14 +495,17 @@
       "task": "Convert the diagram to an svg file while maintaining shape hierarchy and styles",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.AutoLayout",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
+        "AutoSpaceOptions",
+        "AutoSpaceShapes",
         "Diagram",
-        "Save",
-        "diagram"
+        "Pages",
+        "SVGSaveOptions"
       ]
     },
     {
@@ -524,6 +515,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
+        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -542,8 +534,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
+        "Aspose.Drawing",
         "System",
-        "System.Drawing",
         "System.IO"
       ],
       "key_apis": [
@@ -567,8 +559,8 @@
         "Diagram",
         "Pages",
         "Save",
-        "Window",
-        "Windows"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -612,6 +604,7 @@
       "task": "Create guide lines on the page and align shapes precisely to those guides",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -629,7 +622,23 @@
       "task": "Define the triangle s three geometry points using absolute coordinates on the page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
+        "System",
+        "System.IO"
+      ],
+      "key_apis": [
+        "Diagram",
+        "Pages",
+        "Save",
+        "Shapes",
+        "diagram"
+      ]
+    },
+    {
+      "slug": "distribute-three-identical-rectangles-evenly-across-the-page-horizontally-with-equal-spacing-between-each-shape",
+      "file": "distribute-three-identical-rectangles-evenly-across-the-page-horizontally-with-equal-spacing-between-each-shape.cs",
+      "task": "Distribute three identical rectangles evenly across the page horizontally with equal spacing between each shape",
+      "namespaces": [
+        "Aspose.Diagram",
         "System",
         "System.IO"
       ],
@@ -641,38 +650,19 @@
       ]
     },
     {
-      "slug": "distribute-three-identical-rectangles-evenly-across-the-page-horizontally-with-equal-spacing-between-each-shape",
-      "file": "distribute-three-identical-rectangles-evenly-across-the-page-horizontally-with-equal-spacing-between-each-shape.cs",
-      "task": "Distribute three identical rectangles evenly across the page horizontally with equal spacing between each shape",
-      "namespaces": [
-        "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
-        "System",
-        "System.IO"
-      ],
-      "key_apis": [
-        "AddShape",
-        "Diagram",
-        "Pages",
-        "Save",
-        "Shapes"
-      ]
-    },
-    {
       "slug": "draw-a-diamond-shape-with-a-thick-border-and-export-it-as-svg",
       "file": "draw-a-diamond-shape-with-a-thick-border-and-export-it-as-svg.cs",
       "task": "Draw a diamond shape with a thick border and export it as svg",
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
+        "SVGSaveOptions",
         "Save",
         "Shapes"
       ]
@@ -683,6 +673,7 @@
       "task": "Draw a pentagon shape on the page with custom size and position",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -707,9 +698,9 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
+        "Page",
         "Pages",
-        "Save",
-        "Shapes"
+        "Save"
       ]
     },
     {
@@ -736,15 +727,16 @@
       "task": "Duplicate a circle shape across five pages each with unique position offsets",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Page",
         "Pages",
-        "Save"
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -757,11 +749,11 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -770,15 +762,16 @@
       "task": "Duplicate the pentagon multiple times in a grid layout across the diagram canvas",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Drawing",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -809,10 +802,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -821,6 +814,7 @@
       "task": "Enable text wrapping inside the rectangle to automatically break long sentences for readability",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -862,7 +856,6 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "PdfSaveOptions",
         "Save",
         "diagram"
@@ -892,6 +885,7 @@
       "task": "Export the diagram containing the triangle to an svg file",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -926,14 +920,12 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Text"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
-        "SVGSaveOptions",
-        "Shapes",
+        "HTMLSaveOptions",
+        "Save",
         "diagram"
       ]
     },
@@ -1021,8 +1013,9 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
+        "Pages",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1036,9 +1029,9 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "ImageSaveOptions",
+        "Page",
         "Pages",
         "Save"
       ]
@@ -1071,7 +1064,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -1163,6 +1155,7 @@
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
         "diagram"
@@ -1174,16 +1167,15 @@
       "task": "Generate an html file that embeds javascript event handlers for shape interaction",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "HTMLSaveOptions",
         "Pages",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -1193,17 +1185,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
-        "System.IO",
-        "System.Text"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "SVGSaveOptions",
-        "Save",
-        "diagram"
+        "Save"
       ]
     },
     {
@@ -1219,7 +1209,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -1254,9 +1243,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "SVGSaveOptions",
         "Shapes",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -1265,16 +1255,16 @@
       "task": "Group the pentagon and square together to form a composite shape collection",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "Save",
-        "Shape",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -1288,10 +1278,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Shape",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -1300,16 +1290,15 @@
       "task": "Group the triangle with the inserted image to move them together",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
         "Diagram",
-        "ImageSaveOptions",
-        "Page",
-        "Pages"
+        "Pages",
+        "Save",
+        "Shape"
       ]
     },
     {
@@ -1327,7 +1316,7 @@
         "Pages",
         "PdfSaveOptions",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -1386,16 +1375,15 @@
       "task": "Insert an external image behind the triangle on the page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
         "Diagram",
-        "ImageSaveOptions",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -1439,16 +1427,14 @@
       "task": "Insert multiline text inside the rectangle using a custom truetype font at fourteen point size",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -1466,7 +1452,7 @@
         "Page",
         "Pages",
         "Save",
-        "diagram"
+        "Window"
       ]
     },
     {
@@ -1482,7 +1468,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -1497,10 +1482,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -1515,10 +1500,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "ImageSaveOptions",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1527,15 +1512,16 @@
       "task": "Lock the position of an oval shape after drawing to prevent further movement",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1545,15 +1531,16 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
+        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
-        "Page",
-        "Pages",
-        "Save"
+        "Save",
+        "Shapes",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -1631,7 +1618,6 @@
       "task": "Rotate the rectangle forty five degrees around its center point while preserving its position",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1675,7 +1661,7 @@
         "Pages",
         "SVGSaveOptions",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1684,6 +1670,7 @@
       "task": "Save the complete diagram as a visio vsdx file for later editing",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1739,8 +1726,7 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
-        "SVGSaveOptions",
+        "HTMLSaveOptions",
         "Save",
         "diagram"
       ]
@@ -1802,7 +1788,6 @@
       "task": "Scale the triangle uniformly by a factor of 1 5 to increase its size",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1820,7 +1805,6 @@
       "task": "Set custom page margins of twenty points on all sides before drawing shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1828,7 +1812,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -1911,9 +1894,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1956,7 +1940,6 @@
       "task": "Set the diagram page background to a light gray color before adding shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1974,7 +1957,6 @@
       "task": "Set the page background color to light gray and draw shapes on top",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1996,11 +1978,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "StyleSheet",
+        "StyleSheets"
       ]
     },
     {
@@ -2128,6 +2110,7 @@
       "task": "Snap the rectangle to the nearest grid line using a five pixel grid spacing",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2150,10 +2133,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -2163,7 +2146,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -2182,6 +2164,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
+        "System.Globalization",
         "System.IO",
         "System.Text.RegularExpressions"
       ],

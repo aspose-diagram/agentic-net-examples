@@ -8,69 +8,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputReportFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output summary report file path
+        string outputReportPath = "outputReport.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // StringBuilder to accumulate plain text from all pages.
-        StringBuilder reportBuilder = new StringBuilder();
-
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram.
+            // StringBuilder to accumulate plain text from all pages
+            StringBuilder reportBuilder = new StringBuilder();
+
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through each shape on the current page.
+                // Iterate through each shape on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve the concatenated plain text of the shape.
-                    string rawText = shape.Text.Value.Text;
+                    // Retrieve the concatenated plain text of the shape
+                    string text = shape.Text.Value.Text;
 
-                    // Skip shapes without text.
-                    if (string.IsNullOrWhiteSpace(rawText))
+                    // Skip empty or whitespace-only text
+                    if (string.IsNullOrWhiteSpace(text))
                         continue;
 
-                    // Strip any HTML tags that might be present.
-                    string plainText = Regex.Replace(rawText, "<.*?>", string.Empty);
+                    // Remove any HTML tags that might be present
+                    string plainText = Regex.Replace(text, "<.*?>", string.Empty);
 
-                    // Append the cleaned text to the report, separating entries by a new line.
+                    // Append the cleaned text to the report
                     reportBuilder.AppendLine(plainText);
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occurred while loading or processing the diagram.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            return;
-        }
 
-        try
-        {
-            // Write the concatenated text to the summary report file.
-            File.WriteAllText(outputPath, reportBuilder.ToString());
-            Console.WriteLine($"Summary report generated successfully at \"{outputPath}\".");
+                // Add a separator between pages for readability
+                reportBuilder.AppendLine("--- End of Page ---");
+            }
+
+            // Write the concatenated text to the summary report file
+            File.WriteAllText(outputReportPath, reportBuilder.ToString());
         }
         catch (Exception ex)
         {
-            // Report any errors that occurred while writing the report file.
-            Console.Error.WriteLine($"Error writing report file: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

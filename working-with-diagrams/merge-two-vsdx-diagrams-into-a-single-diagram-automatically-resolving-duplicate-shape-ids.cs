@@ -6,50 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: first diagram path, second diagram path, output diagram path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: MergeDiagrams <first.vsdx> <second.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        // Output merged diagram path
+        string outputPath = "output.vsdx";
 
-        string firstPath = args[0];
-        string secondPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input files
-        if (!File.Exists(firstPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {firstPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {secondPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the first diagram which will become the target diagram
-            using (Diagram targetDiagram = new Diagram(firstPath))
+            // Load the first diagram
+            using (Diagram diagram1 = new Diagram(inputPath))
             {
-                // Load the second diagram to be merged into the target
-                using (Diagram sourceDiagram = new Diagram(secondPath))
+                // Load the second diagram to be merged
+                using (Diagram diagram2 = new Diagram(secondPath))
                 {
-                    // Combine the source diagram into the target diagram.
-                    // This merges pages, masters, and shapes. Duplicate shape IDs are handled internally.
-                    targetDiagram.Combine(sourceDiagram);
+                    // Combine the second diagram into the first one.
+                    // This merges pages, masters, and resolves duplicate shape IDs automatically.
+                    diagram1.Combine(diagram2);
                 }
 
-                // Save the merged diagram to the specified output path in VSDX format
-                targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagrams merged successfully. Output saved to: {outputPath}");
+                // Save the merged diagram to the output file in VSDX format
+                diagram1.Save(outputPath, SaveFileFormat.Vsdx);
             }
+
+            Console.WriteLine($"Diagrams merged successfully. Output saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

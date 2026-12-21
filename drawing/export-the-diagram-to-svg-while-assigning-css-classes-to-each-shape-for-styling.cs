@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,120 +7,48 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDirectory>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output SVG file
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputDir = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output directory exists
         try
         {
-            if (!Directory.Exists(outputDir))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Assign a CSS‑like class name to each shape by setting its Name property.
+            // The Name will appear as an identifier in the exported SVG and can be used for styling.
+            foreach (Page page in diagram.Pages)
             {
-                Directory.CreateDirectory(outputDir);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
-            return;
-        }
-
-        // Load the Visio diagram
-        Diagram diagram;
-        try
-        {
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
-        }
-
-        // Prepare a CSS file to hold class definitions
-        string cssFilePath = Path.Combine(outputDir, "styles.css");
-        StreamWriter cssWriter;
-        try
-        {
-            cssWriter = new StreamWriter(cssFilePath, false);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create CSS file: {ex.Message}");
-            return;
-        }
-
-        // Iterate through all pages and shapes
-        foreach (Page page in diagram.Pages)
-        {
-            foreach (Shape shape in page.Shapes)
-            {
-                // Generate a CSS class name based on shape ID
-                string cssClass = $"shape-{shape.ID}";
-
-                // Export the shape to an individual SVG file
-                string svgFileName = $"shape_{shape.ID}.svg";
-                string svgFilePath = Path.Combine(outputDir, svgFileName);
-
-                try
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Configure SVG save options (basic settings)
-                    SVGSaveOptions svgOptions = new SVGSaveOptions();
-                    svgOptions.ExportHiddenPage = false;
-                    svgOptions.ExportGuideShapes = false;
-                    svgOptions.SVGFitToViewPort = true;
-
-                    // Export the shape
-                    shape.ToSvg(svgFilePath, svgOptions);
+                    // Example class name: "shape_123" where 123 is the shape ID
+                    shape.Name = $"shape_{shape.ID}";
                 }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to export shape ID {shape.ID} to SVG: {ex.Message}");
-                    continue;
-                }
-
-                // Write a simple CSS rule for the shape
-                // (In a real scenario you could extract fill color, line style, etc.)
-                cssWriter.WriteLine($".{cssClass} {{");
-                cssWriter.WriteLine("    /* Add custom styling here */");
-                cssWriter.WriteLine("}");
-                cssWriter.WriteLine();
             }
-        }
 
-        // Close the CSS writer
-        cssWriter.Close();
+            // Configure SVG export options
+            SVGSaveOptions svgOptions = new SVGSaveOptions();
+            svgOptions.ExportHiddenPage = false;          // Do not export hidden pages
+            svgOptions.ExportGuideShapes = false;        // Do not export guide shapes
+            svgOptions.IsExportComments = false;         // Do not export comments
+            svgOptions.SVGFitToViewPort = true;          // Fit SVG to viewport
 
-        // Export the whole diagram to a single SVG file (optional)
-        string diagramSvgPath = Path.Combine(outputDir, "diagram.svg");
-        try
-        {
-            SVGSaveOptions diagramSvgOptions = new SVGSaveOptions();
-            diagramSvgOptions.ExportHiddenPage = false;
-            diagramSvgOptions.ExportGuideShapes = false;
-            diagramSvgOptions.SVGFitToViewPort = true;
-
-            // Save the entire diagram as SVG
-            diagram.Save(diagramSvgPath, diagramSvgOptions);
+            // Export the entire diagram to a single SVG file
+            diagram.Save(outputPath, svgOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to export entire diagram to SVG: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        Console.WriteLine("Export completed successfully.");
     }
 }

@@ -6,85 +6,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No diagram file path provided.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Retrieve the current rotation angle from the shape's XForm.Angle cell.
+                    // Retrieve the actual rotation angle from the shape's Angle cell
                     double actualAngle = shape.XForm.Angle.Value;
 
-                    // Attempt to find a custom property named "IntendedAngle" that holds the expected rotation.
-                    double intendedAngle = double.NaN;
-                    bool hasIntendedAngle = false;
+                    // Look for a user-defined cell named "IntendedAngle"
+                    bool hasIntended = false;
+                    double intendedAngle = 0.0;
 
-                    for (int i = 0; i < shape.Props.Count; i++)
+                    foreach (User user in shape.Users)
                     {
-                        Prop prop = shape.Props[i];
-                        if (string.Equals(prop.Name, "IntendedAngle", StringComparison.OrdinalIgnoreCase))
+                        if (user.Name.Equals("IntendedAngle", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Parse the intended angle value from the property.
-                            if (double.TryParse(prop.Value.Val, out double parsed))
+                            if (double.TryParse(user.Value.Val, out double parsed))
                             {
                                 intendedAngle = parsed;
-                                hasIntendedAngle = true;
-                            }
-                            else
-                            {
-                                Console.Error.WriteLine($"Warning: Shape ID {shape.ID} has an invalid IntendedAngle value '{prop.Value.Val}'.");
+                                hasIntended = true;
                             }
                             break;
                         }
                     }
 
-                    // If there is no intended angle defined, skip verification for this shape.
-                    if (!hasIntendedAngle)
-                        continue;
-
-                    // Compare the actual angle with the intended angle using a small tolerance.
-                    const double tolerance = 0.001;
-                    if (Math.Abs(actualAngle - intendedAngle) > tolerance)
+                    // If an intended angle is defined, verify it matches the actual angle
+                    if (hasIntended)
                     {
-                        Console.WriteLine($"Mismatch detected on Page {page.ID}, Shape ID {shape.ID}: " +
-                                          $"Actual Angle = {actualAngle}, Intended Angle = {intendedAngle}");
-                    }
-                    else
-                    {
-                        // Optional: report successful verification.
-                        Console.WriteLine($"Shape ID {shape.ID} on Page {page.ID} matches intended rotation ({actualAngle}°).");
+                        const double tolerance = 0.0001;
+                        if (Math.Abs(actualAngle - intendedAngle) > tolerance)
+                        {
+                            Console.WriteLine($"Shape ID {shape.ID} on page {page.ID} angle mismatch. Actual: {actualAngle}, Intended: {intendedAngle}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Shape ID {shape.ID} angle matches intended value {intendedAngle}.");
+                        }
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors and report them.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

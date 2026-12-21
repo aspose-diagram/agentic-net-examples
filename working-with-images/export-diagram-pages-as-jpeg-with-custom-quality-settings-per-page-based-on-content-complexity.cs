@@ -7,62 +7,71 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Input Visio file
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
+        // Folder to store exported JPEG pages
+        string outputFolder = "output";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page by index (required for PageIndex property)
+                // Iterate over each page in the diagram
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
+                    // Retrieve the current page
                     Page page = diagram.Pages[i];
 
-                    // Determine page complexity by counting shapes on the page
+                    // Determine page complexity by counting shapes (excluding deleted shapes)
                     int shapeCount = 0;
                     foreach (Shape shape in page.Shapes)
                     {
-                        shapeCount++;
+                        if (shape.Del == BOOL.False)
+                        {
+                            shapeCount++;
+                        }
                     }
 
                     // Set JPEG quality based on complexity
-                    // Higher complexity -> lower quality to reduce file size
-                    int jpegQuality = shapeCount > 100 ? 80 : 95;
+                    int jpegQuality = shapeCount > 100 ? 70 : 95;
 
-                    // Prepare image save options for JPEG export
+                    // Configure image save options for JPEG
                     ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Jpeg);
-                    saveOptions.JpegQuality = jpegQuality;   // Custom quality (0-100)
-                    saveOptions.PageIndex = i;               // Export this specific page (zero‑based)
-                    saveOptions.PageCount = 1;               // Export only one page
+                    saveOptions.JpegQuality = jpegQuality;
+                    saveOptions.PageIndex = i;          // Export only this page
+                    saveOptions.PageCount = 1;
+                    saveOptions.ExportHiddenPage = false; // Do not export hidden pages (bool, not BOOL)
 
-                    // Build output file name using the page ID
-                    string outputFileName = $"Page_{page.ID}.jpg";
+                    // Build output file path
+                    string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.jpg");
 
-                    // Save the page as JPEG using the configured options
-                    diagram.Save(outputFileName, saveOptions);
-
-                    Console.WriteLine($"Saved page {page.ID} with {shapeCount} shapes to {outputFileName} (Quality={jpegQuality})");
+                    try
+                    {
+                        // Save the current page as JPEG
+                        diagram.Save(outputPath, saveOptions);
+                        Console.WriteLine($"Exported page {i + 1} to {outputPath} with JPEG quality {jpegQuality}.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error exporting page {i + 1}: {ex.Message}");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to process diagram: {ex.Message}");
         }
     }
 }

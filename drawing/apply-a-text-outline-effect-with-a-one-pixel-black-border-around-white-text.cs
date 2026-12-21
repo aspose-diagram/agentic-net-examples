@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,76 +19,67 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page
-                if (diagram.Pages.Count == 0)
+                // Ensure there is at least one page to work with
+                Page page;
+                if (diagram.Pages.Count > 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    page = diagram.Pages[0];
+                }
+                else
+                {
+                    // Create a new empty page and add it to the diagram
+                    Page newPage = new Page();
+                    diagram.Pages.Add(newPage);
+                    page = newPage;
                 }
 
-                // Use the first page
-                Page page = diagram.Pages[0];
-
-                // Text to display
+                // Text parameters
                 string text = "Sample Text";
+                double pinX = 2.0;   // X position (in inches)
+                double pinY = 2.0;   // Y position (in inches)
+                double width = 4.0;  // Width of the text box (in inches)
+                double height = 1.0; // Height of the text box (in inches)
 
-                // Position and size for the main (white) text shape
-                double pinX = 2.0;   // X coordinate (in inches)
-                double pinY = 2.0;   // Y coordinate (in inches)
-                double width = 2.0;  // Width (in inches)
-                double height = 0.5; // Height (in inches)
+                // Font sizes (points converted to inches)
+                double fontSizePoints = 12.0;          // Desired visible font size
+                double outlineIncreasePoints = 1.0;   // Extra size for outline effect
+                double fontSizeInches = fontSizePoints / 72.0;
+                double outlineSizeInches = (fontSizePoints + outlineIncreasePoints) / 72.0;
 
-                // -----------------------------------------------------------------
-                // Create a black outline shape slightly larger than the white text.
-                // This simulates a 1‑pixel border effect.
-                // -----------------------------------------------------------------
-                double outlineOffset = 0.05; // small offset to simulate outline thickness
-                double outlinePinX = pinX - outlineOffset;
-                double outlinePinY = pinY - outlineOffset;
-                double outlineWidth = width + outlineOffset * 2;
-                double outlineHeight = height + outlineOffset * 2;
+                // ------------------------------------------------------------
+                // Add black outline text (slightly larger font)
+                // ------------------------------------------------------------
+                Shape outlineShape = page.AddText(pinX, pinY, width, height, text);
+                // Create a character run for the outline
+                Aspose.Diagram.Char outlineChar = new Aspose.Diagram.Char();
+                outlineChar.IX = 0;                         // Index of the character run
+                outlineChar.Color.Value = "#000000";        // Black color for outline
+                outlineChar.Size.Value = outlineSizeInches; // Larger size to act as border
+                // Add the character run to the shape
+                outlineShape.Chars.Add(outlineChar);
 
-                // Add the outline shape (added first so it appears behind the white text)
-                Shape outlineShape = page.AddText(outlinePinX, outlinePinY, outlineWidth, outlineHeight, text);
+                // ------------------------------------------------------------
+                // Add white main text on top (normal font size)
+                // ------------------------------------------------------------
+                Shape mainShape = page.AddText(pinX, pinY, width, height, text);
+                // Create a character run for the main text
+                Aspose.Diagram.Char mainChar = new Aspose.Diagram.Char();
+                mainChar.IX = 0;                     // Index of the character run
+                mainChar.Color.Value = "#FFFFFF";    // White color for main text
+                mainChar.Size.Value = fontSizeInches; // Normal font size
+                // Add the character run to the shape
+                mainShape.Chars.Add(mainChar);
 
-                // Clear any default character runs and add a new one with black color
-                outlineShape.Chars.Clear();
-                outlineShape.Chars.Add(new Aspose.Diagram.Char());
-                outlineShape.Chars[0].IX = 0;
-                outlineShape.Chars[0].Color.Value = "#000000"; // Black color
-
-                // Ensure the text content is the desired string
-                outlineShape.Text.Value.Clear();
-                outlineShape.Text.Value.Add(new Txt(text));
-
-                // -----------------------------------------------------------------
-                // Create the white text shape that sits on top of the outline.
-                // -----------------------------------------------------------------
-                Shape whiteShape = page.AddText(pinX, pinY, width, height, text);
-
-                // Clear any default character runs and add a new one with white color
-                whiteShape.Chars.Clear();
-                whiteShape.Chars.Add(new Aspose.Diagram.Char());
-                whiteShape.Chars[0].IX = 0;
-                whiteShape.Chars[0].Color.Value = "#FFFFFF"; // White color
-
-                // Ensure the text content is the desired string
-                whiteShape.Text.Value.Clear();
-                whiteShape.Text.Value.Add(new Txt(text));
-
-                // -----------------------------------------------------------------
-                // Save the modified diagram to the specified output path.
-                // -----------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

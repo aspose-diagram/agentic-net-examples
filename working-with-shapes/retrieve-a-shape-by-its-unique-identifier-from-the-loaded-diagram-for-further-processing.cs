@@ -6,57 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: expect diagram path and shape ID.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdText = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the shape identifier.
-        if (!long.TryParse(shapeIdText, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdText}'. Must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the first page (index 0). Adjust if needed for multi‑page diagrams.
+            // Unique identifier of the shape to retrieve (example value)
+            long shapeId = 1;
+
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
-            // Retrieve the shape by its unique identifier.
+            // Retrieve the shape by its unique ID
             Shape shape = page.Shapes.GetShape(shapeId);
 
+            // Check whether the shape was found
             if (shape == null)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} was not found on page 0.");
-                return;
+                Console.WriteLine($"Shape with ID {shapeId} was not found on page 0.");
+            }
+            else
+            {
+                // Output some basic information about the retrieved shape
+                Console.WriteLine($"Shape ID: {shape.ID}");
+                Console.WriteLine($"Shape NameU: {shape.NameU}");
+                if (shape.Master != null)
+                {
+                    Console.WriteLine($"Master Name: {shape.Master.Name}");
+                }
+                else
+                {
+                    Console.WriteLine("Shape does not have an associated master.");
+                }
+
+                // Additional processing of the shape can be placed here
+                // For demonstration, we simply output that processing is complete
+                Console.WriteLine("Shape retrieval and processing completed.");
             }
 
-            // Output basic shape information.
-            Console.WriteLine($"Shape ID   : {shape.ID}");
-            Console.WriteLine($"Shape Name : {shape.NameU}");
-            Console.WriteLine($"Master Name: {(shape.Master != null ? shape.Master.Name : "None")}");
-            Console.WriteLine($"Deleted    : {(shape.Del == BOOL.True ? "Yes" : "No")}");
+            // Save the diagram (unchanged) to an output file
+            string outputPath = "output.vsdx";
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram exceptions and report them.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during processing to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

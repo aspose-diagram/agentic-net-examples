@@ -7,54 +7,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
-            return;
-        }
+        // Input Visio file (must exist in the working directory)
+        string inputPath = "input.vsdx";
+        // Output PDF preview file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (Diagram implements IDisposable).
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Enable the display of page breaks in the first window (if any).
-                if (diagram.Windows.Count > 0)
+                // Enable page break visibility in all windows
+                for (int i = 0; i < diagram.Windows.Count; i++)
                 {
-                    Window window = diagram.Windows[0];
-                    window.ShowPageBreaks = BOOL.True; // Show page breaks on the UI.
-                }
-                else
-                {
-                    Console.Error.WriteLine("The diagram contains no windows.");
+                    diagram.Windows[i].ShowPageBreaks = BOOL.True;
                 }
 
-                // Configure PDF save options for preview generation.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;               // Explicitly set format tracker.
-                pdfOptions.TextCompression = PdfTextCompression.Flate;   // Apply flate compression to reduce size.
+                // Explicitly set the format tracker
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // Apply flate text compression to reduce file size
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-                // Save the diagram as a PDF preview.
-                diagram.Save(outputPath, pdfOptions);
+                // Save the diagram as a PDF preview
+                diagram.Save(outputPdfPath, pdfOptions);
             }
 
-            Console.WriteLine($"PDF preview generated successfully at: {outputPath}");
+            Console.WriteLine($"PDF preview generated successfully: {outputPdfPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -4,111 +4,79 @@ using Aspose.Diagram;
 
 class Program
 {
-    /// <summary>
-    /// Entry point of the console application.
-    /// Expects a Visio file path as the first command‑line argument.
-    /// </summary>
-    /// <param name="args">Command‑line arguments.</param>
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string filePath = args[0];
-
-        // Guard against missing file.
-        if (!File.Exists(filePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure at least one window exists; add a default one if necessary.
+            // Ensure there is at least one window; add a default window if none exist
             if (diagram.Windows.Count == 0)
             {
-                Console.WriteLine("No windows found in the diagram. Adding a default window.");
-                Window defaultWindow = new Window
-                {
-                    // WindowType specifies the kind of window (Drawing, Stencil, etc.).
-                    WindowType = WindowTypeValue.Drawing,
-                    // WindowState defines the initial state (Maximized, Minimized, Normal).
-                    WindowState = WindowStateValue.Maximized,
-                    // WindowWidth and WindowHeight set the size of the window in internal units.
-                    WindowWidth = 800,
-                    WindowHeight = 600
-                };
+                Window defaultWindow = new Window();
+                // Set the window type to a drawing window
+                defaultWindow.WindowType = WindowTypeValue.Drawing;
+                // Set the initial state to restored (normal)
+                defaultWindow.WindowState = WindowStateValue.Restored;
+                // Set default dimensions
+                defaultWindow.WindowWidth = 800;
+                defaultWindow.WindowHeight = 600;
                 diagram.Windows.Add(defaultWindow);
             }
 
-            // Process each window in the diagram.
-            for (int i = 0; i < diagram.Windows.Count; i++)
-            {
-                Window window = diagram.Windows[i];
+            // Retrieve the first window for demonstration
+            Window window = diagram.Windows[0];
 
-                // ID: Unique identifier of the window within the diagram.
-                Console.WriteLine($"Window ID: {window.ID}");
+            // Show grid lines in the window
+            window.ShowGrid = BOOL.True;
 
-                // WindowType: Indicates the type of the window (e.g., Drawing, Stencil, Sheet, Icon).
-                Console.WriteLine($"Window Type: {window.WindowType}");
+            // Show guide lines in the window
+            window.ShowGuides = BOOL.True;
 
-                // WindowWidth: Width of the window measured in internal units.
-                Console.WriteLine($"Window Width: {window.WindowWidth}");
+            // Show rulers in the window
+            window.ShowRulers = BOOL.True;
 
-                // WindowHeight: Height of the window measured in internal units.
-                Console.WriteLine($"Window Height: {window.WindowHeight}");
+            // Show page break indicators in the window
+            window.ShowPageBreaks = BOOL.True;
 
-                // WindowState: Current visual state of the window (Normal, Minimized, Maximized).
-                Console.WriteLine($"Window State: {window.WindowState}");
+            // Enable the dynamic grid feature for automatic alignment
+            window.DynamicGridEnabled = BOOL.True;
 
-                // ShowGrid: Controls whether the grid is visible in the window.
-                Console.WriteLine($"Show Grid: {window.ShowGrid}");
+            // Show connection points on shapes within the window
+            window.ShowConnectionPoints = BOOL.True;
 
-                // ShowGuides: Controls the visibility of alignment guides.
-                Console.WriteLine($"Show Guides: {window.ShowGuides}");
+            // Define the type of the window (e.g., Drawing, Stencil, Sheet, Icon)
+            window.WindowType = WindowTypeValue.Drawing;
 
-                // ShowRulers: Controls whether rulers are displayed.
-                Console.WriteLine($"Show Rulers: {window.ShowRulers}");
+            // Set the visual state of the window to maximized
+            window.WindowState = WindowStateValue.Maximized;
 
-                // ShowPageBreaks: Determines if page break indicators are shown.
-                Console.WriteLine($"Show Page Breaks: {window.ShowPageBreaks}");
+            // Set the width of the window (internal units)
+            window.WindowWidth = 1200;
 
-                // ShowConnectionPoints: Determines whether connection points are displayed.
-                Console.WriteLine($"Show Connection Points: {window.ShowConnectionPoints}");
+            // Set the height of the window (internal units)
+            window.WindowHeight = 800;
 
-                // DynamicGridEnabled: Enables or disables the dynamic grid feature for easier shape placement.
-                Console.WriteLine($"Dynamic Grid Enabled: {window.DynamicGridEnabled}");
-
-                // Example modifications: enable grid, guides, rulers, connection points, and dynamic grid.
-                // Use BOOL.True / BOOL.False as required by the Aspose API.
-                window.ShowGrid = BOOL.True;                     // Show the grid.
-                window.ShowGuides = BOOL.True;                   // Show alignment guides.
-                window.ShowRulers = BOOL.True;                   // Show rulers.
-                window.ShowPageBreaks = BOOL.False;              // Hide page break markers.
-                window.ShowConnectionPoints = BOOL.True;         // Show connection points.
-                window.DynamicGridEnabled = BOOL.True;           // Enable dynamic grid.
-            }
-
-            // Save the modified diagram next to the original file with a "_modified" suffix.
-            string outputPath = Path.Combine(
-                Path.GetDirectoryName(filePath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(filePath) + "_modified.vsdx");
-
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine("Diagram saved with updated window settings.");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

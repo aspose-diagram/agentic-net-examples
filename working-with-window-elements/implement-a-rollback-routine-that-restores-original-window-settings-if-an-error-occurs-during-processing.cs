@@ -1,43 +1,43 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Helper class to store a snapshot of a Window's settings
-    private class WindowSnapshot
+    // Helper class to store original window settings for rollback
+    private class WindowBackup
     {
-        public int ID { get; set; }
-        public WindowTypeValue WindowType { get; set; }
-        public long WindowHeight { get; set; }
-        public long WindowWidth { get; set; }
-        public WindowStateValue WindowState { get; set; }
-        public BOOL ShowGrid { get; set; }
-        public BOOL ShowGuides { get; set; }
-        public BOOL ShowRulers { get; set; }
-        public BOOL ShowPageBreaks { get; set; }
-        public BOOL DynamicGridEnabled { get; set; }
-        public BOOL ShowConnectionPoints { get; set; }
+        public int ID;
+        public WindowTypeValue WindowType;
+        public long WindowHeight;
+        public long WindowWidth;
+        public WindowStateValue WindowState;
+        public BOOL ShowGrid;
+        public BOOL ShowGuides;
+        public BOOL ShowRulers;
+        public BOOL ShowPageBreaks;
+        public BOOL DynamicGridEnabled;
+        public BOOL ShowConnectionPoints;
     }
 
     static void Main(string[] args)
     {
-        // Input and output file paths (use defaults if not provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         Diagram diagram = null;
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file
             diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
@@ -46,25 +46,22 @@ class Program
             return;
         }
 
-        // Ensure there is at least one window; if none, add a default one
+        // Ensure there is at least one window to work with
         if (diagram.Windows.Count == 0)
         {
-            var defaultWindow = new Window
-            {
-                WindowType = WindowTypeValue.Drawing,
-                WindowState = WindowStateValue.Maximized,
-                WindowWidth = 1100,
-                WindowHeight = 700
-            };
+            var defaultWindow = new Window();
+            defaultWindow.WindowType = WindowTypeValue.Drawing;
+            defaultWindow.WindowState = WindowStateValue.Restored;
+            defaultWindow.WindowWidth = 800;
+            defaultWindow.WindowHeight = 600;
             diagram.Windows.Add(defaultWindow);
         }
 
-        // Capture original settings for all windows
-        var originalSnapshots = new WindowSnapshot[diagram.Windows.Count];
-        for (int i = 0; i < diagram.Windows.Count; i++)
+        // Backup original window settings
+        var backups = new List<WindowBackup>();
+        foreach (Window win in diagram.Windows)
         {
-            var win = diagram.Windows[i];
-            originalSnapshots[i] = new WindowSnapshot
+            var backup = new WindowBackup
             {
                 ID = win.ID,
                 WindowType = win.WindowType,
@@ -78,71 +75,61 @@ class Program
                 DynamicGridEnabled = win.DynamicGridEnabled,
                 ShowConnectionPoints = win.ShowConnectionPoints
             };
+            backups.Add(backup);
         }
 
         try
         {
-            // ----- Begin processing that modifies window settings -----
-            // Example modifications: hide grid and guides, enable dynamic grid, etc.
+            // Modify window settings as part of processing
             foreach (Window win in diagram.Windows)
             {
                 win.ShowGrid = BOOL.False;
                 win.ShowGuides = BOOL.False;
                 win.ShowRulers = BOOL.False;
                 win.ShowPageBreaks = BOOL.False;
-                win.DynamicGridEnabled = BOOL.True;
-                win.ShowConnectionPoints = BOOL.True;
-
-                // Optionally change size and state
-                win.WindowWidth = 1200;
-                win.WindowHeight = 800;
-                win.WindowState = WindowStateValue.Maximized;
+                win.DynamicGridEnabled = BOOL.False;
+                win.ShowConnectionPoints = BOOL.False;
             }
 
-            // Save the modified diagram
+            // Example processing step: save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
+            // Log the error
             Console.Error.WriteLine($"Error during processing: {ex.Message}");
-            Console.Error.WriteLine("Attempting to rollback to original window settings...");
 
-            // Restore original settings
+            // Rollback: restore original window settings
+            for (int i = 0; i < diagram.Windows.Count && i < backups.Count; i++)
+            {
+                Window win = diagram.Windows[i];
+                WindowBackup backup = backups[i];
+                win.ID = backup.ID;
+                win.WindowType = backup.WindowType;
+                win.WindowHeight = backup.WindowHeight;
+                win.WindowWidth = backup.WindowWidth;
+                win.WindowState = backup.WindowState;
+                win.ShowGrid = backup.ShowGrid;
+                win.ShowGuides = backup.ShowGuides;
+                win.ShowRulers = backup.ShowRulers;
+                win.ShowPageBreaks = backup.ShowPageBreaks;
+                win.DynamicGridEnabled = backup.DynamicGridEnabled;
+                win.ShowConnectionPoints = backup.ShowConnectionPoints;
+            }
+
+            // Attempt to save the rolled-back diagram
             try
             {
-                for (int i = 0; i < diagram.Windows.Count; i++)
-                {
-                    var win = diagram.Windows[i];
-                    var snap = originalSnapshots[i];
-
-                    win.ID = snap.ID;
-                    win.WindowType = snap.WindowType;
-                    win.WindowHeight = snap.WindowHeight;
-                    win.WindowWidth = snap.WindowWidth;
-                    win.WindowState = snap.WindowState;
-                    win.ShowGrid = snap.ShowGrid;
-                    win.ShowGuides = snap.ShowGuides;
-                    win.ShowRulers = snap.ShowRulers;
-                    win.ShowPageBreaks = snap.ShowPageBreaks;
-                    win.DynamicGridEnabled = snap.DynamicGridEnabled;
-                    win.ShowConnectionPoints = snap.ShowConnectionPoints;
-                }
-
-                // Save the rolled‑back diagram to a separate file to avoid overwriting the failed output
-                string rollbackPath = Path.Combine(Path.GetDirectoryName(outputPath) ?? "", 
-                    Path.GetFileNameWithoutExtension(outputPath) + "_rollback.vsdx");
-                diagram.Save(rollbackPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Rollback completed. Original diagram saved to: {rollbackPath}");
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-            catch (Exception rollbackEx)
+            catch (Exception saveEx)
             {
-                Console.Error.WriteLine($"Rollback failed: {rollbackEx.Message}");
+                Console.Error.WriteLine($"Failed to save after rollback: {saveEx.Message}");
             }
         }
         finally
         {
-            // Dispose diagram if it implements IDisposable (Aspose.Diagram.Diagram does)
+            // Dispose diagram if needed
             diagram?.Dispose();
         }
     }

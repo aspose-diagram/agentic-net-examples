@@ -1,25 +1,19 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as the first argument.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,25 +22,27 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over all windows and toggle the ShowGrid property
+            // Iterate through all open windows and toggle the ShowGrid property
             foreach (Window window in diagram.Windows)
             {
-                // Toggle: if currently True set to False, otherwise set to True
-                window.ShowGrid = (window.ShowGrid == BOOL.True) ? BOOL.False : BOOL.True;
+                // Toggle ShowGrid between TRUE and FALSE
+                if (window.ShowGrid == BOOL.True)
+                {
+                    window.ShowGrid = BOOL.False;
+                }
+                else
+                {
+                    window.ShowGrid = BOOL.True;
+                }
             }
 
-            // Determine output path (same directory, fixed name)
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "output.vsdx");
-
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"ShowGrid toggled for all windows. Saved modified diagram to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

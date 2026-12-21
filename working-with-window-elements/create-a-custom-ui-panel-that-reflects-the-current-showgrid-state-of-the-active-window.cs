@@ -6,83 +6,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the diagram file path (argument or user input)
-        string diagramPath;
-        if (args.Length > 0)
-        {
-            diagramPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the path to the Visio diagram file: ");
-            diagramPath = Console.ReadLine()?.Trim() ?? string.Empty;
-        }
+        // Define input diagram path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the specified file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one window; if not, create a default one
+            // Ensure there is at least one window; add a default one if none exist
             if (diagram.Windows.Count == 0)
             {
                 Window defaultWindow = new Window();
                 defaultWindow.WindowType = WindowTypeValue.Drawing;
-                defaultWindow.WindowState = WindowStateValue.Maximized;
-                defaultWindow.WindowWidth = 1100;
-                defaultWindow.WindowHeight = 700;
+                defaultWindow.WindowState = WindowStateValue.Restored;
+                defaultWindow.WindowWidth = 800;
+                defaultWindow.WindowHeight = 600;
                 diagram.Windows.Add(defaultWindow);
             }
 
-            // Use the first window as the active window
+            // Retrieve the first (active) window
             Window activeWindow = diagram.Windows[0];
 
-            // Interactive console UI panel
-            while (true)
+            // Read the ShowGrid property
+            BOOL showGridState = activeWindow.ShowGrid;
+
+            // Display the current ShowGrid state in the console (simulating a UI panel)
+            Console.WriteLine("=== Custom UI Panel ===");
+            Console.WriteLine($"ShowGrid is currently set to: {(showGridState == BOOL.True ? "Enabled" : "Disabled")}");
+
+            // Optional: allow user to toggle the ShowGrid state via console input
+            Console.Write("Toggle ShowGrid? (y/n): ");
+            string? response = Console.ReadLine();
+            if (!string.IsNullOrWhiteSpace(response) && response.Trim().ToLower() == "y")
             {
-                // Reflect current ShowGrid state
-                string gridState = activeWindow.ShowGrid == BOOL.True ? "Enabled" : "Disabled";
-                Console.WriteLine("\n--- ShowGrid UI Panel ---");
-                Console.WriteLine($"Current ShowGrid state: {gridState}");
-                Console.WriteLine("Options:");
-                Console.WriteLine("  T - Toggle ShowGrid");
-                Console.WriteLine("  Q - Quit");
-                Console.Write("Select an option: ");
-                string input = Console.ReadLine()?.Trim().ToUpperInvariant();
+                // Toggle the state
+                activeWindow.ShowGrid = (showGridState == BOOL.True) ? BOOL.False : BOOL.True;
 
-                if (input == "Q")
-                {
-                    break;
-                }
-                else if (input == "T")
-                {
-                    // Toggle the ShowGrid property
-                    activeWindow.ShowGrid = activeWindow.ShowGrid == BOOL.True ? BOOL.False : BOOL.True;
-                    Console.WriteLine($"ShowGrid has been {(activeWindow.ShowGrid == BOOL.True ? "Enabled" : "Disabled")}.");
-
-                    // Save the updated diagram to a new file
-                    string outputPath = Path.Combine(
-                        Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                        Path.GetFileNameWithoutExtension(diagramPath) + "_updated.vsdx");
-
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved to: {outputPath}");
-                }
-                else
-                {
-                    Console.WriteLine("Invalid option. Please enter 'T' to toggle or 'Q' to quit.");
-                }
+                // Save the diagram to reflect the change
+                string outputPath = "output.vsdx";
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"ShowGrid state toggled and diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

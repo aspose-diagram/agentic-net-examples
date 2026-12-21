@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,34 +20,45 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one window to modify.
+                // Ensure there is at least one window; add one if none exist.
                 if (diagram.Windows.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no windows to modify.");
-                    return;
+                    // Create a new window with default size and state.
+                    Window newWindow = new Window();
+                    newWindow.WindowState = WindowStateValue.Restored; // Default restored state.
+                    newWindow.WindowWidth = 800;
+                    newWindow.WindowHeight = 600;
+
+                    // Add the new window to the diagram.
+                    diagram.Windows.Add(newWindow);
                 }
 
-                // Update visibility properties for each window.
-                foreach (Window window in diagram.Windows)
+                // Update visibility properties for all windows in the diagram.
+                foreach (Window win in diagram.Windows)
                 {
-                    // Show grid, guides, rulers and page breaks.
-                    window.ShowGrid = BOOL.True;
-                    window.ShowGuides = BOOL.True;
-                    window.ShowRulers = BOOL.True;
-                    window.ShowPageBreaks = BOOL.True;
+                    // Show grid lines.
+                    win.ShowGrid = BOOL.True;
+
+                    // Show guides.
+                    win.ShowGuides = BOOL.True;
+
+                    // Show rulers.
+                    win.ShowRulers = BOOL.True;
+
+                    // Show page breaks.
+                    win.ShowPageBreaks = BOOL.True;
                 }
 
-                // Save the modified diagram to the specified output file.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,104 +1,94 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
+        // Input Visio files to compare
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Verify that both input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: VisualDiff <VisioFile1> <VisioFile2>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string filePath1 = args[0];
-        string filePath2 = args[1];
-
-        // Guard against missing files
-        if (!File.Exists(filePath1))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath1}");
-            return;
-        }
-        if (!File.Exists(filePath2))
-        {
-            Console.Error.WriteLine($"File not found: {filePath2}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load both Visio diagrams
-            Diagram diagram1 = new Diagram(filePath1);
-            Diagram diagram2 = new Diagram(filePath2);
+            // Load the two diagrams
+            Diagram diagram1 = new Diagram(inputPath);
+            Diagram diagram2 = new Diagram(secondPath);
 
             // Retrieve window collections
             var windows1 = diagram1.Windows;
             var windows2 = diagram2.Windows;
 
-            int count1 = windows1.Count;
-            int count2 = windows2.Count;
-
-            // Report if window counts differ
-            if (count1 != count2)
+            // Compare the number of windows
+            if (windows1.Count != windows2.Count)
             {
-                Console.WriteLine($"Window count differs: Diagram1 has {count1}, Diagram2 has {count2}");
+                Console.WriteLine($"Window count differs: File1={windows1.Count}, File2={windows2.Count}");
             }
 
-            int minCount = Math.Min(count1, count2);
+            // Determine the number of windows to compare (minimum of both counts)
+            int compareCount = Math.Min(windows1.Count, windows2.Count);
 
-            // Compare each corresponding window
-            for (int i = 0; i < minCount; i++)
+            // Iterate through each window by index and compare visibility settings
+            for (int i = 0; i < compareCount; i++)
             {
                 Window w1 = windows1[i];
                 Window w2 = windows2[i];
 
-                bool hasDifference = false;
-
-                // Helper local function to compare a BOOL property
-                void CompareProperty(string name, BOOL val1, BOOL val2)
+                // Compare ShowGrid
+                if (w1.ShowGrid != w2.ShowGrid)
                 {
-                    if (val1 != val2)
-                    {
-                        hasDifference = true;
-                        Console.WriteLine($"  - {name}: Diagram1 = {val1}, Diagram2 = {val2}");
-                    }
+                    Console.WriteLine($"Window {i}: ShowGrid differs (File1={w1.ShowGrid}, File2={w2.ShowGrid})");
                 }
 
-                Console.WriteLine($"Comparing Window {i}:");
-
-                // Compare visibility related properties
-                CompareProperty("ShowGrid", w1.ShowGrid, w2.ShowGrid);
-                CompareProperty("ShowGuides", w1.ShowGuides, w2.ShowGuides);
-                CompareProperty("ShowRulers", w1.ShowRulers, w2.ShowRulers);
-                CompareProperty("ShowPageBreaks", w1.ShowPageBreaks, w2.ShowPageBreaks);
-                CompareProperty("DynamicGridEnabled", w1.DynamicGridEnabled, w2.DynamicGridEnabled);
-                CompareProperty("ShowConnectionPoints", w1.ShowConnectionPoints, w2.ShowConnectionPoints);
-
-                if (!hasDifference)
+                // Compare ShowGuides
+                if (w1.ShowGuides != w2.ShowGuides)
                 {
-                    Console.WriteLine("  No differences found.");
+                    Console.WriteLine($"Window {i}: ShowGuides differs (File1={w1.ShowGuides}, File2={w2.ShowGuides})");
+                }
+
+                // Compare ShowRulers
+                if (w1.ShowRulers != w2.ShowRulers)
+                {
+                    Console.WriteLine($"Window {i}: ShowRulers differs (File1={w1.ShowRulers}, File2={w2.ShowRulers})");
+                }
+
+                // Compare ShowPageBreaks
+                if (w1.ShowPageBreaks != w2.ShowPageBreaks)
+                {
+                    Console.WriteLine($"Window {i}: ShowPageBreaks differs (File1={w1.ShowPageBreaks}, File2={w2.ShowPageBreaks})");
+                }
+
+                // Compare DynamicGridEnabled
+                if (w1.DynamicGridEnabled != w2.DynamicGridEnabled)
+                {
+                    Console.WriteLine($"Window {i}: DynamicGridEnabled differs (File1={w1.DynamicGridEnabled}, File2={w2.DynamicGridEnabled})");
+                }
+
+                // Compare ShowConnectionPoints
+                if (w1.ShowConnectionPoints != w2.ShowConnectionPoints)
+                {
+                    Console.WriteLine($"Window {i}: ShowConnectionPoints differs (File1={w1.ShowConnectionPoints}, File2={w2.ShowConnectionPoints})");
                 }
             }
 
-            // If one diagram has extra windows, list them
-            if (count1 > minCount)
+            // If no differences were reported, indicate that the configurations match
+            if (compareCount > 0 && windows1.Count == windows2.Count)
             {
-                Console.WriteLine($"Diagram1 has additional windows starting at index {minCount}:");
-                for (int i = minCount; i < count1; i++)
-                {
-                    Console.WriteLine($"  - Window {i} (ID={windows1[i].ID})");
-                }
-            }
-            if (count2 > minCount)
-            {
-                Console.WriteLine($"Diagram2 has additional windows starting at index {minCount}:");
-                for (int i = minCount; i < count2; i++)
-                {
-                    Console.WriteLine($"  - Window {i} (ID={windows2[i].ID})");
-                }
+                Console.WriteLine("Window visibility configurations are identical for compared windows.");
             }
         }
         catch (Exception ex)

@@ -6,64 +6,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length == 0)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for processed Visio files
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <folderPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: ensure the folder exists.
-        if (!Directory.Exists(folderPath))
+        // Get all Visio files (VSDX) in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in visioFiles)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Get all Visio files in the folder (common extensions).
-        string[] visioFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in visioFiles)
-        {
-            // Process only supported Visio extensions.
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".vsdx" && ext != ".vsd" && ext != ".vsx" && ext != ".vtx" &&
-                ext != ".vssx" && ext != ".vstx" && ext != ".vsdm" && ext != ".vssm" &&
-                ext != ".vstm" && ext != ".vdw" && ext != ".vss" && ext != ".vst" &&
-                ext != ".mmd" && ext != ".html")
-            {
-                continue;
-            }
-
-            // Guard: ensure the file exists (should always be true here).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the diagram inside a using block as required.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the Visio diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Iterate through all windows and disable guide visibility.
-                    foreach (Window window in diagram.Windows)
+                    // Ensure there is at least one window to modify
+                    if (diagram.Windows.Count > 0)
                     {
-                        window.ShowGuides = BOOL.False;
+                        // Set ShowGuides to false for the first window
+                        diagram.Windows[0].ShowGuides = BOOL.False;
                     }
 
-                    // Save the diagram back to the same file in VSDX format.
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
-                }
+                    // Build output file path preserving the original file name
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
-                Console.WriteLine($"Processed successfully: {filePath}");
+                    // Save the modified diagram back to VSDX format
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Log any errors that occur during processing of the current file
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

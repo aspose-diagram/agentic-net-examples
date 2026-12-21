@@ -6,81 +6,71 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the Visio file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a Visio file as an argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists before proceeding.
-        if (!File.Exists(filePath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file.
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Verify that at least one window exists; window settings are global.
+            // Ensure the diagram contains at least one window
             if (diagram.Windows.Count == 0)
             {
-                Console.Error.WriteLine("The diagram does not contain any Window objects.");
+                Console.Error.WriteLine("The diagram does not contain any window elements.");
                 return;
             }
 
-            // Retrieve the first (and typically only) window.
-            Window window = diagram.Windows[0];
+            // Capture the visibility settings from the first window (global settings)
+            Window referenceWindow = diagram.Windows[0];
+            BOOL refShowGrid = referenceWindow.ShowGrid;
+            BOOL refShowGuides = referenceWindow.ShowGuides;
+            BOOL refShowRulers = referenceWindow.ShowRulers;
+            BOOL refShowPageBreaks = referenceWindow.ShowPageBreaks;
+            BOOL refShowConnectionPoints = referenceWindow.ShowConnectionPoints;
+            BOOL refDynamicGridEnabled = referenceWindow.DynamicGridEnabled;
 
-            // Capture the visibility settings from the window.
-            BOOL showGrid = window.ShowGrid;
-            BOOL showGuides = window.ShowGuides;
-            BOOL showRulers = window.ShowRulers;
-            BOOL showPageBreaks = window.ShowPageBreaks;
-            BOOL dynamicGridEnabled = window.DynamicGridEnabled;
-            BOOL showConnectionPoints = window.ShowConnectionPoints;
-
-            Console.WriteLine("Captured global window visibility settings:");
-            Console.WriteLine($"  ShowGrid: {showGrid}");
-            Console.WriteLine($"  ShowGuides: {showGuides}");
-            Console.WriteLine($"  ShowRulers: {showRulers}");
-            Console.WriteLine($"  ShowPageBreaks: {showPageBreaks}");
-            Console.WriteLine($"  DynamicGridEnabled: {dynamicGridEnabled}");
-            Console.WriteLine($"  ShowConnectionPoints: {showConnectionPoints}");
-            Console.WriteLine();
-
-            // Iterate through all pages to confirm that the window settings are identical.
-            for (int i = 0; i < diagram.Pages.Count; i++)
+            // Verify that all other windows (if any) share the same settings
+            for (int w = 1; w < diagram.Windows.Count; w++)
             {
-                // Access each page explicitly as a Page type (avoid var in foreach).
-                Page page = diagram.Pages[i];
-
-                // Since window settings are global, they should match the captured values.
-                // We perform a manual check and report any discrepancy.
-                if (window.ShowGrid != showGrid ||
-                    window.ShowGuides != showGuides ||
-                    window.ShowRulers != showRulers ||
-                    window.ShowPageBreaks != showPageBreaks ||
-                    window.DynamicGridEnabled != dynamicGridEnabled ||
-                    window.ShowConnectionPoints != showConnectionPoints)
+                Window win = diagram.Windows[w];
+                if (win.ShowGrid != refShowGrid ||
+                    win.ShowGuides != refShowGuides ||
+                    win.ShowRulers != refShowRulers ||
+                    win.ShowPageBreaks != refShowPageBreaks ||
+                    win.ShowConnectionPoints != refShowConnectionPoints ||
+                    win.DynamicGridEnabled != refDynamicGridEnabled)
                 {
-                    throw new Exception($"Window visibility settings differ on page index {i}.");
+                    throw new Exception($"Window at index {w} has different visibility settings.");
                 }
-
-                Console.WriteLine($"Page {i + 1}/{diagram.Pages.Count}: window settings verified as identical.");
             }
 
-            Console.WriteLine("\nValidation successful: all pages share identical global window visibility settings.");
+            // Since window settings are global, they apply to all pages.
+            // Iterate through pages to confirm the diagram has multiple pages.
+            if (diagram.Pages.Count < 2)
+            {
+                Console.WriteLine("The diagram contains less than two pages; global window settings are inherently consistent.");
+                return;
+            }
+
+            // Output confirmation for each page
+            for (int i = 0; i < diagram.Pages.Count; i++)
+            {
+                Console.WriteLine($"Page {i + 1} inherits global window visibility settings.");
+            }
+
+            Console.WriteLine("Validation successful: window visibility settings are consistent across all pages.");
         }
         catch (Exception ex)
         {
-            // Output any errors encountered during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

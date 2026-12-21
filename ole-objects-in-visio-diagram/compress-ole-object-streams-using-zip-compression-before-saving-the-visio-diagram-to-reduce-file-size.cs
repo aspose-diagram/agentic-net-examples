@@ -10,23 +10,18 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "output_compressed.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate over all pages
@@ -35,10 +30,10 @@ class Program
                     // Iterate over all shapes on the page
                     foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Check if the shape contains an OLE object (ForeignData)
+                        // Check if the shape contains OLE (foreign) data
                         if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Compress the OLE binary data using GZip
+                            // Compress the OLE object data using ZIP (GZip) compression
                             byte[] originalData = shape.ForeignData.ObjectData;
                             byte[] compressedData = CompressData(originalData);
 
@@ -48,29 +43,24 @@ class Program
                     }
                 }
 
-                // Save the modified diagram with the default VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    /// <summary>
-    /// Compresses a byte array using GZip compression.
-    /// </summary>
-    /// <param name="data">The original uncompressed data.</param>
-    /// <returns>The compressed byte array.</returns>
+    // Helper method to compress a byte array using GZip (ZIP) compression
     private static byte[] CompressData(byte[] data)
     {
+        if (data == null || data.Length == 0)
+            return data;
+
         using (MemoryStream output = new MemoryStream())
         {
-            // GZipStream with leaveOpen = true to ensure the MemoryStream remains open after disposing the GZipStream
             using (GZipStream gzip = new GZipStream(output, CompressionMode.Compress, true))
             {
                 gzip.Write(data, 0, data.Length);

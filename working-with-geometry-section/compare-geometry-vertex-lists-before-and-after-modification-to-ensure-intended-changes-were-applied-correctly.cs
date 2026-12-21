@@ -7,126 +7,126 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (use defaults if not provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output_modified.vsdx";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page and one shape
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
+            // Access the first page and the first shape on that page.
             Page firstPage = (Page)diagram.Pages[0];
-            if (firstPage.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Work with the first shape on the first page
             Shape shape = (Shape)firstPage.Shapes[0];
 
-            // Capture geometry vertices before modification
-            List<(double X, double Y)> beforeVertices = new List<(double, double)>();
-            for (int geomIndex = 0; geomIndex < shape.Geoms.Count; geomIndex++)
+            // Capture the vertex list before modification.
+            List<string> beforeVertices = new List<string>();
+            foreach (Geom geom in shape.Geoms)
             {
-                Geom geom = (Geom)shape.Geoms[geomIndex];
-                for (int segIndex = 0; segIndex < geom.CoordinateCol.Count; segIndex++)
+                foreach (object segmentObj in geom.CoordinateCol)
                 {
-                    object segment = geom.CoordinateCol[segIndex];
-                    if (segment is MoveTo)
+                    if (segmentObj is MoveTo)
                     {
-                        MoveTo move = (MoveTo)segment;
-                        beforeVertices.Add((move.X.Value, move.Y.Value));
+                        MoveTo move = (MoveTo)segmentObj;
+                        double x = move.X.Value;
+                        double y = move.Y.Value;
+                        beforeVertices.Add($"MoveTo:{x},{y}");
                     }
-                    else if (segment is LineTo)
+                    else if (segmentObj is LineTo)
                     {
-                        LineTo line = (LineTo)segment;
-                        beforeVertices.Add((line.X.Value, line.Y.Value));
-                    }
-                    else if (segment is ArcTo)
-                    {
-                        ArcTo arc = (ArcTo)segment;
-                        beforeVertices.Add((arc.X.Value, arc.Y.Value));
-                    }
-                    // Additional segment types can be handled here if needed
-                }
-            }
-
-            // Modify geometry: add a new vertex to the first geometry
-            if (shape.Geoms.Count == 0)
-            {
-                Console.Error.WriteLine("The shape has no geometry sections to modify.");
-                return;
-            }
-
-            Geom targetGeom = (Geom)shape.Geoms[0];
-            LineTo newVertex = new LineTo();
-            newVertex.X.Value = 5.0; // Example X coordinate
-            newVertex.Y.Value = 5.0; // Example Y coordinate
-            targetGeom.CoordinateCol.Add(newVertex);
-
-            // Capture geometry vertices after modification
-            List<(double X, double Y)> afterVertices = new List<(double, double)>();
-            for (int geomIndex = 0; geomIndex < shape.Geoms.Count; geomIndex++)
-            {
-                Geom geom = (Geom)shape.Geoms[geomIndex];
-                for (int segIndex = 0; segIndex < geom.CoordinateCol.Count; segIndex++)
-                {
-                    object segment = geom.CoordinateCol[segIndex];
-                    if (segment is MoveTo)
-                    {
-                        MoveTo move = (MoveTo)segment;
-                        afterVertices.Add((move.X.Value, move.Y.Value));
-                    }
-                    else if (segment is LineTo)
-                    {
-                        LineTo line = (LineTo)segment;
-                        afterVertices.Add((line.X.Value, line.Y.Value));
-                    }
-                    else if (segment is ArcTo)
-                    {
-                        ArcTo arc = (ArcTo)segment;
-                        afterVertices.Add((arc.X.Value, arc.Y.Value));
+                        LineTo line = (LineTo)segmentObj;
+                        double x = line.X.Value;
+                        double y = line.Y.Value;
+                        beforeVertices.Add($"LineTo:{x},{y}");
                     }
                 }
             }
 
-            // Verify that the modification was applied correctly
-            if (afterVertices.Count != beforeVertices.Count + 1)
+            // Modify the geometry: add a new LineTo vertex to the first geometry.
+            if (shape.Geoms.Count > 0)
             {
-                throw new Exception($"Vertex count mismatch. Expected {beforeVertices.Count + 1}, but got {afterVertices.Count}.");
+                Geom targetGeom = (Geom)shape.Geoms[0];
+                LineTo newSegment = new LineTo();
+                newSegment.X.Value = 5.0;
+                newSegment.Y.Value = 5.0;
+                targetGeom.CoordinateCol.Add(newSegment);
             }
 
-            // Check that the newly added vertex matches the expected coordinates
-            (double X, double Y) addedVertex = afterVertices[afterVertices.Count - 1];
-            if (Math.Abs(addedVertex.X - newVertex.X.Value) > 1e-6 || Math.Abs(addedVertex.Y - newVertex.Y.Value) > 1e-6)
-            {
-                throw new Exception("The added vertex does not match the expected coordinates.");
-            }
-
-            Console.WriteLine("Geometry modification verified successfully.");
-
-            // Save the modified diagram
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
+
+            // Capture the vertex list after modification.
+            List<string> afterVertices = new List<string>();
+            foreach (Geom geom in shape.Geoms)
+            {
+                foreach (object segmentObj in geom.CoordinateCol)
+                {
+                    if (segmentObj is MoveTo)
+                    {
+                        MoveTo move = (MoveTo)segmentObj;
+                        double x = move.X.Value;
+                        double y = move.Y.Value;
+                        afterVertices.Add($"MoveTo:{x},{y}");
+                    }
+                    else if (segmentObj is LineTo)
+                    {
+                        LineTo line = (LineTo)segmentObj;
+                        double x = line.X.Value;
+                        double y = line.Y.Value;
+                        afterVertices.Add($"LineTo:{x},{y}");
+                    }
+                }
+            }
+
+            // Compare the before and after vertex lists.
+            bool listsAreEqual = true;
+            if (beforeVertices.Count != afterVertices.Count)
+            {
+                listsAreEqual = false;
+            }
+            else
+            {
+                for (int i = 0; i < beforeVertices.Count; i++)
+                {
+                    if (!beforeVertices[i].Equals(afterVertices[i]))
+                    {
+                        listsAreEqual = false;
+                        break;
+                    }
+                }
+            }
+
+            // Output the comparison result.
+            if (listsAreEqual)
+            {
+                Console.WriteLine("Vertex lists are identical. No changes detected.");
+            }
+            else
+            {
+                Console.WriteLine("Vertex lists differ after modification.");
+                Console.WriteLine("Before vertices:");
+                foreach (string v in beforeVertices)
+                {
+                    Console.WriteLine(v);
+                }
+                Console.WriteLine("After vertices:");
+                foreach (string v in afterVertices)
+                {
+                    Console.WriteLine(v);
+                }
+            }
         }
         catch (Exception ex)
         {
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

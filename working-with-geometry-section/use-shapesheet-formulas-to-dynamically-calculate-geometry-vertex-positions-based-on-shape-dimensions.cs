@@ -7,96 +7,84 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
-        string outputPath = "DynamicGeometry.vsdx";
+        // Define the output file path.
+        string outputPath = "output.vsdx";
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
+        try
         {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Use a using block for the Diagram as required by the API
-        using (Diagram diagram = new Diagram())
-        {
-            try
+            // Create a new empty diagram.
+            using (Diagram diagram = new Diagram())
             {
-                // Access the first (default) page of the diagram
-                Page page = diagram.Pages[0];
+                // Get the active page where the shape will be added.
+                Page page = diagram.ActivePage;
 
-                // Add a rectangle shape to the page (master name "Rectangle")
-                // The fourth parameter isCalculate must be a bool
+                // Add a rectangle shape to the page. The master name "Rectangle" is a built‑in Visio master.
+                // The isCalculate flag is set to false because we will define geometry manually.
                 long shapeId = page.AddShape(2.0, 2.0, "Rectangle", false);
 
-                // Retrieve the shape by its ID
+                // Retrieve the newly added shape by its ID.
                 Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Set explicit size for the shape (in inches)
-                shape.XForm.Width.Value = 3.0;   // Width = 3 inches
-                shape.XForm.Height.Value = 2.0;  // Height = 2 inches
-
-                // -----------------------------------------------------------------
-                // Build custom geometry that uses ShapeSheet formulas referencing
-                // the shape's Width and Height cells. The geometry will form a right
-                // triangle whose vertices are calculated dynamically.
-                // -----------------------------------------------------------------
-
-                // Remove any existing geometries
-                shape.Geoms.Clear();
-
-                // Create a new geometry object
-                Geom geom = new Geom();
-
-                // MoveTo (0,0) – start at the lower‑left corner of the shape
-                MoveTo moveTo = new MoveTo
+                // Ensure the shape has at least one geometry section.
+                if (shape.Geoms.Count == 0)
                 {
-                    X = { Value = 0.0 },
-                    Y = { Value = 0.0 }
-                };
-                geom.CoordinateCol.Add(moveTo);
+                    // If no geometry exists, add a default geometry section.
+                    shape.Geoms.Add(new Geom());
+                }
 
-                // LineTo (Width,0) – draw a line to the lower‑right corner
-                LineTo lineToWidth = new LineTo
-                {
-                    // Use a ShapeSheet formula to reference the Width cell
-                    X = { Ufe = { F = "Width" } },
-                    Y = { Value = 0.0 }
-                };
-                geom.CoordinateCol.Add(lineToWidth);
+                // Access the first geometry section (cast required by the API).
+                Geom geometry = (Geom)shape.Geoms[0];
 
-                // LineTo (0,Height) – draw a line to the upper‑left corner
-                LineTo lineToHeight = new LineTo
-                {
-                    X = { Value = 0.0 },
-                    // Use a ShapeSheet formula to reference the Height cell
-                    Y = { Ufe = { F = "Height" } }
-                };
-                geom.CoordinateCol.Add(lineToHeight);
+                // Clear any existing geometry rows.
+                geometry.CoordinateCol.Clear();
 
-                // Close the shape by returning to the origin
-                LineTo lineToClose = new LineTo
-                {
-                    X = { Value = 0.0 },
-                    Y = { Value = 0.0 }
-                };
-                geom.CoordinateCol.Add(lineToClose);
+                // ------------------------------------------------------------
+                // Define geometry vertices using ShapeSheet formulas that depend
+                // on the shape's Width and Height cells. The formulas are set as
+                // strings; Visio will evaluate them at runtime.
+                // ------------------------------------------------------------
 
-                // Add the custom geometry to the shape
-                shape.Geoms.Add(geom);
+                // MoveTo (starting point) at (0,0) relative to the shape.
+                MoveTo moveTo = new MoveTo();
+                moveTo.X.Value = 0.0;
+                moveTo.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(moveTo);
 
-                // Refresh the shape so that the new geometry is applied
+                // LineTo top‑right corner: (Width,0)
+                LineTo lineTopRight = new LineTo();
+                lineTopRight.X.Ufe.F = "Width";   // Formula referencing the shape's Width.
+                lineTopRight.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(lineTopRight);
+
+                // LineTo bottom‑right corner: (Width,Height)
+                LineTo lineBottomRight = new LineTo();
+                lineBottomRight.X.Ufe.F = "Width";   // Formula referencing the shape's Width.
+                lineBottomRight.Y.Ufe.F = "Height"; // Formula referencing the shape's Height.
+                geometry.CoordinateCol.Add(lineBottomRight);
+
+                // LineTo bottom‑left corner: (0,Height)
+                LineTo lineBottomLeft = new LineTo();
+                lineBottomLeft.X.Value = 0.0;
+                lineBottomLeft.Y.Ufe.F = "Height"; // Formula referencing the shape's Height.
+                geometry.CoordinateCol.Add(lineBottomLeft);
+
+                // Close the shape back to the origin.
+                LineTo lineClose = new LineTo();
+                lineClose.X.Value = 0.0;
+                lineClose.Y.Value = 0.0;
+                geometry.CoordinateCol.Add(lineClose);
+
+                // Refresh the shape so that the new geometry is applied.
                 shape.RefreshData();
 
-                // Save the diagram in VSDX format using the correct overload
+                // Save the diagram to the specified output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
-            catch (Exception ex)
-            {
-                // Write any errors to the error stream
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

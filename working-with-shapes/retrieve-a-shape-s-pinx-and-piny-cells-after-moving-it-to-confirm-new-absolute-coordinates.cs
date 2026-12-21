@@ -8,71 +8,67 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify the diagram contains at least one page
+                // Ensure there is at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
+                    Console.Error.WriteLine("Diagram contains no pages.");
                     return;
                 }
 
                 // Work with the first page
                 Page page = diagram.Pages[0];
 
-                // Verify the page contains at least one shape
-                if (page.Shapes.Count == 0)
+                // Find the first shape on the page
+                Shape? targetShape = null;
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.Error.WriteLine("The first page contains no shapes.");
+                    targetShape = shape;
+                    break;
+                }
+
+                if (targetShape == null)
+                {
+                    Console.Error.WriteLine("No shapes found on the first page.");
                     return;
                 }
 
-                // Retrieve the first shape on the page
-                Shape shape = page.Shapes[0];
+                // New absolute coordinates to move the shape to
+                double newPinX = 5.0;
+                double newPinY = 7.0;
 
-                // ----- Retrieve original absolute coordinates -----
-                double originalPinX = shape.XForm.PinX.Value;
-                double originalPinY = shape.XForm.PinY.Value;
-                Console.WriteLine($"Original PinX: {originalPinX}, PinY: {originalPinY}");
+                // Move the shape by setting its PinX and PinY values
+                targetShape.XForm.PinX.Value = newPinX;
+                targetShape.XForm.PinY.Value = newPinY;
 
-                // ----- Move the shape to a new location -----
-                // Example offsets; adjust as needed
-                double offsetX = 2.0;
-                double offsetY = 1.5;
-                shape.XForm.PinX.Value = originalPinX + offsetX;
-                shape.XForm.PinY.Value = originalPinY + offsetY;
+                // Retrieve the updated PinX and PinY values
+                double actualPinX = targetShape.XForm.PinX.Value;
+                double actualPinY = targetShape.XForm.PinY.Value;
 
-                // ----- Retrieve new absolute coordinates -----
-                double newPinX = shape.XForm.PinX.Value;
-                double newPinY = shape.XForm.PinY.Value;
-                Console.WriteLine($"Moved PinX: {newPinX}, PinY: {newPinY}");
+                // Output the coordinates to confirm the move
+                Console.WriteLine($"Shape ID {targetShape.ID} moved to PinX = {actualPinX}, PinY = {actualPinY}");
 
-                // ----- Save the modified diagram -----
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

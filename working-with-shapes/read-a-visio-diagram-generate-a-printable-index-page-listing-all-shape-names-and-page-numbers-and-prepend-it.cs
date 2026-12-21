@@ -1,27 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [outputVisioPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length > 1
-            ? args[1]
-            : Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? "",
-                Path.GetFileNameWithoutExtension(inputPath) + "_with_index.vsdx");
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -30,54 +19,54 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Build the index content: each line contains page number and shape name
-                var indexBuilder = new System.Text.StringBuilder();
-                int pageNumber = 1;
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Use the universal name of the shape; fallback to "(Unnamed)" if null
-                        string shapeName = shape.NameU ?? "(Unnamed)";
-                        indexBuilder.AppendLine($"Page {pageNumber}: {shapeName}");
-                    }
-                    pageNumber++;
-                }
-
-                // Create a new page for the index
+                // Create a new blank page for the index
                 Page indexPage = new Page();
-                diagram.Pages.Add(indexPage);
-                // Move the new page to the first position (prepend)
-                indexPage.MoveTo(0);
                 indexPage.Name = "Index";
 
-                // Add a rectangle shape to hold the index text.
-                // Use the built‑in "Rectangle" master; position at (1,1) inches.
-                double pinX = 1.0;
-                double pinY = 1.0;
-                double rectWidth = 8.0; // inches
-                double rectHeight = Math.Max(1.0, indexBuilder.ToString().Split('\n').Length * 0.2);
-                long rectId = indexPage.AddShape(pinX, pinY, rectWidth, rectHeight, "Rectangle", false);
-                Shape rectShape = indexPage.Shapes.GetShape((int)rectId);
+                // Add the index page to the diagram
+                diagram.Pages.Add(indexPage);
 
-                // Clear any existing text and set the multiline index content
-                rectShape.Text.Value.Clear();
-                rectShape.Text.Value.Add(new Txt(indexBuilder.ToString()));
+                // Move the index page to the beginning (position 0)
+                indexPage.MoveTo(0);
 
-                // Ensure the rectangle size matches the desired dimensions
-                rectShape.XForm.Width.Value = rectWidth;
-                rectShape.XForm.Height.Value = rectHeight;
+                // Starting coordinates for the first entry on the index page
+                double startX = 1.0;          // inches from left
+                double startY = 1.0;          // inches from top
+                double entryWidth = 5.0;      // width of the text box
+                double lineHeight = 0.4;      // height of each entry
+                double lineSpacing = 0.1;     // space between entries
 
-                // Save the modified diagram with the index page prepended
+                // Iterate through all pages to build the index
+                for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
+                {
+                    // Skip the index page itself (now at position 0)
+                    if (pageIdx == 0) continue;
+
+                    Page page = diagram.Pages[pageIdx];
+                    int pageNumber = pageIdx + 1; // Visio page numbers are 1‑based
+
+                    // Iterate through shapes on the current page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Ignore deleted shapes
+                        if (shape.Del == BOOL.True) continue;
+
+                        // Build the index entry text
+                        string entryText = $"{shape.NameU} - Page {pageNumber}";
+
+                        // Add a text shape for this entry on the index page
+                        indexPage.AddText(startX, startY, entryWidth, lineHeight, entryText);
+
+                        // Move to the next line position
+                        startY += lineHeight + lineSpacing;
+                    }
+                }
+
+                // Save the modified diagram with the prepended index page
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with index page: {outputPath}");
             }
         }
         catch (Exception ex)

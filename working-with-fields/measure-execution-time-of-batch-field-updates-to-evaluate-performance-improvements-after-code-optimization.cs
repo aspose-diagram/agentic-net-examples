@@ -7,20 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -29,53 +23,50 @@ class Program
             // Load the Visio diagram.
             Diagram diagram = new Diagram(inputPath);
 
-            // Start timing the batch field update operation.
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            // Start measuring the batch field update execution time.
+            Stopwatch stopwatch = new Stopwatch();
+            stopwatch.Start();
 
-            // Iterate through all pages and shapes.
+            // Iterate through all pages.
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through all shapes on the page.
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip logically deleted shapes.
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Process only shapes that contain text fields.
-                    if (shape.Fields == null || shape.Fields.Count == 0)
-                        continue;
-
-                    // Update each field in the shape.
-                    foreach (Field field in shape.Fields)
+                    // Proceed only if the shape contains at least one field.
+                    if (shape.Fields != null && shape.Fields.Count > 0)
                     {
-                        // Example update: set the field value to "Updated".
-                        field.Value.Val = "Updated";
-
-                        // Ensure the unit is undefined (required for proper saving).
-                        field.Value.Ufev.Unit = MeasureConst.Undefined;
-                        field.Value.Ufev.F = ""; // Clear any formula.
-
-                        // Optionally clear formatting.
-                        field.Format.Val = "";
-                        field.Format.Ufev.F = "";
-                        field.Format.Ufev.Unit = MeasureConst.Undefined;
+                        // Update each field in the shape.
+                        for (int i = 0; i < shape.Fields.Count; i++)
+                        {
+                            Field field = shape.Fields[i];
+                            // Set a new value for the field.
+                            field.Value.Val = "Updated";
+                            // Reset unit and formula to undefined/empty.
+                            field.Value.Ufev.Unit = MeasureConst.Undefined;
+                            field.Value.Ufev.F = "";
+                        }
                     }
                 }
             }
 
-            // Stop timing after all updates are done.
+            // Stop the timer after all updates are done.
             stopwatch.Stop();
 
             // Output the elapsed time.
-            Console.WriteLine($"Batch field update completed in {stopwatch.Elapsed.TotalMilliseconds} ms.");
+            Console.WriteLine($"Batch field update elapsed time: {stopwatch.Elapsed}");
 
-            // Save the modified diagram to the output path.
+            // Save the modified diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,78 +7,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output PDF file path
-        string outputPath = "grid_diagram.pdf";
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPath = "output.pdf";
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Load diagram inside a using block
         try
         {
-            // Create a new empty diagram
-            using (Diagram diagram = new Diagram())
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (do not use ActivePage)
-                Page page = diagram.Pages[0];
+                // Grid layout parameters
+                int columns = 5;                 // Number of columns in the grid
+                double spacingX = 2.0;           // Horizontal spacing between shapes
+                double spacingY = 1.5;           // Vertical spacing between shapes
 
-                // Grid configuration
-                int rows = 3;
-                int columns = 4;
-                double shapeWidth = 2.0;   // inches
-                double shapeHeight = 1.0;  // inches
-                double horizontalSpacing = 3.0; // inches between shape centers
-                double verticalSpacing = 2.5;   // inches between shape centers
-                double startX = shapeWidth; // initial X position (center of first shape)
-                double startY = shapeHeight; // initial Y position (center of first shape)
+                int shapeCounter = 0;
 
-                // Add rectangle shapes in a grid layout
-                for (int row = 0; row < rows; row++)
+                // Iterate over each page and each shape to set new positions
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    for (int col = 0; col < columns; col++)
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Calculate the center position for the current shape
-                        double pinX = startX + col * horizontalSpacing;
-                        double pinY = startY + row * verticalSpacing;
+                        int col = shapeCounter % columns;
+                        int row = shapeCounter / columns;
 
-                        // Add a rectangle shape using the built‑in master name "Rectangle"
-                        // The fourth parameter (isCalculate) is a plain bool; we set it to false
-                        long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
+                        // Set the shape's PinX and PinY to position it in the grid
+                        shape.XForm.PinX.Value = (col + 1) * spacingX;
+                        shape.XForm.PinY.Value = (row + 1) * spacingY;
 
-                        // Retrieve the shape object to modify its properties
-                        Shape shape = page.Shapes.GetShape(shapeId);
-                        if (shape != null)
-                        {
-                            // Set explicit width and height for the shape
-                            shape.XForm.Width.Value = shapeWidth;
-                            shape.XForm.Height.Value = shapeHeight;
-
-                            // Clear any existing text and add a label indicating grid position
-                            shape.Text.Value.Clear();
-                            shape.Text.Value.Add(new Txt($"R{row + 1}C{col + 1}"));
-                        }
+                        shapeCounter++;
                     }
                 }
 
-                // Prepare PDF save options
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Set a default font to avoid missing‑font warnings
-                pdfOptions.DefaultFont = "Arial";
+                pdfOptions.ExportHiddenPage = false; // Do not export hidden pages
 
-                // Save the diagram as PDF
+                // Save the arranged diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputXpsPath>");
-            return;
-        }
+        // Input Visio file and output XPS file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.xps";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,23 +20,23 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure XPS save options to exclude hidden pages.
+                // Configure XPS save options to exclude hidden pages
                 XPSSaveOptions options = new XPSSaveOptions();
-                // ExportHiddenPage is a plain bool; false means hidden pages are omitted.
                 options.ExportHiddenPage = false;
 
-                // Save the diagram to XPS format using the configured options.
+                // Save the diagram as XPS using the configured options
                 diagram.Save(outputPath, options);
-                Console.WriteLine($"Diagram successfully saved to XPS: {outputPath}");
             }
+
+            Console.WriteLine($"Diagram successfully exported to XPS: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error during XPS export: {ex.Message}");
         }
     }
 }

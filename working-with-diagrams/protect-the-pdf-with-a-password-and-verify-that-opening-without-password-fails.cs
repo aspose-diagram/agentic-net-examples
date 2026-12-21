@@ -7,45 +7,32 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [outputPdfPath]");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args.Length > 1 ? args[1] : "protected.pdf";
+        // Define file paths and password.
+        string inputPath = "input.vsdx";
+        string outputPdfPath = "output.pdf";
+        string password = "password";
 
         // Guard: ensure the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define passwords for PDF protection.
-        string userPassword = "user123";
-        string ownerPassword = "owner123";
-
-        // -----------------------------------------------------------------
-        // Create the diagram and save it as a password‑protected PDF.
-        // -----------------------------------------------------------------
+        // Load the Visio diagram and save it as a password‑protected PDF.
         try
         {
-            // Load the Visio diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Configure PDF save options with encryption details.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.EncryptionDetails = new PdfEncryptionDetails(
-                    userPassword,
-                    ownerPassword,
+                    password,
+                    "owner",
                     PdfEncryptionAlgorithm.RC4_128);
 
-                // Save the diagram to PDF using the configured options.
-                diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved with password protection to: {outputPath}");
+                // Save the diagram to PDF using the specified options.
+                diagram.Save(outputPdfPath, pdfOptions);
             }
         }
         catch (Exception ex)
@@ -54,21 +41,30 @@ class Program
             return;
         }
 
-        // -----------------------------------------------------------------
         // Verify that opening the PDF without a password fails.
-        // -----------------------------------------------------------------
         try
         {
-            // Attempt to open the protected PDF without providing a password.
-            // This should throw an exception.
-            var pdfDoc = new Aspose.Pdf.Document(outputPath);
-            // If no exception occurs, the verification has failed.
-            Console.Error.WriteLine("Verification failed: PDF opened without a password.");
+            // Attempt to load the PDF without providing a password.
+            var pdfDoc = new Aspose.Pdf.Document(outputPdfPath);
+            // If no exception is thrown, protection did not work.
+            Console.Error.WriteLine("Error: PDF opened without password; protection failed.");
         }
         catch (Exception)
         {
-            // Expected path: opening without a password throws an exception.
-            Console.WriteLine("Verification passed: PDF cannot be opened without a password.");
+            // Expected failure indicates that the PDF is protected.
+            Console.WriteLine("PDF protection verified: cannot open without password.");
+        }
+
+        // Verify that opening the PDF with the correct password succeeds.
+        try
+        {
+            // Load the PDF using the password.
+            var pdfDoc = new Aspose.Pdf.Document(outputPdfPath, password);
+            Console.WriteLine("PDF opened with password successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to open PDF with password: {ex.Message}");
         }
     }
 }

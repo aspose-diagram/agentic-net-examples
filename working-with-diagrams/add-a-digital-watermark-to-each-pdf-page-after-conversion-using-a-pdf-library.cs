@@ -7,35 +7,30 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Intermediate PDF after conversion
+        string outputPdfPath = "output.pdf";
+        // Final PDF with watermark
+        string watermarkedPdfPath = "output_watermarked.pdf";
 
-        string visioPath = args[0];
-        string pdfPath = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(visioPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input Visio file not found: {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load Visio diagram and convert to PDF
+            using (Aspose.Diagram.Diagram diagram = new Aspose.Diagram.Diagram(inputPath))
             {
-                // Configure PDF save options.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.ExportHiddenPage = false;               // Do not export hidden pages.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;        // Explicitly set the format tracker.
-
-                // Save the diagram as PDF.
-                diagram.Save(pdfPath, pdfOptions);
+                // Configure PDF save options
+                Aspose.Diagram.Saving.PdfSaveOptions pdfOptions = new Aspose.Diagram.Saving.PdfSaveOptions();
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // Save the diagram as PDF
+                diagram.Save(outputPdfPath, pdfOptions);
             }
         }
         catch (Exception ex)
@@ -46,29 +41,39 @@ class Program
 
         try
         {
-            // Open the generated PDF using Aspose.Pdf (fully qualified types, no using directive).
-            Aspose.Pdf.Document pdfDocument = new Aspose.Pdf.Document(pdfPath);
+            // Load the generated PDF
+            Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPdfPath);
 
-            // Iterate over each page to add a watermark.
-            for (int i = 1; i <= pdfDocument.Pages.Count; i++)
+            // Iterate through each page and add a watermark
+            for (int i = 1; i <= pdfDoc.Pages.Count; i++)
             {
-                Aspose.Pdf.Page page = pdfDocument.Pages[i];
+                Aspose.Pdf.Page page = pdfDoc.Pages[i];
 
-                // Create a TextFragment as the watermark.
+                // Create a text fragment for the watermark
                 Aspose.Pdf.Text.TextFragment watermark = new Aspose.Pdf.Text.TextFragment("CONFIDENTIAL");
-                watermark.TextState.FontSize = 72;                     // Large font size.
-                watermark.TextState.Rotation = (float)45;             // Rotate 45 degrees.
-                // Position the watermark at the center of the page.
+
+                // Set font properties
+                watermark.TextState.FontSize = 72;
+                watermark.TextState.Font = Aspose.Pdf.Text.FontRepository.FindFont("Arial");
+                watermark.TextState.FontStyle = Aspose.Pdf.Text.FontStyles.Bold;
+
+                // Set color (light gray) using normalized RGB values
+                watermark.TextState.ForegroundColor = Aspose.Pdf.Color.FromRgb(0.78, 0.78, 0.78);
+
+                // Rotate the watermark
+                watermark.TextState.Rotation = (float)45;
+
+                // Position the watermark at the center of the page
                 double centerX = page.PageInfo.Width / 2;
                 double centerY = page.PageInfo.Height / 2;
                 watermark.Position = new Aspose.Pdf.Text.Position(centerX, centerY);
 
-                // Add the watermark to the page's paragraphs collection.
+                // Add the watermark to the page
                 page.Paragraphs.Add(watermark);
             }
 
-            // Save the watermarked PDF, overwriting the previous file.
-            pdfDocument.Save(pdfPath);
+            // Save the watermarked PDF
+            pdfDoc.Save(watermarkedPdfPath);
         }
         catch (Exception ex)
         {
@@ -76,6 +81,6 @@ class Program
             return;
         }
 
-        Console.WriteLine($"PDF successfully created with watermark: {pdfPath}");
+        Console.WriteLine("Watermarked PDF created successfully.");
     }
 }

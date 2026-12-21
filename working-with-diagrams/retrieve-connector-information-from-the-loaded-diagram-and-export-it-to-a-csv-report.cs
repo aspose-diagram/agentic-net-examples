@@ -6,91 +6,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputCsvFile>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Output CSV report file
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare the CSV writer.
-                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                // Prepare to write CSV report
+                using (StreamWriter writer = new StreamWriter(outputPath))
                 {
-                    // Write CSV header.
+                    // Write CSV header
                     writer.WriteLine("PageName,FromShapeID,FromShapeName,ToShapeID,ToShapeName");
 
-                    // Iterate through each page in the diagram.
+                    // Iterate through each page in the diagram
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through each connector (Connect) on the current page.
+                        // Iterate through each connector (Connect) on the page
                         foreach (Connect connect in page.Connects)
                         {
-                            // Retrieve source and target shape IDs.
-                            long fromId = connect.FromSheet;
-                            long toId = connect.ToSheet;
+                            // Retrieve source shape information
+                            Shape fromShape = page.Shapes.GetShape(connect.FromSheet);
+                            string fromName = fromShape != null ? fromShape.Name ?? string.Empty : string.Empty;
 
-                            // Attempt to get shape names; fallback to empty string if not found.
-                            string fromName = string.Empty;
-                            string toName = string.Empty;
+                            // Retrieve target shape information
+                            Shape toShape = page.Shapes.GetShape(connect.ToSheet);
+                            string toName = toShape != null ? toShape.Name ?? string.Empty : string.Empty;
 
-                            try
-                            {
-                                Shape fromShape = page.Shapes.GetShape(fromId);
-                                if (fromShape != null)
-                                    fromName = fromShape.Name ?? string.Empty;
-                            }
-                            catch { /* Ignore errors retrieving source shape */ }
-
-                            try
-                            {
-                                Shape toShape = page.Shapes.GetShape(toId);
-                                if (toShape != null)
-                                    toName = toShape.Name ?? string.Empty;
-                            }
-                            catch { /* Ignore errors retrieving target shape */ }
-
-                            // Write a CSV line for the connector.
-                            writer.WriteLine($"{EscapeCsv(page.Name)},{fromId},{EscapeCsv(fromName)},{toId},{EscapeCsv(toName)}");
+                            // Write a CSV line for this connector
+                            writer.WriteLine($"{EscapeCsv(page.Name)},{connect.FromSheet},{EscapeCsv(fromName)},{connect.ToSheet},{EscapeCsv(toName)}");
                         }
                     }
                 }
 
-                Console.WriteLine($"Connector report successfully written to: {outputPath}");
+                Console.WriteLine($"Connector report generated: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    // Helper method to escape CSV fields that may contain commas or quotes.
+    // Helper method to escape CSV fields containing commas, quotes, or newlines
     private static string EscapeCsv(string field)
     {
         if (field == null)
             return string.Empty;
 
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            string escaped = field.Replace("\"", "\"\"");
-            return $"\"{escaped}\"";
-        }
+        if (field.Contains("\""))
+            field = field.Replace("\"", "\"\"");
+
+        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+            field = $"\"{field}\"";
+
         return field;
     }
 }

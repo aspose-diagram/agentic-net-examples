@@ -6,62 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found -> {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Prepare output path (same folder, suffix "_cleaned").
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_cleaned" + Path.GetExtension(inputPath));
-
-        long originalSize = 0; // will be set after loading diagram
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Record original file size.
-                originalSize = new FileInfo(inputPath).Length;
+                // Record original file size
+                long originalSize = new FileInfo(inputPath).Length;
 
-                // Remove hidden information: shapes and masters (Pages flag not available).
-                int flags = (int)(RemoveHiddenInfoItem.Shapes | RemoveHiddenInfoItem.Masters);
-                diagram.RemoveHiddenInformation(flags);
+                // Determine if hidden information is present
+                bool hasHidden = diagram.HasHiddenInfo();
 
-                // Save the cleaned diagram in VSDX format.
+                // Remove hidden information if it exists
+                if (hasHidden)
+                {
+                    // Combine flags to remove hidden shapes and masters
+                    int flags = (int)(RemoveHiddenInfoItem.Shapes | RemoveHiddenInfoItem.Masters);
+                    diagram.RemoveHiddenInformation(flags);
+                }
+
+                // Save the cleaned diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            }
 
-            // Record cleaned file size.
-            long cleanedSize = new FileInfo(outputPath).Length;
+                // Record new file size
+                long newSize = new FileInfo(outputPath).Length;
 
-            // Compare sizes and report the result.
-            if (cleanedSize < originalSize)
-            {
-                Console.WriteLine($"Success: File size reduced from {originalSize} bytes to {cleanedSize} bytes.");
-            }
-            else
-            {
-                Console.WriteLine($"No reduction: Original size {originalSize} bytes, cleaned size {cleanedSize} bytes.");
+                // Compare sizes and report the result
+                if (newSize < originalSize)
+                {
+                    Console.WriteLine($"Hidden data removed. Size reduced from {originalSize} bytes to {newSize} bytes.");
+                }
+                else if (newSize == originalSize)
+                {
+                    Console.WriteLine($"No size change detected. File size remains {originalSize} bytes.");
+                }
+                else
+                {
+                    Console.WriteLine($"File size increased after processing (original: {originalSize} bytes, new: {newSize} bytes).");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

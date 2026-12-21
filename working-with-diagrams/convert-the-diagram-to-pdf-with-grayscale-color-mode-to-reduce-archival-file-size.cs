@@ -7,53 +7,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output PDF file.
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options
+                // NOTE: Aspose.Diagram does not expose a direct grayscale export option.
+                // The diagram is saved to PDF. Additional post‑processing would be required
+                // to convert the PDF to grayscale if needed.
+
+                // Configure PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Set default font to ensure proper text rendering
-                pdfOptions.DefaultFont = "Arial";
-
-                // Export hidden pages is not needed for archival PDF
-                pdfOptions.ExportHiddenPage = false;
-
-                // Explicitly set the save format (required by Aspose.Diagram)
+                // Explicitly set the target format.
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // NOTE: Aspose.Diagram does not provide a direct grayscale mode for PDF export.
-                // The closest alternative is to export the diagram as PDF using default options.
-                // If grayscale conversion is essential, it would need to be performed in a
-                // post‑processing step using a PDF library that supports color space conversion.
-
-                // Save the diagram as PDF with the configured options
+                // Save the diagram as a PDF file.
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }

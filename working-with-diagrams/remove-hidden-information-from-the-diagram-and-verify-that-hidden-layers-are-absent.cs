@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,57 +20,53 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Combine flags to remove hidden information (shapes, masters, styles, data connections if supported).
-                int removeFlags = (int)(
-                    RemoveHiddenInfoItem.Shapes |
-                    RemoveHiddenInfoItem.Masters |
-                    RemoveHiddenInfoItem.Styles
-                    // Uncomment the following line if the DataConnections flag is available in the referenced version:
-                    // | RemoveHiddenInfoItem.DataConnections
-                );
+                // Check if the diagram contains hidden information before removal
+                bool hasHiddenInfo = diagram.HasHiddenInfo();
+                Console.WriteLine($"Diagram has hidden information before removal: {hasHiddenInfo}");
 
-                // Remove hidden information from the diagram.
+                // Remove all hidden information (including hidden layers if any)
+                int removeFlags = (int)(RemoveHiddenInfoItem.PersonalInfo |
+                                        RemoveHiddenInfoItem.Shapes |
+                                        RemoveHiddenInfoItem.Masters |
+                                        RemoveHiddenInfoItem.Styles |
+                                        RemoveHiddenInfoItem.DataRecordSets);
                 diagram.RemoveHiddenInformation(removeFlags);
 
-                // Verify that no hidden layers remain (layer.Visible == BOOL.False).
+                // Verify that no hidden layers remain (layers with Visible == FALSE)
                 bool hiddenLayerFound = false;
                 foreach (Page page in diagram.Pages)
                 {
-                    // Access layers via the page's PageSheet.
+                    // Access layers via the page's PageSheet
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        // If a layer is not visible, it is considered hidden.
                         if (layer.Visible.Value == BOOL.False)
                         {
                             hiddenLayerFound = true;
-                            // Use the layer index (IX) as an identifier to avoid potential .Name issues.
-                            Console.WriteLine($"Hidden layer detected: Index {layer.IX} on page \"{page.Name}\"");
+                            Console.WriteLine($"Hidden layer still present: {layer.Name?.Value ?? "(unnamed)"}");
                         }
                     }
                 }
 
-                if (hiddenLayerFound)
+                if (!hiddenLayerFound)
                 {
-                    Console.Error.WriteLine("Verification failed: hidden layers are still present after removal.");
-                    return;
+                    Console.WriteLine("Verification passed: No hidden layers are present.");
                 }
                 else
                 {
-                    Console.WriteLine("Verification succeeded: no hidden layers found.");
+                    Console.WriteLine("Verification failed: Some hidden layers remain.");
                 }
 
-                // Save the cleaned diagram to the specified output path.
+                // Save the cleaned diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                Console.WriteLine($"Cleaned diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

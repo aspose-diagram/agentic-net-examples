@@ -7,70 +7,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Define the corporate line color (hex string)
+        string corporateLineColor = "#1F4E79";
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define the corporate line color (hex string).
-                const string corporateLineColor = "#1A73E8";
-
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
-                    for (int i = 0; i < page.Shapes.Count; i++)
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[i];
-
-                        // Skip deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Identify connector shapes (1‑D shapes). OneD is a bool, not BOOL.
+                        // Identify connector shapes (1-D shapes)
                         if (shape.OneD)
                         {
-                            // Apply the corporate line color to the connector.
+                            // Apply the corporate line color to the connector
                             shape.Line.LineColor.Value = corporateLineColor;
                         }
                     }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Optional: set high resolution for raster images inside PDF.
-                pdfOptions.HorizontalResolution = 300;
-                pdfOptions.VerticalResolution = 300;
-                pdfOptions.JpegQuality = 100;
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format tracking
+                pdfOptions.ExportHiddenPage = false; // Do not export hidden pages
 
-                // Save the modified diagram as PDF.
+                // Save the modified diagram as PDF
                 diagram.Save(outputPath, pdfOptions);
             }
 
-            Console.WriteLine($"PDF exported successfully to: {outputPath}");
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

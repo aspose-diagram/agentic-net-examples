@@ -8,66 +8,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         // Create an InterruptMonitor to allow cancellation after a timeout.
-        InterruptMonitor monitor = new InterruptMonitor();
+        InterruptMonitor interruptMonitor = new InterruptMonitor();
 
         // Start a background thread that will trigger the interrupt after 5 seconds.
         Thread interruptThread = new Thread(() =>
         {
-            // Wait for 5,000 milliseconds (5 seconds).
+            // Wait for five seconds.
             Thread.Sleep(5000);
-            // Signal the monitor to interrupt the ongoing operation.
-            monitor.Interrupt();
+            // Signal the interrupt to stop the conversion if it is still running.
+            interruptMonitor.Interrupt();
         });
         interruptThread.IsBackground = true;
         interruptThread.Start();
 
         try
         {
-            // Configure LoadOptions to use the InterruptMonitor during loading.
-            LoadOptions loadOptions = new LoadOptions
-            {
-                InterruptMonitor = monitor
-            };
+            // Configure load options to use the interrupt monitor.
+            LoadOptions loadOptions = new LoadOptions();
+            loadOptions.InterruptMonitor = interruptMonitor;
 
-            // Load the Visio diagram with the specified options.
+            // Load the diagram with the specified load options.
             Diagram diagram = new Diagram(inputPath, loadOptions);
 
-            // Assign the same monitor to the Diagram instance for post‑load operations (e.g., PDF conversion).
-            diagram.InterruptMonitor = monitor;
+            // Prepare PDF save options (default settings are sufficient for this example).
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Prepare PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Example setting: do not export hidden pages.
-                ExportHiddenPage = false
-                // Additional options can be configured here as needed.
-            };
-
-            // Save the diagram as PDF using the configured options.
+            // Perform the PDF conversion. The interrupt monitor will abort if the timeout elapses.
             diagram.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF conversion completed successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occurred during loading or saving.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

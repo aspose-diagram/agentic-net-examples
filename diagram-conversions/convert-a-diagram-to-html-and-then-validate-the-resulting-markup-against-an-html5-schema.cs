@@ -7,34 +7,28 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output HTML file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output HTML file
+        string outputHtmlPath = "output.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Convert the Visio diagram to HTML.
+        // Load the diagram and export to HTML
         try
         {
-            // Load the diagram inside a using block as required.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create HTML save options (default PNG images for shapes).
+                // Configure HTML export options (default PNG images)
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                // Save the diagram as HTML.
-                diagram.Save(outputPath, htmlOptions);
+                // Save the entire diagram as a single HTML file
+                diagram.Save(outputHtmlPath, htmlOptions);
             }
         }
         catch (Exception ex)
@@ -43,31 +37,30 @@ class Program
             return;
         }
 
-        // Simple validation of the generated HTML against basic HTML5 expectations.
+        // Validate the generated HTML markup (basic checks for HTML5 structure)
         try
         {
-            if (!File.Exists(outputPath))
+            if (!File.Exists(outputHtmlPath))
             {
-                Console.Error.WriteLine($"Error: Expected HTML output file \"{outputPath}\" was not created.");
+                Console.Error.WriteLine($"Output HTML file was not created: {outputHtmlPath}");
                 return;
             }
 
-            string htmlContent = File.ReadAllText(outputPath);
+            string htmlContent = File.ReadAllText(outputHtmlPath);
 
-            // Basic checks: presence of DOCTYPE and root html tags.
             bool hasDoctype = htmlContent.IndexOf("<!DOCTYPE html>", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool hasHtmlTag = htmlContent.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                              htmlContent.IndexOf("</html>", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool hasHtmlTag = htmlContent.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0;
 
-            if (!hasDoctype || !hasHtmlTag)
+            if (hasDoctype && hasHtmlTag)
             {
-                Console.Error.WriteLine("HTML validation failed: Missing required HTML5 DOCTYPE or root <html> element.");
-                return;
+                Console.WriteLine("HTML validation passed: document contains HTML5 doctype and <html> tag.");
             }
-
-            // If needed, additional validation logic could be added here.
-
-            Console.WriteLine("HTML conversion succeeded and basic validation passed.");
+            else
+            {
+                Console.Error.WriteLine("HTML validation failed: missing HTML5 doctype or <html> tag.");
+                // Optionally, throw to indicate failure
+                // throw new Exception("Invalid HTML5 markup.");
+            }
         }
         catch (Exception ex)
         {

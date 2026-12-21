@@ -1,26 +1,19 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output Visio file path
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -29,41 +22,52 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
+            // Flag to indicate whether a connector was processed
+            bool connectorModified = false;
+
             // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
                 // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Identify connector shapes (OneD == true)
+                    // Identify a connector shape (OneD shapes are connectors)
                     if (shape.OneD)
                     {
-                        // Ensure the shape has at least one geometry section
-                        if (shape.Geoms != null && shape.Geoms.Count > 0)
+                        // Ensure the shape has at least one geometry
+                        if (shape.Geoms.Count > 0)
                         {
-                            // Access the first geometry section
-                            Geom geom = shape.Geoms[0];
+                            // Access the first geometry
+                            Geom firstGeom = shape.Geoms[0];
 
-                            // Ensure the geometry has a CoordinateCol with LineTo entries
-                            if (geom != null && geom.CoordinateCol != null && geom.CoordinateCol.LineToCol != null && geom.CoordinateCol.LineToCol.Count > 0)
+                            // Ensure the geometry has a LineTo collection with at least one entry
+                            if (firstGeom.CoordinateCol.LineToCol.Count > 0)
                             {
                                 // Remove the first LineTo entry
-                                geom.CoordinateCol.LineToCol.RemoveAt(0);
-                                Console.WriteLine($"Removed first LineTo entry from connector shape ID {shape.ID} on page ID {page.ID}.");
+                                firstGeom.CoordinateCol.LineToCol.RemoveAt(0);
+                                connectorModified = true;
+                                // Exit after modifying the first connector found
+                                break;
                             }
                         }
                     }
                 }
+
+                if (connectorModified)
+                    break;
+            }
+
+            if (!connectorModified)
+            {
+                Console.WriteLine("No connector shape with geometry entries was found.");
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

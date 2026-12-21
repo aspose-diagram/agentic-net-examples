@@ -1,11 +1,11 @@
 {
   "category": "working-with-external-data-sources",
   "display_name": "Working With External Data Sources",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 29,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -34,9 +34,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Linq"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -55,14 +53,11 @@
         "System",
         "System.IO",
         "System.Xml",
-        "System.Xml.Linq",
         "System.Xml.Xsl"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -73,16 +68,14 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.Data",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
-        "ConnectShapesViaConnector",
         "Diagram",
+        "Page",
         "Pages",
         "Save"
       ]
@@ -93,6 +86,7 @@
       "task": "Create new diagram pages dynamically for each distinct record in an external dataset",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.Data",
@@ -104,7 +98,7 @@
         "Page",
         "Pages",
         "Save",
-        "Window"
+        "diagram"
       ]
     },
     {
@@ -137,9 +131,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Prop",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -168,8 +162,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Save",
-        "diagram"
+        "Pages",
+        "Shapes",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -178,8 +174,10 @@
       "task": "Filter external data using linq before binding to diagram shapes to reduce clutter",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
+        "System.Data",
         "System.IO",
         "System.Linq"
       ],
@@ -203,11 +201,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
-        "Page",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -251,9 +249,8 @@
       "task": "Integrate sharepoint list items as external data to drive diagram shape content",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
+        "System.Data",
         "System.IO"
       ],
       "key_apis": [
@@ -272,7 +269,7 @@
         "Aspose.Diagram",
         "System",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Xml"
       ],
       "key_apis": [
         "Diagram",
@@ -288,13 +285,11 @@
       "task": "Log each step of the external data import process for audit and debugging purposes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "PdfSaveOptions",
         "Save",
         "connection",
         "diagram"
@@ -306,6 +301,7 @@
       "task": "Map hierarchical json arrays to nested shape groups within the diagram",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
         "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
@@ -313,11 +309,10 @@
         "System.Text.Json"
       ],
       "key_apis": [
+        "AddMaster",
         "Diagram",
-        "Page",
-        "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -326,18 +321,17 @@
       "task": "Merge hierarchical xml data into grouped shapes within the visio diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO",
-        "System.Xml.Linq"
+        "System.Xml"
       ],
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Pages",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -346,17 +340,16 @@
       "task": "Perform batch processing of multiple diagrams each loading data from separate csv files",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.Data",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -365,6 +358,7 @@
       "task": "Populate shape hyperlinks using urls retrieved from an external data feed",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -420,14 +414,11 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Data",
         "System.Diagnostics",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Save",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -457,7 +448,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
+        "System.Data",
         "System.IO"
       ],
       "key_apis": [
@@ -474,7 +465,6 @@
       "task": "Use ado net to fetch data from an oracle database and populate diagram shapes accordingly",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Data",
         "System.IO"
@@ -482,9 +472,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Pages",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -493,19 +483,17 @@
       "task": "Use an odata feed to synchronize external data with diagram shape data fields",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
-        "System.IO",
-        "System.Net.Http",
-        "System.Text.Json"
+        "System.Data",
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "Prop",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -520,6 +508,7 @@
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "diagram"
       ]
@@ -530,6 +519,7 @@
       "task": "Validate external data against a predefined schema before mapping to diagram shapes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -537,6 +527,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     }

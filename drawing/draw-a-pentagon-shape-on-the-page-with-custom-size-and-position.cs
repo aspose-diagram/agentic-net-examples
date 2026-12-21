@@ -1,71 +1,51 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
-        string outputPath = "PentagonDiagram.vsdx";
-
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram
+            // Create a new blank diagram
             Diagram diagram = new Diagram();
 
-            // Get the first page (default page)
+            // Access the first page of the diagram
             Page page = diagram.Pages[0];
 
-            // Define custom size and position for the pentagon
-            // We'll draw a pentagon centered at (5,5) with a width and height of 4 units
-            double centerX = 5.0;
-            double centerY = 5.0;
-            double radius = 2.0; // half of the desired width/height
+            // Define custom position (PinX, PinY) and size (Width, Height) for the pentagon
+            double pinX = 5.0;   // horizontal position
+            double pinY = 5.0;   // vertical position
+            double width = 3.0;  // width of the bounding box
+            double height = 3.0; // height of the bounding box
 
-            // Calculate the five vertices of the pentagon (clockwise)
-            double[] points = new double[12]; // 5 points + repeat first point to close shape
-            for (int i = 0; i < 5; i++)
+            // Define the five points of a pentagon relative to the bounding box
+            PointF[] pentagonPoints = new PointF[]
             {
-                double angleDeg = 90 + i * 72; // start at top (90°) and step 72°
-                double angleRad = angleDeg * Math.PI / 180.0;
-                double x = centerX + radius * Math.Cos(angleRad);
-                double y = centerY + radius * Math.Sin(angleRad);
-                points[i * 2] = x;
-                points[i * 2 + 1] = y;
-            }
-            // Close the polygon by repeating the first point
-            points[10] = points[0];
-            points[11] = points[1];
+                new PointF(0.0f, 0.0f),
+                new PointF(1.0f, 0.0f),
+                new PointF(1.5f, 1.0f),
+                new PointF(0.5f, 1.5f),
+                new PointF(-0.5f, 1.0f)
+            };
 
-            // Draw the pentagon using the flat double[] overload
-            long shapeId = page.DrawPolyline(points);
+            // Draw the pentagon shape on the page
+            long shapeId = page.DrawPolyline(pinX, pinY, width, height, pentagonPoints);
 
-            // Retrieve the shape object to modify its properties (e.g., fill color)
-            Shape pentagon = page.Shapes.GetShape(shapeId);
+            // Retrieve the created shape (optional, shown for completeness)
+            Shape pentagonShape = page.Shapes.GetShape(shapeId);
 
-            // Set a simple fill color (light blue) using the FillForegnd cell
-            pentagon.Fill.FillForegnd.Value = "#ADD8E6";
-
-            // Optionally, set line color (black) and line weight
-            pentagon.Line.LineColor.Value = "#000000";
-            pentagon.Line.LineWeight.Value = 0.02; // inches
-
-            // Save the diagram to VSDX format
+            // Save the diagram to a VSDX file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Pentagon diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

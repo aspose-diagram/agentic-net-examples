@@ -6,18 +6,13 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (replace with actual path or pass as argument)
+        // Input Visio file path (loaded into a memory stream)
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -25,7 +20,6 @@ class Program
         Diagram diagram;
         try
         {
-            // Read all bytes into a memory stream
             byte[] fileBytes = File.ReadAllBytes(inputPath);
             using (MemoryStream inputStream = new MemoryStream(fileBytes))
             {
@@ -38,25 +32,25 @@ class Program
             return;
         }
 
-        // Modify the size of the first shape on the first page
+        // Modify the size of the first shape on the first page (if any)
         try
         {
-            // Ensure there is at least one page and one shape
-            if (diagram.Pages.Count == 0 || diagram.Pages[0].Shapes.Count == 0)
+            if (diagram.Pages.Count > 0 && diagram.Pages[0].Shapes.Count > 0)
             {
-                Console.Error.WriteLine("Diagram does not contain any pages or shapes to modify.");
+                Shape shape = diagram.Pages[0].Shapes[0];
+
+                // Set new width and height (example values)
+                double newWidth = 5.0;   // inches or document units
+                double newHeight = 3.0;  // inches or document units
+
+                shape.XForm.Width.Value = newWidth;
+                shape.XForm.Height.Value = newHeight;
+            }
+            else
+            {
+                Console.Error.WriteLine("No shapes found to modify.");
                 return;
             }
-
-            // Retrieve the shape
-            Shape shape = diagram.Pages[0].Shapes[0];
-
-            // Set new width and height (example values)
-            double newWidth = 4.0;   // inches or Visio units
-            double newHeight = 2.5;  // inches or Visio units
-
-            shape.XForm.Width.Value = newWidth;
-            shape.XForm.Height.Value = newHeight;
         }
         catch (Exception ex)
         {
@@ -65,14 +59,13 @@ class Program
         }
 
         // Save the modified diagram to a byte array
-        byte[] resultBytes;
+        byte[] outputBytes;
         try
         {
             using (MemoryStream outputStream = new MemoryStream())
             {
-                // Save to the stream in VSDX format
                 diagram.Save(outputStream, SaveFileFormat.Vsdx);
-                resultBytes = outputStream.ToArray();
+                outputBytes = outputStream.ToArray();
             }
         }
         catch (Exception ex)
@@ -81,8 +74,7 @@ class Program
             return;
         }
 
-        // Output result information (e.g., size of the resulting byte array)
-        Console.WriteLine($"Diagram saved to byte array. Size: {resultBytes.Length} bytes.");
-        // The byte array 'resultBytes' can now be used as needed.
+        // Example usage of the resulting byte array (write its length)
+        Console.WriteLine($"Diagram saved to byte array. Size: {outputBytes.Length} bytes.");
     }
 }

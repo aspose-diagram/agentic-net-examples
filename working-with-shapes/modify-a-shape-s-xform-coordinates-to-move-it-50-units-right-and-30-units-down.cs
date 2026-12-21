@@ -6,34 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, shape ID, output diagram path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <shapeId> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: parse shape ID as long
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Ensure the diagram has at least one page
@@ -43,29 +29,30 @@ class Program
                     return;
                 }
 
-                // Access the first page (index 0)
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve the shape by its long ID
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                    Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Move the shape 50 units right (increase PinX) and 30 units down (increase PinY)
-                // Using the Move method which adds the deltas to the current position
-                shape.Move(50.0, 30.0);
+                // Retrieve the first shape (index 0)
+                Shape shape = page.Shapes[0];
 
-                // Save the modified diagram to the specified output path in VSDX format
+                // Move the shape 50 units right (increase PinX) and 30 units down (increase PinY)
+                shape.XForm.PinX.Value = shape.XForm.PinX.Value + 50.0;
+                shape.XForm.PinY.Value = shape.XForm.PinY.Value + 30.0;
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Shape {shapeId} moved successfully. Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

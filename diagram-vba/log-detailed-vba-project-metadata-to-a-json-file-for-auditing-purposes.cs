@@ -4,118 +4,138 @@ using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.Diagram;
 using Aspose.Diagram.Vba;
+using Aspose.Diagram.Properties;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file containing VBA project
+        string inputPath = "input.vsdx";
+        // Output JSON file for audit report
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Access the VBA project.
-            VbaProject vbaProject = diagram.VbaProject;
-
-            // Prepare metadata container.
-            var metadata = new VbaMetadata
+            // -------------------- Gather built‑in document properties --------------------
+            var docProps = diagram.DocumentProps;
+            var documentProperties = new
             {
-                ProjectName = vbaProject.Name,
-                IsSigned = vbaProject.IsSigned,
-                Modules = new List<ModuleInfo>()
+                Title = docProps.Title,
+                Creator = docProps.Creator,
+                TimeCreated = docProps.TimeCreated,
+                TimeEdited = docProps.TimeEdited,
+                TimePrinted = docProps.TimePrinted,
+                TimeSaved = docProps.TimeSaved,
+                BuildNumberCreated = docProps.BuildNumberCreated,
+                BuildNumberEdited = docProps.BuildNumberEdited
             };
 
-            // Iterate through all VBA modules.
-            foreach (VbaModule module in vbaProject.Modules)
+            // -------------------- Helper to extract custom property values --------------------
+            object GetCustomPropValue(CustomProp prop)
             {
-                var moduleInfo = new ModuleInfo
+                switch (prop.PropType)
                 {
-                    Name = module.Name,
-                    Code = module.Codes,
-                    IsValidSyntax = ValidateVbaSyntax(module.Codes)
-                };
-                metadata.Modules.Add(moduleInfo);
+                    case PropType.String:
+                        return prop.CustomValue.ValueString;
+                    case PropType.Bool:
+                        return prop.CustomValue.ValueBool;
+                    case PropType.Date:
+                        return prop.CustomValue.ValueDate;
+                    case PropType.Number:
+                        return prop.CustomValue.ValueNumber;
+                    default:
+                        return null;
+                }
             }
 
-            // Serialize metadata to JSON with indentation.
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(metadata, jsonOptions);
+            // -------------------- Gather custom document properties --------------------
+            var customProperties = new List<object>();
+            foreach (CustomProp prop in diagram.DocumentProps.CustomProps)
+            {
+                customProperties.Add(new
+                {
+                    Name = prop.Name,
+                    Type = prop.PropType.ToString(),
+                    Value = GetCustomPropValue(prop)
+                });
+            }
 
-            // Write JSON to the specified output file.
+            // -------------------- Helper to count substring occurrences --------------------
+            int CountOccurrences(string source, string substring)
+            {
+                if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(substring))
+                    return 0;
+
+                int count = 0;
+                int index = 0;
+                while ((index = source.IndexOf(substring, index, StringComparison.OrdinalIgnoreCase)) != -1)
+                {
+                    count++;
+                    index += substring.Length;
+                }
+                return count;
+            }
+
+            // -------------------- Gather VBA project metadata --------------------
+            var vbaProject = diagram.VbaProject;
+            var vbaModules = new List<object>();
+            foreach (VbaModule module in vbaProject.Modules)
+            {
+                string codes = module.Codes ?? string.Empty;
+                int subCount = CountOccurrences(codes, "Sub ");
+                int endSubCount = CountOccurrences(codes, "End Sub");
+                bool containsProcedure = codes.IndexOf("Sub ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                         codes.IndexOf("Function ", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool syntaxValid = subCount == endSubCount && containsProcedure;
+
+                vbaModules.Add(new
+                {
+                    Name = module.Name,
+                    Codes = codes,
+                    SyntaxValid = syntaxValid,
+                    SubCount = subCount,
+                    EndSubCount = endSubCount
+                });
+            }
+
+            // -------------------- Assemble the audit object --------------------
+            var auditReport = new
+            {
+                DiagramVersion = diagram.Version,
+                DocumentProperties = documentProperties,
+                CustomProperties = customProperties,
+                VbaProject = new
+                {
+                    Name = vbaProject.Name,
+                    IsSigned = vbaProject.IsSigned,
+                    IsProtected = vbaProject.IsProtected,
+                    Modules = vbaModules,
+                    // Signer details are not exposed by the API
+                }
+            };
+
+            // -------------------- Serialize to JSON with indentation --------------------
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(auditReport, jsonOptions);
+
+            // -------------------- Write JSON to output file --------------------
             File.WriteAllText(outputPath, json);
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
+            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
-
-    // Helper method to validate basic VBA syntax.
-    // Checks that the number of Sub/End Sub and Function/End Function pairs match.
-    static bool ValidateVbaSyntax(string code)
-    {
-        if (string.IsNullOrEmpty(code))
-            return false;
-
-        int subCount = CountOccurrences(code, "Sub ");
-        int endSubCount = CountOccurrences(code, "End Sub");
-        int funcCount = CountOccurrences(code, "Function ");
-        int endFuncCount = CountOccurrences(code, "End Function");
-
-        // Basic validation: each Sub must have a matching End Sub,
-        // and each Function must have a matching End Function.
-        bool subsBalanced = subCount == endSubCount && subCount > 0;
-        bool functionsBalanced = funcCount == endFuncCount && funcCount > 0;
-
-        // At least one Sub or Function should be present.
-        bool containsProcedure = subCount > 0 || funcCount > 0;
-
-        return subsBalanced && functionsBalanced && containsProcedure;
-    }
-
-    // Counts non‑overlapping occurrences of a substring within a string.
-    static int CountOccurrences(string source, string substring)
-    {
-        int count = 0;
-        int index = 0;
-        while ((index = source.IndexOf(substring, index, StringComparison.OrdinalIgnoreCase)) != -1)
-        {
-            count++;
-            index += substring.Length;
-        }
-        return count;
-    }
-}
-
-// Classes used for JSON serialization.
-class VbaMetadata
-{
-    public string ProjectName { get; set; }
-    public bool IsSigned { get; set; }
-    public List<ModuleInfo> Modules { get; set; }
-}
-
-class ModuleInfo
-{
-    public string Name { get; set; }
-    public string Code { get; set; }
-    public bool IsValidSyntax { get; set; }
 }

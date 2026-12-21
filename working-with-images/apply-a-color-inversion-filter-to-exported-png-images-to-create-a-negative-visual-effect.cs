@@ -9,84 +9,92 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for inverted PNG images
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output folder exists (create if necessary).
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over each page in the diagram.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through each page in the diagram
+            for (int i = 0; i < diagram.Pages.Count; i++)
             {
-                // Prepare PNG export options for the current page.
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                pngOptions.PageIndex = pageIndex;   // Export only this page.
-                pngOptions.PageCount = 1;
-
-                // Define the output PNG file path.
-                string pngPath = Path.Combine(outputFolder, $"Page_{pageIndex + 1}.png");
-
-                // Export the page to PNG.
-                diagram.Save(pngPath, pngOptions);
-
-                // Load the exported PNG using Aspose.Drawing.
-                using (Bitmap bitmap = new Bitmap(pngPath))
+                try
                 {
-                    // Invert colors pixel by pixel.
-                    for (int y = 0; y < bitmap.Height; y++)
+                    // Export the current page to a PNG image in memory
+                    using (MemoryStream ms = new MemoryStream())
                     {
-                        for (int x = 0; x < bitmap.Width; x++)
+                        ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                        imgOptions.PageIndex = i;
+                        imgOptions.PageCount = 1;
+                        diagram.Save(ms, imgOptions);
+                        ms.Position = 0;
+
+                        // Load the PNG image using Aspose.Drawing
+                        using (Aspose.Drawing.Image img = Aspose.Drawing.Image.FromStream(ms))
                         {
-                            Color original = bitmap.GetPixel(x, y);
-                            int invR = 255 - original.R;
-                            int invG = 255 - original.G;
-                            int invB = 255 - original.B;
-                            Color inverted = Color.FromArgb(original.A, invR, invG, invB);
-                            bitmap.SetPixel(x, y, inverted);
+                            // Prepare color matrix for color inversion
+                            float[][] matrixElements = new float[][]
+                            {
+                                new float[] { -1,  0,  0, 0, 0 },
+                                new float[] {  0, -1,  0, 0, 0 },
+                                new float[] {  0,  0, -1, 0, 0 },
+                                new float[] {  0,  0,  0, 1, 0 },
+                                new float[] {  1,  1,  1, 0, 1 }
+                            };
+                            Aspose.Drawing.Imaging.ColorMatrix colorMatrix = new Aspose.Drawing.Imaging.ColorMatrix(matrixElements);
+
+                            // Set up image attributes with the inversion matrix
+                            using (Aspose.Drawing.Imaging.ImageAttributes imgAttr = new Aspose.Drawing.Imaging.ImageAttributes())
+                            {
+                                imgAttr.SetColorMatrix(
+                                    colorMatrix,
+                                    Aspose.Drawing.Imaging.ColorMatrixFlag.Default,
+                                    Aspose.Drawing.Imaging.ColorAdjustType.Bitmap);
+
+                                // Draw the image onto itself applying the inversion
+                                using (Aspose.Drawing.Graphics graphics = Aspose.Drawing.Graphics.FromImage(img))
+                                {
+                                    graphics.DrawImage(
+                                        img,
+                                        new Aspose.Drawing.Rectangle(0, 0, img.Width, img.Height),
+                                        0,
+                                        0,
+                                        img.Width,
+                                        img.Height,
+                                        Aspose.Drawing.GraphicsUnit.Pixel,
+                                        imgAttr);
+                                }
+                            }
+
+                            // Save the inverted image to the output folder
+                            string outputPath = Path.Combine(outputFolder, $"page_{i + 1}_inverted.png");
+                            img.Save(outputPath, Aspose.Drawing.Imaging.ImageFormat.Png);
                         }
                     }
-
-                    // Save the inverted image back to the same file.
-                    bitmap.Save(pngPath, ImageFormat.Png);
                 }
-
-                Console.WriteLine($"Processed page {pageIndex + 1}: {pngPath}");
+                catch (Exception exPage)
+                {
+                    Console.Error.WriteLine($"Error processing page {i + 1}: {exPage.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }
 }

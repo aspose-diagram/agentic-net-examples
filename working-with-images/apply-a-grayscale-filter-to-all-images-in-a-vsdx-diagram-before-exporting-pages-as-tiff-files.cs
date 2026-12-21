@@ -6,119 +6,121 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 using AsposeImage = Aspose.Drawing.Image;
 using AsposeBitmap = Aspose.Drawing.Bitmap;
-using AsposeColor = Aspose.Drawing.Color;
+using AsposeGraphics = Aspose.Drawing.Graphics;
+using AsposeRectangle = Aspose.Drawing.Rectangle;
+using AsposeGraphicsUnit = Aspose.Drawing.GraphicsUnit;
+using AsposeImageAttributes = Aspose.Drawing.Imaging.ImageAttributes;
+using AsposeColorMatrix = Aspose.Drawing.Imaging.ColorMatrix;
+using AsposeColorMatrixFlag = Aspose.Drawing.Imaging.ColorMatrixFlag;
+using AsposeAdjustType = Aspose.Drawing.Imaging.ColorAdjustType;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> [outputFolder]");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputFolder = args.Length > 1 ? args[1] : Path.GetDirectoryName(inputPath);
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Guard: ensure output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
-            Console.Error.WriteLine($"Output folder does not exist: {outputFolder}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page
-                foreach (Page page in diagram.Pages)
+                // Iterate over all pages
+                for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
                 {
-                    // Iterate over each shape in the page
-                    foreach (Shape shape in page.Shapes)
+                    Page page = diagram.Pages[pageIdx];
+
+                    // Iterate over all shapes on the page
+                    for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
                     {
-                        // Identify foreign (image) shapes
+                        Shape shape = page.Shapes[shapeIdx];
+
+                        // Identify image shapes (foreign objects)
                         if (shape.Type == TypeValue.Foreign && shape.ForeignData != null && shape.ForeignData.Value != null)
                         {
-                            try
+                            // Load the original image bytes into a stream
+                            byte[] originalBytes = shape.ForeignData.Value;
+                            using (MemoryStream originalStream = new MemoryStream(originalBytes))
                             {
-                                // Extract original image bytes
-                                byte[] originalBytes = shape.ForeignData.Value;
-
-                                // Load image using Aspose.Drawing
-                                using (MemoryStream inputMs = new MemoryStream(originalBytes))
-                                using (AsposeImage img = AsposeImage.FromStream(inputMs))
-                                using (AsposeBitmap bmp = new AsposeBitmap(img))
+                                // Load the image using Aspose.Drawing
+                                using (AsposeImage originalImage = AsposeImage.FromStream(originalStream))
                                 {
-                                    // Apply grayscale conversion pixel by pixel
-                                    for (int y = 0; y < bmp.Height; y++)
+                                    // Create a bitmap to hold the grayscale result
+                                    using (AsposeBitmap grayBitmap = new AsposeBitmap(originalImage.Width, originalImage.Height))
                                     {
-                                        for (int x = 0; x < bmp.Width; x++)
+                                        // Prepare graphics object for drawing
+                                        using (AsposeGraphics graphics = AsposeGraphics.FromImage(grayBitmap))
                                         {
-                                            AsposeColor pixel = bmp.GetPixel(x, y);
-                                            int gray = (int)(0.299 * pixel.R + 0.587 * pixel.G + 0.114 * pixel.B);
-                                            AsposeColor grayColor = AsposeColor.FromArgb(pixel.A, gray, gray, gray);
-                                            bmp.SetPixel(x, y, grayColor);
+                                            // Define grayscale color matrix
+                                            float[][] matrixElements = new float[][]
+                                            {
+                                                new float[] {0.3f, 0.3f, 0.3f, 0, 0},
+                                                new float[] {0.59f, 0.59f, 0.59f, 0, 0},
+                                                new float[] {0.11f, 0.11f, 0.11f, 0, 0},
+                                                new float[] {0, 0, 0, 1, 0},
+                                                new float[] {0, 0, 0, 0, 1}
+                                            };
+                                            AsposeColorMatrix colorMatrix = new AsposeColorMatrix(matrixElements);
+
+                                            // Set up image attributes with the grayscale matrix
+                                            using (AsposeImageAttributes imgAttr = new AsposeImageAttributes())
+                                            {
+                                                imgAttr.SetColorMatrix(colorMatrix, AsposeColorMatrixFlag.Default, AsposeAdjustType.Bitmap);
+
+                                                // Draw the original image onto the bitmap using the grayscale attributes
+                                                graphics.DrawImage(
+                                                    originalImage,
+                                                    new AsposeRectangle(0, 0, originalImage.Width, originalImage.Height),
+                                                    0,
+                                                    0,
+                                                    originalImage.Width,
+                                                    originalImage.Height,
+                                                    AsposeGraphicsUnit.Pixel,
+                                                    imgAttr);
+                                            }
+                                        }
+
+                                        // Save the grayscale bitmap back to a byte array
+                                        using (MemoryStream grayStream = new MemoryStream())
+                                        {
+                                            // Preserve original format by using the same raw format
+                                            grayBitmap.Save(grayStream, originalImage.RawFormat);
+                                            shape.ForeignData.Value = grayStream.ToArray();
                                         }
                                     }
-
-                                    // Save modified image back to byte array (PNG format)
-                                    using (MemoryStream outputMs = new MemoryStream())
-                                    {
-                                        bmp.Save(outputMs, ImageFormat.Png);
-                                        shape.ForeignData.Value = outputMs.ToArray();
-                                    }
                                 }
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.Error.WriteLine($"Failed to process image in shape ID {shape.ID}: {ex.Message}");
-                                // Continue processing other shapes
                             }
                         }
                     }
                 }
 
-                // Export each page as a separate TIFF file
-                int pageIndex = 0;
-                foreach (Page page in diagram.Pages)
+                // Export each page as a TIFF file with LZW compression
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    try
-                    {
-                        // Configure image save options for TIFF
-                        ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Tiff);
-                        saveOptions.PageIndex = pageIndex;   // zero‑based page index
-                        saveOptions.PageCount = 1;           // export only the current page
+                    string tiffPath = $"page_{i + 1}.tiff";
 
-                        // Build output file name
-                        string outputPath = Path.Combine(outputFolder, $"Page_{pageIndex + 1}.tiff");
+                    // Configure image save options for TIFF
+                    ImageSaveOptions tiffOptions = new ImageSaveOptions(SaveFileFormat.Tiff);
+                    tiffOptions.TiffCompression = TiffCompression.Lzw;
+                    tiffOptions.PageIndex = i;
+                    tiffOptions.PageCount = 1;
 
-                        // Save the page as TIFF
-                        diagram.Save(outputPath, saveOptions);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to export page {pageIndex + 1} to TIFF: {ex.Message}");
-                        // Continue with next page
-                    }
-
-                    pageIndex++;
+                    // Save the specific page as TIFF
+                    diagram.Save(tiffPath, tiffOptions);
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -7,85 +7,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input VST file> <output folder>");
-            return;
-        }
+        // Input Visio stencil file
+        string inputPath = "input.vst";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
+        // Output folder for thumbnail images
+        string outputFolder = "thumbnails";
 
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
+        // Ensure output folder exists
         if (!Directory.Exists(outputFolder))
         {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: Could not create output directory \"{outputFolder}\": {ex.Message}");
-                return;
-            }
+            Directory.CreateDirectory(outputFolder);
         }
 
         try
         {
-            // Load the VST (stencil) file.
+            // Load the Visio stencil
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over each page in the stencil.
-            int pageIndex = 0;
-            foreach (Page page in diagram.Pages)
+            // Iterate through each page in the stencil
+            for (int i = 0; i < diagram.Pages.Count; i++)
             {
-                // Retrieve page dimensions in inches.
+                // Retrieve the current page
+                Page page = diagram.Pages[i];
+
+                // Get page dimensions in inches
                 double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeightInches = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Default DPI for Aspose image export is 96.
+                // Assume default DPI of 96 for image rendering
                 const double dpi = 96.0;
-                double pixelWidth = pageWidthInches * dpi;
-                double pixelHeight = pageHeightInches * dpi;
+                double widthPixels = pageWidthInches * dpi;
+                double heightPixels = pageHeightInches * dpi;
 
-                // Determine scaling factor so that the larger side does not exceed 100 pixels.
-                double maxPixel = Math.Max(pixelWidth, pixelHeight);
-                double scale = maxPixel > 100 ? 100.0 / maxPixel : 1.0;
+                // Determine scaling factor to fit within 100 pixels max dimension
+                double maxDimension = Math.Max(widthPixels, heightPixels);
+                double scaleFactor = maxDimension > 0 ? 100.0 / maxDimension : 1.0;
+                if (scaleFactor > 1.0) scaleFactor = 1.0; // Do not upscale
 
-                // Configure image save options for PNG thumbnail.
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
+                // Configure image save options for PNG thumbnail
+                ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
+                options.PageIndex = i;          // Export only the current page
+                options.PageCount = 1;
+                options.Scale = (float)scaleFactor; // Apply scaling to meet max size
+
+                // Build output file path
+                string outputPath = Path.Combine(outputFolder, $"thumbnail_page_{i + 1}.png");
+
+                try
                 {
-                    // Export only the current page.
-                    PageIndex = pageIndex,
-                    PageCount = 1,
-                    // Apply the calculated scaling factor.
-                    Scale = (float)scale,
-                    // Do not export hidden pages.
-                    ExportHiddenPage = false
-                };
-
-                // Build output file name.
-                string outputPath = Path.Combine(outputFolder, $"thumbnail_page_{pageIndex + 1}.png");
-
-                // Save the thumbnail.
-                diagram.Save(outputPath, saveOptions);
-
-                Console.WriteLine($"Generated thumbnail for page {pageIndex + 1}: {outputPath}");
-
-                pageIndex++;
+                    // Save the thumbnail image
+                    diagram.Save(outputPath, options);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to save thumbnail for page {i + 1}: {ex.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

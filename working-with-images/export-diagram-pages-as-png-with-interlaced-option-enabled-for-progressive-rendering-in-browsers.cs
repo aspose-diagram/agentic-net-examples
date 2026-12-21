@@ -7,20 +7,17 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (modify as needed)
+        // Input Visio file (must exist)
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
-            return;
-        }
+        // Output folder for PNG files
+        string outputFolder = "output";
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
@@ -31,23 +28,19 @@ class Program
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
                     // Prepare PNG save options for the current page
-                    ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                    {
-                        // Export only the current page
-                        PageIndex = i,
-                        PageCount = 1
-                    };
+                    ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                    pngOptions.PageIndex = i;   // Export only this page
+                    pngOptions.PageCount = 1;
 
-                    // NOTE: Aspose.Diagram does not provide an Interlaced property for PNG export.
-                    // The interlaced (progressive) option cannot be enabled via the current API.
-                    // The PNG will be saved with the default (non‑interlaced) settings.
+                    // NOTE: Aspose.Diagram does not support an interlaced PNG option.
+                    // The export will produce standard PNG files suitable for browsers,
+                    // but progressive/interlaced rendering cannot be enabled via the API.
 
-                    // Build output file name
-                    string outputPath = $"output_page_{i + 1}.png";
+                    // Build the output file path (e.g., output/page_1.png)
+                    string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.png");
 
                     // Save the current page as PNG
                     diagram.Save(outputPath, pngOptions);
-                    Console.WriteLine($"Page {i + 1} saved to {outputPath}");
                 }
             }
         }

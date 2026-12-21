@@ -7,66 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for JPEG images
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output folder exists or create it
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate over each page in the diagram
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Configure image save options for JPEG with 20% brightness increase
-                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Jpeg);
-                    saveOptions.ImageBrightness = 0.2f; // Increase brightness by 20%
-                    saveOptions.JpegQuality = 90;       // Reasonable JPEG quality
-                    saveOptions.PageIndex = i;          // Export current page
-                    saveOptions.PageCount = 1;          // Export only this page
+                    // Configure JPEG export options with brightness adjustment
+                    ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Jpeg)
+                    {
+                        // Export only the current page
+                        PageIndex = i,
+                        PageCount = 1,
+                        // Increase brightness by 20%
+                        ImageBrightness = 0.2f,
+                        // Set JPEG quality (optional)
+                        JpegQuality = 90
+                    };
 
-                    // Build output file path
+                    // Build output file path for the current page
                     string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.jpg");
 
                     // Save the page as a JPEG image with the specified options
-                    diagram.Save(outputPath, saveOptions);
+                    diagram.Save(outputPath, options);
                 }
             }
-
-            Console.WriteLine("JPEG export with brightness adjustment completed successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,51 +7,43 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (VSD format)
+        // Input Visio file (VSD) and output PDF/A file paths
         string inputPath = "input.vsd";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output PDF/A file path
         string outputPath = "output.pdf";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram using a using block for proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Configure PDF/A export options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Set PDF/A compliance (PDF/A-1b)
-                    Compliance = PdfCompliance.PdfA1b,
-                    // Use high resolution for raster images
-                    HorizontalResolution = 300,
-                    VerticalResolution = 300,
-                    // Set JPEG quality to maximum (lossless as possible)
-                    JpegQuality = 100,
-                    // Ensure the output format is PDF
-                    SaveFormat = SaveFileFormat.Pdf
-                };
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Save the diagram as PDF/A
+                // Set PDF/A compliance (PDF/A-1b)
+                pdfOptions.Compliance = PdfCompliance.PdfA1b;
+
+                // Use high resolution and maximum JPEG quality for embedded raster images
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
+                pdfOptions.JpegQuality = 100;
+
+                // Save the diagram as a PDF/A compliant document
                 diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF/A document saved successfully to: {outputPath}");
             }
+
+            Console.WriteLine($"PDF/A document saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error during PDF/A export: {ex.Message}");
         }
     }
 }

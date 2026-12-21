@@ -7,44 +7,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputPngFile]");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        // Determine output path; default to same name with .png extension.
-        string outputPath = args.Length > 1 ? args[1] : Path.ChangeExtension(inputPath, ".png");
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram using a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image export options for high‑resolution PNG.
-                ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Png);
-                options.PageIndex = 0;          // Export only the first page.
-                options.PageCount = 1;
-                options.Resolution = 300f;      // Set DPI for high quality.
-                options.SmoothingMode = Aspose.Diagram.Saving.SmoothingMode.AntiAlias; // Enable anti‑aliasing.
+                // Configure image save options for high‑resolution PNG export.
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
+                {
+                    // Export only the first page (index 0).
+                    PageIndex = 0,
+                    PageCount = 1,
+                    // Set a high resolution (e.g., 300 DPI) for better quality.
+                    Resolution = 300f
+                };
 
-                // Save the first page as PNG.
-                diagram.Save(outputPath, options);
-                Console.WriteLine($"First page exported successfully to \"{outputPath}\".");
+                // Save the first page as a PNG image.
+                diagram.Save(outputPath, saveOptions);
             }
+
+            Console.WriteLine($"First page exported successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
+            // Output any errors that occur during loading or saving.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

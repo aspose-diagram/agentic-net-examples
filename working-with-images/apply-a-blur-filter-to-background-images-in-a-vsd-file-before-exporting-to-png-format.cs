@@ -7,64 +7,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command-line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input VSD/VSDX file> <output PNG file>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PNG file path
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern)
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Iterate through all pages to find background pages
-                foreach (Page page in diagram.Pages)
-                {
-                    // Check if the page is a background page
-                    if (page.Background == BOOL.True)
-                    {
-                        // Iterate through all shapes on the background page
-                        for (int i = 0; i < page.Shapes.Count; i++)
-                        {
-                            Shape shape = page.Shapes[i];
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                            // Identify foreign (image) shapes
-                            if (shape.Type == TypeValue.Foreign && shape.Image != null)
-                            {
-                                // Apply a blur filter (value range 0.0 - 1.0)
-                                shape.Image.Blur.Value = 0.25;
-                            }
+            // Iterate through all pages to find background pages
+            foreach (Page page in diagram.Pages)
+            {
+                // Check if the page is a background page
+                if (page.Background == BOOL.True)
+                {
+                    // Iterate through all shapes on the background page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Identify foreign (image) shapes
+                        if (shape.Type == TypeValue.Foreign && shape.Image != null)
+                        {
+                            // Apply blur filter (e.g., 25% blur)
+                            shape.Image.Blur.Value = 0.25;
                         }
                     }
                 }
-
-                // Configure PNG export options
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                // Export hidden pages flag expects a plain bool, not BOOL
-                pngOptions.ExportHiddenPage = false;
-
-                // Save the modified diagram as PNG
-                diagram.Save(outputPath, pngOptions);
             }
 
-            Console.WriteLine($"Successfully saved blurred PNG to \"{outputPath}\".");
+            // Configure PNG export options
+            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+            // Export the entire diagram (first page) to PNG
+            diagram.Save(outputPath, pngOptions);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

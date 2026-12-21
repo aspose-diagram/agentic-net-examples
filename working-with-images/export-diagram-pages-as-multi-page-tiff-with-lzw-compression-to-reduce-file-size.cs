@@ -7,45 +7,38 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputTiffFile>");
-            return;
-        }
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
+        // Output multi‑page TIFF file
+        string outputPath = "output.tiff";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (Diagram implements IDisposable).
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure image save options for TIFF format.
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Tiff);
-                // Apply LZW compression to reduce file size.
-                saveOptions.TiffCompression = TiffCompression.Lzw;
-                // Export all pages as a single multi‑page TIFF.
-                saveOptions.PageIndex = 0;
-                saveOptions.PageCount = diagram.Pages.Count;
+                // Configure image save options for multi‑page TIFF with LZW compression
+                ImageSaveOptions options = new ImageSaveOptions(SaveFileFormat.Tiff);
+                options.TiffCompression = TiffCompression.Lzw;
+                options.PageIndex = 0;                              // Start from first page
+                options.PageCount = diagram.Pages.Count;            // Export all pages
 
-                // Save the diagram to the specified TIFF file.
-                diagram.Save(outputPath, saveOptions);
+                // Save the diagram as a multi‑page TIFF
+                diagram.Save(outputPath, options);
             }
 
-            Console.WriteLine($"Diagram successfully exported to multi‑page TIFF: {outputPath}");
+            Console.WriteLine($"Diagram successfully exported to TIFF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"Error during export: {ex.Message}");
         }
     }

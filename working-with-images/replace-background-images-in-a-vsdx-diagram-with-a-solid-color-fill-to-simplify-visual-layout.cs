@@ -1,70 +1,92 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate over all pages
+                for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    Page page = diagram.Pages[pageIndex];
+                    Page page = diagram.Pages[i];
 
-                    // Process only background pages.
+                    // Process only background pages
                     if (page.Background == BOOL.True)
                     {
-                        // Iterate over all shapes on the background page.
-                        for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                        // Retrieve page dimensions from the PageSheet
+                        double pageWidth = 0;
+                        double pageHeight = 0;
+                        try
                         {
-                            Shape shape = page.Shapes[shapeIndex];
+                            pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                            pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.Error.WriteLine($"Failed to read page size for page '{page.Name}': {ex.Message}");
+                            continue;
+                        }
 
-                            // Identify foreign (image) shapes by their Type cell.
-                            // TypeValue.Foreign corresponds to an embedded image.
-                            if (shape.Type == TypeValue.Foreign)
+                        // Add a solid‑color rectangle that covers the whole page
+                        long rectId = page.DrawRectangle(pageWidth / 2, pageHeight / 2, pageWidth, pageHeight);
+                        Shape rectShape = page.Shapes.GetShape(rectId);
+                        rectShape.Fill.FillPattern.Value = 1;               // Solid fill
+                        rectShape.Fill.FillForegnd.Value = "#FFFFFF";      // White color
+                        rectShape.Line.LinePattern.Value = LinePatternValue.None; // No border
+                        rectShape.SendToBack();                            // Send behind other content
+
+                        // Replace any existing background images (foreign shapes) with solid fill
+                        for (int s = 0; s < page.Shapes.Count; s++)
+                        {
+                            Shape shp = page.Shapes[s];
+                            if (shp.Type == TypeValue.Foreign)
                             {
-                                // Replace the image fill with a solid color (white in this example).
-                                shape.Fill.FillPattern.Value = 1;               // Solid fill pattern.
-                                shape.Fill.FillForegnd.Value = "#FFFFFF";       // Solid white color.
+                                try
+                                {
+                                    // Change fill to solid white to hide the image
+                                    shp.Fill.FillPattern.Value = 1;
+                                    shp.Fill.FillForegnd.Value = "#FFFFFF";
 
-                                // Ensure the shape is sent to the back so it does not obscure other content.
-                                shape.SendToBack();
+                                    // Optionally clear the foreign image data
+                                    if (shp.ForeignData != null)
+                                    {
+                                        shp.ForeignData.Value = null;
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    Console.Error.WriteLine($"Failed to modify foreign shape ID {shp.ID} on page '{page.Name}': {ex.Message}");
+                                }
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

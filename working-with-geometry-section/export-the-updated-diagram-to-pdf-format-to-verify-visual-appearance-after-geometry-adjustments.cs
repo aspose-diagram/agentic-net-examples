@@ -7,46 +7,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputPdfFilePath]");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output PDF path. If not supplied, place it beside the input file.
-        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
+                // TODO: Perform any required geometry adjustments on the diagram here.
+                // Example: modify shape positions, sizes, etc.
+
                 // Configure PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.ExportHiddenPage = false;               // Do not export hidden pages.
-                pdfOptions.DefaultFont = "Arial";                  // Fallback font if needed.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;        // Explicitly set the target format.
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set the target format.
+                pdfOptions.ExportHiddenPage = false; // Do not export hidden pages.
 
-                // Save the diagram as PDF.
+                // Export the updated diagram to PDF.
                 diagram.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
             }
-
-            Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or saving.
-            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
+            // Write any errors that occur during processing to the error stream.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -6,18 +6,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input Visio file, master name, output CSV file
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisioPath> <masterName> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output CSV file
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string masterName = args[1];
-        string outputCsvPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,50 +20,46 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Find the first shape that uses the specified master and is not deleted
-            Shape targetShape = null;
+            // Find the first shape that is based on a master (i.e., has a non‑null Master)
+            Shape masterShape = null;
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    if (shape.Del == BOOL.True)
-                        continue; // Skip deleted shapes
-
-                    if (shape.Master != null && shape.Master.Name == masterName)
+                    if (shape.Del == BOOL.True) continue; // Skip deleted shapes
+                    if (shape.Master != null)
                     {
-                        targetShape = shape;
+                        masterShape = shape;
                         break;
                     }
                 }
-                if (targetShape != null)
-                    break;
+                if (masterShape != null) break;
             }
 
-            if (targetShape == null)
+            if (masterShape == null)
             {
-                Console.Error.WriteLine($"No shape found with master name '{masterName}'.");
+                Console.Error.WriteLine("No master‑based shape found in the diagram.");
                 return;
             }
 
-            // Retrieve IDs of all shapes glued to the target shape
-            // Using GluedShapesFlags.GluedShapesAll1D to get all 1‑D connector shapes
-            long[] gluedShapeIds = targetShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
+            // Retrieve IDs of all shapes glued to the master shape
+            long[] gluedShapeIds = masterShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
 
-            // Write the identifiers to a CSV file (one ID per line)
-            using (StreamWriter writer = new StreamWriter(outputCsvPath, false))
+            // Write the identifiers to a CSV file
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
                 // Optional header
-                writer.WriteLine("ShapeID");
+                writer.WriteLine("GluedShapeId");
                 foreach (long id in gluedShapeIds)
                 {
                     writer.WriteLine(id);
                 }
             }
 
-            Console.WriteLine($"Successfully wrote {gluedShapeIds.Length} glued shape IDs to '{outputCsvPath}'.");
+            Console.WriteLine($"Successfully wrote {gluedShapeIds.Length} glued shape IDs to {outputPath}");
         }
         catch (Exception ex)
         {

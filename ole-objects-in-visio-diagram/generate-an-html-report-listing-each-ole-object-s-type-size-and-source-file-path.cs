@@ -1,109 +1,98 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputHtmlPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output HTML report path
+        string outputReportPath = "outputReport.html";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
-
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare HTML content
+                // Prepare HTML content using StringBuilder
                 StringBuilder htmlBuilder = new StringBuilder();
 
+                // HTML header and table start
                 htmlBuilder.AppendLine("<!DOCTYPE html>");
                 htmlBuilder.AppendLine("<html lang=\"en\">");
-                htmlBuilder.AppendLine("<head>");
-                htmlBuilder.AppendLine("<meta charset=\"UTF-8\">");
-                htmlBuilder.AppendLine("<title>OLE Objects Report</title>");
-                htmlBuilder.AppendLine("<style>");
-                htmlBuilder.AppendLine("table { border-collapse: collapse; width: 100%; }");
-                htmlBuilder.AppendLine("th, td { border: 1px solid #ddd; padding: 8px; }");
-                htmlBuilder.AppendLine("th { background-color: #f2f2f2; }");
-                htmlBuilder.AppendLine("</style>");
-                htmlBuilder.AppendLine("</head>");
+                htmlBuilder.AppendLine("<head><meta charset=\"UTF-8\"><title>OLE Objects Report</title></head>");
                 htmlBuilder.AppendLine("<body>");
                 htmlBuilder.AppendLine("<h1>OLE Objects Report</h1>");
-                htmlBuilder.AppendLine("<table>");
-                htmlBuilder.AppendLine("<tr><th>OLE Type / Source</th><th>Size (bytes)</th><th>Source File Path</th></tr>");
+                htmlBuilder.AppendLine("<table border=\"1\" cellpadding=\"5\" cellspacing=\"0\">");
+                htmlBuilder.AppendLine("<tr><th>Page Number</th><th>Shape ID</th><th>OLE Type</th><th>Width</th><th>Height</th><th>Source Path</th></tr>");
 
-                // Iterate through pages and shapes to find OLE objects
+                int pageNumber = 0;
+                // Iterate through each page
                 foreach (Page page in diagram.Pages)
                 {
+                    pageNumber++;
+
+                    // Iterate through each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // OLE objects are represented by ForeignData with non‑null ObjectData
-                        if (shape.ForeignData != null && shape.ForeignData.ObjectData != null && shape.ForeignData.ObjectData.Length > 0)
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Verify the shape is a foreign OLE object
+                        if (shape.Type == TypeValue.Foreign &&
+                            shape.ForeignData != null &&
+                            shape.ForeignData.ForeignType == ForeignType.Object &&
+                            shape.ForeignData.ObjectData != null &&
+                            shape.ForeignData.ObjectData.Length > 0)
                         {
-                            // Retrieve OLE type information (may be a file extension or application name)
-                            string oleType = shape.ForeignData.ObjectSourceFullName ?? "Unknown";
+                            // Retrieve OLE type as string
+                            string oleType = shape.ForeignData.ObjectType.ToString();
 
-                            // Size of the embedded OLE binary data
-                            int size = shape.ForeignData.ObjectData.Length;
+                            // Retrieve size (width and height) – values are in inches
+                            double width = shape.XForm.Width.Value;
+                            double height = shape.XForm.Height.Value;
 
-                            // Source file path or identifier (same property as type if available)
-                            string sourcePath = shape.ForeignData.ObjectSourceFullName ?? "N/A";
+                            // Retrieve source file path if available
+                            string sourcePath = shape.ForeignData.ObjectSourceFullName ?? string.Empty;
 
                             // Append a row to the HTML table
                             htmlBuilder.AppendLine("<tr>");
-                            htmlBuilder.AppendLine($"<td>{System.Net.WebUtility.HtmlEncode(oleType)}</td>");
-                            htmlBuilder.AppendLine($"<td>{size}</td>");
-                            htmlBuilder.AppendLine($"<td>{System.Net.WebUtility.HtmlEncode(sourcePath)}</td>");
+                            htmlBuilder.AppendLine($"<td>{pageNumber}</td>");
+                            htmlBuilder.AppendLine($"<td>{shape.ID}</td>");
+                            htmlBuilder.AppendLine($"<td>{oleType}</td>");
+                            htmlBuilder.AppendLine($"<td>{width:F2}</td>");
+                            htmlBuilder.AppendLine($"<td>{height:F2}</td>");
+                            htmlBuilder.AppendLine($"<td>{System.Web.HttpUtility.HtmlEncode(sourcePath)}</td>");
                             htmlBuilder.AppendLine("</tr>");
                         }
                     }
                 }
 
+                // Close table and HTML tags
                 htmlBuilder.AppendLine("</table>");
                 htmlBuilder.AppendLine("</body>");
                 htmlBuilder.AppendLine("</html>");
 
-                // Write the HTML report to the specified output file
-                File.WriteAllText(outputPath, htmlBuilder.ToString(), Encoding.UTF8);
-                Console.WriteLine($"HTML report generated successfully at: {outputPath}");
+                // Write the HTML report to the output file
+                File.WriteAllText(outputReportPath, htmlBuilder.ToString());
+                Console.WriteLine($"Report generated successfully: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

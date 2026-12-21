@@ -6,20 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (provide via command line or use defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
@@ -32,23 +32,26 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Process only connector (1‑D) shapes
+                        // Process only 1-D connector shapes
                         if (shape.OneD)
                         {
-                            // Reset the connector line jump style to the library default
-                            shape.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.PageDefault;
+                            // Ensure the layout object exists before accessing it
+                            if (shape.Layout != null)
+                            {
+                                // Reset the connector line jump style to the default (page default)
+                                shape.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.PageDefault;
+                            }
                         }
                     }
                 }
 
-                // Save the modified diagram to the output file (VSDX format)
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

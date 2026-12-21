@@ -6,44 +6,33 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input and output folder paths
+        string inputFolder = "input";
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Please provide the folder path containing Visio files as the first argument.");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: check if the folder exists
-        if (!Directory.Exists(folderPath))
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in diagramFiles)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Supported Visio file extensions
-        string[] extensions = new[] { ".vsdx", ".vsd", ".vdx", ".vsx", ".vtx", ".vssx", ".vss", ".vstm", ".vst" };
-
-        // Get all files with supported extensions
-        string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in files)
-        {
-            string ext = Path.GetExtension(filePath);
-            if (Array.IndexOf(extensions, ext, 0, extensions.Length) < 0)
-                continue; // Skip unsupported files
-
-            // Guard: ensure the file exists
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
+            // Determine output file path (same file name in output folder)
+            string fileName = Path.GetFileName(inputPath);
+            string outputPath = Path.Combine(outputFolder, fileName);
 
             try
             {
                 // Load the diagram
-                Diagram diagram = new Diagram(filePath);
+                Diagram diagram = new Diagram(inputPath);
 
                 // Iterate through all pages
                 foreach (Page page in diagram.Pages)
@@ -51,57 +40,30 @@ class Program
                     // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
                         // Disable line inheritance by assigning current line color to itself
-                        // This breaks the inheritance chain as per Aspose guidelines
+                        // (this breaks inheritance while keeping the visual appearance)
                         shape.Line.LineColor.Value = shape.Line.LineColor.Value;
+
+                        // Optionally, also break inheritance for other line properties
+                        shape.Line.LineWeight.Value = shape.Line.LineWeight.Value;
+                        shape.Line.LinePattern.Value = shape.Line.LinePattern.Value;
+                        shape.Line.BeginArrow.Value = shape.Line.BeginArrow.Value;
+                        shape.Line.EndArrow.Value = shape.Line.EndArrow.Value;
                     }
                 }
 
-                // Determine appropriate save format based on original extension
-                SaveFileFormat format = GetSaveFormat(ext);
-
-                // Save the modified diagram, overwriting the original file
-                diagram.Save(filePath, format);
-
-                Console.WriteLine($"Processed and saved: {filePath}");
+                // Save the modified diagram to the output folder
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Processed and saved: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
-        }
-    }
-
-    // Helper method to map file extension to SaveFileFormat enum
-    private static SaveFileFormat GetSaveFormat(string extension)
-    {
-        switch (extension.ToLower())
-        {
-            case ".vsdx":
-                return SaveFileFormat.Vsdx;
-            case ".vsd":
-                return SaveFileFormat.Vsd;
-            case ".vdx":
-                return SaveFileFormat.Vdx;
-            case ".vsx":
-                return SaveFileFormat.Vsx;
-            case ".vtx":
-                return SaveFileFormat.Vtx;
-            case ".vssx":
-                return SaveFileFormat.Vssx;
-            case ".vss":
-                return SaveFileFormat.Vss;
-            case ".vstm":
-                return SaveFileFormat.Vstm;
-            case ".vst":
-                return SaveFileFormat.Vst;
-            default:
-                // Default to Vsdx if unknown extension
-                return SaveFileFormat.Vsdx;
         }
     }
 }

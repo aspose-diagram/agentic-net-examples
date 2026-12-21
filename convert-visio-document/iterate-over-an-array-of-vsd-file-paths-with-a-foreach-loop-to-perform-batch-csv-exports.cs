@@ -7,40 +7,39 @@ class Program
     static void Main(string[] args)
     {
         // Define the list of Visio files to be exported to CSV.
-        string[] visioFiles = new string[]
+        string[] inputPaths = new string[]
         {
-            @"C:\VisioFiles\Diagram1.vsd",
-            @"C:\VisioFiles\Diagram2.vsdx",
-            @"C:\VisioFiles\Diagram3.vdx"
+            "diagram1.vsd",
+            "diagram2.vsd",
+            "diagram3.vsd"
         };
 
-        // Iterate over each file path using a foreach loop.
-        foreach (string inputPath in visioFiles)
+        // Iterate over each file path.
+        foreach (string inputPath in inputPaths)
         {
-            // Guard: ensure the input file exists before processing.
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.Error.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Input file does not exist: {inputPath}");
                 continue;
             }
 
+            // Determine the output CSV file path (same folder, .csv extension).
+            string outputPath = Path.ChangeExtension(inputPath, ".csv");
+
             try
             {
-                // Load the Visio diagram inside a using block as required.
+                // Load the Visio diagram inside a using block.
                 using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Determine the output CSV file path (same folder, same name with .csv extension).
-                    string outputPath = Path.ChangeExtension(inputPath, ".csv");
-
                     // Export the diagram to CSV format.
                     diagram.Save(outputPath, SaveFileFormat.Csv);
-
-                    Console.WriteLine($"Successfully exported '{inputPath}' to CSV at '{outputPath}'.");
+                    Console.WriteLine($"Exported '{inputPath}' to CSV as '{outputPath}'.");
                 }
             }
             catch (Exception ex)
             {
-                // Write any Aspose or I/O errors to the error console.
+                // Write any errors that occur during processing.
                 Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }

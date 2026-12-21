@@ -7,111 +7,94 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Variables to hold original ShowRulers values for verification later
+        BOOL originalWindow0ShowRulers = BOOL.False;
+        BOOL originalWindow1ShowRulers = BOOL.False;
+
+        // Load the diagram, modify ShowRulers on the first page's window, and save
         try
         {
-            // Load the diagram inside a using block as required
+            // Load diagram inside a using block (mandatory disposal pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least two pages for the test
+                // Ensure there are at least two pages; add a blank page if needed
                 if (diagram.Pages.Count < 2)
                 {
-                    Console.Error.WriteLine("The diagram must contain at least two pages for this verification.");
-                    return;
+                    diagram.Pages.Add(new Page());
                 }
 
-                // Ensure there are at least two windows; if not, create additional windows
-                while (diagram.Windows.Count < 2)
+                // Ensure there are corresponding windows for each page
+                // If windows are missing, create them (one per page)
+                while (diagram.Windows.Count < diagram.Pages.Count)
                 {
-                    Window newWindow = new Window
-                    {
-                        // Initialize the new window with default visibility settings
-                        ShowRulers = BOOL.False,
-                        ShowGuides = BOOL.False,
-                        ShowGrid = BOOL.False,
-                        ShowPageBreaks = BOOL.False,
-                        // Assign a default window type and state
-                        WindowType = WindowTypeValue.Drawing,
-                        WindowState = WindowStateValue.Maximized,
-                        WindowWidth = 800,
-                        WindowHeight = 600
-                    };
-                    diagram.Windows.Add(newWindow);
+                    Window win = new Window();
+                    // No explicit PageID assignment; windows are added in order
+                    diagram.Windows.Add(win);
                 }
 
-                // Store original ShowRulers values for all windows
-                BOOL[] originalShowRulers = new BOOL[diagram.Windows.Count];
-                for (int i = 0; i < diagram.Windows.Count; i++)
-                {
-                    originalShowRulers[i] = diagram.Windows[i].ShowRulers;
-                }
+                // Retrieve the windows for the first two pages
+                Window window0 = diagram.Windows[0];
+                Window window1 = diagram.Windows[1];
 
-                // Toggle ShowRulers on the first window (which typically displays the first page)
-                Window targetWindow = diagram.Windows[0];
-                targetWindow.ShowRulers = (targetWindow.ShowRulers == BOOL.True) ? BOOL.False : BOOL.True;
+                // Store original ShowRulers values
+                originalWindow0ShowRulers = window0.ShowRulers;
+                originalWindow1ShowRulers = window1.ShowRulers;
 
-                // Verify that other windows retain their original ShowRulers values
-                bool verificationPassed = true;
-                for (int i = 0; i < diagram.Windows.Count; i++)
-                {
-                    if (i == 0)
-                    {
-                        // Ensure the target window's value was actually toggled
-                        if (diagram.Windows[i].ShowRulers == originalShowRulers[i])
-                        {
-                            Console.Error.WriteLine($"Failed to toggle ShowRulers on window index {i}.");
-                            verificationPassed = false;
-                        }
-                    }
-                    else
-                    {
-                        // For all other windows, the value should remain unchanged
-                        if (diagram.Windows[i].ShowRulers != originalShowRulers[i])
-                        {
-                            Console.Error.WriteLine($"ShowRulers changed on window index {i} unexpectedly.");
-                            verificationPassed = false;
-                        }
-                    }
-                }
+                // Toggle ShowRulers on the first window (page 0)
+                window0.ShowRulers = (originalWindow0ShowRulers == BOOL.True) ? BOOL.False : BOOL.True;
 
-                // Output the verification result
-                if (verificationPassed)
-                {
-                    Console.WriteLine("Verification succeeded: Changing ShowRulers on one window does not affect other windows (and thus other pages).");
-                }
-                else
-                {
-                    throw new Exception("Verification failed: ShowRulers property inconsistency detected across windows.");
-                }
-
-                // Optional: Save the modified diagram to a new file to persist the change
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(inputPath) ?? "",
-                    Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Modified diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during modification and saving: {ex.Message}");
+            return;
+        }
+
+        // Reload the saved diagram and verify the ShowRulers settings
+        try
+        {
+            using (Diagram reloadedDiagram = new Diagram(outputPath))
+            {
+                // Retrieve the windows for the first two pages again
+                Window reloadedWindow0 = reloadedDiagram.Windows[0];
+                Window reloadedWindow1 = reloadedDiagram.Windows[1];
+
+                // Expected values: window0 should be opposite of original, window1 unchanged
+                BOOL expectedWindow0 = (originalWindow0ShowRulers == BOOL.True) ? BOOL.False : BOOL.True;
+                BOOL expectedWindow1 = originalWindow1ShowRulers;
+
+                // Verify that the first window's ShowRulers was toggled
+                if (reloadedWindow0.ShowRulers != expectedWindow0)
+                {
+                    throw new Exception("ShowRulers on the first page's window was not changed as expected.");
+                }
+
+                // Verify that the second window's ShowRulers remained unchanged
+                if (reloadedWindow1.ShowRulers != expectedWindow1)
+                {
+                    throw new Exception("ShowRulers on the second page's window was unexpectedly altered.");
+                }
+
+                Console.WriteLine("Verification succeeded: ShowRulers change on one page does not affect other pages.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Verification error: {ex.Message}");
         }
     }
 }

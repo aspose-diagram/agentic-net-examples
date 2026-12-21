@@ -6,74 +6,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputCsvPath>");
-            return;
-        }
+        // Input folder containing Visio diagram files
+        string inputFolder = "input";
+        // Output CSV file path
+        string outputPath = "summary.csv";
 
-        string inputFolder = args[0];
-        string outputCsvPath = args[1];
-
-        // Verify the input folder exists.
+        // Verify the input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Prepare to collect results.
-        var results = new System.Collections.Generic.List<(string FileName, int CustomPropCount)>();
+        // Prepare a list to hold CSV lines
+        var csvLines = new System.Collections.Generic.List<string>();
+        // Add CSV header
+        csvLines.Add("Filename,CustomPropertyCount");
 
-        // Iterate over files in the folder (common Visio extensions).
-        string[] visioExtensions = new[] { ".vsdx", ".vsd", ".vdx", ".vsx", ".vtx", ".vssx", ".vstx", ".vsdm", ".vssm", ".vstm", ".vss", ".vst" };
-        foreach (string filePath in Directory.GetFiles(inputFolder))
+        // Gather Visio files with common extensions
+        string[] vsdxFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+        string[] vsdFiles = Directory.GetFiles(inputFolder, "*.vsd");
+        string[] allFiles = new string[vsdxFiles.Length + vsdFiles.Length];
+        vsdxFiles.CopyTo(allFiles, 0);
+        vsdFiles.CopyTo(allFiles, vsdxFiles.Length);
+
+        // Process each diagram file
+        foreach (string filePath in allFiles)
         {
-            // Process only files with Visio extensions.
-            if (Array.IndexOf(visioExtensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                continue;
-
-            // Guard against missing files (should not happen in GetFiles, but follow the rule).
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the diagram inside a using block as required.
+                // Load the diagram inside a using block
                 using (Diagram diagram = new Diagram(filePath))
                 {
-                    // Retrieve the count of custom document properties.
+                    // Count custom document properties
                     int customPropCount = diagram.DocumentProps.CustomProps.Count;
-                    results.Add((Path.GetFileName(filePath), customPropCount));
+
+                    // Add a CSV line with the filename and count
+                    string line = $"{Path.GetFileName(filePath)},{customPropCount}";
+                    csvLines.Add(line);
                 }
             }
             catch (Exception ex)
             {
-                // Log loading errors and continue with the next file.
-                Console.Error.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                // Log any errors and continue with the next file
+                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
 
         try
         {
-            // Write the summary CSV.
-            using (var writer = new StreamWriter(outputCsvPath, false))
-            {
-                // Header row.
-                writer.WriteLine("Filename,CustomPropertyCount");
-
-                // Data rows.
-                foreach (var entry in results)
-                {
-                    writer.WriteLine($"{entry.FileName},{entry.CustomPropCount}");
-                }
-            }
-
-            Console.WriteLine($"Summary CSV created at: {outputCsvPath}");
+            // Write all CSV lines to the output file
+            File.WriteAllLines(outputPath, csvLines);
+            Console.WriteLine($"Summary CSV created at: {outputPath}");
         }
         catch (Exception ex)
         {

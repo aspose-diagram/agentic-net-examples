@@ -7,73 +7,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that an input file path was provided.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF will be written to a memory stream (no file on disk)
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required by the API.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PDF save options and attach the mock callback.
+                // Configure PDF save options and assign the custom page-saving callback
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format tracker.
                 pdfOptions.PageSavingCallback = new MockPageSavingCallback();
+                // Explicitly set the format tracker as required by the API
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-                // Save to a memory stream to avoid writing a physical file.
+                // Save to a memory stream to avoid creating a physical file
                 using (MemoryStream ms = new MemoryStream())
                 {
                     diagram.Save(ms, pdfOptions);
-                    Console.WriteLine($"Diagram processed. Memory stream size: {ms.Length} bytes.");
+                    Console.WriteLine($"PDF saved to memory stream, length = {ms.Length} bytes.");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
     }
+}
 
-    // Mock implementation of IPageSavingCallback for integration testing.
-    private class MockPageSavingCallback : IPageSavingCallback
+// Mock implementation of IPageSavingCallback to simulate progress events
+class MockPageSavingCallback : IPageSavingCallback
+{
+    // Called before a page starts saving
+    public void PageStartSaving(PageStartSavingArgs args)
     {
-        // Called before a page starts saving.
-        public void PageStartSaving(PageStartSavingArgs args)
-        {
-            Console.WriteLine($"[Mock] Start saving page {args.PageIndex + 1} of {args.PageCount}");
-        }
+        Console.WriteLine($"Start saving page index {args.PageIndex} of {args.PageCount}");
+        // Simulate any custom logic here (e.g., logging, cancellation)
+    }
 
-        // Called after a page has finished saving.
-        public void PageEndSaving(PageEndSavingArgs args)
-        {
-            Console.WriteLine($"[Mock] End saving page {args.PageIndex + 1} of {args.PageCount}");
-
-            // Stop processing after the third page (index 2).
-            if (args.PageIndex >= 2)
-            {
-                // According to the API, HasMorePages is a plain bool.
-                args.HasMorePages = false;
-                Console.WriteLine("[Mock] Stopping further page processing.");
-            }
-            else
-            {
-                // Continue processing remaining pages.
-                args.HasMorePages = true;
-            }
-        }
+    // Called after a page has finished saving
+    public void PageEndSaving(PageEndSavingArgs args)
+    {
+        Console.WriteLine($"End saving page index {args.PageIndex} of {args.PageCount}");
+        // Example: stop after first page (uncomment to test cancellation)
+        // if (args.PageIndex == 0) args.HasMorePages = false;
     }
 }

@@ -1,66 +1,53 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (Diagram implements IDisposable).
+            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define a conditional formatting rule as custom XML.
-                // This XML can be interpreted by a consuming application to highlight shapes
-                // where the custom data field "Data1" exceeds 100.
+                // Define the conditional formatting rule as XML
                 string conditionalXml = @"
 <ConditionalFormatting>
     <Rule>
-        <Condition>Data1 &gt; 100</Condition>
+        <Condition>DataValue &gt; 100</Condition>
         <HighlightColor>#FF0000</HighlightColor>
-        <Description>Highlight shapes with Data1 greater than 100</Description>
     </Rule>
 </ConditionalFormatting>";
 
-                // Create a new SolutionXML element and assign its properties.
-                SolutionXML solutionXml = new SolutionXML
-                {
-                    // Identifier for the SolutionXML element.
-                    Name = "ConditionalFormatting",
+                // Create a SolutionXML instance and set its name and XML content
+                SolutionXML solXml = new SolutionXML();
+                solXml.Name = "ConditionalFormatting";
+                solXml.XmlValue = conditionalXml;
 
-                    // The actual XML content stored in the element.
-                    XmlValue = conditionalXml
-                };
+                // Add the SolutionXML element to the diagram
+                diagram.SolutionXMLs.Add(solXml);
 
-                // Add the SolutionXML element to the diagram's collection.
-                diagram.SolutionXMLs.Add(solutionXml);
-
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram in VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

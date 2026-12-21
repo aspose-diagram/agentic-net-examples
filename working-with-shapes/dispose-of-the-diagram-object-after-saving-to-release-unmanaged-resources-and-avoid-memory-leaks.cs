@@ -6,40 +6,30 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that an input file path was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as a command-line argument.");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prepare an output path (same folder, with "_out.vsdx" suffix)
-        string outputPath = Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(inputPath) + "_out.vsdx");
-
         try
         {
-            // Load the diagram inside a using block to guarantee disposal after use
+            // Load the diagram inside a using block to ensure it is disposed after saving
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Save the diagram in VSDX format
+                // Save the diagram to the specified output path
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            } // Diagram is automatically disposed here
+            } // Diagram is automatically disposed here, releasing unmanaged resources
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

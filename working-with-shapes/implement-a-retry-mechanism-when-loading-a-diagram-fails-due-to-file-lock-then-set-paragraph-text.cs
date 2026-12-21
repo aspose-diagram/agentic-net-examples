@@ -9,103 +9,90 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Retry parameters for handling file lock scenarios
-        const int maxAttempts = 3;
-        const int delayMilliseconds = 1000;
-        Diagram diagram = null;
+        const int maxRetries = 5;
+        const int delayMs = 500;
+        bool loaded = false;
 
-        // Attempt to load the diagram with retry logic
-        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        // Retry loading the diagram in case the file is locked
+        for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
             try
             {
-                // Load the diagram inside a using block as required
-                diagram = new Diagram(inputPath);
-                break; // Success, exit the retry loop
+                using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    using (Diagram diagram = new Diagram(fs))
+                    {
+                        // Ensure the diagram has at least one page
+                        if (diagram.Pages.Count == 0)
+                        {
+                            Console.Error.WriteLine("Diagram contains no pages.");
+                            return;
+                        }
+
+                        // Access the first page
+                        Page page = diagram.Pages[0];
+
+                        // Ensure the page has at least one shape
+                        if (page.Shapes.Count == 0)
+                        {
+                            Console.Error.WriteLine("First page contains no shapes.");
+                            return;
+                        }
+
+                        // Access the first shape on the page
+                        Shape shape = page.Shapes[0];
+
+                        // Clear existing text and set new paragraph text
+                        shape.Text.Value.Clear();
+                        shape.Text.Value.Add(new Txt("New paragraph text"));
+
+                        // Save the modified diagram
+                        try
+                        {
+                            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                        }
+                        catch (Exception saveEx)
+                        {
+                            Console.Error.WriteLine($"Error saving diagram: {saveEx.Message}");
+                            return;
+                        }
+
+                        loaded = true;
+                    }
+                }
+
+                // Exit the retry loop after successful processing
+                break;
             }
-            catch (IOException ex)
+            catch (IOException ioEx)
             {
-                // IOException may indicate the file is locked
-                Console.Error.WriteLine($"Attempt {attempt} failed to load diagram: {ex.Message}");
-                if (attempt == maxAttempts)
+                Console.Error.WriteLine($"Attempt {attempt} failed to load diagram (IO exception): {ioEx.Message}");
+                if (attempt == maxRetries)
                 {
                     Console.Error.WriteLine("Maximum retry attempts reached. Exiting.");
                     return;
                 }
-                // Wait before the next attempt
-                Thread.Sleep(delayMilliseconds);
+                Thread.Sleep(delayMs);
             }
             catch (Exception ex)
             {
-                // Any other exception should abort the operation
-                Console.Error.WriteLine($"Unexpected error while loading diagram: {ex.Message}");
+                Console.Error.WriteLine($"Unexpected error loading diagram: {ex.Message}");
                 return;
             }
         }
 
-        // Ensure the diagram was loaded
-        if (diagram == null)
+        if (!loaded)
         {
-            Console.Error.WriteLine("Failed to load diagram.");
-            return;
-        }
-
-        try
-        {
-            // Access the first page
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("Diagram contains no pages.");
-                return;
-            }
-            Page page = diagram.Pages[0];
-
-            // Access the first shape on the page
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("First page contains no shapes.");
-                return;
-            }
-            Shape shape = page.Shapes[0];
-
-            // Clear existing text runs
-            shape.Text.Value.Clear();
-
-            // Add new paragraph text
-            shape.Text.Value.Add(new Txt("Hello, Aspose.Diagram!"));
-
-            // Optionally, modify paragraph formatting (e.g., line spacing)
-            // Ensure there is at least one paragraph to modify
-            if (shape.Paras.Count > 0)
-            {
-                // Set line spacing to 1.5 lines
-                shape.Paras[0].SpLine.Value = 1.5;
-                // Set horizontal alignment to left
-                shape.Paras[0].HorzAlign.Value = HorzAlignValue.LeftAlign;
-            }
-
-            // Save the modified diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Capture any Aspose.Diagram related errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine("Failed to load the diagram after retries.");
         }
     }
 }

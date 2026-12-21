@@ -6,59 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define the target page name to retrieve.
-                string targetPageName = "Page-2";
+                // Retrieve the page named "Page-2"
+                Page page = diagram.Pages.GetPage("Page-2");
 
-                // Retrieve the page by its name.
-                Page page = diagram.Pages.GetPage(targetPageName);
-
+                // Check if the page was found
                 if (page == null)
                 {
-                    Console.Error.WriteLine($"Page named '{targetPageName}' was not found in the diagram.");
+                    Console.WriteLine("Page named \"Page-2\" was not found in the diagram.");
                 }
                 else
                 {
-                    // Output basic page information.
-                    Console.WriteLine($"Page Name: {page.NameU}");
-                    Console.WriteLine($"Page ID: {page.ID}");
-
-                    // Indicate whether the page is a background page.
-                    if (page.Background == BOOL.True)
-                    {
-                        Console.WriteLine("Page type: Background");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Page type: Foreground");
-                    }
+                    // Output basic page information
+                    Console.WriteLine($"Page found: Name = {page.Name}, ID = {page.ID}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Manipulation;
 
 class Program
 {
@@ -9,84 +10,79 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page
-            if (diagram.Pages.Count == 0)
+            // Dictionary to map shape IDs to their custom connection points
+            Dictionary<long, List<Connection>> shapeConnectionsMap = new Dictionary<long, List<Connection>>();
+
+            // Iterate over all pages and shapes to prepare custom connection points
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Work with the first page
-            Page page = diagram.Pages[0];
-
-            // Dictionary to map shape IDs to their custom connection point collections
-            Dictionary<long, List<Connection>> shapeConnectionMap = new Dictionary<long, List<Connection>>();
-
-            // Iterate over all shapes on the page
-            for (int i = 0; i < page.Shapes.Count; i++)
-            {
-                Shape shape = page.Shapes[i];
-
-                // Add a custom connection point to the shape (center-bottom)
-                Connection customConn = new Connection();
-                // Position the connection point at the middle of the bottom edge
-                customConn.X.Ufe.F = "Width*0.5";
-                customConn.Y.Ufe.F = "Height*0";
-                shape.Connections.Add(customConn);
-
-                // Capture the shape's ID
-                long shapeId = shape.ID;
-
-                // Store the shape's connections in the dictionary
-                List<Connection> connections = new List<Connection>();
-                foreach (Connection conn in shape.Connections)
+                // Iterate shapes by index because Shapes collection uses int indexer
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    connections.Add(conn);
+                    Shape shape = page.Shapes[i];
+                    long shapeId = shape.ID;
+
+                    // Create a list to hold new connections for this shape
+                    List<Connection> newConnections = new List<Connection>();
+
+                    // Example: add a connection point at the center of the shape
+                    Connection centerConn = new Connection();
+                    // X coordinate formula: Width * 0.5
+                    centerConn.X.Ufe.F = "Width*0.5";
+                    // Y coordinate formula: Height * 0.5
+                    centerConn.Y.Ufe.F = "Height*0.5";
+                    newConnections.Add(centerConn);
+
+                    // Example: add a connection point at the top middle
+                    Connection topConn = new Connection();
+                    topConn.X.Ufe.F = "Width*0.5";
+                    topConn.Y.Ufe.F = "0";
+                    newConnections.Add(topConn);
+
+                    // Store the connections in the dictionary
+                    shapeConnectionsMap[shapeId] = newConnections;
                 }
-                shapeConnectionMap[shapeId] = connections;
             }
 
-            // Example batch update: shift all custom connection points 0.2 inches to the right
-            foreach (KeyValuePair<long, List<Connection>> kvp in shapeConnectionMap)
+            // Batch update: add the prepared connection points to each shape
+            foreach (Page page in diagram.Pages)
             {
-                // Retrieve the shape by ID
-                Shape shape = page.Shapes.GetShape(kvp.Key);
-                if (shape == null) continue;
-
-                foreach (Connection conn in kvp.Value)
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    // Update the X formula to add an offset
-                    conn.X.Ufe.F = $"({conn.X.Ufe.F})+0.2";
+                    Shape shape = page.Shapes[i];
+                    long shapeId = shape.ID;
+
+                    if (shapeConnectionsMap.TryGetValue(shapeId, out List<Connection> connections))
+                    {
+                        foreach (Connection conn in connections)
+                        {
+                            // Add each connection point to the shape's Connections collection
+                            shape.Connections.Add(conn);
+                        }
+                    }
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

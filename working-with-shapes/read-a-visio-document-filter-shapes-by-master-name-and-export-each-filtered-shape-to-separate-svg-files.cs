@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,89 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file (change as needed)
+        string inputPath = "input.vsdx";
+        // Output folder for SVG files
+        string outputFolder = "output";
+        // Master name to filter shapes by (change as needed)
+        string masterName = "TargetMaster";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <MasterName> [OutputFolder]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string masterName = args[1];
-        string outputFolder = args.Length >= 3 ? args[2] : Path.Combine(Path.GetDirectoryName(visioPath) ?? "", "ExportedShapes");
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
-            return;
-        }
-
-        // Guard: ensure output folder exists or create it.
-        try
-        {
-            if (!Directory.Exists(outputFolder))
-                Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output folder '{outputFolder}': {ex.Message}");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Prepare SVG save options (default configuration).
-            SVGSaveOptions svgOptions = new SVGSaveOptions();
-
-            // Counter for exported shapes to generate unique filenames.
-            int exportedCount = 0;
-
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has an associated master.
-                    if (shape.Master == null)
-                        continue;
-
-                    // Filter by the specified master name.
-                    if (string.Equals(shape.Master.Name, masterName, StringComparison.OrdinalIgnoreCase))
+                    // Ensure the shape has a master and matches the requested master name
+                    if (shape.Master != null && shape.Master.Name == masterName)
                     {
-                        // Build a unique filename for the SVG output.
-                        string fileName = $"Shape_{shape.ID}_{Guid.NewGuid():N}.svg";
+                        // Prepare SVG export options (default settings)
+                        SVGSaveOptions svgOptions = new SVGSaveOptions();
+
+                        // Build a unique file name for the shape
+                        string fileName = $"shape_{shape.ID}_{masterName}.svg";
                         string outputPath = Path.Combine(outputFolder, fileName);
 
-                        try
-                        {
-                            // Export the shape to SVG using the shape's ToSvg method.
-                            shape.ToSvg(outputPath, svgOptions);
-                            exportedCount++;
-                            Console.WriteLine($"Exported shape ID {shape.ID} to '{outputPath}'.");
-                        }
-                        catch (Exception exportEx)
-                        {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {exportEx.Message}");
-                        }
+                        // Export the shape to SVG
+                        shape.ToSvg(outputPath, svgOptions);
                     }
                 }
             }
-
-            Console.WriteLine($"Export completed. Total shapes exported: {exportedCount}");
         }
         catch (Exception ex)
         {
-            // Catch any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred while processing the Visio file: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

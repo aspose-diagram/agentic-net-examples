@@ -6,90 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
         try
         {
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory: {ex.Message}");
-            return;
-        }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Load the Visio diagram inside a using block and handle errors.
-        try
-        {
-            using (Diagram diagram = new Diagram(inputPath))
+            // Prepare CSV writer
+            using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                // Open the CSV file for writing inside a using block.
-                try
+                // Write CSV header
+                writer.WriteLine("ShapeId,Text");
+
+                // Iterate through all pages and shapes
+                foreach (Page page in diagram.Pages)
                 {
-                    using (StreamWriter writer = new StreamWriter(outputPath, false))
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Write CSV header.
-                        writer.WriteLine("ShapeId,Text");
+                        // Retrieve shape ID
+                        long shapeId = shape.ID;
 
-                        // Iterate through all pages.
-                        foreach (Page page in diagram.Pages)
+                        // Retrieve plain text from the shape
+                        string text = shape.Text?.Value?.Text ?? string.Empty;
+
+                        // Escape double quotes in text
+                        string escapedText = text.Replace("\"", "\"\"");
+
+                        // If text contains commas, quotes, or newlines, wrap it in quotes
+                        if (escapedText.Contains(",") || escapedText.Contains("\"") || escapedText.Contains("\n") || escapedText.Contains("\r"))
                         {
-                            // Iterate through all shapes on the page.
-                            foreach (Shape shape in page.Shapes)
-                            {
-                                // Retrieve plain text from the shape.
-                                string text = string.Empty;
-                                if (shape.Text != null && shape.Text.Value != null)
-                                {
-                                    text = shape.Text.Value.Text ?? string.Empty;
-                                }
-
-                                // Skip shapes with no text.
-                                if (string.IsNullOrWhiteSpace(text))
-                                    continue;
-
-                                // Escape double quotes for CSV compliance.
-                                string escapedText = text.Replace("\"", "\"\"");
-
-                                // Write the shape ID and escaped text as a CSV line.
-                                writer.WriteLine($"{shape.ID},\"{escapedText}\"");
-                            }
+                            escapedText = $"\"{escapedText}\"";
                         }
+
+                        // Write CSV line
+                        writer.WriteLine($"{shapeId},{escapedText}");
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Error writing CSV file: {ex.Message}");
-                    return;
-                }
             }
+
+            Console.WriteLine($"Extraction completed. CSV saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading Visio diagram: {ex.Message}");
-            return;
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        Console.WriteLine($"Successfully exported shape texts to \"{outputPath}\".");
     }
 }

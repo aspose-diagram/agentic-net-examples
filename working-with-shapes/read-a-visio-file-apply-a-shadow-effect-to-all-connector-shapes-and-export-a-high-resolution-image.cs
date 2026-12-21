@@ -7,68 +7,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputImagePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output image file path (high‑resolution PNG)
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages and shapes.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Process only 1‑D connector shapes.
-                        if (shape.OneD)
+                        // Process only non‑deleted connector (1‑D) shapes
+                        if (shape.OneD && shape.Del == BOOL.False)
                         {
-                            // Apply a simple drop shadow to the connector.
-                            shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;   // Shadow type.
-                            shape.Fill.ShdwForegnd.Value = "#000000";                     // Shadow color (black).
-                            shape.Fill.ShdwForegndTrans.Value = 0.3;                     // 30 % transparency.
-                            shape.Fill.ShapeShdwOffsetX.Value = 0.1;                     // Horizontal offset.
-                            shape.Fill.ShapeShdwOffsetY.Value = 0.1;                     // Vertical offset.
-
-                            // Send the connector to back so the shadow appears correctly.
-                            shape.SendToBack();
+                            // Apply a simple drop shadow
+                            shape.Fill.ShapeShdwType.Value = ShapeShdwTypeValue.Simple;
+                            shape.Fill.ShdwForegnd.Value = "#000000";          // Shadow color: black
+                            shape.Fill.ShdwForegndTrans.Value = 0.3;          // 30% transparency
+                            // Optional: set shadow offsets
+                            shape.Fill.ShapeShdwOffsetX.Value = 0.1;
+                            shape.Fill.ShapeShdwOffsetY.Value = 0.1;
                         }
                     }
                 }
 
-                // Configure high‑resolution image export options.
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                {
-                    // Scale factor doubles the pixel dimensions for higher resolution.
-                    Scale = 2.0F
-                };
+                // Configure high‑resolution PNG export options
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                // Export the first page only
+                saveOptions.PageIndex = 0;
+                saveOptions.PageCount = 1;
+                // Increase image size by scaling factor (e.g., 2× for higher resolution)
+                saveOptions.Scale = 2.0f;
 
-                // Export the entire diagram as a high‑resolution PNG image.
+                // Save the diagram as a high‑resolution image
                 diagram.Save(outputPath, saveOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

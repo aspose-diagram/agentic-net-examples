@@ -1,84 +1,84 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Manipulation;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through all pages in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    // Process each connection on the page
+                    foreach (Connect connect in page.Connects)
                     {
-                        // Identify connector shapes (1‑D shapes). OneD is a native bool.
-                        if (shape.OneD)
+                        // Retrieve the connector shape (the shape that represents the line)
+                        Shape connectorShape;
+                        try
                         {
-                            long sourceShapeId = -1;
+                            connectorShape = page.Shapes.GetShape(connect.ToSheet);
+                        }
+                        catch
+                        {
+                            // Skip if the connector shape cannot be retrieved
+                            continue;
+                        }
 
-                            // Find the connection that represents the source (BeginX) of the connector.
-                            foreach (Connect conn in page.Connects)
-                            {
-                                // The connector appears as ToSheet in the Connect collection.
-                                // The BeginX cell indicates the source end of the connector.
-                                if (conn.ToSheet == shape.ID &&
-                                    conn.FromCell != null &&
-                                    conn.FromCell.Contains("BeginX"))
-                                {
-                                    sourceShapeId = conn.FromSheet;
-                                    break;
-                                }
-                            }
+                        // Ensure the shape is a connector (1‑D) and not deleted
+                        if (connectorShape == null || !connectorShape.OneD || connectorShape.Del == BOOL.True)
+                            continue;
 
-                            // If a source shape was found, examine it.
-                            if (sourceShapeId != -1)
+                        // Retrieve the source shape (the shape glued to the start of the connector)
+                        Shape sourceShape;
+                        try
+                        {
+                            sourceShape = page.Shapes.GetShape(connect.FromSheet);
+                        }
+                        catch
+                        {
+                            // Skip if the source shape cannot be retrieved
+                            continue;
+                        }
+
+                        // Ensure the source shape is valid and not deleted
+                        if (sourceShape == null || sourceShape.Del == BOOL.True)
+                            continue;
+
+                        // Identify decision nodes by their universal name
+                        if (string.Equals(sourceShape.NameU, "Decision", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Set the line jump style of the connector to Arc
+                            if (connectorShape.Layout != null)
                             {
-                                Shape sourceShape = page.Shapes.GetShape(sourceShapeId);
-                                if (sourceShape != null &&
-                                    sourceShape.Del == BOOL.False &&                     // Skip deleted shapes.
-                                    sourceShape.Master != null &&
-                                    sourceShape.Master.Name == "Decision")               // Identify decision node by master name.
-                                {
-                                    // Set the line jump style of the connector to Arc.
-                                    shape.SetConnectorJumpValue(ConLineJumpCodeValue.Always, ConLineJumpStyleValue.Arc);
-                                }
+                                connectorShape.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.Arc;
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

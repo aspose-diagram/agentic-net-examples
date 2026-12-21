@@ -1,139 +1,115 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using Aspose.Drawing.Text;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <stencilFilePath> <outputDiagramPath> [customFontName]");
-            return;
-        }
+        // Input stencil file (legacy Visio stencil)
+        string stencilPath = "legacy.vssx";
 
-        string stencilPath = args[0];
-        string outputPath = args[1];
-        string customFont = args.Length >= 3 ? args[2] : "Arial";
+        // Output diagram file
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure stencil file exists
+        // Custom font name to apply
+        string customFontName = "MyCustomFont";
+
+        // Optional folder containing the custom font files
+        string fontFolder = "fonts";
+
+        // Verify that the stencil file exists
         if (!File.Exists(stencilPath))
         {
-            Console.Error.WriteLine($"Stencil file not found: {stencilPath}");
+            Console.Error.WriteLine($"Input file does not exist: {stencilPath}");
             return;
         }
 
-        // Verify that the custom font is installed on the system using Aspose.Drawing.Text
-        bool fontFound = false;
+        // Verify that the font folder exists (if it is used)
+        if (!Directory.Exists(fontFolder))
+        {
+            Console.Error.WriteLine($"Font folder does not exist: {fontFolder}");
+            return;
+        }
+
         try
         {
-            InstalledFontCollection fontCollection = new InstalledFontCollection();
-            foreach (var fontFamily in fontCollection.Families)
+            // Configure Aspose.Diagram to use the custom font folder
+            // The second parameter indicates recursive search
+            FontConfigs.SetFontFolder(fontFolder, true);
+
+            // Set the default fallback font name
+            FontConfigs.DefaultFontName = customFontName;
+
+            // Optional: verify that the custom font is installed on the system
+            InstalledFontCollection sysFonts = new InstalledFontCollection();
+            bool fontFound = false;
+            foreach (var family in sysFonts.Families)
             {
-                if (string.Equals(fontFamily.Name, customFont, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(family.Name, customFontName, StringComparison.OrdinalIgnoreCase))
                 {
                     fontFound = true;
                     break;
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error while enumerating installed fonts: {ex.Message}");
-            // Continue; fallback font will be used.
-        }
-
-        if (!fontFound)
-        {
-            Console.Error.WriteLine($"Warning: Font \"{customFont}\" is not installed on the system. It will be used as fallback.");
-        }
-
-        // Configure Aspose.Diagram to use the custom font as default fallback
-        FontConfigs.DefaultFontName = customFont;
-
-        try
-        {
-            // Load the legacy stencil file into a stream
-            using (FileStream stencilStream = new FileStream(stencilPath, FileMode.Open, FileAccess.Read))
+            if (!fontFound)
             {
-                // Create a new empty diagram
-                Diagram diagram = new Diagram();
-
-                // Derive a master name from the stencil file name
-                string masterName = Path.GetFileNameWithoutExtension(stencilPath);
-
-                // Import the master (stencil) into the diagram
-                diagram.AddMaster(stencilStream, masterName);
-
-                // Add a new page to host shapes
-                Page page = new Page();
-                diagram.Pages.Add(page);
-
-                // Add a shape based on the imported master
-                // Position (1,1) with size (2,2) – units are inches by default
-                page.AddShape(1.0, 1.0, 2.0, 2.0, masterName);
+                Console.Error.WriteLine($"Warning: Custom font \"{customFontName}\" was not found in installed system fonts.");
             }
 
-            // At this point, the diagram contains shapes imported from the legacy stencil.
-            // Apply the custom font to all character runs in every shape across all pages.
-            Diagram finalDiagram = new Diagram(); // Placeholder to hold the diagram after using block
-            // Since the diagram variable is scoped inside the using block, we need to recreate loading.
-            // Instead, we will load the diagram from the saved temporary file.
-            // To avoid file I/O, we will restructure: move processing inside the using block.
+            // Create a new empty diagram
+            Diagram diagram = new Diagram();
 
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error during diagram processing: {ex.Message}");
-            return;
-        }
-
-        // Revised implementation: process within the same using block to retain diagram reference
-        try
-        {
-            // Load the stencil and create diagram, then apply font and save
+            // Load the legacy stencil into a memory stream
             using (FileStream stencilStream = new FileStream(stencilPath, FileMode.Open, FileAccess.Read))
             {
-                Diagram diagram = new Diagram();
-
+                // Add the master (stencil) to the diagram
+                // The master name can be any identifier; we use the file name without extension
                 string masterName = Path.GetFileNameWithoutExtension(stencilPath);
                 diagram.AddMaster(stencilStream, masterName);
+            }
 
-                Page page = new Page();
+            // Add a page to host shapes
+            Page page = new Page();
+            diagram.Pages.Add(page);
 
-                diagram.Pages.Add(page);
-                page.AddShape(1.0, 1.0, 2.0, 2.0, masterName);
+            // Example: create a shape from the imported master
+            // Position and size are arbitrary
+            double x = 1.0, y = 1.0, width = 2.0, height = 1.0;
+            page.AddShape(x, y, width, height, Path.GetFileNameWithoutExtension(stencilPath));
 
-                // Iterate over all pages and shapes to set the custom font on each character run
-                foreach (Page pg in diagram.Pages)
+            // Iterate over all pages and shapes to apply the custom font to every character run
+            foreach (Page pg in diagram.Pages)
+            {
+                foreach (Shape shape in pg.Shapes)
                 {
-                    foreach (Shape shp in pg.Shapes)
-                    {
-                        // Skip deleted shapes
-                        if (shp.Del == BOOL.True)
-                            continue;
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                        // Apply font to each character in the shape
-                        for (int i = 0; i < shp.Chars.Count; i++)
-                        {
-                            shp.Chars[i].FontName.Value = customFont;
-                        }
+                    // Apply custom font to each character in the shape
+                    for (int i = 0; i < shape.Chars.Count; i++)
+                    {
+                        // Set the FontName cell value to the custom font
+                        shape.Chars[i].FontName.Value = customFontName;
+                    }
+
+                    // Optionally, ensure paragraph line spacing is default (example)
+                    for (int p = 0; p < shape.Paras.Count; p++)
+                    {
+                        // No specific paragraph font property; this block is kept for future paragraph settings
+                        // Example: shape.Paras[p].SpLine.Value = 1.0; // single line spacing
                     }
                 }
-
-                // Save the resulting diagram with the custom font applied
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
+
+            // Save the resulting diagram with the applied custom font
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during diagram creation or saving: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        Console.WriteLine($"Diagram saved successfully to: {outputPath}");
     }
 }

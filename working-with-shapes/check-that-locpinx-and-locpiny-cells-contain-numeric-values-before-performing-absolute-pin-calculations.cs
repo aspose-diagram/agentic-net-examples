@@ -6,71 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the file exists before proceeding.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Process only group shapes (containers of sub‑shapes).
+                        // Process only group shapes
                         if (shape.Type == TypeValue.Group)
                         {
-                            // Validate that the group's LocPinX and LocPinY contain numeric values.
-                            double groupLocPinX = shape.XForm.LocPinX.Value;
-                            double groupLocPinY = shape.XForm.LocPinY.Value;
-
-                            bool groupLocPinXIsNumeric = !double.IsNaN(groupLocPinX);
-                            bool groupLocPinYIsNumeric = !double.IsNaN(groupLocPinY);
-
-                            if (!groupLocPinXIsNumeric || !groupLocPinYIsNumeric)
-                            {
-                                Console.WriteLine($"Warning: Group shape ID {shape.ID} has non‑numeric LocPinX/LocPinY. Skipping its children.");
+                            // Skip deleted group shapes
+                            if (shape.Del == BOOL.True)
                                 continue;
-                            }
 
-                            // Iterate through each child shape within the group.
+                            // Validate group's LocPinX and LocPinY are numeric
+                            bool groupLocPinXValid = !double.IsNaN(shape.XForm.LocPinX.Value);
+                            bool groupLocPinYValid = !double.IsNaN(shape.XForm.LocPinY.Value);
+
+                            // Iterate child shapes of the group
                             foreach (Shape child in shape.Shapes)
                             {
-                                // Ensure child shape's PinX and PinY are numeric.
-                                double childPinX = child.XForm.PinX.Value;
-                                double childPinY = child.XForm.PinY.Value;
-
-                                bool childPinXIsNumeric = !double.IsNaN(childPinX);
-                                bool childPinYIsNumeric = !double.IsNaN(childPinY);
-
-                                if (!childPinXIsNumeric || !childPinYIsNumeric)
-                                {
-                                    Console.WriteLine($"Warning: Child shape ID {child.ID} in group {shape.ID} has non‑numeric PinX/PinY. Skipping.");
+                                // Skip deleted child shapes
+                                if (child.Del == BOOL.True)
                                     continue;
+
+                                // Validate child's LocPinX and LocPinY are numeric
+                                bool childLocPinXValid = !double.IsNaN(child.XForm.LocPinX.Value);
+                                bool childLocPinYValid = !double.IsNaN(child.XForm.LocPinY.Value);
+
+                                if (groupLocPinXValid && groupLocPinYValid && childLocPinXValid && childLocPinYValid)
+                                {
+                                    // Calculate absolute PinX and PinY for the child shape
+                                    double absolutePinX = shape.XForm.PinX.Value + child.XForm.PinX.Value - shape.XForm.LocPinX.Value;
+                                    double absolutePinY = shape.XForm.PinY.Value + child.XForm.PinY.Value - shape.XForm.LocPinY.Value;
+
+                                    // Output the calculated absolute coordinates
+                                    Console.WriteLine($"Page: {page.Name}, Group Shape ID: {shape.ID}, Child Shape ID: {child.ID}");
+                                    Console.WriteLine($"Absolute PinX: {absolutePinX}, Absolute PinY: {absolutePinY}");
                                 }
-
-                                // Perform absolute pin calculations using the validated numeric values.
-                                double absolutePinX = shape.XForm.PinX.Value + childPinX - groupLocPinX;
-                                double absolutePinY = shape.XForm.PinY.Value + childPinY - groupLocPinY;
-
-                                // Output the results.
-                                Console.WriteLine($"Group ID {shape.ID}, Child ID {child.ID}: Absolute PinX = {absolutePinX}, Absolute PinY = {absolutePinY}");
+                                else
+                                {
+                                    // Report non-numeric LocPin values
+                                    Console.WriteLine($"Page: {page.Name}, Group Shape ID: {shape.ID}, Child Shape ID: {child.ID}");
+                                    Console.WriteLine("LocPinX or LocPinY contains non-numeric values; skipping absolute pin calculation.");
+                                }
                             }
                         }
                     }
@@ -79,8 +73,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -6,50 +6,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: <diagramPath> <propertyName> <propertyValue>
-        if (args.Length < 3)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <propertyName> <propertyValue>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string targetPropName = args[1];
-        string targetPropValue = args[2];
-
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
+        // Define the custom property name and the value to filter by
+        string targetPropertyName = "TargetProperty";
+        string targetPropertyValue = "TargetValue";
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages in the diagram
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Examine each custom property (Prop) of the shape
+                    // Check each custom property of the shape
                     foreach (Prop prop in shape.Props)
                     {
-                        // Check for matching property name and value
-                        if (prop.Name == targetPropName &&
-                            prop.Value != null &&
-                            prop.Value.Val == targetPropValue)
+                        // Match property name and value
+                        if (prop.Name == targetPropertyName && prop.Value != null && prop.Value.Val == targetPropertyValue)
                         {
-                            // Output the shape's ID (long) to the console
-                            Console.WriteLine(shape.ID);
-                            // No need to check other properties of this shape
+                            // Output the matching shape ID
+                            Console.WriteLine($"Shape ID: {shape.ID}");
+                            // No need to check other properties for this shape
                             break;
                         }
                     }
@@ -58,8 +52,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

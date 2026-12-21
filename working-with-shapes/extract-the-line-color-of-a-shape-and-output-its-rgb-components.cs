@@ -1,94 +1,79 @@
 using System;
 using System.IO;
+using System.Globalization;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <ShapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check file existence
-        if (!File.Exists(visioPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // Parse shape ID
-        if (!int.TryParse(shapeIdArg, out int shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(visioPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Get the first page (index 0)
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
+                Console.WriteLine("The diagram contains no pages.");
                 return;
             }
+
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Retrieve the shape by ID
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found on page.");
+                Console.WriteLine("The page contains no shapes.");
                 return;
             }
 
-            // Skip deleted shapes
-            if (shape.Del == BOOL.True)
+            // Retrieve the first shape on the page
+            Shape shape = page.Shapes[0];
+
+            // Extract the line color value (expected format: "#RRGGBB")
+            string lineColor = shape.Line.LineColor.Value;
+
+            if (string.IsNullOrEmpty(lineColor))
             {
-                Console.Error.WriteLine($"Error: Shape with ID {shapeId} is marked as deleted.");
+                Console.WriteLine("Line color is not set for the shape.");
                 return;
             }
 
-            // Extract the line color value (expected as a hex string like "#RRGGBB")
-            string colorValue = shape.Line.LineColor.Value;
-            if (string.IsNullOrEmpty(colorValue))
+            // Remove leading '#' if present
+            if (lineColor.StartsWith("#"))
+                lineColor = lineColor.Substring(1);
+
+            // Validate hex length
+            if (lineColor.Length != 6)
             {
-                Console.Error.WriteLine("Error: Line color is not set or could not be retrieved.");
+                Console.WriteLine($"Unexpected line color format: {shape.Line.LineColor.Value}");
                 return;
             }
 
-            // Normalize the color string
-            if (colorValue.StartsWith("#"))
-                colorValue = colorValue.Substring(1);
-
-            // Ensure the string has exactly 6 hex digits
-            if (colorValue.Length != 6)
-            {
-                Console.Error.WriteLine($"Error: Unexpected line color format '{shape.Line.LineColor.Value}'.");
-                return;
-            }
-
-            // Parse RGB components
-            int r = Convert.ToInt32(colorValue.Substring(0, 2), 16);
-            int g = Convert.ToInt32(colorValue.Substring(2, 2), 16);
-            int b = Convert.ToInt32(colorValue.Substring(4, 2), 16);
+            // Parse RGB components from hex string
+            int r = int.Parse(lineColor.Substring(0, 2), NumberStyles.HexNumber);
+            int g = int.Parse(lineColor.Substring(2, 2), NumberStyles.HexNumber);
+            int b = int.Parse(lineColor.Substring(4, 2), NumberStyles.HexNumber);
 
             // Output the RGB components
-            Console.WriteLine($"Line color RGB: {r}, {g}, {b}");
+            Console.WriteLine($"Line Color RGB: R={r}, G={g}, B={b}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -1,88 +1,64 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <areaThreshold> [outputCsvPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV report path
+        string outputPath = "output.csv";
+        // Area threshold (in square points)
+        double areaThreshold = 1000.0;
 
-        string inputPath = args[0];
-        string thresholdArg = args[1];
-        string outputPath = args.Length >= 3 ? args[2] : "ShapeAreaReport.csv";
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
-
-        // Parse the area threshold.
-        if (!double.TryParse(thresholdArg, out double areaThreshold))
-        {
-            Console.Error.WriteLine($"Error: Unable to parse area threshold \"{thresholdArg}\" as a number.");
-            return;
-        }
-
-        Diagram diagram = null;
-        try
-        {
-            // Load the Visio diagram.
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            using (var writer = new StreamWriter(outputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Prepare a list to hold report rows
+            List<string> csvLines = new List<string>();
+            // Add CSV header
+            csvLines.Add("PageName,ShapeID,ShapeName,Area");
+
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                // Write CSV header.
-                writer.WriteLine("ShapeId,ShapeName,Area");
-
-                // Iterate through all pages and shapes.
-                foreach (Page page in diagram.Pages)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Retrieve width and height (in drawing units).
-                        double width = shape.XForm.Width.Value;
-                        double height = shape.XForm.Height.Value;
-                        double area = width * height;
+                    // Retrieve width and height (in points)
+                    double width = shape.XForm.Width.Value;
+                    double height = shape.XForm.Height.Value;
+                    double area = width * height;
 
-                        // If the shape's area exceeds the threshold, write a CSV line.
-                        if (area > areaThreshold)
-                        {
-                            // Shape ID is a long, Shape Name is a string.
-                            string shapeId = shape.ID.ToString();
-                            string shapeName = shape.Name ?? string.Empty;
-                            writer.WriteLine($"{shapeId},{shapeName},{area}");
-                        }
+                    // Check if area exceeds the threshold
+                    if (area > areaThreshold)
+                    {
+                        // Prepare CSV line
+                        string line = $"{page.Name},{shape.ID},{shape.Name},{area}";
+                        csvLines.Add(line);
                     }
                 }
             }
 
-            Console.WriteLine($"Report generated successfully at \"{outputPath}\".");
+            // Write the CSV report to the output file
+            File.WriteAllLines(outputPath, csvLines);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error generating CSV report: {ex.Message}");
-        }
-        finally
-        {
-            // Dispose the diagram if it implements IDisposable.
-            if (diagram is IDisposable disposableDiagram)
-                disposableDiagram.Dispose();
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -8,17 +8,12 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,24 +23,20 @@ class Program
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Find the first non-deleted shape to duplicate
-                Shape sourceShape = null;
-                Page sourcePage = null;
-
+                Shape? sourceShape = null;
+                Page? sourcePage = null;
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        sourceShape = shape;
-                        sourcePage = page;
-                        break;
+                        if (shape.Del == BOOL.False)
+                        {
+                            sourceShape = shape;
+                            sourcePage = page;
+                            break;
+                        }
                     }
-
-                    if (sourceShape != null)
-                        break;
+                    if (sourceShape != null) break;
                 }
 
                 if (sourceShape == null || sourcePage == null)
@@ -54,48 +45,38 @@ class Program
                     return;
                 }
 
-                // Retrieve the master name of the source shape (required for AddShape)
-                string masterName = sourceShape.Master?.Name;
-                if (string.IsNullOrEmpty(masterName))
-                {
-                    Console.Error.WriteLine("Source shape does not have an associated master; cannot duplicate.");
-                    return;
-                }
+                // Retrieve master name (if any) for the new shape
+                string masterName = sourceShape.Master != null ? sourceShape.Master.Name : string.Empty;
 
-                // Get original position and size
-                double origPinX = sourceShape.XForm.PinX.Value;
-                double origPinY = sourceShape.XForm.PinY.Value;
-                double width = sourceShape.XForm.Width.Value;
-                double height = sourceShape.XForm.Height.Value;
+                // Add a new shape on the same page using the same master and dimensions
+                // The AddShape method returns the structural shape ID (long)
+                long newShapeId = sourcePage.AddShape(
+                    sourceShape.XForm.PinX.Value,
+                    sourceShape.XForm.PinY.Value,
+                    sourceShape.XForm.Width.Value,
+                    sourceShape.XForm.Height.Value,
+                    masterName);
 
-                // Calculate new position (offset by 10 units on X axis)
-                double newPinX = origPinX + 10.0;
-                double newPinY = origPinY; // Y remains the same
-
-                // Add the duplicated shape to the same page
-                // The overload returns a long representing the new shape's structural ID
-                long newShapeId = sourcePage.AddShape(newPinX, newPinY, width, height, masterName, false);
-
-                // Retrieve the newly added shape object
+                // Retrieve the newly added shape instance
                 Shape newShape = sourcePage.Shapes.GetShape(newShapeId);
-                if (newShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the newly added shape.");
-                    return;
-                }
 
-                // Assign the new unique ID (the ID returned by AddShape is already unique)
-                newShape.ID = newShapeId;
+                // Adjust the duplicated shape's position by ten units on the X axis
+                newShape.XForm.PinX.Value = sourceShape.XForm.PinX.Value + 10.0;
+                newShape.XForm.PinY.Value = sourceShape.XForm.PinY.Value; // keep Y unchanged
 
-                // Save the modified diagram to the output file
+                // Assign a new unique ID (using current ticks to ensure uniqueness)
+                newShape.ID = DateTime.Now.Ticks;
+
+                // Refresh shape data to ensure geometry and connections are updated
+                newShape.RefreshData();
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

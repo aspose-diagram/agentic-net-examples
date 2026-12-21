@@ -7,46 +7,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file (adjust as needed)
-        string visioPath = "input.vsdx";
-        if (!System.IO.File.Exists(visioPath))
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Guard against missing input file
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // Prepare an in‑memory DataTable to simulate a database table
-        DataTable shapePropsTable = new DataTable("ShapeProperties");
-        shapePropsTable.Columns.Add("PageName", typeof(string));
-        shapePropsTable.Columns.Add("ShapeID", typeof(long));
-        shapePropsTable.Columns.Add("ShapeName", typeof(string));
-        shapePropsTable.Columns.Add("PropName", typeof(string));
-        shapePropsTable.Columns.Add("PropLabel", typeof(string));
-        shapePropsTable.Columns.Add("PropValue", typeof(string));
+        // Prepare an in‑memory table to simulate a database table
+        DataTable table = new DataTable("ShapeCustomProperties");
+        table.Columns.Add("PageName", typeof(string));
+        table.Columns.Add("ShapeID", typeof(long));
+        table.Columns.Add("ShapeName", typeof(string));
+        table.Columns.Add("PropertyName", typeof(string));
+        table.Columns.Add("PropertyLabel", typeof(string));
+        table.Columns.Add("PropertyValue", typeof(string));
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(visioPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through each shape on the current page
+                // Use the page's name (fallback to empty string if null)
+                string pageName = page.NameU ?? string.Empty;
+
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
                     // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Retrieve shape name (if any)
+                    long shapeId = shape.ID;
                     string shapeName = shape.NameU ?? string.Empty;
 
                     // Iterate through custom properties (Props collection)
@@ -58,55 +56,54 @@ class Program
                         string propValue = prop.Value?.Val ?? string.Empty;
 
                         // Add a row to the simulated database table
-                        DataRow row = shapePropsTable.NewRow();
-                        row["PageName"] = page.NameU ?? string.Empty;
-                        row["ShapeID"] = shape.ID;
+                        DataRow row = table.NewRow();
+                        row["PageName"] = pageName;
+                        row["ShapeID"] = shapeId;
                         row["ShapeName"] = shapeName;
-                        row["PropName"] = propName;
-                        row["PropLabel"] = propLabel;
-                        row["PropValue"] = propValue;
-                        shapePropsTable.Rows.Add(row);
+                        row["PropertyName"] = propName;
+                        row["PropertyLabel"] = propLabel;
+                        row["PropertyValue"] = propValue;
+                        table.Rows.Add(row);
                     }
                 }
             }
 
-            // Simulated database operation: display the collected data
-            Console.WriteLine("Extracted Shape Custom Properties:");
-            foreach (DataRow dr in shapePropsTable.Rows)
+            // ----- Simulated database insertion -----
+            // The following commented code demonstrates how you would insert the data into a real database using ADO.NET.
+            /*
+            using (var connection = new System.Data.SqlClient.SqlConnection("your-connection-string"))
             {
-                Console.WriteLine($"Page: {dr["PageName"]}, ShapeID: {dr["ShapeID"]}, ShapeName: {dr["ShapeName"]}, " +
-                                  $"PropName: {dr["PropName"]}, Label: {dr["PropLabel"]}, Value: {dr["PropValue"]}");
+                connection.Open();
+                foreach (DataRow row in table.Rows)
+                {
+                    using (var command = new System.Data.SqlClient.SqlCommand(
+                        "INSERT INTO ShapeCustomProperties (PageName, ShapeID, ShapeName, PropertyName, PropertyLabel, PropertyValue) " +
+                        "VALUES (@PageName, @ShapeID, @ShapeName, @PropertyName, @PropertyLabel, @PropertyValue)", connection))
+                    {
+                        command.Parameters.AddWithValue("@PageName", row["PageName"]);
+                        command.Parameters.AddWithValue("@ShapeID", row["ShapeID"]);
+                        command.Parameters.AddWithValue("@ShapeName", row["ShapeName"]);
+                        command.Parameters.AddWithValue("@PropertyName", row["PropertyName"]);
+                        command.Parameters.AddWithValue("@PropertyLabel", row["PropertyLabel"]);
+                        command.Parameters.AddWithValue("@PropertyValue", row["PropertyValue"]);
+                        command.ExecuteNonQuery();
+                    }
+                }
             }
+            */
 
-            // -----------------------------------------------------------------
-            // Real database insertion example (commented out because external
-            // providers are not available in this environment):
-            //
-            // using (var connection = new System.Data.SqlClient.SqlConnection(connectionString))
-            // {
-            //     connection.Open();
-            //     foreach (DataRow dr in shapePropsTable.Rows)
-            //     {
-            //         using (var command = new System.Data.SqlClient.SqlCommand(
-            //             "INSERT INTO ShapeProperties (PageName, ShapeID, ShapeName, PropName, PropLabel, PropValue) " +
-            //             "VALUES (@PageName, @ShapeID, @ShapeName, @PropName, @PropLabel, @PropValue)", connection))
-            //         {
-            //             command.Parameters.AddWithValue("@PageName", dr["PageName"]);
-            //             command.Parameters.AddWithValue("@ShapeID", dr["ShapeID"]);
-            //             command.Parameters.AddWithValue("@ShapeName", dr["ShapeName"]);
-            //             command.Parameters.AddWithValue("@PropName", dr["PropName"]);
-            //             command.Parameters.AddWithValue("@PropLabel", dr["PropLabel"]);
-            //             command.Parameters.AddWithValue("@PropValue", dr["PropValue"]);
-            //             command.ExecuteNonQuery();
-            //         }
-            //     }
-            // }
-            // -----------------------------------------------------------------
+            // For demonstration, write the extracted data to the console
+            Console.WriteLine("Extracted shape custom properties:");
+            foreach (DataRow row in table.Rows)
+            {
+                Console.WriteLine($"Page: {row["PageName"]}, ShapeID: {row["ShapeID"]}, ShapeName: {row["ShapeName"]}, " +
+                                  $"Prop: {row["PropertyName"]}, Label: {row["PropertyLabel"]}, Value: {row["PropertyValue"]}");
+            }
         }
         catch (Exception ex)
         {
             // Log any errors that occur during processing
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

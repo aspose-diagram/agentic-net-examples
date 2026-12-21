@@ -7,64 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // List to hold IDs of shapes whose master name is "Process".
+                // List to hold IDs of shapes whose master name is "Process"
                 List<long> processShapeIds = new List<long>();
 
-                // Iterate through all pages in the diagram.
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has an associated master.
-                        if (shape.Master == null)
-                            continue;
-
-                        // Compare the master name with the target name "Process".
-                        if (shape.Master.Name == "Process")
+                        // Check if the shape has a master and its name matches "Process"
+                        if (shape.Master != null && shape.Master.Name == "Process")
                         {
-                            // Collect the shape ID for analysis.
                             processShapeIds.Add(shape.ID);
                         }
                     }
                 }
 
-                // Output the collected IDs.
-                Console.WriteLine("Shape IDs with master name \"Process\":");
+                // Output the collected shape IDs
+                Console.WriteLine($"Found {processShapeIds.Count} shape(s) with master \"Process\":");
                 foreach (long id in processShapeIds)
                 {
-                    Console.WriteLine(id);
+                    Console.WriteLine($"Shape ID: {id}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any unexpected errors to the error stream.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

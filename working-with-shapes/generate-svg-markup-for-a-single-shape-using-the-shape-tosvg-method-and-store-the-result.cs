@@ -7,55 +7,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input Visio file and output SVG file paths
+        // Input Visio file path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        string outputPath = "shape.svg";
+        // Output SVG file path for the shape
+        string outputPath = "output.svg";
 
-        // Guard: ensure the input file exists
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
+
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                // Verify the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Get the first page
-                Page page = diagram.Pages[0];
-
-                // Verify the page contains at least one shape
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The page contains no shapes.");
-                    return;
-                }
-
-                // Retrieve the first shape on the page
-                Shape shape = page.Shapes[0];
-
-                // Create SVG save options (default settings)
-                SVGSaveOptions svgOptions = new SVGSaveOptions();
-
-                // Export the shape to an SVG file
-                shape.ToSvg(outputPath, svgOptions);
-
-                Console.WriteLine($"Shape successfully exported to SVG: {outputPath}");
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
             }
+
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Retrieve the first shape on the page
+            Shape shape = null;
+            foreach (Shape s in page.Shapes)
+            {
+                shape = s;
+                break;
+            }
+
+            if (shape == null)
+            {
+                Console.Error.WriteLine("No shapes found on the first page.");
+                return;
+            }
+
+            // Configure SVG save options (default settings)
+            SVGSaveOptions svgOptions = new SVGSaveOptions();
+
+            // Export the selected shape to SVG
+            shape.ToSvg(outputPath, svgOptions);
+
+            Console.WriteLine($"Shape exported to SVG successfully: {outputPath}");
         }
         catch (Exception ex)
         {

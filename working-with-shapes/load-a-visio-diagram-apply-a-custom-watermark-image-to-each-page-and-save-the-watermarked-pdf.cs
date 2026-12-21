@@ -2,91 +2,81 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Drawing;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Watermark image file path
+        string imagePath = "watermark.png";
+        // Output PDF file path
+        string outputPdfPath = "output.pdf";
+
+        // Verify input Visio file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <watermarkImagePath> <outputPdfPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputVisioPath = args[0];
-        string watermarkImagePath = args[1];
-        string outputPdfPath = args[2];
-
-        // Guard against missing files.
-        if (!File.Exists(inputVisioPath))
+        // Verify watermark image file exists
+        if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Input Visio file not found: {inputVisioPath}");
-            return;
-        }
-
-        if (!File.Exists(watermarkImagePath))
-        {
-            Console.Error.WriteLine($"Watermark image file not found: {watermarkImagePath}");
+            Console.Error.WriteLine($"Watermark image file does not exist: {imagePath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required by the API).
-            using (Diagram diagram = new Diagram(inputVisioPath))
+            // Load the Visio diagram inside a using block for proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Load the watermark image once to obtain its dimensions.
-                using (FileStream watermarkStream = new FileStream(watermarkImagePath, FileMode.Open, FileAccess.Read))
-                using (Aspose.Drawing.Image watermarkImg = Aspose.Drawing.Image.FromStream(watermarkStream))
-                {
-                    double imgWidth = watermarkImg.Width;
-                    double imgHeight = watermarkImg.Height;
+                // Read watermark image bytes once
+                byte[] watermarkBytes = File.ReadAllBytes(imagePath);
 
-                    // Iterate over each page and insert the watermark shape.
-                    foreach (Page page in diagram.Pages)
+                // Add watermark image to each page
+                foreach (Page page in diagram.Pages)
+                {
+                    // Create a fresh stream for each insertion
+                    using (MemoryStream imgStream = new MemoryStream(watermarkBytes))
                     {
-                        // Retrieve page dimensions (in inches).
+                        // Determine page dimensions (in inches)
                         double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                         double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                        // Calculate top‑left position to centre the image.
-                        double pinX = (pageWidth - imgWidth) / 2.0;
-                        double pinY = (pageHeight - imgHeight) / 2.0;
+                        // Insert the image as a shape covering the whole page
+                        long shapeId = page.AddShape(0, 0, pageWidth, pageHeight, imgStream);
 
-                        // Reset stream position before each insertion.
-                        watermarkStream.Position = 0;
-
-                        // Add the image as a shape on the page. Returns a shape ID (long).
-                        long shapeId = page.AddShape(pinX, pinY, imgWidth, imgHeight, watermarkStream);
-
-                        // Retrieve the newly added shape via GetShape (expects a long ID).
+                        // Retrieve the inserted shape
                         Shape watermarkShape = page.Shapes.GetShape(shapeId);
 
-                        // Send the shape to back so it appears as a watermark.
+                        // Send the watermark to back so it appears behind other content
                         watermarkShape.SendToBack();
 
-                        // Optional: make the watermark non‑selectable.
+                        // Make the watermark non‑selectable
                         watermarkShape.Protection.LockSelect.Value = BOOL.True;
                     }
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.DefaultFont = "Arial";               // Fallback font.
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;    // Explicitly set format.
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                // High‑quality image settings
+                pdfOptions.JpegQuality = 100;
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
+                // Optional text compression
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
 
-                // Save the watermarked diagram as PDF.
+                // Save the diagram as a PDF with the watermarks applied
                 diagram.Save(outputPdfPath, pdfOptions);
             }
-
-            Console.WriteLine($"Watermarked PDF saved to: {outputPdfPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

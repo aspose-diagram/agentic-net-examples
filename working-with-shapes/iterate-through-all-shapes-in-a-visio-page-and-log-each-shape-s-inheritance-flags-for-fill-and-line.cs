@@ -6,70 +6,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required by the API).
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("Error: The diagram contains no pages.");
-                    return;
-                }
-
-                // Iterate through all pages in the diagram.
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    Console.WriteLine($"Page: {page.NameU}");
-
-                    // Iterate through all shapes on the current page.
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked as deleted.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Log basic shape information.
-                        Console.WriteLine($"Shape ID: {shape.ID}, NameU: {shape.NameU}");
-
-                        // Retrieve inherited fill and line data.
+                        // Retrieve inherited fill and line data
                         Fill inheritFill = shape.InheritFill;
                         Line inheritLine = shape.InheritLine;
 
-                        // Log selected inherited fill properties.
-                        string fillForegnd = inheritFill?.FillForegnd?.Value ?? "N/A";
-                        string fillPattern = inheritFill != null ? inheritFill.FillPattern.Value.ToString() : "N/A";
-                        Console.WriteLine($"  Inherit Fill - Foreground: {fillForegnd}, Pattern: {fillPattern}");
-
-                        // Log selected inherited line properties.
-                        string lineColor = inheritLine?.LineColor?.Value ?? "N/A";
-                        string linePattern = inheritLine != null ? inheritLine.LinePattern.Value.ToString() : "N/A";
-                        Console.WriteLine($"  Inherit Line - Color: {lineColor}, Pattern: {linePattern}");
+                        // Log shape information and inherited formatting values
+                        Console.WriteLine($"Page: {page.NameU}, Shape ID: {shape.ID}, Name: {shape.NameU}");
+                        Console.WriteLine($"  Inherited Fill Foreground: {inheritFill.FillForegnd?.Value ?? "N/A"}");
+                        Console.WriteLine($"  Inherited Fill Pattern: {inheritFill.FillPattern?.Value.ToString() ?? "N/A"}");
+                        Console.WriteLine($"  Inherited Line Color: {inheritLine.LineColor?.Value ?? "N/A"}");
+                        Console.WriteLine($"  Inherited Line Pattern: {inheritLine.LinePattern?.Value.ToString() ?? "N/A"}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

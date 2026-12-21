@@ -7,59 +7,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDirectory>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputDir = args[1];
+        // Output folder for EPS files
+        string outputFolder = "output";
 
-        // Guard: input file must exist.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: output directory must exist (create if missing).
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output directory exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Load the Visio diagram inside a using block as required.
         try
         {
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
+                // Iterate through each page in the diagram
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Construct the output file name for the current page.
-                    string outputPath = Path.Combine(outputDir, $"Page_{i + 1}.eps");
+                    // Prepare save options for a single page export
+                    ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Emf);
+                    saveOptions.PageIndex = i;      // Export only the current page
+                    saveOptions.PageCount = 1;
 
-                    // TODO: Aspose.Diagram does not provide direct EPS export.
-                    // Implement EPS export here if/when the API adds support.
-                    // For now, this placeholder indicates where EPS saving logic would go.
-                    Console.WriteLine($"[TODO] Export page {i + 1} to EPS: {outputPath}");
+                    // Construct output file name (EPS not directly supported; using EMF as a vector alternative)
+                    string outputPath = Path.Combine(outputFolder, $"Page_{i + 1}.emf");
+                    
+                    // Save the page as a vector file
+                    diagram.Save(outputPath, saveOptions);
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during loading or processing.
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -6,48 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that a file path argument was provided.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output report file path
+        string outputReportPath = "report.txt";
 
-        string filePath = args[0];
-
-        // Guard: ensure the specified Visio file exists.
-        if (!File.Exists(filePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the provided file path.
-            Diagram diagram = new Diagram(filePath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through each page in the diagram.
-            foreach (Page page in diagram.Pages)
+            // Prepare to write the summary report
+            using (StreamWriter writer = new StreamWriter(outputReportPath))
             {
-                // Iterate through each shape on the current page.
-                foreach (Shape shape in page.Shapes)
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // Retrieve the shape's name; use empty string if null.
-                    string shapeName = shape.Name ?? string.Empty;
+                    // Iterate through each shape on the current page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                    // Count the number of paragraphs in the shape.
-                    int paragraphCount = shape.Paras.Count;
+                        // Retrieve the shape's name (use NameU if available)
+                        string shapeName = shape.NameU ?? string.Empty;
 
-                    // Output the shape name and paragraph count.
-                    Console.WriteLine($"Shape: {shapeName}, Paragraphs: {paragraphCount}");
+                        // Count the number of paragraphs in the shape
+                        int paragraphCount = shape.Paras.Count;
+
+                        // Write the shape name and paragraph count to the report
+                        writer.WriteLine($"{shapeName}: {paragraphCount}");
+                    }
                 }
             }
+
+            Console.WriteLine($"Summary report generated at: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

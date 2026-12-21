@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output JSON file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,10 +22,13 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                var inheritanceList = new List<ShapeInheritanceInfo>();
+                // List to hold inheritance information for each shape
+                var shapeInheritInfos = new List<ShapeInheritInfo>();
+
+                int pageIndex = 0; // Manual page counter because Page.Index does not exist
 
                 // Iterate through all pages
                 foreach (Page page in diagram.Pages)
@@ -38,46 +36,57 @@ class Program
                     // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Prepare inheritance flags
-                        bool fillInherited = false;
-                        bool lineInherited = false;
-
-                        // Check fill inheritance if InheritFill is available
-                        if (shape.InheritFill != null && shape.Fill != null &&
-                            shape.InheritFill.FillForegnd != null && shape.Fill.FillForegnd != null)
+                        // Determine fill inheritance by comparing the shape's fill foreground with its inherited fill foreground
+                        bool isFillInherited = false;
+                        try
                         {
-                            // Compare the FillForegnd values (case‑insensitive)
-                            fillInherited = string.Equals(
-                                shape.Fill.FillForegnd.Value,
-                                shape.InheritFill.FillForegnd.Value,
-                                StringComparison.OrdinalIgnoreCase);
+                            string fillValue = shape.Fill?.FillForegnd?.Value;
+                            string inheritFillValue = shape.InheritFill?.FillForegnd?.Value;
+                            isFillInherited = !string.IsNullOrEmpty(fillValue) &&
+                                              !string.IsNullOrEmpty(inheritFillValue) &&
+                                              string.Equals(fillValue, inheritFillValue, StringComparison.OrdinalIgnoreCase);
+                        }
+                        catch
+                        {
+                            // If any part of the chain is null or throws, treat as not inherited
+                            isFillInherited = false;
                         }
 
-                        // Check line inheritance if InheritLine is available
-                        if (shape.InheritLine != null && shape.Line != null &&
-                            shape.InheritLine.LineColor != null && shape.Line.LineColor != null)
+                        // Determine line inheritance by comparing the shape's line color with its inherited line color
+                        bool isLineInherited = false;
+                        try
                         {
-                            // Compare the LineColor values (case‑insensitive)
-                            lineInherited = string.Equals(
-                                shape.Line.LineColor.Value,
-                                shape.InheritLine.LineColor.Value,
-                                StringComparison.OrdinalIgnoreCase);
+                            string lineColor = shape.Line?.LineColor?.Value;
+                            string inheritLineColor = shape.InheritLine?.LineColor?.Value;
+                            isLineInherited = !string.IsNullOrEmpty(lineColor) &&
+                                              !string.IsNullOrEmpty(inheritLineColor) &&
+                                              string.Equals(lineColor, inheritLineColor, StringComparison.OrdinalIgnoreCase);
+                        }
+                        catch
+                        {
+                            // If any part of the chain is null or throws, treat as not inherited
+                            isLineInherited = false;
                         }
 
-                        // Collect information for this shape
-                        inheritanceList.Add(new ShapeInheritanceInfo
+                        // Create an info object for the current shape
+                        var info = new ShapeInheritInfo
                         {
-                            ShapeId = shape.ID,          // Shape.ID is a long
-                            NameU = shape.NameU,
-                            FillInherited = fillInherited,
-                            LineInherited = lineInherited
-                        });
+                            ShapeId = shape.ID,
+                            ShapeName = shape.Name ?? string.Empty, // Fixed: Shape.Name is a string, not a cell with .Value
+                            PageIndex = pageIndex,
+                            FillInherited = isFillInherited,
+                            LineInherited = isLineInherited
+                        };
+
+                        shapeInheritInfos.Add(info);
                     }
+
+                    pageIndex++;
                 }
 
                 // Serialize the list to JSON with indentation
                 var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(inheritanceList, jsonOptions);
+                string json = JsonSerializer.Serialize(shapeInheritInfos, jsonOptions);
 
                 // Write JSON to the output file
                 File.WriteAllText(outputPath, json);
@@ -91,11 +100,12 @@ class Program
         }
     }
 
-    // Helper class to hold shape inheritance information for JSON serialization
-    private class ShapeInheritanceInfo
+    // Helper class to represent shape inheritance information
+    private class ShapeInheritInfo
     {
         public long ShapeId { get; set; }
-        public string NameU { get; set; }
+        public string ShapeName { get; set; } = string.Empty; // Initialized to avoid nullable warning
+        public int PageIndex { get; set; }
         public bool FillInherited { get; set; }
         public bool LineInherited { get; set; }
     }

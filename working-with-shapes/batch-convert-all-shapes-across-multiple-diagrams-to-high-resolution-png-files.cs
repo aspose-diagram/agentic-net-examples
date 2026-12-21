@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,107 +7,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
-            return;
-        }
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output folder for exported PNG images
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Verify input folder exists.
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists or create it.
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Supported Visio file extensions.
-        string[] extensions = new[]
-        {
-            ".vsdx", ".vsd", ".vdx", ".vssx", ".vstx",
-            ".vsx", ".vtx", ".vss", ".vst"
-        };
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        // Collect all diagram files from the input folder.
-        List<string> diagramFiles = new List<string>();
-        foreach (string ext in extensions)
-        {
-            diagramFiles.AddRange(Directory.GetFiles(inputFolder, $"*{ext}", SearchOption.TopDirectoryOnly));
-        }
-
-        if (diagramFiles.Count == 0)
-        {
-            Console.WriteLine("No diagram files found in the specified input folder.");
-            return;
-        }
-
-        // Process each diagram file.
         foreach (string diagramPath in diagramFiles)
         {
-            // Guard against missing file (should not happen after GetFiles, but added per rules).
-            if (!File.Exists(diagramPath))
-            {
-                Console.Error.WriteLine($"File not found: {diagramPath}");
-                continue;
-            }
-
             try
             {
-                // Load diagram inside a using block as required.
+                // Load the diagram inside a using block
                 using (Diagram diagram = new Diagram(diagramPath))
                 {
-                    Console.WriteLine($"Processing diagram: {Path.GetFileName(diagramPath)}");
-
-                    // Iterate through pages using an index because Page does not have an Index property.
-                    for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
+                    int pageIndex = 0;
+                    // Iterate through each page
+                    foreach (Page page in diagram.Pages)
                     {
-                        Page page = diagram.Pages[pageIdx];
-
-                        // Iterate through all shapes on the page.
+                        pageIndex++;
+                        // Iterate through each shape on the page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Skip deleted shapes.
+                            // Skip deleted shapes
                             if (shape.Del == BOOL.True)
                                 continue;
 
-                            // Build a unique file name for each shape.
-                            string diagramName = Path.GetFileNameWithoutExtension(diagramPath);
-                            string outputFileName = $"{diagramName}_Page{pageIdx + 1}_Shape{shape.ID}.png";
-                            string outputPath = Path.Combine(outputFolder, outputFileName);
+                            // Build a unique output file name for the shape
+                            string shapeFileName = $"{Path.GetFileNameWithoutExtension(diagramPath)}_page{pageIndex}_shape{shape.ID}.png";
+                            string shapeOutputPath = Path.Combine(outputFolder, shapeFileName);
 
-                            // Configure high‑resolution PNG export options.
-                            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                            pngOptions.Resolution = 300f; // DPI
-
-                            // Export the shape to PNG.
-                            shape.ToImage(outputPath, pngOptions);
+                            try
+                            {
+                                // Export the shape to a high‑resolution PNG
+                                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png)
+                                {
+                                    // Set DPI resolution (300 DPI)
+                                    Resolution = 300f
+                                };
+                                shape.ToImage(shapeOutputPath, pngOptions);
+                            }
+                            catch (Exception exShape)
+                            {
+                                Console.Error.WriteLine($"Error exporting shape ID {shape.ID} from page {pageIndex} of '{diagramPath}': {exShape.Message}");
+                            }
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception exDiagram)
             {
-                Console.Error.WriteLine($"Error processing file '{diagramPath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing diagram '{diagramPath}': {exDiagram.Message}");
             }
         }
-
-        Console.WriteLine("Batch conversion completed.");
     }
 }

@@ -1,80 +1,71 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio diagram file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram.
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate through each page in the diagram.
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.WriteLine($"Page: {page.Name}");
+                // Get connector counts for each gluing‑enabled shape
+                Dictionary<long, int> shapeConnectorCounts = GetGluedConnectorCounts(diagram);
 
-                // Build a lookup of connector IDs for quick checking (optional).
-                // Connectors are 1‑D shapes (shape.OneD == true).
-                var connectorIds = new System.Collections.Generic.HashSet<long>();
-                foreach (Shape shape in page.Shapes)
+                // Output the results
+                foreach (KeyValuePair<long, int> kvp in shapeConnectorCounts)
                 {
-                    if (shape.OneD == true) // Connectors are 1‑D shapes.
-                    {
-                        connectorIds.Add(shape.ID);
-                    }
-                }
-
-                // For each non‑connector shape, count how many connectors are glued to it.
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip connectors themselves.
-                    if (shape.OneD == true)
-                        continue;
-
-                    // Count connectors attached via the Connects collection.
-                    int attachedConnectorCount = 0;
-                    foreach (Connect connect in page.Connects)
-                    {
-                        // A connector is considered attached if either end references the shape's ID.
-                        if (connect.FromSheet == shape.ID || connect.ToSheet == shape.ID)
-                        {
-                            // Ensure the connecting shape is actually a connector.
-                            if (connectorIds.Contains(connect.FromSheet) || connectorIds.Contains(connect.ToSheet))
-                            {
-                                attachedConnectorCount++;
-                            }
-                        }
-                    }
-
-                    // Output the result for the current shape.
-                    string shapeName = string.IsNullOrEmpty(shape.Name) ? "(no name)" : shape.Name;
-                    Console.WriteLine($"  Shape ID: {shape.ID}, Name: {shapeName}, Attached Connectors: {attachedConnectorCount}");
+                    Console.WriteLine($"Shape ID {kvp.Key} has {kvp.Value} glued connector(s).");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Returns a dictionary mapping shape IDs (gluing‑enabled only) to the number of distinct 1‑D connectors glued to them.
+    /// </summary>
+    static Dictionary<long, int> GetGluedConnectorCounts(Diagram diagram)
+    {
+        var result = new Dictionary<long, int>();
+
+        // Iterate through all pages
+        foreach (Page page in diagram.Pages)
+        {
+            // Iterate through all shapes on the page
+            foreach (Shape shape in page.Shapes)
+            {
+                // Consider only shapes that allow dynamic gluing
+                if (shape.Misc != null && shape.Misc.GlueType != null &&
+                    shape.Misc.GlueType.Value == GlueTypeValue.AllowDynamicGlue)
+                {
+                    // Retrieve all glued 1‑D connector IDs
+                    long[] gluedIds = shape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
+
+                    // Count distinct connectors (the API already returns distinct IDs)
+                    int count = gluedIds != null ? gluedIds.Length : 0;
+
+                    result[shape.ID] = count;
+                }
+            }
+        }
+
+        return result;
     }
 }

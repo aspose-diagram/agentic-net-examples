@@ -1,11 +1,11 @@
 {
   "category": "working-with-shapes",
   "display_name": "Working With Shapes",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 459,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -19,9 +19,7 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Shapes",
-        "diagram",
         "page"
       ]
     },
@@ -70,10 +68,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Layout",
         "Pages",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -104,11 +102,11 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Connection",
         "Diagram",
         "Pages",
-        "Save",
-        "Shapes"
+        "Save"
       ]
     },
     {
@@ -134,7 +132,6 @@
       "task": "Add a new rectangle shape to the page using diagram addshape with master id and position",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -156,11 +153,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddMaster",
         "AddShape",
         "Diagram",
-        "Page",
-        "Pages"
+        "Pages",
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -176,9 +173,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Page",
-        "Pages",
-        "Save"
+        "Save",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -187,7 +184,6 @@
       "task": "Add connection points at the four corners of a rectangular shape by calculating corner coordinates from locpin values",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -213,7 +209,7 @@
         "Pages",
         "Prop",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -228,9 +224,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -245,9 +241,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
+        "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -290,7 +286,6 @@
       "task": "Adjust the layout geometry of a shape after theme change to maintain proper alignment on the page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -360,12 +355,15 @@
       "task": "After adding a shape immediately retrieve its geometry data to confirm correct placement",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -566,7 +564,6 @@
       "task": "Apply a scaling factor of 1 2 to both width and height of a shape using setwidth and setheight",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -707,15 +704,14 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "PresetTheme",
-        "Save",
-        "Shapes"
+        "PresetThemeVariant",
+        "Save"
       ]
     },
     {
@@ -724,7 +720,6 @@
       "task": "Apply the preset theme bubble to the retrieved shape and confirm theme properties changed",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -746,11 +741,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
-        "Page",
         "Pages",
-        "Prop"
+        "Prop",
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -778,6 +773,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -797,7 +793,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -832,7 +827,6 @@
       "task": "Batch job sets line jump style to arc for connectors whose source shape is a decision node",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -919,6 +913,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.Diagnostics",
         "System.IO"
       ],
@@ -942,9 +937,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -957,11 +952,7 @@
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "Shapes",
-        "diagram",
-        "page"
+        "Diagram"
       ]
     },
     {
@@ -1038,6 +1029,7 @@
       "task": "Change the shadow effect of a shape after applying a theme to enhance visual depth",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1125,16 +1117,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
+        "ConnectShapesViaConnector",
         "Diagram",
         "Pages",
-        "Save",
-        "Shapes"
+        "Save"
       ]
     },
     {
@@ -1143,6 +1134,7 @@
       "task": "Clone a shape modify its width and place the cloned instance on a different page",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1161,15 +1153,14 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
+        "Shape",
         "Shapes"
       ]
     },
@@ -1229,10 +1220,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram"
+        "Diagram",
+        "Layout",
+        "Pages",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -1241,14 +1237,11 @@
       "task": "Compare paragraph text between two versions of a diagram and highlight differences programmatically",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "diagram",
-        "shape"
+        "Diagram"
       ]
     },
     {
@@ -1265,8 +1258,8 @@
         "Diagram",
         "ImageSaveOptions",
         "Pages",
-        "Shapes",
-        "diagram"
+        "PresetTheme",
+        "PresetThemeVariant"
       ]
     },
     {
@@ -1279,11 +1272,7 @@
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "Shapes",
-        "diagram",
-        "page"
+        "Diagram"
       ]
     },
     {
@@ -1327,7 +1316,6 @@
       "task": "Connect a star shape to a rectangle using source index 1 and target index 2",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -1336,7 +1324,7 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shape"
+        "diagram"
       ]
     },
     {
@@ -1388,9 +1376,8 @@
       "key_apis": [
         "Diagram",
         "HTMLSaveOptions",
-        "Pages",
         "Shapes",
-        "diagram"
+        "page"
       ]
     },
     {
@@ -1478,10 +1465,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -1492,7 +1479,8 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -1543,7 +1531,6 @@
       "task": "Copy an existing hexagon shape to a new location on the same page using offset coordinates",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1561,6 +1548,7 @@
       "task": "Copy shapes from one diagram to another while offsetting ids to avoid conflicts",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1608,6 +1596,7 @@
       "task": "Create a batch job that disables gluing on all shapes exceeding a defined size threshold",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1627,6 +1616,7 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO",
         "System.IO.Compression"
       ],
@@ -1716,23 +1706,6 @@
       "task": "Create a macro that automatically adds a timestamp paragraph to every new shape on a page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Vba",
-        "System",
-        "System.IO"
-      ],
-      "key_apis": [
-        "Diagram",
-        "Save",
-        "diagram",
-        "shape"
-      ]
-    },
-    {
-      "slug": "create-a-macro-that-iterates-over-selected-shapes-and-flips-their-fill-inheritance-status",
-      "file": "create-a-macro-that-iterates-over-selected-shapes-and-flips-their-fill-inheritance-status.cs",
-      "task": "Create a macro that iterates over selected shapes and flips their fill inheritance status",
-      "namespaces": [
-        "Aspose.Diagram",
         "System",
         "System.IO"
       ],
@@ -1741,6 +1714,22 @@
         "Pages",
         "Save",
         "Shapes",
+        "diagram"
+      ]
+    },
+    {
+      "slug": "create-a-macro-that-iterates-over-selected-shapes-and-flips-their-fill-inheritance-status",
+      "file": "create-a-macro-that-iterates-over-selected-shapes-and-flips-their-fill-inheritance-status.cs",
+      "task": "Create a macro that iterates over selected shapes and flips their fill inheritance status",
+      "namespaces": [
+        "Aspose.Diagram",
+        "Aspose.Diagram.Vba",
+        "System",
+        "System.IO"
+      ],
+      "key_apis": [
+        "Diagram",
+        "Save",
         "diagram"
       ]
     },
@@ -1791,9 +1780,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
+        "Page",
         "Pages",
-        "Save",
-        "Shapes"
+        "Save"
       ]
     },
     {
@@ -1819,6 +1808,7 @@
       "task": "Create a reusable method that accepts a shape and theme name applying the theme and returning success status",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1826,8 +1816,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "Save",
-        "diagram"
+        "PresetThemeVariant",
+        "Save"
       ]
     },
     {
@@ -1840,11 +1830,11 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Connection",
         "Diagram",
         "Pages",
-        "Shapes",
-        "connection"
+        "Save"
       ]
     },
     {
@@ -1853,7 +1843,6 @@
       "task": "Create a unit test that verifies fill inheritance is correctly reported after saving and reloading a diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -1871,16 +1860,15 @@
       "task": "Create a unit test that verifies line jump style changes persist after diagram serialization",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Layout",
         "Pages",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -1929,8 +1917,8 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
-        "Page",
         "Pages",
         "Save",
         "Shapes"
@@ -1948,9 +1936,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -1959,7 +1947,6 @@
       "task": "Deserialize json configuration to apply predefined inheritance flags to shapes during diagram loading",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO",
@@ -1979,7 +1966,6 @@
       "task": "Deserialize json containing paragraph data and populate a shape s paragraphs accordingly",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO",
@@ -1987,10 +1973,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -2000,8 +1986,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -2024,9 +2010,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -2035,7 +2021,6 @@
       "task": "Detect and remove empty paragraphs from all shapes on a given page to clean up the diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2060,8 +2045,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "Save",
-        "Shapes"
+        "Prop",
+        "Save"
       ]
     },
     {
@@ -2239,6 +2224,7 @@
       "task": "Duplicate a shape several times with incremental position offsets and ensure no id collisions occur",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2312,11 +2298,10 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -2464,7 +2449,9 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text",
+        "System.Text.RegularExpressions"
       ],
       "key_apis": [
         "Diagram",
@@ -2480,7 +2467,6 @@
       "task": "Export a specific shape to pdf format with high resolution",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -2613,9 +2599,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "SVGSaveOptions",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -2631,9 +2617,8 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
-        "Pages",
         "Shapes",
-        "diagram"
+        "page"
       ]
     },
     {
@@ -2666,10 +2651,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Fonts",
         "Pages",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -2697,6 +2682,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Globalization",
         "System.IO"
       ],
       "key_apis": [
@@ -2836,7 +2822,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -3046,7 +3031,6 @@
       "task": "Implement a batch routine that updates line weight for all page shapes based on current width",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -3083,6 +3067,7 @@
       "task": "Implement a command line tool that toggles fill inheritance for a shape identified by name",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -3100,6 +3085,8 @@
       "task": "Implement a feature to copy connection points from a template shape to multiple target shapes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -3194,7 +3181,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -3256,14 +3242,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "System"
+        "System",
+        "System.IO"
       ],
       "key_apis": [
         "AddShape",
         "Diagram",
+        "Page",
         "Pages",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -3291,11 +3278,10 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
-        "Shapes"
+        "diagram"
       ]
     },
     {
@@ -3425,15 +3411,12 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -3442,7 +3425,6 @@
       "task": "List all shapes that have no connections and output their ids for further analysis",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -3461,16 +3443,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
-        "ConnectShapesViaConnector",
         "Diagram",
-        "Page",
-        "Pages"
+        "Pages",
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -3586,7 +3567,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.IO"
       ],
@@ -3604,7 +3584,6 @@
       "task": "Load a visio diagram apply a drop shadow to all shapes with a specific tag and save the modified diagram",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -3660,7 +3639,8 @@
         "Aspose.Diagram",
         "System",
         "System.Collections.Generic",
-        "System.IO"
+        "System.IO",
+        "System.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -3676,15 +3656,14 @@
       "task": "Load a visio diagram extract each shape s geometry as a dxf file and archive the dxf files",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
         "System.IO.Compression"
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
-        "Shape",
         "Shapes",
         "diagram"
       ]
@@ -3799,7 +3778,6 @@
       ],
       "key_apis": [
         "Diagram",
-        "Masters",
         "Pages",
         "diagram"
       ]
@@ -3862,6 +3840,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -3878,8 +3857,8 @@
       "task": "Load a visio diagram generate a vector pdf page for each shape and combine pages into a single pdf",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -3913,7 +3892,9 @@
       "task": "Load a visio diagram replace all gradient fills with solid colors defined in a configuration file then save",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -3931,14 +3912,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
+        "AddMaster",
         "AddShape",
         "Diagram",
         "Masters",
-        "Pages",
-        "Save"
+        "Pages"
       ]
     },
     {
@@ -3983,7 +3965,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -4071,17 +4052,16 @@
       "task": "Load a visio file batch convert all shapes to svg format and store them in a hierarchical folder structure",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.AutoLayout",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AutoSpaceOptions",
-        "AutoSpaceShapes",
         "Diagram",
         "Pages",
-        "SVGSaveOptions"
+        "SVGSaveOptions",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -4092,13 +4072,12 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
-        "Shapes",
+        "Page",
         "page"
       ]
     },
@@ -4162,17 +4141,17 @@
       "task": "Load a visio file extract shape custom properties map them to a database schema and insert records",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.Data",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -4188,10 +4167,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "ImageSaveOptions",
         "Pages",
         "Shapes",
-        "diagram"
+        "diagram",
+        "page"
       ]
     },
     {
@@ -4238,6 +4217,7 @@
       "task": "Load a visio file identify shapes exceeding a size threshold and flag them by adding a red border",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -4255,16 +4235,15 @@
       "task": "Load a visio file identify shapes with no assigned master and assign a default master programmatically",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddMaster",
         "Diagram",
         "Masters",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -4288,12 +4267,13 @@
       "task": "Load a visio file merge two separate diagrams into a single file preserving all shape layers and connections",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram"
+        "Diagram",
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -4419,7 +4399,6 @@
       "task": "Load multiple visio files from a directory apply a common theme to new shapes and save them",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -4506,7 +4485,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -4524,15 +4502,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "Save",
-        "Windows",
+        "Shapes",
         "diagram"
       ]
     },
@@ -4560,15 +4538,14 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "PresetTheme",
-        "PresetThemeVariant",
-        "Save"
+        "Save",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -4579,7 +4556,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.Diagnostics",
         "System.IO"
       ],
@@ -4597,16 +4573,11 @@
       "task": "Merge paragraphs from two shapes into a single shape while preserving individual formatting attributes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram",
-        "Pages",
-        "Save",
-        "Shapes",
-        "diagram"
+        "Diagram"
       ]
     },
     {
@@ -4649,7 +4620,6 @@
       "task": "Modify the first paragraph s font size to twelve points and align it to center",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -4684,7 +4654,6 @@
       "task": "Move all shapes on a page named details by adding twenty units to their x coordinate values",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -4841,15 +4810,16 @@
       "task": "Open a visio diagram batch rename shapes using a prefix derived from the file name then export to pdf",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
+        "PdfSaveOptions",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -4859,7 +4829,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -4877,10 +4846,15 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
-        "Diagram"
+        "Diagram",
+        "Pages",
+        "Shapes",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -4908,7 +4882,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -4997,7 +4970,6 @@
       "task": "Open a visio diagram extract shape geometry simplify curves using a tolerance and export simplified shapes as dxf",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -5024,7 +4996,7 @@
         "Pages",
         "PdfSaveOptions",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -5033,7 +5005,6 @@
       "task": "Open a visio document batch add data graphics to shapes based on external excel values then save",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -5076,7 +5047,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "diagram"
+        "Shapes",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -5157,15 +5130,14 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Masters",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -5213,7 +5185,9 @@
       "task": "Open a visio file detect shapes with overlapping text boxes and automatically adjust positions to avoid overlap",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -5248,7 +5222,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
-        "Aspose.Drawing",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -5284,7 +5257,7 @@
         "Aspose.Diagram",
         "System",
         "System.IO",
-        "System.Xml"
+        "System.Xml.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -5338,7 +5311,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Text"
       ],
       "key_apis": [
         "Diagram",
@@ -5425,7 +5399,6 @@
       "task": "Open a visio file validate that every shape contains alt text and generate a report of missing entries",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -5480,7 +5453,6 @@
       "task": "Perform a depth first traversal of the shape hierarchy to count descendant shapes",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -5538,11 +5510,11 @@
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
-        "ConnectShapesViaConnector",
         "Diagram",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -5551,15 +5523,14 @@
       "task": "Programmatically clone a shape inherit its fill settings then modify the clone s line inheritance flag",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AddShape",
         "Diagram",
         "Pages",
         "Save",
+        "Shape",
         "Shapes"
       ]
     },
@@ -5576,6 +5547,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -5621,6 +5593,7 @@
       "task": "Read a visio diagram apply a conditional formatting rule that colors shapes based on numeric data values",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -5750,13 +5723,12 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.IO",
-        "System.Xml"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "ImageSaveOptions",
         "Pages",
+        "SVGSaveOptions",
         "Shapes",
         "diagram"
       ]
@@ -5769,7 +5741,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -5787,6 +5758,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -5862,7 +5834,8 @@
         "Aspose.Diagram",
         "System",
         "System.Collections.Generic",
-        "System.IO"
+        "System.IO",
+        "System.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -5878,7 +5851,6 @@
       "task": "Read a visio diagram generate a printable index page listing all shape names and page numbers and prepend it",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -5897,8 +5869,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
-        "System.IO"
+        "System.IO",
+        "System.Linq"
       ],
       "key_apis": [
         "Diagram",
@@ -5953,8 +5925,8 @@
         "System.IO"
       ],
       "key_apis": [
+        "AddShape",
         "Diagram",
-        "Page",
         "Pages",
         "PdfSaveOptions",
         "Save"
@@ -5968,7 +5940,6 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -6028,9 +5999,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -6074,17 +6045,15 @@
       "task": "Read a visio file batch increase the line weight of all connector shapes by 0 5 pt and export to pdf",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "PdfSaveOptions",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -6151,10 +6120,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Page",
         "Pages",
         "PdfSaveOptions",
-        "Save"
+        "Save",
+        "StyleSheet"
       ]
     },
     {
@@ -6200,7 +6169,6 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -6226,6 +6194,8 @@
       "key_apis": [
         "Diagram",
         "ImageSaveOptions",
+        "Page",
+        "Shapes",
         "diagram"
       ]
     },
@@ -6237,14 +6207,15 @@
         "Aspose.Diagram",
         "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "ImageSaveOptions",
         "Page",
         "Pages",
-        "PdfSaveOptions",
-        "Save"
+        "PdfSaveOptions"
       ]
     },
     {
@@ -6295,7 +6266,9 @@
       ],
       "key_apis": [
         "Diagram",
+        "ImageSaveOptions",
         "Pages",
+        "Save",
         "diagram"
       ]
     },
@@ -6348,10 +6321,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Layout",
         "Pages",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -6366,9 +6339,7 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -6428,6 +6399,7 @@
       "task": "Remove all shapes that have no child shapes leaving only parent elements",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -6468,10 +6440,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "Master",
         "Masters",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -6499,7 +6471,6 @@
       "task": "Reset a shape s theme to default values before applying a new custom theme",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -6606,9 +6577,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -6774,9 +6745,9 @@
       "key_apis": [
         "AddShape",
         "Diagram",
-        "Page",
         "Pages",
-        "Save"
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -6885,7 +6856,6 @@
       "task": "Save the modified diagram to a new file and ensure the file size reflects added content",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -6903,12 +6873,12 @@
       "task": "Save the modified diagram to a new file while preserving original master shape definitions",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "diagram"
       ]
@@ -6919,13 +6889,11 @@
       "task": "Save the modified diagram to a new vsdx file using diagram save with appropriate format",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -7006,13 +6974,11 @@
       "task": "Serialize the modified diagram to a byte array for transmission over a network service",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Pages",
         "Save",
         "diagram"
       ]
@@ -7042,6 +7008,7 @@
       "task": "Set a 45 degree x axis rotation on a shape and retrieve its threedformat properties",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7067,6 +7034,7 @@
         "Diagram",
         "ImageSaveOptions",
         "Pages",
+        "Shapes",
         "diagram"
       ]
     },
@@ -7076,7 +7044,6 @@
       "task": "Set a custom theme color on a shape using the themecolor property with a hexadecimal value",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7168,9 +7135,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Page",
         "Pages",
         "Save",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -7196,16 +7164,15 @@
       "task": "Set the connector s line jump style to arc to improve visual clarity",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
-        "Layout",
         "Pages",
         "Save",
-        "Shapes"
+        "Shapes",
+        "diagram"
       ]
     },
     {
@@ -7231,6 +7198,7 @@
       "task": "Set the connector s line jump style to square for better shape intersection handling",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -7255,6 +7223,7 @@
         "Diagram",
         "Pages",
         "Save",
+        "Shapes",
         "diagram"
       ]
     },
@@ -7298,7 +7267,6 @@
       "task": "Set the keeptextflat flag to false on a rotated shape to allow text rotation",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7333,7 +7301,6 @@
       "task": "Set the rotationtype to fixed and apply a 90 degree y axis rotation",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7403,7 +7370,6 @@
       "task": "Update the line weight and dash pattern of a themed shape after applying the preset theme",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7475,7 +7441,6 @@
       "task": "Use a custom font family for all paragraphs in shapes imported from a legacy stencil file",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "Aspose.Drawing.Text",
         "System",
         "System.IO"
@@ -7494,6 +7459,7 @@
       "task": "Use a dictionary to map shape ids to custom connection point collections for later batch updates",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
         "System",
         "System.Collections.Generic",
         "System.IO"
@@ -7530,6 +7496,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO",
         "System.Linq"
       ],
@@ -7547,7 +7514,6 @@
       "task": "Use linq to select connector shapes and set their connectors type to orthogonal style",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO",
         "System.Linq"
@@ -7601,24 +7567,6 @@
       "task": "Use shape s shapesheet to directly modify theme related cells for advanced customization in the diagram s underlying data structure",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
-        "System",
-        "System.IO"
-      ],
-      "key_apis": [
-        "Diagram",
-        "Pages",
-        "PresetTheme",
-        "PresetThemeVariant",
-        "Save"
-      ]
-    },
-    {
-      "slug": "use-shape-setconnectorstype-to-change-a-connector-shape-to-a-curved-style-and-observe-rendering",
-      "file": "use-shape-setconnectorstype-to-change-a-connector-shape-to-a-curved-style-and-observe-rendering.cs",
-      "task": "Use shape setconnectorstype to change a connector shape to a curved style and observe rendering",
-      "namespaces": [
-        "Aspose.Diagram",
         "System",
         "System.IO"
       ],
@@ -7628,6 +7576,24 @@
         "Save",
         "Shapes",
         "diagram"
+      ]
+    },
+    {
+      "slug": "use-shape-setconnectorstype-to-change-a-connector-shape-to-a-curved-style-and-observe-rendering",
+      "file": "use-shape-setconnectorstype-to-change-a-connector-shape-to-a-curved-style-and-observe-rendering.cs",
+      "task": "Use shape setconnectorstype to change a connector shape to a curved style and observe rendering",
+      "namespaces": [
+        "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
+        "System",
+        "System.IO"
+      ],
+      "key_apis": [
+        "Diagram",
+        "ImageSaveOptions",
+        "Pages",
+        "Save",
+        "Shapes"
       ]
     },
     {
@@ -7643,7 +7609,6 @@
         "Diagram",
         "Pages",
         "Save",
-        "Shapes",
         "diagram"
       ]
     },
@@ -7653,6 +7618,7 @@
       "task": "Use the connectshapesviaconn method to connect two shapes by specifying source and target indexes",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Manipulation",
         "System",
         "System.IO"
       ],
@@ -7687,6 +7653,7 @@
       "task": "Validate that all shapes have non null master references before performing bulk modifications",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7746,9 +7713,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -7764,8 +7731,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "Shapes",
-        "diagram"
+        "PresetThemeVariant",
+        "Shapes"
       ]
     },
     {
@@ -7826,6 +7793,7 @@
       "task": "Validate that paragraph text does not exceed a specified character limit before saving the diagram",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7848,10 +7816,10 @@
       ],
       "key_apis": [
         "Diagram",
+        "Pages",
         "Save",
         "Shapes",
-        "diagram",
-        "page"
+        "diagram"
       ]
     },
     {
@@ -7963,7 +7931,6 @@
       "task": "Verify whether a shape belongs to any group and add it if not",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -7982,6 +7949,7 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
@@ -8016,10 +7984,8 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
-        "System.Collections",
         "System.Collections.Generic",
         "System.IO",
-        "System.Linq",
         "System.Text.Json"
       ],
       "key_apis": [

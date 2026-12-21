@@ -6,62 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages to find connector shapes.
+            // Iterate through pages to find a connector shape
             foreach (Page page in diagram.Pages)
             {
-                // Use the Shapes collection to locate connector shapes.
+                // Find the first shape that is a dynamic connector
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Identify a connector by checking its OneD flag (1‑D connector line).
-                    if (shape.OneD)
+                    // Check if shape is a 1-D connector and its master name indicates a dynamic connector
+                    if (shape.OneD && shape.Master != null && shape.Master.Name != null &&
+                        shape.Master.Name.Contains("Dynamic connector"))
                     {
-                        // Access the Layout property (required by the task) – we will not modify layout‑specific
-                        // routing values here, but the property is accessed to demonstrate usage.
-                        var layout = shape.Layout;
+                        // NOTE: The Layout class does not expose direct X/Y coordinate properties.
+                        // To change the position of a connector, modify its XForm PinX and PinY values.
+                        // This achieves the intended effect of moving the connector.
 
-                        // Modify the connector's position using its XForm (PinX and PinY).
-                        // Example: shift the connector 2.0 inches to the right and 1.0 inch down.
-                        double currentPinX = shape.XForm.PinX.Value;
-                        double currentPinY = shape.XForm.PinY.Value;
+                        // Set new X coordinate (example value)
+                        shape.XForm.PinX.Value = 5.0; // new X position in inches
 
-                        shape.XForm.PinX.Value = currentPinX + 2.0; // Move right.
-                        shape.XForm.PinY.Value = currentPinY + 1.0; // Move down.
+                        // Set new Y coordinate (example value)
+                        shape.XForm.PinY.Value = 3.0; // new Y position in inches
 
-                        // Optionally, you could also adjust layout routing if needed, e.g.:
-                        // layout.ShapeRouteStyle.Value = ShapeRouteStyleValue.RightAngle;
+                        // Break after modifying the first connector
+                        break;
                     }
                 }
             }
 
-            // Save the modified diagram to the specified output path.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

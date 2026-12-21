@@ -6,92 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (must exist). Adjust as needed.
-        string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Output diagram path.
+        // Define the output file path.
         string outputPath = "output.vsdx";
 
         try
         {
-            // Load the existing diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure there is at least one page.
-            if (diagram.Pages.Count == 0)
+            // Create a new empty diagram.
+            using (Diagram diagram = new Diagram())
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Ensure there is at least one page.
+                if (diagram.Pages.Count == 0)
+                {
+                    diagram.Pages.Add(new Page());
+                }
+
+                // Reference the first page.
+                Page page = diagram.Pages[0];
+
+                // Draw a rectangle shape on the page (coordinates in inches).
+                // Parameters: pinX, pinY, width, height.
+                long shapeId = page.DrawRectangle(2, 2, 4, 2);
+
+                // Retrieve the newly created shape.
+                Shape shape = page.Shapes.GetShape(shapeId);
+
+                // Clear any existing text.
+                shape.Text.Value.Clear();
+
+                // Add bullet point texts with paragraph breaks.
+                shape.Text.Value.Add(new Txt("First bullet point"));
+                shape.Text.Value.Add(new Txt("\r")); // Paragraph break
+                shape.Text.Value.Add(new Txt("Second bullet point"));
+                shape.Text.Value.Add(new Txt("\r")); // Paragraph break
+                shape.Text.Value.Add(new Txt("Third bullet point"));
+
+                // Ensure the shape has enough paragraphs for the text (3 paragraphs).
+                while (shape.Paras.Count < 3)
+                {
+                    shape.Paras.Add(new Para());
+                }
+
+                // Configure bullet formatting for each paragraph.
+                for (int i = 0; i < 3; i++)
+                {
+                    // Use a standard bullet style.
+                    shape.Paras[i].Bullet.Value = BulletValue.Style1;
+                    // Empty bullet string uses the default bullet character.
+                    shape.Paras[i].BulletStr.Value = "";
+                    // Align left for readability.
+                    shape.Paras[i].HorzAlign.Value = HorzAlignValue.LeftAlign;
+                }
+
+                // Save the diagram to the specified VSDX file.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            // Draw a simple rectangle shape on the first page.
-            // Parameters: pinX, pinY, width, height (in inches).
-            // Adjust coordinates as needed.
-            double pinX = 5.0;
-            double pinY = 5.0;
-            double width = 2.0;
-            double height = 1.0;
-
-            // The DrawRectangle method returns the shape ID.
-            long shapeId = diagram.Pages[0].DrawRectangle(pinX, pinY, width, height);
-
-            // Retrieve the newly created shape.
-            Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
-            if (shape == null)
-            {
-                Console.Error.WriteLine("Failed to retrieve the newly created shape.");
-                return;
-            }
-
-            // ------------------------------------------------------------
-            // Set multiline paragraph text with bullet points.
-            // ------------------------------------------------------------
-
-            // Ensure the shape has at least one paragraph.
-            if (shape.Paras.Count == 0)
-            {
-                // Add a default paragraph if none exist.
-                shape.Paras.Add(new Para());
-            }
-
-            // Configure the first paragraph to use bullet style.
-            Para para = shape.Paras[0];
-            para.Bullet.Value = BulletValue.Style1; // Use a standard bullet.
-            para.BulletStr.Value = ""; // Empty string uses default bullet character.
-
-            // Clear any existing text.
-            shape.Text.Value.Clear();
-
-            // Add multiline text. Each line will be a separate Txt object.
-            // The bullet formatting applies to the whole paragraph.
-            shape.Text.Value.Add(new Txt("First bullet point"));
-            shape.Text.Value.Add(new Txt("\r\nSecond bullet point"));
-            shape.Text.Value.Add(new Txt("\r\nThird bullet point"));
-
-            // Optionally adjust paragraph spacing (example: 0.1 inches before and after).
-            para.SpBefore.Value = 0.1;
-            para.SpAfter.Value = 0.1;
-            para.SpLine.Value = 1.0; // Single line spacing.
-
-            // ------------------------------------------------------------
-            // Save the modified diagram.
-            // ------------------------------------------------------------
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

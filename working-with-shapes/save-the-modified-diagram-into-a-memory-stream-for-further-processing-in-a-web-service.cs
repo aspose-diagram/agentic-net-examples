@@ -6,50 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (ensures proper disposal)
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // -----------------------------------------------------------------
-                // TODO: Perform any required modifications to the diagram here.
-                // Example: change the background of the first page to white.
-                // if (diagram.Pages.Count > 0)
-                // {
-                //     diagram.Pages[0].Background = BOOL.False; // placeholder modification
-                // }
-                // -----------------------------------------------------------------
+                // Example modification: set the first page as a background page
+                if (diagram.Pages.Count > 0)
+                {
+                    diagram.Pages[0].Background = BOOL.True;
+                }
 
-                // Save the modified diagram into a memory stream (VSDX format)
+                // Save the diagram into a memory stream in VSDX format
                 using (MemoryStream memoryStream = new MemoryStream())
                 {
                     diagram.Save(memoryStream, SaveFileFormat.Vsdx);
 
-                    // Reset stream position to the beginning for further processing
+                    // Reset the stream position for downstream processing
                     memoryStream.Position = 0;
 
-                    // Example: output the size of the generated stream
+                    // Demonstrate that the stream contains data
                     Console.WriteLine($"Diagram saved to memory stream. Size: {memoryStream.Length} bytes.");
 
-                    // The memoryStream can now be used for further processing in a web service
-                    // (e.g., returned as a file response, uploaded, etc.)
+                    // The memoryStream can now be passed to a web service or further processing
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

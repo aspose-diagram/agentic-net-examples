@@ -1,54 +1,47 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Manipulation;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard against missing input file.
-        if (!File.Exists(filePath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(filePath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Retrieve shapes connected via connectors.
-                    long[] connectedIds = shape.ConnectedShapes(ConnectedShapesFlags.ConnectedShapesAllNodes, null);
+                    // Retrieve connected shapes (both incoming and outgoing)
+                    long[] connected = shape.ConnectedShapes(ConnectedShapesFlags.ConnectedShapesAllNodes, null);
 
-                    // Retrieve shapes glued to this shape (1‑D connectors).
-                    long[] gluedIds = shape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
+                    // Retrieve glued connector shapes
+                    long[] glued = shape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
 
-                    bool hasConnections = (connectedIds != null && connectedIds.Length > 0) ||
-                                          (gluedIds != null && gluedIds.Length > 0);
+                    // If there are no connections and no glued connectors, output the shape ID
+                    bool hasNoConnected = connected == null || connected.Length == 0;
+                    bool hasNoGlued = glued == null || glued.Length == 0;
 
-                    // If the shape has no connections, output its ID.
-                    if (!hasConnections)
+                    if (hasNoConnected && hasNoGlued)
                     {
                         Console.WriteLine($"Shape ID: {shape.ID}");
                     }
@@ -57,8 +50,8 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

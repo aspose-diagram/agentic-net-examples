@@ -7,23 +7,17 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect at least one argument: input diagram file path
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path> [output-diagram-path]");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output path after modifications
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Optional output path; if not provided, overwrite the input file
-        string outputPath = args.Length >= 2 ? args[1] : inputPath;
 
         try
         {
@@ -36,36 +30,36 @@ class Program
                     // Iterate through all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
                         // Identify dynamic connector shapes by master name
                         if (shape.Master != null && shape.Master.Name == "Dynamic connector")
                         {
-                            // Ensure the Layout object exists
+                            // Ensure the shape has a Layout object
                             if (shape.Layout != null)
                             {
-                                // Set ConFixedCode to enable rerouting
+                                // Set reroute option to enable rerouting
                                 shape.Layout.ConFixedCode.Value = ConFixedCodeValue.RerouteFreely;
 
                                 // Validate that reroute is now enabled
                                 if (shape.Layout.ConFixedCode.Value != ConFixedCodeValue.RerouteFreely)
                                 {
-                                    Console.Error.WriteLine($"Connector ID {shape.ID} reroute not enabled after setting.");
+                                    Console.Error.WriteLine($"Reroute not enabled for connector ID {shape.ID} on page {page.ID}.");
                                 }
-                            }
-                            else
-                            {
-                                Console.Error.WriteLine($"Connector ID {shape.ID} has no Layout object.");
+                                else
+                                {
+                                    Console.WriteLine($"Connector ID {shape.ID} on page {page.ID} successfully set to reroute.");
+                                }
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram (using SaveFileFormat to preserve format)
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram processed and saved to: {outputPath}");
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
         }
         catch (Exception ex)

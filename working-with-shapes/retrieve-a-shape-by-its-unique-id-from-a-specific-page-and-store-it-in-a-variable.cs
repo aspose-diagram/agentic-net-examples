@@ -6,64 +6,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: diagram path, page index, shape ID
-        if (args.Length < 3)
+        // Define input Visio file path.
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <pageIndex> <shapeId>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
-
-        if (!int.TryParse(args[1], out int pageIndex))
-        {
-            Console.Error.WriteLine("Invalid page index.");
-            return;
-        }
-
-        if (!long.TryParse(args[2], out long shapeId))
-        {
-            Console.Error.WriteLine("Invalid shape ID.");
-            return;
-        }
+        // Define the page index and shape ID to retrieve.
+        int pageIndex = 0;          // Zero‑based index of the page.
+        long shapeId = 1;           // Unique ID of the shape on the page.
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file.
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the requested page exists
-            if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
-            {
-                Console.Error.WriteLine($"Page index {pageIndex} is out of range. Diagram contains {diagram.Pages.Count} pages.");
-                return;
-            }
-
-            // Retrieve the specific page
+            // Retrieve the specified page.
             Page page = diagram.Pages[pageIndex];
 
-            // Retrieve the shape by its unique ID from the page
-            // Shapes.GetShape expects an integer ID; cast the long ID safely
-            Shape targetShape = page.Shapes.GetShape((int)shapeId);
+            // Retrieve the shape by its unique ID from the page.
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found on page {pageIndex}.");
-                return;
-            }
-
-            // Shape successfully retrieved; you can now work with 'targetShape'
-            Console.WriteLine($"Shape retrieved: ID={targetShape.ID}, NameU='{targetShape.NameU}', Master='{targetShape.Master?.Name}'");
+            // Store the shape in a variable (already stored in 'shape').
+            // Example usage: output some basic information.
+            Console.WriteLine($"Shape retrieved: ID={shape.ID}, NameU={shape.NameU}, Master={shape.Master?.NameU}");
         }
         catch (Exception ex)
         {
-            // Output any Aspose or runtime errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

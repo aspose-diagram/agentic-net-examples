@@ -7,107 +7,85 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length != 4)
-        {
-            Console.Error.WriteLine("Usage: <inputVisioPath> <shapeId> <targetPageName> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string targetPageName = args[2];
-        string outputPath = args[3];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Parse the shape ID.
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block.
+            // Load the source diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the source shape on any page.
-                Shape sourceShape = null;
-                Page sourcePage = null;
-                foreach (Page pg in diagram.Pages)
+                // Ensure there are at least two pages; add a new page if necessary
+                if (diagram.Pages.Count < 2)
                 {
-                    sourceShape = pg.Shapes.GetShape(shapeId);
-                    if (sourceShape != null)
-                    {
-                        sourcePage = pg;
-                        break;
-                    }
+                    // Create a new blank page
+                    Page newPage = new Page();
+                    newPage.Name = "CopiedShapesPage";
+                    diagram.Pages.Add(newPage);
                 }
 
-                if (sourceShape == null || sourcePage == null)
+                // Source page (first page)
+                Page sourcePage = diagram.Pages[0];
+                // Target page (second page)
+                Page targetPage = diagram.Pages[1];
+
+                // Ensure the source page has at least one shape to duplicate
+                if (sourcePage.Shapes.Count == 0)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                    Console.Error.WriteLine("Source page contains no shapes to duplicate.");
                     return;
                 }
 
-                // Retrieve the master name of the source shape.
-                string masterName = sourceShape.Master?.Name;
-                if (string.IsNullOrEmpty(masterName))
-                {
-                    Console.Error.WriteLine("Source shape does not have an associated master.");
-                    return;
-                }
+                // Get the first shape from the source page
+                Shape sourceShape = sourcePage.Shapes[0];
 
-                // Find the target page by name; create it if it does not exist.
-                Page targetPage = diagram.Pages.GetPage(targetPageName);
-                if (targetPage == null)
-                {
-                    targetPage = new Page();
-                    diagram.Pages.Add(targetPage);
-                    // Set the page name. // Fixed: Page.Name is a string, not a cell.
-                    targetPage.Name = targetPageName; // corrected assignment
-                }
+                // Retrieve master name; fallback to a basic rectangle if master is missing
+                string masterName = sourceShape.Master != null ? sourceShape.Master.Name : "Rectangle";
 
-                // Duplicate the shape onto the target page.
-                // AddShape returns the new shape ID.
-                long newShapeId = targetPage.AddShape(
-                    sourceShape.XForm.PinX.Value,
-                    sourceShape.XForm.PinY.Value,
-                    sourceShape.XForm.Width.Value,
-                    sourceShape.XForm.Height.Value,
-                    masterName,
-                    false); // isCalculate = false
+                // Retrieve position of the source shape
+                double pinX = sourceShape.XForm.PinX.Value;
+                double pinY = sourceShape.XForm.PinY.Value;
 
-                // Retrieve the newly added shape instance.
+                // Add a new shape to the target page using the same master and position
+                long newShapeId = targetPage.AddShape(pinX, pinY, masterName);
+
+                // Retrieve the newly added shape (it now has a unique ID)
                 Shape newShape = targetPage.Shapes.GetShape(newShapeId);
 
-                // Copy text content from the source shape to the new shape.
-                if (sourceShape.Text != null && sourceShape.Text.Value != null)
+                // Optional: copy size (width/height) from source to new shape
+                newShape.XForm.Width.Value = sourceShape.XForm.Width.Value;
+                newShape.XForm.Height.Value = sourceShape.XForm.Height.Value;
+
+                // Optional: copy text content if the source shape contains text
+                if (sourceShape.Text != null && sourceShape.Text.Value != null && sourceShape.Text.Value.Count > 0)
                 {
+                    // Clear existing text in the new shape
                     newShape.Text.Value.Clear();
-                    foreach (var item in sourceShape.Text.Value)
+                    // Copy each text segment
+                    foreach (var txt in sourceShape.Text.Value)
                     {
-                        // Preserve both Txt and Cp items.
-                        newShape.Text.Value.Add(item);
+                        newShape.Text.Value.Add(txt);
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Shape duplicated successfully. Output saved to: {outputPath}");
+                Console.WriteLine("Shape duplicated and saved successfully.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

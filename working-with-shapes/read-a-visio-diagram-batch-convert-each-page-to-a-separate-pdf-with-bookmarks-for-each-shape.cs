@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,102 +7,95 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for PDFs
+        string outputFolder = "output";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
-            return;
-        }
-
-        // Optional: output directory (second argument) or use current directory
-        string outputDir = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
-
-        // Guard: ensure the output directory exists (create if necessary)
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(visioPath);
+            Diagram diagram = new Diagram(inputPath);
+            int pageIndex = 0;
 
             // Iterate over each page in the diagram
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            foreach (Page page in diagram.Pages)
             {
-                // Retrieve the current page
-                Page page = diagram.Pages[pageIndex];
+                // Build output PDF path for the current page
+                string outputPdfPath = Path.Combine(outputFolder, $"Page_{pageIndex + 1}.pdf");
 
-                // Prepare PDF file name for the current page
-                string pdfFileName = $"Page_{pageIndex + 1}.pdf";
-                string pdfPath = Path.Combine(outputDir, pdfFileName);
-
-                // Configure PDF save options to export only the current page
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.PageIndex = pageIndex;   // zero‑based index of the page to start saving
-                pdfOptions.PageCount = 1;           // save only one page
-                pdfOptions.ExportHiddenPage = false;
-
-                // Save the single page to PDF
-                diagram.Save(pdfPath, pdfOptions);
-
-                // After saving, open the PDF with Aspose.Pdf to add bookmarks
-                // Fully qualified types are used to avoid namespace conflicts
-                Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(pdfPath);
-
-                // Ensure the PDF has at least one page before adding bookmarks
-                if (pdfDoc.Pages.Count > 0)
+                try
                 {
-                    // Iterate over all shapes on the current Visio page
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
-                    {
-                        // Create a bookmark (outline item) for the shape
-                        Aspose.Pdf.OutlineItemCollection bookmark = new Aspose.Pdf.OutlineItemCollection(pdfDoc.Outlines);
-                        // Use the shape's name as the bookmark title; fallback to shape ID if name is empty
-                        string title = !string.IsNullOrEmpty(shape.Name) ? shape.Name : $"Shape_{shape.ID}";
-                        bookmark.Title = title;
+                    // Configure PDF save options to export only the current page
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    pdfOptions.PageIndex = pageIndex;   // zero‑based page index
+                    pdfOptions.PageCount = 1;           // export a single page
+                    pdfOptions.ExportHiddenPage = false;
+                    pdfOptions.TextCompression = PdfTextCompression.Flate;
+                    pdfOptions.JpegQuality = 100;
+                    pdfOptions.HorizontalResolution = 300;
+                    pdfOptions.VerticalResolution = 300;
 
-                        // Set the action to go to the first (and only) page of this PDF
-                        // The page number in GoToAction is 1‑based
-                        bookmark.Action = new Aspose.Pdf.Annotations.GoToAction(pdfDoc.Pages[1]);
+                    // Save the specific page to PDF
+                    diagram.Save(outputPdfPath, pdfOptions);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving PDF for page {pageIndex + 1}: {ex.Message}");
+                    pageIndex++;
+                    continue;
+                }
+
+                try
+                {
+                    // Open the generated PDF with Aspose.Pdf (fully qualified)
+                    Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(outputPdfPath);
+
+                    // The PDF contains a single page; get a reference to it
+                    Aspose.Pdf.Page pdfPage = pdfDoc.Pages[1];
+
+                    // Add a bookmark for each shape on the Visio page
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Use shape name if available; otherwise fallback to shape ID
+                        string bookmarkTitle = !string.IsNullOrEmpty(shape.Name) ? shape.Name : $"Shape_{shape.ID}";
+
+                        // Create a new outline (bookmark) item
+                        Aspose.Pdf.OutlineItemCollection bookmark = new Aspose.Pdf.OutlineItemCollection(pdfDoc.Outlines);
+                        bookmark.Title = bookmarkTitle;
+
+                        // Set the action to navigate to the page
+                        Aspose.Pdf.Annotations.GoToAction goTo = new Aspose.Pdf.Annotations.GoToAction(pdfPage);
+                        bookmark.Action = goTo;
 
                         // Add the bookmark to the document's outline collection
                         pdfDoc.Outlines.Add(bookmark);
                     }
 
-                    // Save the PDF with the added bookmarks
-                    pdfDoc.Save(pdfPath);
+                    // Save the PDF with bookmarks (overwrite the same file)
+                    pdfDoc.Save(outputPdfPath);
                 }
-                else
+                catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Warning: PDF '{pdfPath}' contains no pages; bookmarks were not added.");
+                    Console.Error.WriteLine($"Error adding bookmarks to PDF for page {pageIndex + 1}: {ex.Message}");
                 }
-            }
 
-            Console.WriteLine("Batch conversion completed successfully.");
+                pageIndex++;
+            }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

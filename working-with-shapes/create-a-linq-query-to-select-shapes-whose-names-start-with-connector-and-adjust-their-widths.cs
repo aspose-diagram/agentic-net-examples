@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,31 +20,33 @@ class Program
 
         try
         {
-            // Load the diagram from the specified file
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram from the input file inside a using block.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // LINQ query to select shapes whose Name starts with "Connector"
-                var connectorShapes = page.Shapes
-                    .Cast<Shape>()
-                    .Where(s => !string.IsNullOrEmpty(s.Name) && s.Name.StartsWith("Connector", StringComparison.Ordinal));
-
-                // Adjust the width of each selected shape
-                foreach (Shape shape in connectorShapes)
+                // Iterate through each page in the diagram.
+                foreach (Page page in diagram.Pages)
                 {
-                    // Set a new width value (example: 2.0 units)
-                    shape.XForm.Width.Value = 2.0;
-                }
-            }
+                    // LINQ query to select shapes whose names start with "Connector".
+                    var connectorShapes = page.Shapes
+                        .Cast<Shape>()
+                        .Where(s => !string.IsNullOrEmpty(s.Name) && s.Name.StartsWith("Connector"))
+                        .ToList();
 
-            // Save the modified diagram to the output path in VSDX format
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                    // Adjust the width of each selected shape.
+                    foreach (Shape shape in connectorShapes)
+                    {
+                        // Set the width to a desired value (e.g., 2.0 inches).
+                        shape.XForm.Width.Value = 2.0;
+                    }
+                }
+
+                // Save the modified diagram to the output file.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

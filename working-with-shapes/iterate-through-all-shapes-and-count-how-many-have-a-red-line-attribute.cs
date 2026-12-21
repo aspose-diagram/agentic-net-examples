@@ -6,29 +6,23 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        int redLineCount = 0;
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                int redLineShapeCount = 0;
-
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
@@ -39,26 +33,26 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has a Line object and a LineColor cell
-                        if (shape.Line != null && shape.Line.LineColor != null)
+                        // Ensure the shape has a Line object and a LineColor defined
+                        if (shape.Line != null && shape.Line.LineColor != null && shape.Line.LineColor.Value != null)
                         {
-                            // Compare the line color to red (hex string "#FF0000")
+                            // Compare line color to red (hex string, case‑insensitive)
                             if (string.Equals(shape.Line.LineColor.Value, "#FF0000", StringComparison.OrdinalIgnoreCase))
                             {
-                                redLineShapeCount++;
+                                redLineCount++;
                             }
                         }
                     }
                 }
-
-                // Output the result
-                Console.WriteLine($"Number of shapes with a red line: {redLineShapeCount}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
+
+        // Output the result
+        Console.WriteLine($"Number of shapes with red line: {redLineCount}");
     }
 }

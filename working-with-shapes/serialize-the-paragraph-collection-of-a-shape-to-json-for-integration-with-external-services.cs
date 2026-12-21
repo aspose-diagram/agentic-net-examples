@@ -6,20 +6,22 @@ using Aspose.Diagram;
 
 class Program
 {
+    // DTO to hold paragraph information for JSON serialization
+    class ParagraphInfo
+    {
+        public int Index { get; set; }
+        public string HorzAlign { get; set; }
+        public double SpLine { get; set; }
+    }
+
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, target shape NameU, output JSON path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <shapeNameU> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output JSON file
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string shapeNameU = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -31,87 +33,60 @@ class Program
             // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                Shape targetShape = null;
-
-                // Iterate through all pages and shapes to find the shape with the specified NameU
-                foreach (Page page in diagram.Pages)
+                // Ensure the diagram has at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
+                }
 
-                        if (shape.NameU == shapeNameU)
-                        {
-                            targetShape = shape;
-                            break;
-                        }
-                    }
-                    if (targetShape != null)
+                // Get the first page
+                Page page = diagram.Pages[0];
+
+                // Find the first non-deleted shape on the page
+                Shape targetShape = null;
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (shape.Del == BOOL.False)
+                    {
+                        targetShape = shape;
                         break;
+                    }
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with NameU '{shapeNameU}' not found.");
+                    Console.Error.WriteLine("No active shape found on the first page.");
                     return;
                 }
 
-                // Prepare a list to hold paragraph DTOs
-                List<ParagraphDto> paragraphs = new List<ParagraphDto>();
-
-                // Iterate over the paragraph collection using indexer as required
+                // Collect paragraph information
+                List<ParagraphInfo> paragraphs = new List<ParagraphInfo>();
                 for (int i = 0; i < targetShape.Paras.Count; i++)
                 {
-                    // The paragraph type is 'Para' in Aspose.Diagram
-                    Para para = targetShape.Paras[i];
-
-                    // Build DTO with selected properties
-                    ParagraphDto dto = new ParagraphDto
+                    var para = targetShape.Paras[i];
+                    var info = new ParagraphInfo
                     {
-                        Index = para.IX,
-                        HorizontalAlignment = para.HorzAlign.ToString(),
-                        IndentLeft = para.IndLeft?.Value,
-                        IndentRight = para.IndRight?.Value,
-                        IndentFirst = para.IndFirst?.Value,
-                        SpaceBefore = para.SpBefore?.Value,
-                        SpaceAfter = para.SpAfter?.Value,
-                        SpaceLine = para.SpLine?.Value,
-                        Bullet = para.Bullet.ToString(),
-                        BulletString = para.BulletStr?.Value
+                        Index = i,
+                        HorzAlign = para.HorzAlign.Value.ToString(),
+                        SpLine = para.SpLine.Value
                     };
-
-                    paragraphs.Add(dto);
+                    paragraphs.Add(info);
                 }
 
-                // Serialize the paragraph list to JSON with indentation
-                string json = JsonSerializer.Serialize(paragraphs, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize the paragraph collection to JSON
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(paragraphs, jsonOptions);
 
-                // Write JSON to the specified output file
+                // Write JSON to the output file
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Paragraph collection serialized to JSON successfully: {outputPath}");
+                Console.WriteLine($"Paragraph collection serialized to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // DTO class representing a paragraph's relevant properties for JSON serialization
-    private class ParagraphDto
-    {
-        public int Index { get; set; }
-        public string? HorizontalAlignment { get; set; }
-        public double? IndentLeft { get; set; }
-        public double? IndentRight { get; set; }
-        public double? IndentFirst { get; set; }
-        public double? SpaceBefore { get; set; }
-        public double? SpaceAfter { get; set; }
-        public double? SpaceLine { get; set; }
-        public string? Bullet { get; set; }
-        public string? BulletString { get; set; }
     }
 }

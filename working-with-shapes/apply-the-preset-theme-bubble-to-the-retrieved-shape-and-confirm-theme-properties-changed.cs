@@ -1,63 +1,64 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths.
-        string inputPath = args.Length > 0 ? args[0] : "Themes1.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "Themes1_Updated.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Guard: ensure there is at least one page and one shape.
+            // Retrieve the first page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
-
             Page page = diagram.Pages[0];
+
+            // Retrieve the first shape on the page
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("The first page contains no shapes.");
+                Console.Error.WriteLine("The page contains no shapes.");
                 return;
             }
+            // Shapes are accessed via GetShape using the shape ID
+            long shapeId = page.Shapes[0].ID;
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-            // Retrieve the first shape on the first page.
-            Shape shape = page.Shapes[0];
-
-            // Apply the preset theme "Bubble" to the shape.
-            // These properties are write‑only; they cannot be read back.
+            // Apply the preset theme "Bubble" to the shape
             shape.PresetTheme = PresetThemeValue.Bubble;
+
+            // Optionally, set a variant and quick style to demonstrate further changes
             shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
             shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
 
-            // Since the theme properties are write‑only, we confirm the operation
-            // succeeded by checking that no exception was thrown and by saving the diagram.
-            Console.WriteLine("Preset theme 'Bubble' applied to the shape successfully.");
+            // Confirmation message (properties are write‑only, so we log the actions)
+            Console.WriteLine("Preset theme 'Bubble' applied to shape ID " + shapeId);
+            Console.WriteLine("PresetThemeVariant set to Variant1");
+            Console.WriteLine("PresetThemeQuickStyle set to VariantStyle1");
 
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

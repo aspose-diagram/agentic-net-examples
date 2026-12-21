@@ -7,71 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputFolder>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output folder for exported PNGs
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure output directory exists
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page
+                // Iterate through each page in the diagram
                 for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
                     Page page = diagram.Pages[pageIndex];
 
-                    // Iterate through each shape on the page
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Build a unique file name for each shape PNG
-                        string shapeFileName = Path.Combine(
-                            outputFolder,
-                            $"page{pageIndex + 1}_shape{shape.ID}.png");
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Prepare a unique file name for the shape PNG
+                        string shapeFileName = $"page_{pageIndex + 1}_shape_{shape.ID}.png";
+                        string shapeOutputPath = Path.Combine(outputFolder, shapeFileName);
 
                         // Configure PNG export options (PNG is inherently lossless)
-                        ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                        // No additional compression settings are required for lossless PNG
+                        ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
 
                         // Export the shape to PNG
-                        shape.ToImage(shapeFileName, pngOptions);
+                        shape.ToImage(shapeOutputPath, saveOptions);
                     }
                 }
             }
-
-            Console.WriteLine("Shape export completed successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

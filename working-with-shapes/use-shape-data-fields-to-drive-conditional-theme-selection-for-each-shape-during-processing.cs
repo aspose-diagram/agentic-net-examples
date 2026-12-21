@@ -6,70 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve the custom data field (Data1) that determines the theme.
-                        // Data1 is a simple string property; trim whitespace for safety.
-                        string themeKey = shape.Data1?.Trim();
+                        // Retrieve the custom data field (Data1) which drives theme selection
+                        string themeKey = shape.Data1 ?? string.Empty;
 
-                        // Conditional theme selection based on the value of Data1.
-                        // Example: apply the "Bubble" preset theme when Data1 equals "Bubble".
-                        if (string.Equals(themeKey, "Bubble", StringComparison.OrdinalIgnoreCase))
+                        // Apply a preset theme based on the data field value
+                        if (themeKey.Equals("ThemeA", StringComparison.OrdinalIgnoreCase))
                         {
-                            // Apply the Bubble preset theme to the shape.
+                            // Apply Bubble theme with Variant1
                             shape.PresetTheme = PresetThemeValue.Bubble;
-                            // Optionally set a variant (using Variant1 as an example).
                             shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                         }
-                        // Additional theme keys can be handled here, e.g.:
-                        // else if (string.Equals(themeKey, "Clouds", StringComparison.OrdinalIgnoreCase))
-                        // {
-                        //     shape.PresetTheme = PresetThemeValue.Clouds;
-                        //     shape.PresetThemeVariant = PresetThemeVariantValue.Variant2;
-                        // }
-                        // If the key does not match any known theme, no theme is applied (default appearance).
+                        else if (themeKey.Equals("ThemeB", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Apply Bubble theme with Variant2
+                            shape.PresetTheme = PresetThemeValue.Bubble;
+                            shape.PresetThemeVariant = PresetThemeVariantValue.Variant2;
+                        }
+                        // Additional theme mappings can be added here as needed
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

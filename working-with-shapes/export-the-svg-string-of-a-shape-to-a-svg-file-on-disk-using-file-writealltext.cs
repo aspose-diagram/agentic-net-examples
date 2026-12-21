@@ -7,70 +7,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputSvgFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Temporary SVG file path used by Shape.ToSvg
+        string tempSvgPath = "temp.svg";
+        // Final output SVG file path
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputSvgPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
+                // Ensure the diagram has at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: The diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Get the first page.
+                // Get the first page (index 0)
                 Page page = diagram.Pages[0];
 
-                // Ensure the page contains at least one shape.
-                if (page.Shapes.Count == 0)
+                // Define the ID of the shape to export (example uses shape ID 1)
+                long shapeId = 1;
+
+                // Retrieve the shape by its ID
+                Shape shape = page.Shapes.GetShape(shapeId);
+                if (shape == null)
                 {
-                    Console.Error.WriteLine("Error: The first page contains no shapes.");
+                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
                     return;
                 }
 
-                // Retrieve the first shape on the page.
-                Shape shape = page.Shapes[0];
+                // Configure SVG export options
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
 
-                // Temporary file to let Aspose write the SVG.
-                string tempSvgPath = Path.GetTempFileName();
-
-                // Export the shape to SVG using Aspose's ToSvg method.
-                // This overload writes the SVG file directly.
-                shape.ToSvg(tempSvgPath, new SVGSaveOptions());
-
-                // Read the generated SVG content.
-                string svgContent = File.ReadAllText(tempSvgPath);
-
-                // Write the SVG string to the desired output file.
-                File.WriteAllText(outputSvgPath, svgContent);
-
-                // Clean up the temporary file.
-                File.Delete(tempSvgPath);
-
-                Console.WriteLine($"Shape exported to SVG successfully: {outputSvgPath}");
+                // Export the shape to a temporary SVG file
+                shape.ToSvg(tempSvgPath, svgOptions);
             }
+
+            // Read the SVG content from the temporary file
+            string svgContent = File.ReadAllText(tempSvgPath);
+
+            // Write the SVG string to the final output file
+            File.WriteAllText(outputPath, svgContent);
+
+            // Clean up the temporary file
+            if (File.Exists(tempSvgPath))
+            {
+                File.Delete(tempSvgPath);
+            }
+
+            Console.WriteLine($"Shape exported to SVG successfully: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

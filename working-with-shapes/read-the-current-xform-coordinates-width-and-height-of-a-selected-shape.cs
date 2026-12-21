@@ -6,64 +6,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: diagram file path and shape ID
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check diagram file existence
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse shape ID (must be a long)
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. Must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            Shape foundShape = null;
+            // Define the ID of the shape to inspect
+            long targetShapeId = 1; // adjust as needed
 
-            // Iterate through all pages to locate the shape with the specified ID
-            foreach (Page page in diagram.Pages)
+            // Locate the shape on the first page
+            Shape targetShape = null;
+            if (diagram.Pages.Count > 0)
             {
-                foreach (Shape shape in page.Shapes)
+                foreach (Shape shape in diagram.Pages[0].Shapes)
                 {
-                    // Ensure the shape is not deleted
-                    if (shape.Del == BOOL.False && shape.ID == targetShapeId)
+                    if (shape.ID == targetShapeId)
                     {
-                        foundShape = shape;
+                        targetShape = shape;
                         break;
                     }
                 }
-                if (foundShape != null)
-                    break;
             }
 
-            if (foundShape == null)
+            if (targetShape == null)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {targetShapeId} not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} not found.");
                 return;
             }
 
-            // Read XForm properties: PinX, PinY, Width, Height
-            double pinX = foundShape.XForm.PinX.Value;
-            double pinY = foundShape.XForm.PinY.Value;
-            double width = foundShape.XForm.Width.Value;
-            double height = foundShape.XForm.Height.Value;
+            // Read XForm coordinates, width, and height
+            double pinX = targetShape.XForm.PinX.Value;
+            double pinY = targetShape.XForm.PinY.Value;
+            double width = targetShape.XForm.Width.Value;
+            double height = targetShape.XForm.Height.Value;
 
             // Output the retrieved values
             Console.WriteLine($"Shape ID: {targetShapeId}");
@@ -74,8 +59,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

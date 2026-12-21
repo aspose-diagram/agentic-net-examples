@@ -7,101 +7,78 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output JSON path, shape ID, rotation angle (degrees)
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputJsonPath> <shapeId> <rotationDegrees>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output JSON report file
+        string outputReportPath = "outputReport.json";
 
-        string inputPath = args[0];
-        string outputJsonPath = args[1];
-        string shapeIdArg = args[2];
-        string rotationArg = args[3];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        // Parse rotation angle
-        if (!double.TryParse(rotationArg, out double rotationDegrees))
-        {
-            Console.Error.WriteLine($"Invalid rotation angle: {rotationArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Assume operation on the first page
+                // Ensure there is at least one page
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                var page = diagram.Pages[0];
+                // Work with the first page
+                Page page = diagram.Pages[0];
 
-                // Retrieve the shape by its structural ID
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
+                // Ensure the page has at least one shape
+                if (page.Shapes.Count == 0)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                    Console.Error.WriteLine("The first page contains no shapes.");
                     return;
                 }
 
-                // Rotate the shape to the specified angle (degrees)
+                // Retrieve the first shape (indexer uses int)
+                Shape shape = page.Shapes[0];
+
+                // Rotate the shape by 45 degrees
+                double rotationDegrees = 45.0;
                 shape.XForm.Angle.Value = rotationDegrees;
 
-                // Capture bounding box coordinates after rotation
+                // Capture the new bounding box data
                 double pinX = shape.XForm.PinX.Value;
                 double pinY = shape.XForm.PinY.Value;
                 double width = shape.XForm.Width.Value;
                 double height = shape.XForm.Height.Value;
-
-                double left = pinX - width / 2.0;
-                double right = pinX + width / 2.0;
-                double top = pinY + height / 2.0;
-                double bottom = pinY - height / 2.0;
+                double angle = shape.XForm.Angle.Value;
 
                 // Prepare report object
                 var report = new
                 {
-                    ShapeId = shapeId,
-                    RotationDegrees = rotationDegrees,
+                    ShapeId = shape.ID,
                     BoundingBox = new
                     {
-                        Left = left,
-                        Right = right,
-                        Top = top,
-                        Bottom = bottom
+                        PinX = pinX,
+                        PinY = pinY,
+                        Width = width,
+                        Height = height,
+                        Angle = angle
                     }
                 };
 
                 // Serialize report to JSON with indentation
                 string json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
 
-                // Write JSON to the specified output file
-                File.WriteAllText(outputJsonPath, json);
-                Console.WriteLine($"Bounding box report written to: {outputJsonPath}");
+                // Write JSON to the output file
+                File.WriteAllText(outputReportPath, json);
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

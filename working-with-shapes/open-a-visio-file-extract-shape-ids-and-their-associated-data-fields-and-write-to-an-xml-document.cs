@@ -1,93 +1,78 @@
 using System;
 using System.IO;
-using System.Xml;
 using Aspose.Diagram;
+using System.Xml.Linq;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputXmlPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output XML file path
+        string outputPath = "output.xml";
 
-        string visioPath = args[0];
-        string xmlPath = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(visioPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare XML writer settings.
-                XmlWriterSettings settings = new XmlWriterSettings
-                {
-                    Indent = true,
-                    IndentChars = "  ",
-                    NewLineOnAttributes = false
-                };
+                // Create the root XML element
+                XElement root = new XElement("Diagram");
 
-                // Create the XML document.
-                using (XmlWriter writer = XmlWriter.Create(xmlPath, settings))
+                int pageIndex = 0;
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    writer.WriteStartDocument();
-                    writer.WriteStartElement("Diagram");
+                    // Create an XML element for the page with its index
+                    XElement pageElement = new XElement("Page",
+                        new XAttribute("Index", pageIndex));
 
-                    // Iterate through each page in the diagram.
-                    foreach (Page page in diagram.Pages)
+                    // Iterate through each shape on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        writer.WriteStartElement("Page");
+                        // Skip shapes that are marked as deleted
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                        // Write page name if available.
-                        if (!string.IsNullOrEmpty(page.NameU))
-                            writer.WriteAttributeString("name", page.NameU);
+                        // Create an XML element for the shape with its ID
+                        XElement shapeElement = new XElement("Shape",
+                            new XAttribute("Id", shape.ID));
 
-                        // Iterate through each shape on the current page.
-                        foreach (Shape shape in page.Shapes)
+                        // Iterate through each custom property (Prop) of the shape
+                        foreach (Prop prop in shape.Props)
                         {
-                            // Skip logically deleted shapes.
-                            if (shape.Del == BOOL.True)
-                                continue;
+                            // Create an XML element for the property with name and value
+                            XElement propElement = new XElement("Prop",
+                                new XAttribute("Name", prop.Name),
+                                new XAttribute("Value", prop.Value.Val));
 
-                            writer.WriteStartElement("Shape");
-                            writer.WriteAttributeString("id", shape.ID.ToString());
-
-                            // Iterate through each custom property (Prop) of the shape.
-                            foreach (Prop prop in shape.Props)
-                            {
-                                writer.WriteStartElement("Prop");
-                                writer.WriteAttributeString("name", prop.Name ?? string.Empty);
-                                writer.WriteAttributeString("value", prop.Value?.Val ?? string.Empty);
-                                writer.WriteEndElement(); // </Prop>
-                            }
-
-                            writer.WriteEndElement(); // </Shape>
+                            shapeElement.Add(propElement);
                         }
 
-                        writer.WriteEndElement(); // </Page>
+                        pageElement.Add(shapeElement);
                     }
 
-                    writer.WriteEndElement(); // </Diagram>
-                    writer.WriteEndDocument();
+                    root.Add(pageElement);
+                    pageIndex++;
                 }
 
-                Console.WriteLine($"Successfully exported shape data to XML file: {xmlPath}");
+                // Save the XML document to the output file
+                XDocument doc = new XDocument(root);
+                doc.Save(outputPath);
             }
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram or I/O operations.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

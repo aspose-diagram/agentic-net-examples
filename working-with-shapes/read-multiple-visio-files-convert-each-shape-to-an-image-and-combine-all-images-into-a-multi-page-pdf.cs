@@ -8,131 +8,99 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument is output PDF path, remaining are Visio file paths
-        if (args.Length < 2)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Temporary folder to store shape images
+        string outputFolder = "tempImages";
+        // Final combined PDF file
+        string outputPdfPath = "output.pdf";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <output.pdf> <input1.vsdx> [<input2.vsdx> ...]");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string outputPdfPath = args[0];
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(outputPdfPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Ensure the temporary image folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Create a temporary folder to store shape images
-        string tempImageFolder = Path.Combine(Path.GetTempPath(), "VisioShapeImages_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempImageFolder);
+        // Collect paths of all exported images
+        List<string> imagePaths = new List<string>();
 
-        // List to keep track of generated image file paths
-        List<string> imageFiles = new List<string>();
+        // Get all Visio files in the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
         // Process each Visio file
-        for (int i = 1; i < args.Length; i++)
+        foreach (string visioFile in visioFiles)
         {
-            string visioPath = args[i];
-
-            // Guard: check file existence
-            if (!File.Exists(visioPath))
-            {
-                Console.Error.WriteLine($"Input file does not exist: {visioPath}");
-                continue;
-            }
-
             try
             {
-                // Load diagram inside a using block as required
-                using (Diagram diagram = new Diagram(visioPath))
+                // Load the Visio diagram
+                using (Diagram diagram = new Diagram(visioFile))
                 {
-                    // Iterate through all pages
+                    int pageIndex = 0;
+                    // Iterate through pages
                     foreach (Aspose.Diagram.Page page in diagram.Pages)
                     {
-                        // Iterate through all shapes on the page
+                        // Iterate through shapes on the page
                         foreach (Aspose.Diagram.Shape shape in page.Shapes)
                         {
-                            // Generate a unique file name for each shape image
-                            string shapeImagePath = Path.Combine(
-                                tempImageFolder,
-                                $"img_{Path.GetFileNameWithoutExtension(visioPath)}_p{page.ID}_s{shape.ID}.png");
+                            // Build a unique image file name for the shape
+                            string imageFileName = $"{Path.GetFileNameWithoutExtension(visioFile)}_p{pageIndex}_s{shape.ID}.png";
+                            string imagePath = Path.Combine(outputFolder, imageFileName);
 
-                            // Export the shape to PNG using ImageSaveOptions
-                            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                            shape.ToImage(shapeImagePath, imgOptions);
-
-                            // Record the image path for later PDF assembly
-                            imageFiles.Add(shapeImagePath);
+                            try
+                            {
+                                // Export the shape to a PNG image
+                                ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                                shape.ToImage(imagePath, imgOptions);
+                                imagePaths.Add(imagePath);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"Error exporting shape ID {shape.ID} from {visioFile}: {ex.Message}");
+                            }
                         }
+                        pageIndex++;
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing file '{visioPath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file {visioFile}: {ex.Message}");
             }
         }
 
-        // If no images were generated, abort PDF creation
-        if (imageFiles.Count == 0)
-        {
-            Console.Error.WriteLine("No shape images were generated. PDF will not be created.");
-            // Cleanup temporary folder
-            Directory.Delete(tempImageFolder, true);
-            return;
-        }
-
+        // Combine all exported images into a multi‑page PDF
         try
         {
-            // Create a new PDF document using fully qualified Aspose.Pdf types
+            // Create a new PDF document (fully qualified to avoid namespace conflicts)
             Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document();
 
-            // Add each image as a separate page in the PDF
-            foreach (string imgPath in imageFiles)
+            foreach (string imgPath in imagePaths)
             {
-                // Ensure the image file still exists
-                if (!File.Exists(imgPath))
-                {
-                    Console.Error.WriteLine($"Image file missing: {imgPath}");
-                    continue;
-                }
-
-                // Add a new page to the PDF
-                Aspose.Pdf.Page pdfPage = pdfDoc.Pages.Add();
-
-                // Create an image object and assign the image stream
-                Aspose.Pdf.Image pdfImage = new Aspose.Pdf.Image();
-
+                // Open the image file as a stream
                 using (FileStream imgStream = new FileStream(imgPath, FileMode.Open, FileAccess.Read))
                 {
+                    // Add a new page for each image
+                    Aspose.Pdf.Page pdfPage = pdfDoc.Pages.Add();
+
+                    // Create an image object and assign the stream
+                    Aspose.Pdf.Image pdfImage = new Aspose.Pdf.Image();
                     pdfImage.ImageStream = imgStream;
-                    // Add the image to the page's paragraphs collection
+
+                    // Add the image to the page
                     pdfPage.Paragraphs.Add(pdfImage);
                 }
             }
 
-            // Save the assembled PDF to the specified output path
+            // Save the combined PDF
             pdfDoc.Save(outputPdfPath);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error creating PDF '{outputPdfPath}': {ex.Message}");
-        }
-        finally
-        {
-            // Cleanup temporary images folder
-            try
-            {
-                if (Directory.Exists(tempImageFolder))
-                {
-                    Directory.Delete(tempImageFolder, true);
-                }
-            }
-            catch (Exception cleanupEx)
-            {
-                Console.Error.WriteLine($"Error cleaning up temporary files: {cleanupEx.Message}");
-            }
+            Console.Error.WriteLine($"Error creating PDF: {ex.Message}");
         }
     }
 }

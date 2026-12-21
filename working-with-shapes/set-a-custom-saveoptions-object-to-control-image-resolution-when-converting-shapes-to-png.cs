@@ -7,67 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputDirectory>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputDir = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Input Visio file
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists (create if necessary).
-        try
+        // Output folder for PNG images
+        string outputFolder = "output";
+        if (!Directory.Exists(outputFolder))
         {
-            Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating output directory \"{outputDir}\": {ex.Message}");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Create ImageSaveOptions for PNG with a custom resolution.
+            // Configure image save options with custom resolution
             ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-            pngOptions.Resolution = 300f; // Set DPI (dots per inch) for high‑resolution output.
+            pngOptions.Resolution = 300f; // Set DPI resolution
 
-            // Iterate through all pages.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Export each shape to a separate PNG file
+            foreach (Page page in diagram.Pages)
             {
-                // Set page‑specific options (optional, here we export one page at a time).
-                pngOptions.PageIndex = pageIndex;
-                pngOptions.PageCount = 1;
-
-                // Iterate through all shapes on the current page.
-                foreach (Shape shape in diagram.Pages[pageIndex].Shapes)
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Build a unique file name for each shape using its ID.
-                    string shapeFileName = Path.Combine(outputDir, $"shape_{shape.ID}_page{pageIndex + 1}.png");
+                    try
+                    {
+                        // Build output file name using shape ID
+                        string outputPath = Path.Combine(outputFolder, $"shape_{shape.ID}.png");
 
-                    // Export the shape to PNG using the custom save options.
-                    shape.ToImage(shapeFileName, pngOptions);
+                        // Export the shape to PNG using the custom options
+                        shape.ToImage(outputPath, pngOptions);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {ex.Message}");
+                    }
                 }
             }
-
-            Console.WriteLine("Shape export completed successfully.");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred during processing: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

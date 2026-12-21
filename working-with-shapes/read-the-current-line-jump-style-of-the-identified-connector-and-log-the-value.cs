@@ -6,69 +6,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments: expect diagram file path and connector shape ID.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagram-file-path> <connector-shape-id>");
-            return;
-        }
+        // Path to the input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string connectorIdArg = args[1];
+        // Identifier of the connector whose line jump style we want to read
+        long connectorId = 1;
 
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse connector shape ID.
-        if (!long.TryParse(connectorIdArg, out long connectorId))
-        {
-            Console.Error.WriteLine($"Error: Invalid connector shape ID '{connectorIdArg}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Locate the connector shape by its ID.
-            Shape connectorShape = null;
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                bool found = false;
+
+                // Iterate through all pages and shapes to locate the connector by its ID
+                foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the shape is a 1-D connector and matches the requested ID.
-                    if (shape.OneD && shape.ID == connectorId)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        connectorShape = shape;
-                        break;
+                        if (shape.ID == connectorId)
+                        {
+                            // The shape was found; verify it is a 1‑D connector
+                            if (shape.OneD)
+                            {
+                                // Retrieve the current line jump style from the layout sub‑object
+                                var jumpStyle = shape.Layout.ConLineJumpStyle.Value;
+
+                                // Log the jump style value
+                                Console.WriteLine($"Connector (ID {connectorId}) line jump style: {jumpStyle}");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Shape with ID {connectorId} is not a connector (1‑D shape).");
+                            }
+
+                            found = true;
+                            break;
+                        }
                     }
+
+                    if (found)
+                        break;
                 }
-                if (connectorShape != null)
-                    break;
+
+                if (!found)
+                {
+                    Console.WriteLine($"Connector with ID {connectorId} not found in the diagram.");
+                }
             }
-
-            if (connectorShape == null)
-            {
-                Console.Error.WriteLine($"Error: Connector with ID {connectorId} not found in the diagram.");
-                return;
-            }
-
-            // Read the current line jump style from the connector's layout.
-            // The value is of type ConLineJumpStyleValue enum.
-            var jumpStyle = connectorShape.Layout.ConLineJumpStyle.Value;
-
-            // Log the retrieved line jump style.
-            Console.WriteLine($"Connector ID {connectorId} line jump style: {jumpStyle}");
         }
         catch (Exception ex)
         {
-            // Log any exceptions that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

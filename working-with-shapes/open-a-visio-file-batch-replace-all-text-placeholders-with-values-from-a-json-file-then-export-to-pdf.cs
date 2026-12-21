@@ -9,28 +9,22 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expected arguments: <VisioFilePath> <JsonFilePath> <OutputPdfPath>
-        if (args.Length != 3)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // JSON file containing placeholder replacements
+        string jsonPath = "data.json";
+        // Output PDF file path
+        string outputPdfPath = "output.pdf";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <JsonFilePath> <OutputPdfPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string visioPath = args[0];
-        string jsonPath = args[1];
-        string outputPdfPath = args[2];
-
-        // Guard: ensure input Visio file exists
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
-            return;
-        }
-
-        // Guard: ensure JSON file exists
         if (!File.Exists(jsonPath))
         {
-            Console.Error.WriteLine($"JSON file not found: {jsonPath}");
+            Console.Error.WriteLine($"JSON file does not exist: {jsonPath}");
             return;
         }
 
@@ -42,7 +36,7 @@ class Program
             replacements = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonContent);
             if (replacements == null)
             {
-                Console.Error.WriteLine("Failed to deserialize JSON into a dictionary.");
+                Console.Error.WriteLine("Failed to parse JSON replacements.");
                 return;
             }
         }
@@ -52,50 +46,41 @@ class Program
             return;
         }
 
-        // Load the Visio diagram and perform text replacements
+        // Load the Visio diagram and perform replacements
         try
         {
-            using (Diagram diagram = new Diagram(visioPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
                         // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Iterate through each text run (Txt) within the shape
-                        foreach (FormatTxt fmt in shape.Text.Value)
+                        // Perform placeholder replacements for the current shape
+                        foreach (KeyValuePair<string, string> kvp in replacements)
                         {
-                            if (fmt is Txt txt)
-                            {
-                                // Perform placeholder replacements
-                                foreach (KeyValuePair<string, string> kvp in replacements)
-                                {
-                                    if (!string.IsNullOrEmpty(txt.Text) && txt.Text.Contains(kvp.Key))
-                                    {
-                                        txt.Text = txt.Text.Replace(kvp.Key, kvp.Value);
-                                    }
-                                }
-                            }
+                            // Replace placeholder text with the corresponding value
+                            // shape.ReplaceText replaces all occurrences within the shape
+                            shape.ReplaceText(kvp.Key, kvp.Value);
                         }
                     }
                 }
 
-                // Prepare PDF save options (default options are sufficient)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
                 // Export the modified diagram to PDF
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 diagram.Save(outputPdfPath, pdfOptions);
-                Console.WriteLine($"PDF exported successfully to: {outputPdfPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine($"Diagram exported successfully to {outputPdfPath}");
     }
 }

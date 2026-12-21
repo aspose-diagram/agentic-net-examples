@@ -6,34 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file, output file, source shape ID, target shape ID
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <sourceShapeId> <targetShapeId>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string sourceIdStr = args[2];
-        string targetIdStr = args[3];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
-            return;
-        }
-
-        // Parse shape IDs
-        if (!long.TryParse(sourceIdStr, out long sourceShapeId))
-        {
-            Console.Error.WriteLine($"Invalid source shape ID: {sourceIdStr}");
-            return;
-        }
-        if (!long.TryParse(targetIdStr, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Invalid target shape ID: {targetIdStr}");
             return;
         }
 
@@ -42,95 +22,71 @@ class Program
             // Load the source Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate source shape
-            Shape sourceShape = null;
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                // Try to get the shape by ID from the current page
-                if (sourceShape == null)
-                {
-                    try { sourceShape = page.Shapes.GetShape(sourceShapeId); } catch { }
-                }
-                if (targetShape == null)
-                {
-                    try { targetShape = page.Shapes.GetShape(targetShapeId); } catch { }
-                }
-                if (sourceShape != null && targetShape != null) break;
-            }
-
-            if (sourceShape == null)
-            {
-                Console.Error.WriteLine($"Source shape with ID {sourceShapeId} not found.");
-                return;
-            }
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Target shape with ID {targetShapeId} not found.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Clear existing custom properties on the target shape (optional, depending on requirements)
-            targetShape.Props.Clear();
+            // Work with the first page
+            Page page = diagram.Pages[0];
+
+            // Ensure there are at least two shapes to copy between
+            if (page.Shapes.Count < 2)
+            {
+                Console.Error.WriteLine("The page does not contain enough shapes to perform copy.");
+                return;
+            }
+
+            // Retrieve source and target shapes (first and second shapes on the page)
+            Shape sourceShape = page.Shapes[0];
+            Shape targetShape = page.Shapes[1];
 
             // Copy each custom property from source to target
             foreach (Prop srcProp in sourceShape.Props)
             {
                 // Create a new property and copy all relevant fields
                 Prop newProp = new Prop();
-                newProp.Name = srcProp.Name;                     // Property name
-                newProp.Label.Value = srcProp.Label.Value;       // Label (display name)
-                newProp.Prompt.Value = srcProp.Prompt.Value;     // Prompt (optional description)
-                newProp.Type.Value = srcProp.Type.Value;         // Data type (e.g., String, Number)
-                newProp.Value.Val = srcProp.Value.Val;           // Actual value
+                newProp.Name = srcProp.Name;
+                newProp.Label.Value = srcProp.Label.Value;
+                newProp.Prompt.Value = srcProp.Prompt.Value;
+                newProp.Type.Value = srcProp.Type.Value;
+                newProp.Value.Val = srcProp.Value.Val;
 
-                // Add the new property to the target shape
+                // Add the copied property to the target shape
                 targetShape.Props.Add(newProp);
             }
 
-            // Verify that the target shape now contains identical custom properties
-            bool integrityOk = true;
-            if (sourceShape.Props.Count != targetShape.Props.Count)
+            // Verify that all properties were copied correctly
+            foreach (Prop srcProp in sourceShape.Props)
             {
-                integrityOk = false;
-                Console.Error.WriteLine("Property count mismatch after copying.");
-            }
-            else
-            {
-                for (int i = 0; i < sourceShape.Props.Count; i++)
+                bool found = false;
+                foreach (Prop tgtProp in targetShape.Props)
                 {
-                    Prop src = sourceShape.Props[i];
-                    Prop tgt = targetShape.Props[i];
-
-                    if (src.Name != tgt.Name ||
-                        src.Label.Value != tgt.Label.Value ||
-                        src.Prompt.Value != tgt.Prompt.Value ||
-                        src.Type.Value != tgt.Type.Value ||
-                        src.Value.Val != tgt.Value.Val)
+                    if (tgtProp.Name == srcProp.Name)
                     {
-                        integrityOk = false;
-                        Console.Error.WriteLine($"Mismatch found in property '{src.Name}'.");
+                        if (tgtProp.Value.Val != srcProp.Value.Val)
+                        {
+                            throw new Exception($"Value mismatch for property '{srcProp.Name}'. Source: '{srcProp.Value.Val}', Target: '{tgtProp.Value.Val}'.");
+                        }
+                        found = true;
                         break;
                     }
                 }
+                if (!found)
+                {
+                    throw new Exception($"Target shape is missing property '{srcProp.Name}'.");
+                }
             }
 
-            if (integrityOk)
-            {
-                Console.WriteLine("Custom property copy verification succeeded.");
-            }
-            else
-            {
-                throw new Exception("Custom property copy verification failed.");
-            }
-
-            // Save the modified diagram
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine("Custom properties copied and verified successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

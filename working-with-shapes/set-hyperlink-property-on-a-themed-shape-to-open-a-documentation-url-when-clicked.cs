@@ -6,26 +6,25 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (provide via command line or use defaults)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
-
-        // Guard against missing input file
+        // Input Visio file (must exist)
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Output Visio file
+        string outputPath = "output.vsdx";
+
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate whether a hyperlink was added
             bool hyperlinkAdded = false;
 
-            // Iterate through pages and shapes to find the first non‑deleted shape
+            // Iterate through all pages and shapes to find a suitable shape
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
@@ -34,27 +33,23 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Add a new hyperlink to this shape
+                    // Add hyperlink to the first non‑deleted shape (treated as the themed shape)
                     Hyperlink link = new Hyperlink();
                     link.Name = "DocumentationLink";
-                    link.Address.Value = "https://example.com/documentation";
+                    link.Address.Value = "https://example.com/docs";
+                    link.Description.Value = "Open documentation";
                     // Open in a new window/tab
                     link.NewWindow.Value = BOOL.True;
-                    // Optional tooltip/description
-                    link.Description.Value = "Open documentation";
 
-                    // Ensure the Hyperlinks collection is not null before adding
-                    if (shape.Hyperlinks != null)
-                    {
-                        shape.Hyperlinks.Add(link);
-                        hyperlinkAdded = true;
-                        // Break after adding to the first suitable shape
-                        break;
-                    }
+                    // Add the hyperlink to the shape's collection
+                    shape.Hyperlinks.Add(link);
+
+                    hyperlinkAdded = true;
+                    break; // Exit inner loop after adding
                 }
 
                 if (hyperlinkAdded)
-                    break;
+                    break; // Exit outer loop once hyperlink is set
             }
 
             if (!hyperlinkAdded)
@@ -63,14 +58,13 @@ class Program
                 return;
             }
 
-            // Save the modified diagram
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with hyperlink to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

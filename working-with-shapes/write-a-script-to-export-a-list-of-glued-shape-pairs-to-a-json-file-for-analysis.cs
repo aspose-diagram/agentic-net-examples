@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Collections;
-using System.Linq;
 using System.Text.Json;
 using Aspose.Diagram;
 
@@ -10,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output JSON file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -29,62 +22,65 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Collection to hold unique glued shape pairs
-            List<(long, long)> gluedPairs = new List<(long, long)>();
-            HashSet<string> seenPairs = new HashSet<string>();
+            // List to hold glued shape pairs
+            var gluedPairs = new List<GluedPair>();
 
-            // Iterate through all pages and shapes
-            foreach (Aspose.Diagram.Page page in diagram.Pages)
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                // Collect all shapes on the page
+                var shapes = new List<Shape>();
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve IDs of shapes glued to the current shape (1D connectors)
-                    long[] gluedIds = shape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
-                    if (gluedIds == null) continue;
+                    shapes.Add(shape);
+                }
 
-                    foreach (long gluedId in gluedIds)
+                // Compare each shape with every other shape to find glued pairs
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape shapeA = shapes[i];
+                    for (int j = i + 1; j < shapes.Count; j++)
                     {
-                        // Create a deterministic key to avoid duplicate pairs
-                        long first = Math.Min(shape.ID, gluedId);
-                        long second = Math.Max(shape.ID, gluedId);
-                        string key = $"{first}-{second}";
-
-                        if (!seenPairs.Contains(key))
+                        Shape shapeB = shapes[j];
+                        // Check if the two shapes are glued together
+                        bool areGlued = shapeA.IsGlued(shapeB);
+                        if (areGlued)
                         {
-                            seenPairs.Add(key);
-                            gluedPairs.Add((first, second));
+                            gluedPairs.Add(new GluedPair
+                            {
+                                Shape1Id = shapeA.ID,
+                                Shape1Name = shapeA.Name,
+                                Shape2Id = shapeB.ID,
+                                Shape2Name = shapeB.Name
+                            });
                         }
                     }
                 }
             }
 
-            // Prepare a serializable list of pairs
-            var serializableList = gluedPairs
-                .Select(p => new GluedPair { Shape1 = p.Item1, Shape2 = p.Item2 })
-                .ToList();
-
-            // Serialize to JSON with indentation
-            string json = JsonSerializer.Serialize(serializableList, new JsonSerializerOptions { WriteIndented = true });
+            // Serialize the list to JSON with indentation
+            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(gluedPairs, jsonOptions);
 
             // Write JSON to the output file
             File.WriteAllText(outputPath, json);
-
-            Console.WriteLine($"Exported {serializableList.Count} glued shape pairs to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram operations or file I/O
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    // Helper class for JSON serialization
-    public class GluedPair
+    // Helper class to represent a glued shape pair
+    private class GluedPair
     {
-        public long Shape1 { get; set; }
-        public long Shape2 { get; set; }
+        public long Shape1Id { get; set; }
+        public string Shape1Name { get; set; }
+        public long Shape2Id { get; set; }
+        public string Shape2Name { get; set; }
     }
 }

@@ -1,86 +1,65 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and stencil file containing the default master.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <defaultMasterStencilPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputVisioPath = args[0];
-        string stencilPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(inputVisioPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Visio file not found at '{inputVisioPath}'.");
-            return;
-        }
-
-        // Guard: ensure the stencil file exists.
-        if (!File.Exists(stencilPath))
-        {
-            Console.Error.WriteLine($"Error: Stencil file not found at '{stencilPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputVisioPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Determine a default master to assign (use the first available master)
+            Master? defaultMaster = null;
+            foreach (Master m in diagram.Masters)
             {
-                // Name of the master to import from the stencil.
-                const string defaultMasterName = "Rectangle";
+                defaultMaster = m;
+                break;
+            }
 
-                // Import the master from the stencil. The AddMaster method returns the master ID (int).
-                int masterId = diagram.AddMaster(stencilPath, defaultMasterName);
+            if (defaultMaster == null)
+            {
+                Console.Error.WriteLine("No masters available in the diagram to assign as default.");
+                return;
+            }
 
-                // Retrieve the Master object by name (or by ID) after import.
-                Master defaultMaster = diagram.Masters.GetMasterByName(defaultMasterName);
-                if (defaultMaster == null)
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.Error.WriteLine($"Error: Could not retrieve master '{defaultMasterName}' after import.");
-                    return;
-                }
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
 
-                // Iterate through all pages and shapes to find shapes without an assigned master.
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
+                    // Identify shapes without an assigned master
+                    if (shape.Master == null)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // If the shape has no master, assign the default master.
-                        if (shape.Master == null)
-                        {
-                            shape.Master = defaultMaster;
-                        }
+                        // Assign the default master
+                        shape.Master = defaultMaster;
                     }
                 }
-
-                // Prepare output file path with a suffix.
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(inputVisioPath) ?? string.Empty,
-                    Path.GetFileNameWithoutExtension(inputVisioPath) + "_updated.vsdx");
-
-                // Save the modified diagram using the correct overload.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
             }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

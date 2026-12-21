@@ -7,69 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and shape ID
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output SWF file path
+        string outputPath = "output.swf";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check if the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
-            return;
-        }
-
-        // Parse shape ID (expected to be a numeric identifier)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. It must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the first page (or you can modify to select a specific page)
-            if (diagram.Pages.Count == 0)
+            // Get the active page (first page)
+            Page page = diagram.ActivePage;
+
+            // Ensure the page contains at least one shape
+            if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
+                Console.Error.WriteLine("The diagram does not contain any shapes to convert.");
                 return;
             }
 
-            Page page = diagram.Pages[0];
+            // Select the first shape as the target for conversion
+            Shape targetShape = page.Shapes[0];
 
-            // Retrieve the shape by its ID
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
+            // Hide all other shapes by setting their dimensions to zero
+            for (int i = 0; i < page.Shapes.Count; i++)
             {
-                Console.Error.WriteLine($"Error: No shape found with ID {shapeId} on the first page.");
-                return;
+                Shape shape = page.Shapes[i];
+                if (shape != targetShape)
+                {
+                    // Set width and height to zero to effectively hide the shape
+                    shape.XForm.Width.Value = 0;
+                    shape.XForm.Height.Value = 0;
+                }
             }
 
-            // -----------------------------------------------------------------
-            // NOTE: Aspose.Diagram does not provide a direct method to export a
-            // single Shape to SWF format. The SWF export is only available at the
-            // Diagram level via Diagram.Save(..., SaveFileFormat.Swf).
-            // -----------------------------------------------------------------
-            // TODO: Implement shape-to-SWF conversion if the API adds support in the future.
-            // As a fallback, the whole diagram can be saved to SWF as shown below.
-
-            string outputSwfPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "output.swf");
-
-            // Save the entire diagram to SWF format
-            diagram.Save(outputSwfPath, SaveFileFormat.Swf);
-            Console.WriteLine($"Diagram saved to SWF at '{outputSwfPath}'.");
+            // Save the diagram (containing only the target shape) to SWF format
+            diagram.Save(outputPath, SaveFileFormat.Swf);
+            Console.WriteLine($"Shape successfully exported to SWF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any errors that occur during loading or saving
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,63 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input file path
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
-        if (!File.Exists(diagramPath))
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Get the first page (index 0)
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
+
+            // Get the first page
             Page page = diagram.Pages[0];
 
-            // Get a shape by its ID (using 1 as an example)
-            // Adjust the ID as needed for your specific diagram
-            Shape shape = page.Shapes.GetShape(1);
-            if (shape == null)
+            // Find the first shape on the page
+            Shape targetShape = null;
+            foreach (Shape s in page.Shapes)
             {
-                Console.Error.WriteLine("Error: Shape with ID 1 not found on the first page.");
+                targetShape = s;
+                break;
+            }
+
+            if (targetShape == null)
+            {
+                Console.Error.WriteLine("No shapes found on the first page.");
                 return;
             }
 
-            // Read the line dash style index
-            // LinePattern.Value returns a double; cast to int for mapping
-            int dashIndex = (int)shape.Line.LinePattern.Value;
+            // Read the line dash pattern index
+            int patternIndex = (int)targetShape.Line.LinePattern.Value;
 
-            // Map the dash index to a descriptive string
-            string dashDescription = dashIndex switch
+            // Map the pattern index to a descriptive string
+            string patternDescription = patternIndex switch
             {
                 0 => "Solid",
                 1 => "Dash",
                 2 => "Dot",
-                3 => "Dash-Dot",
-                4 => "Dash-Dot-Dot",
-                5 => "Long Dash",
-                6 => "Long Dash-Dot",
-                7 => "Long Dash-Dot-Dot",
-                _ => $"Unknown (index {dashIndex})"
+                3 => "DashDot",
+                4 => "DashDotDot",
+                _ => $"Unknown (index {patternIndex})"
             };
 
             // Display the result
-            Console.WriteLine($"Shape ID: {shape.ID}");
-            Console.WriteLine($"Line dash style index: {dashIndex}");
-            Console.WriteLine($"Descriptive dash style: {dashDescription}");
+            Console.WriteLine($"Shape ID {targetShape.ID} line dash style: {patternDescription}");
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

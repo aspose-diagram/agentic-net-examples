@@ -7,79 +7,58 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <masterName> [outputFolder]");
-            return;
-        }
+        // Input Visio file path.
+        string inputPath = "input.vsdx";
+        // Output folder for HTML files.
+        string outputFolder = "output";
+        // Name of the master whose shapes should be exported.
+        string masterName = "Rectangle";
 
-        string inputPath = args[0];
-        string masterName = args[1];
-        string outputFolder = args.Length >= 3 ? args[2] : Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output folder exists or create it.
-        try
+        // Ensure the output folder exists.
+        if (!Directory.Exists(outputFolder))
         {
-            if (!Directory.Exists(outputFolder))
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
-        // Load the Visio diagram inside a using block.
         try
         {
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page in the diagram.
+                // Iterate through all pages in the diagram.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page.
+                    // Iterate through all shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
                         // Skip deleted shapes.
                         if (shape.Del == BOOL.True)
-                        {
                             continue;
-                        }
 
-                        // Ensure the shape has an associated master.
-                        if (shape.Master == null)
+                        // Check if the shape uses the specified master.
+                        if (shape.Master != null && shape.Master.Name == masterName)
                         {
-                            continue;
-                        }
-
-                        // Export only shapes that use the specified master.
-                        if (string.Equals(shape.Master.Name, masterName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            // Build a unique HTML file name for the shape.
-                            string baseFileName = Path.GetFileNameWithoutExtension(inputPath);
-                            string htmlFileName = $"{baseFileName}_shape_{shape.ID}.html";
-                            string htmlFilePath = Path.Combine(outputFolder, htmlFileName);
-
                             try
                             {
-                                // Export the shape to HTML while preserving its formatting.
+                                // Prepare HTML export options.
                                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                                shape.ToHTML(htmlFilePath, htmlOptions);
-                                Console.WriteLine($"Exported shape ID {shape.ID} to '{htmlFilePath}'.");
+
+                                // Build a unique file name for each shape using its ID.
+                                string shapeHtmlPath = Path.Combine(outputFolder, $"shape_{shape.ID}.html");
+
+                                // Export the shape to an individual HTML file, preserving formatting.
+                                shape.ToHTML(shapeHtmlPath, htmlOptions);
                             }
-                            catch (Exception exportEx)
+                            catch (Exception ex)
                             {
-                                Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {exportEx.Message}");
+                                Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {ex.Message}");
                             }
                         }
                     }

@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -32,20 +27,22 @@ class Program
             // Configure PDF save options with compression settings
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Reduce image quality and resolution to lower PDF size
-            pdfOptions.JpegQuality = 75;               // JPEG quality (0-100)
-            pdfOptions.HorizontalResolution = 150;    // DPI
-            pdfOptions.VerticalResolution = 150;      // DPI
+            // Reduce image quality inside PDF to lower file size
+            pdfOptions.JpegQuality = 50; // 0-100, lower = higher compression
 
-            // Do not export hidden pages
-            pdfOptions.ExportHiddenPage = false;
+            // Reduce resolution of raster images embedded in PDF
+            pdfOptions.HorizontalResolution = 150; // DPI
+            pdfOptions.VerticalResolution = 150;   // DPI
+
+            // Optional: set a default font to avoid missing font issues
+            pdfOptions.DefaultFont = "Arial";
 
             // Save the diagram as PDF with the specified options
             diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

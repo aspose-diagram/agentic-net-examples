@@ -7,20 +7,15 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -34,30 +29,29 @@ class Program
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Determine if the shape contains any text
-                    string shapeText = shape.Text?.Value?.ToString();
+                    // Check if the shape contains any text
+                    string shapeText = shape.Text?.Value?.ToString() ?? string.Empty;
                     if (string.IsNullOrWhiteSpace(shapeText))
-                        continue; // Skip shapes without text
+                        continue;
 
-                    // Set the font size of every character run to 10 points
+                    // Set font size of each character run to 10 points
                     for (int i = 0; i < shape.Chars.Count; i++)
                     {
-                        shape.Chars[i].Size.Value = 10.0;
+                        shape.Chars[i].Size.Value = 10;
                     }
                 }
             }
 
-            // Prepare PDF save options (optional: set a fallback font)
+            // Prepare PDF save options (default settings)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.DefaultFont = "Arial";
 
-            // Export the modified diagram to PDF
+            // Save the modified diagram as PDF
             diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

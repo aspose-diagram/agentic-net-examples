@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,51 +20,68 @@ class Program
 
         try
         {
-            // Load the existing diagram inside a using block (mandatory pattern).
+            // Load the existing Visio diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Define shape parameters.
-                double pinX = 2.0;               // Horizontal position (in inches)
-                double pinY = 2.0;               // Vertical position (in inches)
-                string masterName = "Rectangle"; // Master shape name; must exist in the stencil.
+                // Get the active page where the shape will be added
+                Page page = diagram.ActivePage;
 
-                // Add the shape to the active page. The method returns the structural shape ID (long).
-                // The fourth parameter (isCalculate) is a plain bool, not BOOL.
-                long shapeId = diagram.ActivePage.AddShape(pinX, pinY, masterName, false);
+                // Define the position for the new rectangle shape (in inches)
+                double pinX = 2.0;
+                double pinY = 2.0;
 
-                // Retrieve the newly added shape using the returned ID.
-                // GetShape expects an int; cast the long ID accordingly.
-                Shape shape = diagram.ActivePage.Shapes.GetShape((int)shapeId);
+                // Add a rectangle shape to the page; the overload returns the shape ID (long)
+                long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
 
-                // Output basic placement information.
-                Console.WriteLine("Added shape ID: " + shapeId);
-                Console.WriteLine($"PinX: {shape.XForm.PinX.Value}");
-                Console.WriteLine($"PinY: {shape.XForm.PinY.Value}");
-                Console.WriteLine($"Width: {shape.XForm.Width.Value}");
-                Console.WriteLine($"Height: {shape.XForm.Height.Value}");
+                // Retrieve the newly added shape using its ID
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Retrieve geometry data.
-                // A shape can have multiple geometry sections; list each section's coordinate counts.
-                Console.WriteLine($"Geometry sections count: {shape.Geoms.Count}");
-                for (int i = 0; i < shape.Geoms.Count; i++)
+                // Output basic shape placement information
+                Console.WriteLine($"Added shape ID: {shapeId}");
+                Console.WriteLine($"PinX: {shape.XForm.PinX.Value}, PinY: {shape.XForm.PinY.Value}");
+                Console.WriteLine($"Width: {shape.XForm.Width.Value}, Height: {shape.XForm.Height.Value}");
+
+                // Retrieve and display geometry data for the shape
+                // Each shape can have one or more geometry sections (Geom objects)
+                foreach (Geom geom in shape.Geoms)
                 {
-                    // Explicitly type the geometry section.
-                    Aspose.Diagram.Geom geom = (Aspose.Diagram.Geom)shape.Geoms[i];
-                    int moveToCount = geom.CoordinateCol.MoveToCol.Count;
-                    int lineToCount = geom.CoordinateCol.LineToCol.Count;
-                    int arcToCount = geom.CoordinateCol.ArcToCol.Count;
-                    Console.WriteLine($"Geometry[{i}] - MoveTo: {moveToCount}, LineTo: {lineToCount}, ArcTo: {arcToCount}");
+                    // Geometry index is not exposed via a property; omitted.
+
+                    // Process MoveTo commands (starting points)
+                    foreach (MoveTo move in geom.CoordinateCol.MoveToCol)
+                    {
+                        Console.WriteLine($"  MoveTo - X: {move.X.Value}, Y: {move.Y.Value}");
+                    }
+
+                    // Process LineTo commands (straight line segments)
+                    foreach (LineTo line in geom.CoordinateCol.LineToCol)
+                    {
+                        Console.WriteLine($"  LineTo - X: {line.X.Value}, Y: {line.Y.Value}");
+                    }
+
+                    // Process ArcTo commands (if present)
+                    foreach (ArcTo arc in geom.CoordinateCol.ArcToCol)
+                    {
+                        // B property is not available; only X, Y, and A are displayed
+                        Console.WriteLine($"  ArcTo - X: {arc.X.Value}, Y: {arc.Y.Value}, A: {arc.A.Value}");
+                    }
+
+                    // Process EllipticalArcTo commands (if present)
+                    foreach (EllipticalArcTo eArc in geom.CoordinateCol.EllipticalArcToCol)
+                    {
+                        Console.WriteLine($"  EllipticalArcTo - X: {eArc.X.Value}, Y: {eArc.Y.Value}, A: {eArc.A.Value}, B: {eArc.B.Value}");
+                    }
                 }
 
-                // Save the modified diagram to the output path using the correct SaveFileFormat enum.
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            // Write any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

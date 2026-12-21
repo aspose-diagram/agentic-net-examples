@@ -6,81 +6,72 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVsdxPath> <subShapeId>");
-            return;
-        }
+        // Input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check that the input file exists.
+        // Guard against missing input file.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the shape ID (must be a long).
-        if (!long.TryParse(shapeIdArg, out long targetShapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. It must be a numeric value.");
-            return;
-        }
+        // ID of the sub‑shape whose absolute PinX we want to calculate.
+        long subShapeId = 1; // Replace with the actual shape ID.
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram.
             Diagram diagram = new Diagram(inputPath);
 
-            Shape targetShape = null;
-            Page containingPage = null;
-
-            // Search for the shape across all pages.
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page.
+            if (diagram.Pages.Count == 0)
             {
-                // GetShape returns null if the ID is not present on this page.
-                Shape shape = page.Shapes.GetShape(targetShapeId);
-                if (shape != null)
-                {
-                    targetShape = shape;
-                    containingPage = page;
-                    break;
-                }
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Error: Shape with ID {targetShapeId} not found in the diagram.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Calculate absolute PinX.
+            // Access the first page (adjust if needed).
+            Page page = diagram.Pages[0];
+
+            // Retrieve the sub‑shape by its ID.
+            Shape subShape = page.Shapes.GetShape(subShapeId);
+            if (subShape == null)
+            {
+                Console.Error.WriteLine($"Shape with ID {subShapeId} not found.");
+                return;
+            }
+
+            // Skip logically deleted shapes.
+            if (subShape.Del == BOOL.True)
+            {
+                Console.Error.WriteLine($"Shape with ID {subShapeId} is deleted.");
+                return;
+            }
+
             double absolutePinX;
 
-            // If the shape has a parent (i.e., it is a sub‑shape of a group), compute using the parent’s transform.
-            if (targetShape.ParentShape != null)
+            // If the shape has a parent (i.e., it is a sub‑shape of a group), calculate absolute PinX.
+            Shape parentShape = subShape.ParentShape;
+            if (parentShape != null && parentShape.Del == BOOL.False)
             {
-                Shape parentShape = targetShape.ParentShape;
-
-                // Absolute PinX = parent.PinX + child.PinX - parent.LocPinX
+                // Absolute PinX = parent PinX + child PinX - parent LocPinX
                 absolutePinX = parentShape.XForm.PinX.Value
-                               + targetShape.XForm.PinX.Value
+                               + subShape.XForm.PinX.Value
                                - parentShape.XForm.LocPinX.Value;
             }
             else
             {
-                // No parent – the PinX is already absolute.
-                absolutePinX = targetShape.XForm.PinX.Value;
+                // No parent; the PinX is already absolute.
+                absolutePinX = subShape.XForm.PinX.Value;
             }
 
-            Console.WriteLine($"Absolute PinX of shape ID {targetShapeId}: {absolutePinX}");
+            // Output the calculated absolute PinX.
+            Console.WriteLine($"Absolute PinX of shape ID {subShapeId}: {absolutePinX}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

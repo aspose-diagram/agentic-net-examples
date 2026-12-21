@@ -6,73 +6,69 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect four arguments: input diagram path, shape name, rotation angle (degrees), output diagram path
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: <inputPath> <shapeName> <angleDegrees> <outputPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeName = args[1];
-        string angleArg = args[2];
-        string outputPath = args[3];
-
-        // Guard: ensure input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse rotation angle
-        if (!double.TryParse(angleArg, out double angleDegrees))
-        {
-            Console.Error.WriteLine($"Invalid rotation angle: {angleArg}");
-            return;
-        }
+        // Desired rotation angle in degrees
+        double rotationAngle = 45.0;
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape by its NameU property
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip logically deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    if (shape.NameU == shapeName)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                if (targetShape != null)
-                    break;
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with name '{shapeName}' not found.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Set the rotation angle (degrees) on the shape's XForm
-            targetShape.XForm.Angle.Value = angleDegrees;
+            // Get the first page
+            Page page = diagram.Pages[0];
 
-            // Save the modified diagram (using VSDX format)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape (skip logically deleted shapes)
+            Shape shape = null;
+            foreach (Shape s in page.Shapes)
+            {
+                if (s.Del == BOOL.False)
+                {
+                    shape = s;
+                    break;
+                }
+            }
+
+            if (shape == null)
+            {
+                Console.Error.WriteLine("No non-deleted shape found on the first page.");
+                return;
+            }
+
+            // Rotate the shape by setting its XForm.Angle value (degrees)
+            shape.XForm.Angle.Value = rotationAngle;
+
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape '{shapeName}' rotated to {angleDegrees} degrees and saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

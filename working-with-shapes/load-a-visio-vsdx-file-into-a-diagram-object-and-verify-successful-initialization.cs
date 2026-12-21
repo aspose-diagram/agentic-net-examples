@@ -6,25 +6,19 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure a file path argument is provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a VSDX file as the first argument.");
-            return;
-        }
+        // Define the input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: verify the file exists before attempting to load
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required by the API
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Verify successful initialization by checking the page collection
@@ -34,7 +28,7 @@ class Program
                 }
                 else
                 {
-                    Console.WriteLine("Diagram loaded, but no pages were found.");
+                    Console.WriteLine("Diagram loaded, but it contains no pages.");
                 }
             }
         }

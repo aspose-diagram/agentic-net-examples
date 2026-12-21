@@ -6,68 +6,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that at least one diagram path is provided.
-        if (args.Length == 0)
+        // Input diagram path (fallback to default if not provided)
+        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Output diagram path (fallback to default if not provided)
+        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Desired new width (in inches)
+        double newWidth = args.Length > 2 && double.TryParse(args[2], out double w) ? w : 2.0;
+        // Desired new height (in inches)
+        double newHeight = args.Length > 3 && double.TryParse(args[3], out double h) ? h : 1.0;
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine("Usage: Program <diagramPath1> [<diagramPath2> ...]");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Process each diagram path supplied via command‑line arguments.
-        foreach (string diagramPath in args)
+        // Load the diagram inside a using block
+        try
         {
-            // Guard against missing files.
-            if (!File.Exists(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine($"File not found: {diagramPath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the diagram inside a using block as required by the API.
-                using (Diagram diagram = new Diagram(diagramPath))
+                // Iterate through all pages and shapes
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    Console.WriteLine($"Loaded diagram: {diagramPath}");
-
-                    // Iterate through all pages in the diagram.
-                    foreach (Aspose.Diagram.Page page in diagram.Pages)
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Iterate through all shapes on the current page.
-                        foreach (Aspose.Diagram.Shape shape in page.Shapes)
-                        {
-                            // Skip logically deleted shapes.
-                            if (shape.Del == BOOL.True)
-                                continue;
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                            // Store original dimensions for status output.
-                            double originalWidth = shape.XForm.Width.Value;
-                            double originalHeight = shape.XForm.Height.Value;
+                        // Modify shape dimensions
+                        shape.XForm.Width.Value = newWidth;
+                        shape.XForm.Height.Value = newHeight;
 
-                            // Modify shape dimensions (example: set to 2.0" width and 1.0" height).
-                            shape.XForm.Width.Value = 2.0;
-                            shape.XForm.Height.Value = 1.0;
-
-                            // Output modification details.
-                            Console.WriteLine($"Modified shape ID {shape.ID}: Width {originalWidth} -> {shape.XForm.Width.Value}, Height {originalHeight} -> {shape.XForm.Height.Value}");
-                        }
+                        // Output status message for the modified shape
+                        Console.WriteLine($"Modified shape ID {shape.ID} on page {page.ID}: Width={newWidth}, Height={newHeight}");
                     }
-
-                    // Construct output file path by appending "_modified" before the extension.
-                    string directory = Path.GetDirectoryName(diagramPath);
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(diagramPath);
-                    string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_modified.vsdx");
-
-                    // Save the modified diagram in VSDX format.
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Saved modified diagram to: {outputPath}");
                 }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved to {outputPath}");
             }
-            catch (Exception ex)
-            {
-                // Report any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{diagramPath}': {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -7,100 +7,98 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (can be passed as command‑line arguments)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the existing diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram has at least one page
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
 
             // Work with the first page
             Page page = diagram.Pages[0];
 
-            // Collect the first two non‑connector (2‑D) shapes on the page
-            long shape1Id = 0, shape2Id = 0;
-            int found = 0;
-            foreach (Shape shp in page.Shapes)
+            // Find two non‑connector shapes (OneD == false)
+            Shape shape1 = null;
+            Shape shape2 = null;
+            foreach (Shape s in page.Shapes)
             {
-                // Skip 1‑D connector shapes
-                if (shp.OneD) continue;
-
-                if (found == 0) shape1Id = shp.ID;
-                else if (found == 1) { shape2Id = shp.ID; break; }
-
-                found++;
+                if (s.OneD) continue; // skip connectors
+                if (shape1 == null)
+                    shape1 = s;
+                else if (shape2 == null)
+                {
+                    shape2 = s;
+                    break;
+                }
             }
 
-            if (found < 2)
+            // If less than two shapes are found, abort
+            if (shape1 == null || shape2 == null)
             {
-                Console.Error.WriteLine("The page does not contain at least two non‑connector shapes.");
+                Console.Error.WriteLine("The diagram does not contain at least two non‑connector shapes.");
                 return;
             }
 
-            // Retrieve the shape objects for further calculations
-            Shape shape1 = page.Shapes.GetShape(shape1Id);
-            Shape shape2 = page.Shapes.GetShape(shape2Id);
+            // Add a dynamic connector shape to the page
+            long connectorId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
+            Shape connector = page.Shapes.GetShape(connectorId);
 
-            // Calculate shape centers using PinX/PinY (the shape's position)
+            // Determine nearest connection points based on shape centers
             double x1 = shape1.XForm.PinX.Value;
             double y1 = shape1.XForm.PinY.Value;
             double x2 = shape2.XForm.PinX.Value;
             double y2 = shape2.XForm.PinY.Value;
 
-            // Determine the nearest connection points based on relative positions
-            ConnectionPointPlace connPlace1 = ConnectionPointPlace.Right;
-            ConnectionPointPlace connPlace2 = ConnectionPointPlace.Left;
+            double dx = x2 - x1;
+            double dy = y2 - y1;
 
-            // Simple heuristic: choose horizontal side that faces the other shape
-            if (x2 < x1)
-            {
-                connPlace1 = ConnectionPointPlace.Left;
-                connPlace2 = ConnectionPointPlace.Right;
-            }
+            ConnectionPointPlace placeFrom;
+            ConnectionPointPlace placeTo;
 
-            // If the shapes are more vertically aligned, prefer top/bottom
-            double dx = Math.Abs(x2 - x1);
-            double dy = Math.Abs(y2 - y1);
-            if (dy > dx)
+            // Choose dominant direction (horizontal vs vertical)
+            if (Math.Abs(dx) > Math.Abs(dy))
             {
-                if (y2 < y1)
+                // Horizontal connection is closer
+                if (dx > 0)
                 {
-                    connPlace1 = ConnectionPointPlace.Top;
-                    connPlace2 = ConnectionPointPlace.Bottom;
+                    placeFrom = ConnectionPointPlace.Right;
+                    placeTo = ConnectionPointPlace.Left;
                 }
                 else
                 {
-                    connPlace1 = ConnectionPointPlace.Bottom;
-                    connPlace2 = ConnectionPointPlace.Top;
+                    placeFrom = ConnectionPointPlace.Left;
+                    placeTo = ConnectionPointPlace.Right;
+                }
+            }
+            else
+            {
+                // Vertical connection is closer
+                if (dy > 0)
+                {
+                    placeFrom = ConnectionPointPlace.Bottom;
+                    placeTo = ConnectionPointPlace.Top;
+                }
+                else
+                {
+                    placeFrom = ConnectionPointPlace.Top;
+                    placeTo = ConnectionPointPlace.Bottom;
                 }
             }
 
-            // Add a dynamic connector shape to the page
-            // Using the overload that creates a shape with zero size at (0,0)
-            long connectorId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
-
-            // Connect the two shapes via the newly created connector using the selected connection points
-            page.ConnectShapesViaConnector(shape1Id, connPlace1, shape2Id, connPlace2, connectorId);
+            // Connect the two shapes via the newly created connector
+            page.ConnectShapesViaConnector(shape1.ID, placeFrom, shape2.ID, placeTo, connectorId);
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Connector added and diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {

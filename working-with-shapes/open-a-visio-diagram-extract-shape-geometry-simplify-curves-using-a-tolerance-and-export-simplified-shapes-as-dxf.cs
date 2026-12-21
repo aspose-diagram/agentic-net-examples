@@ -1,63 +1,51 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputDxfPath> <tolerance>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output DXF file path
+        string outputPath = "output.dxf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string toleranceArg = args[2];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
-
-        // Parse tolerance value.
-        double tolerance;
-        if (!double.TryParse(toleranceArg, out tolerance))
-        {
-            Console.Error.WriteLine("Error: Tolerance must be a valid numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block.
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Iterate over all pages.
-                foreach (Aspose.Diagram.Page page in diagram.Pages)
-                {
-                    // Iterate over all shapes on the page.
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
-                    {
-                        // TODO: Simplify the geometry of the shape using the provided tolerance.
-                        // Aspose.Diagram does not expose a direct Simplify method for geometry.
-                        // Implement custom curve simplification here if needed.
-                    }
-                }
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-                // Export the (potentially simplified) diagram to DXF format.
-                diagram.Save(outputPath, SaveFileFormat.Dxf);
-                Console.WriteLine($"Simplified DXF file saved to \"{outputPath}\".");
+            // Iterate through all pages and shapes to access geometry data
+            foreach (Aspose.Diagram.Page page in diagram.Pages)
+            {
+                foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                {
+                    // Access the geometry collection of the shape
+                    // (Each shape may contain one or more geometry sections)
+                    var geoms = shape.Geoms;
+                    // Example: output geometry count for debugging purposes
+                    Console.WriteLine($"Shape ID {shape.ID} has {geoms.Count} geometry sections.");
+                    
+                    // NOTE: Aspose.Diagram does not provide a direct API to simplify curves with a tolerance.
+                    // The current implementation exports the original geometry without simplification.
+                }
             }
+
+            // Export the diagram (including all shapes) to DXF format
+            diagram.Save(outputPath, SaveFileFormat.Dxf);
+            Console.WriteLine($"Diagram exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

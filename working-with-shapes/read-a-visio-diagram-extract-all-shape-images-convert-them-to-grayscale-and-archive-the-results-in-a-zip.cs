@@ -10,30 +10,24 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputZipPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Folder to store extracted images and the final ZIP
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputZipPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a temporary directory for extracted images
-        string tempDir = Path.Combine(Path.GetTempPath(), "VisioShapeImages_" + Guid.NewGuid().ToString());
-        Directory.CreateDirectory(tempDir);
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory)
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
@@ -46,108 +40,73 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Build a unique file name for the shape image
-                        string imageFileName = $"Page{page.ID}_Shape{shape.ID}.png";
-                        string imagePath = Path.Combine(tempDir, imageFileName);
+                        // Prepare image file path for the shape
+                        string imagePath = Path.Combine(outputFolder, $"shape_{shape.ID}.png");
 
-                        // Export the shape to PNG
                         try
                         {
+                            // Export shape to PNG image
                             shape.ToImage(imagePath, new ImageSaveOptions(SaveFileFormat.Png));
                         }
-                        catch (Exception ex)
+                        catch (Exception exportEx)
                         {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page {page.ID}: {ex.Message}");
+                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {exportEx.Message}");
                             continue;
                         }
 
-                        // Convert the exported PNG to grayscale using Aspose.Drawing
                         try
                         {
-                            using (Aspose.Drawing.Image original = Aspose.Drawing.Image.FromFile(imagePath))
+                            // Load the exported image using Aspose.Drawing
+                            using (Bitmap bmp = new Bitmap(imagePath))
                             {
-                                using (Aspose.Drawing.Bitmap grayBitmap = new Aspose.Drawing.Bitmap(original.Width, original.Height))
+                                // Convert each pixel to grayscale
+                                for (int y = 0; y < bmp.Height; y++)
                                 {
-                                    using (Aspose.Drawing.Graphics graphics = Aspose.Drawing.Graphics.FromImage(grayBitmap))
+                                    for (int x = 0; x < bmp.Width; x++)
                                     {
-                                        // Define a grayscale color matrix
-                                        float[][] matrixItems = new float[][]
-                                        {
-                                            new float[] {0.3f, 0.3f, 0.3f, 0, 0},
-                                            new float[] {0.59f, 0.59f, 0.59f, 0, 0},
-                                            new float[] {0.11f, 0.11f, 0.11f, 0, 0},
-                                            new float[] {0, 0, 0, 1, 0},
-                                            new float[] {0, 0, 0, 0, 1}
-                                        };
-                                        Aspose.Drawing.Imaging.ColorMatrix colorMatrix = new Aspose.Drawing.Imaging.ColorMatrix(matrixItems);
-                                        Aspose.Drawing.Imaging.ImageAttributes imgAttr = new Aspose.Drawing.Imaging.ImageAttributes();
-                                        imgAttr.SetColorMatrix(colorMatrix);
-
-                                        // Draw the original image onto the bitmap using the grayscale matrix
-                                        graphics.DrawImage(
-                                            original,
-                                            new Aspose.Drawing.Rectangle(0, 0, original.Width, original.Height),
-                                            0,
-                                            0,
-                                            original.Width,
-                                            original.Height,
-                                            Aspose.Drawing.GraphicsUnit.Pixel,
-                                            imgAttr);
+                                        Color original = bmp.GetPixel(x, y);
+                                        int gray = (int)(original.R * 0.3 + original.G * 0.59 + original.B * 0.11);
+                                        Color grayColor = Color.FromArgb(original.A, gray, gray, gray);
+                                        bmp.SetPixel(x, y, grayColor);
                                     }
-
-                                    // Overwrite the original file with the grayscale image
-                                    grayBitmap.Save(imagePath, Aspose.Drawing.Imaging.ImageFormat.Png);
                                 }
+
+                                // Save the grayscale image back to the same path
+                                bmp.Save(imagePath, ImageFormat.Png);
                             }
                         }
-                        catch (Exception ex)
+                        catch (Exception imgEx)
                         {
-                            Console.Error.WriteLine($"Failed to convert image to grayscale for shape ID {shape.ID} on page {page.ID}: {ex.Message}");
+                            Console.Error.WriteLine($"Failed to convert image to grayscale for shape ID {shape.ID}: {imgEx.Message}");
                         }
                     }
                 }
             }
 
-            // Create ZIP archive of all grayscale images
+            // Create ZIP archive of all extracted grayscale images
+            string zipPath = Path.Combine(outputFolder, "shapes.zip");
             try
             {
-                using (FileStream zipToOpen = new FileStream(outputZipPath, FileMode.Create))
+                using (FileStream zipToOpen = new FileStream(zipPath, FileMode.Create))
+                using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create))
                 {
-                    using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create))
+                    foreach (string file in Directory.GetFiles(outputFolder, "shape_*.png"))
                     {
-                        foreach (string filePath in Directory.GetFiles(tempDir))
-                        {
-                            string entryName = Path.GetFileName(filePath);
-                            archive.CreateEntryFromFile(filePath, entryName);
-                        }
+                        archive.CreateEntryFromFile(file, Path.GetFileName(file));
                     }
                 }
-
-                Console.WriteLine($"Images successfully archived to: {outputZipPath}");
             }
-            catch (Exception ex)
+            catch (Exception zipEx)
             {
-                Console.Error.WriteLine($"Failed to create ZIP archive: {ex.Message}");
+                Console.Error.WriteLine($"Failed to create ZIP archive: {zipEx.Message}");
+                return;
             }
+
+            Console.WriteLine($"Extraction and archiving completed successfully. ZIP file: {zipPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up temporary directory
-            try
-            {
-                if (Directory.Exists(tempDir))
-                {
-                    Directory.Delete(tempDir, true);
-                }
-            }
-            catch
-            {
-                // Suppress any cleanup errors
-            }
+            Console.Error.WriteLine($"An error occurred processing the diagram: {ex.Message}");
         }
     }
 }

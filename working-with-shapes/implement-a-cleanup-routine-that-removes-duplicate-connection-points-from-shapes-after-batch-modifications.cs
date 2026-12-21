@@ -8,14 +8,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (first argument) and output path (second argument)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output_cleaned.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -34,41 +34,41 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Collection of connections for the current shape
-                    ConnectionCollection connections = shape.Connections;
+                    // Access the shape's connections collection
+                    var connections = shape.Connections;
 
-                    // Track unique connection points using a hash set
+                    // Use a hash set to track unique connection point definitions
                     HashSet<string> uniquePoints = new HashSet<string>();
-                    List<int> duplicateIndices = new List<int>();
 
-                    // Identify duplicate connection points
-                    for (int i = 0; i < connections.Count; i++)
+                    // Iterate backwards to safely remove duplicates
+                    for (int i = connections.Count - 1; i >= 0; i--)
                     {
                         Connection conn = connections[i];
-                        // Build a key based on the X and Y formulas of the connection point
-                        string key = $"{conn.X.Ufe.F}|{conn.Y.Ufe.F}";
-                        if (!uniquePoints.Add(key))
-                        {
-                            // Duplicate found; remember its index for removal
-                            duplicateIndices.Add(i);
-                        }
-                    }
 
-                    // Remove duplicates in reverse order to keep indices valid
-                    for (int i = duplicateIndices.Count - 1; i >= 0; i--)
-                    {
-                        connections.RemoveAt(duplicateIndices[i]);
+                        // Build a key based on the X and Y formulas (if available)
+                        string xFormula = conn.X?.Ufe?.F ?? string.Empty;
+                        string yFormula = conn.Y?.Ufe?.F ?? string.Empty;
+                        string pointKey = $"{xFormula}|{yFormula}";
+
+                        // If the point already exists, remove the duplicate
+                        if (uniquePoints.Contains(pointKey))
+                        {
+                            connections.RemoveAt(i);
+                        }
+                        else
+                        {
+                            uniquePoints.Add(pointKey);
+                        }
                     }
                 }
             }
 
             // Save the cleaned diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram cleaned and saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

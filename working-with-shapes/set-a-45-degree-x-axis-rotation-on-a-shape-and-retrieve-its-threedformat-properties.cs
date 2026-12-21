@@ -1,81 +1,63 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output Visio file path after modification
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram from the specified file
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
+            // Ensure there is at least one page and one shape
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Work with the first page
             Page page = diagram.Pages[0];
-
-            // Find the first non-deleted shape on the page
-            Shape targetShape = null;
-            foreach (Shape shape in page.Shapes)
+            if (page.Shapes.Count == 0)
             {
-                // Skip shapes that are marked as deleted
-                if (shape.Del == BOOL.True)
-                    continue;
-
-                targetShape = shape;
-                break;
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine("No usable shape found on the first page.");
+                Console.Error.WriteLine("The first page contains no shapes.");
                 return;
             }
 
-            // Set a 45-degree rotation around the X‑axis using the ThreeDFormat
-            targetShape.ThreeDFormat.RotationXAngle.Value = 45.0;
+            // Retrieve the first shape on the page
+            Shape shape = page.Shapes[0];
 
-            // Retrieve and display various ThreeDFormat properties
-            Console.WriteLine("ThreeDFormat properties of the modified shape:");
-            Console.WriteLine($"RotationXAngle: {targetShape.ThreeDFormat.RotationXAngle.Value}");
-            Console.WriteLine($"RotationYAngle: {targetShape.ThreeDFormat.RotationYAngle.Value}");
-            Console.WriteLine($"RotationZAngle: {targetShape.ThreeDFormat.RotationZAngle.Value}");
-            Console.WriteLine($"RotationType: {targetShape.ThreeDFormat.RotationType.Value}");
-            Console.WriteLine($"Perspective: {targetShape.ThreeDFormat.Perspective.Value}");
-            Console.WriteLine($"DistanceFromGround: {targetShape.ThreeDFormat.DistanceFromGround.Value}");
-            Console.WriteLine($"KeepTextFlat: {targetShape.ThreeDFormat.KeepTextFlat.Value}");
+            // Set a 45-degree rotation around the X‑axis
+            shape.ThreeDFormat.RotationXAngle.Value = 45.0;
 
-            // Save the modified diagram to a new file
+            // Retrieve and display ThreeDFormat properties
+            Console.WriteLine("ThreeDFormat properties after setting X‑axis rotation:");
+            Console.WriteLine($"RotationXAngle: {shape.ThreeDFormat.RotationXAngle.Value}");
+            Console.WriteLine($"RotationYAngle: {shape.ThreeDFormat.RotationYAngle.Value}");
+            Console.WriteLine($"RotationZAngle: {shape.ThreeDFormat.RotationZAngle.Value}");
+            Console.WriteLine($"RotationType: {shape.ThreeDFormat.RotationType.Value}");
+            Console.WriteLine($"Perspective: {shape.ThreeDFormat.Perspective.Value}");
+            Console.WriteLine($"DistanceFromGround: {shape.ThreeDFormat.DistanceFromGround.Value}");
+            Console.WriteLine($"KeepTextFlat: {shape.ThreeDFormat.KeepTextFlat.Value}");
+
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

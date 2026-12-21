@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Diagnostics;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
@@ -9,88 +8,74 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for SVG files
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists (create if necessary).
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Collect up to 100 non‑deleted shapes from the diagram.
-            List<Shape> shapesToConvert = new List<Shape>();
+            int processedCount = 0;
+            Stopwatch stopwatch = new Stopwatch();
+
+            // Start timing
+            stopwatch.Start();
+
+            // Iterate through pages and shapes, exporting up to 100 shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
-                    if (shape.Del == BOOL.False)
+                    // Skip logically deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Build SVG file path for the current shape
+                    string svgPath = Path.Combine(outputFolder, $"shape_{processedCount + 1}.svg");
+
+                    try
                     {
-                        shapesToConvert.Add(shape);
-                        if (shapesToConvert.Count >= 100)
-                            break;
+                        // Export the shape to SVG using default options
+                        shape.ToSvg(svgPath, new SVGSaveOptions());
                     }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Error exporting shape ID {shape.ID}: {ex.Message}");
+                    }
+
+                    processedCount++;
+
+                    // Stop after 100 shapes have been processed
+                    if (processedCount >= 100)
+                        break;
                 }
-                if (shapesToConvert.Count >= 100)
+
+                if (processedCount >= 100)
                     break;
             }
 
-            int shapeCount = shapesToConvert.Count;
-            if (shapeCount == 0)
-            {
-                Console.WriteLine("No shapes found to convert.");
-                return;
-            }
+            // Stop timing
+            stopwatch.Stop();
 
-            // Measure the time taken to convert the collected shapes to SVG.
-            Stopwatch sw = Stopwatch.StartNew();
-
-            foreach (Shape shape in shapesToConvert)
-            {
-                // Build a unique file name for each shape's SVG output.
-                string svgPath = Path.Combine(outputFolder, $"shape_{shape.ID}.svg");
-
-                // Convert the shape to SVG using default SVGSaveOptions.
-                shape.ToSvg(svgPath, new SVGSaveOptions());
-            }
-
-            sw.Stop();
-
-            // Log the duration and number of processed shapes.
-            Console.WriteLine($"Converted {shapeCount} shape(s) to SVG in {sw.Elapsed.TotalMilliseconds} ms.");
+            // Log the duration
+            Console.WriteLine($"Converted {processedCount} shapes to SVG in {stopwatch.Elapsed}.");
         }
         catch (Exception ex)
         {
-            // Log any Aspose or I/O errors.
-            Console.Error.WriteLine($"Error during processing: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

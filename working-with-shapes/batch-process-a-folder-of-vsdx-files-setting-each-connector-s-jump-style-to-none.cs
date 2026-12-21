@@ -6,64 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length == 0)
+        // Input folder containing VSDX files
+        string inputFolder = "input";
+        // Output folder where modified files will be saved
+        string outputFolder = "output";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: Program <folderPath>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: ensure the folder exists.
-        if (!Directory.Exists(folderPath))
+        // Get all VSDX files in the input folder
+        string[] files = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        foreach (string inputPath in files)
         {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
-
-        // Get all VSDX files in the specified folder.
-        string[] files = Directory.GetFiles(folderPath, "*.vsdx", SearchOption.TopDirectoryOnly);
-
-        foreach (string filePath in files)
-        {
-            // Guard: ensure the file exists before processing.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the Visio diagram inside a using block.
-                using (Diagram diagram = new Diagram(filePath))
+                // Load the diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Iterate through each page in the diagram.
+                    // Iterate through each page
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through each shape on the page.
+                        // Iterate through each shape on the page
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Identify connector shapes (1‑D shapes).
-                            if (shape.OneD)
+                            // Process only connector shapes (1‑D shapes) that are not deleted
+                            if (shape.OneD && shape.Del == BOOL.False)
                             {
-                                // Set the connector's jump style to 'none' (page default).
+                                // Set the connector's jump style to page default (no jumps)
                                 shape.Layout.ConLineJumpStyle.Value = ConLineJumpStyleValue.PageDefault;
                             }
                         }
                     }
 
-                    // Save the modified diagram, overwriting the original file.
-                    diagram.Save(filePath, SaveFileFormat.Vsdx);
-                }
+                    // Build output file path preserving the original file name
+                    string fileName = Path.GetFileName(inputPath);
+                    string outputPath = Path.Combine(outputFolder, fileName);
 
-                Console.WriteLine($"Processed and saved: {filePath}");
+                    // Save the modified diagram in VSDX format
+                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
-                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

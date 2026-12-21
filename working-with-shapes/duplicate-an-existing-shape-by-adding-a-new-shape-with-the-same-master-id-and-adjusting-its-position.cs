@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,72 +19,65 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
+                // Flag to indicate whether a shape was duplicated
+                bool duplicated = false;
 
-                // Work with the first page
-                Page page = diagram.Pages[0];
-
-                // Find the first non-deleted shape to duplicate
-                Shape sourceShape = null;
-                foreach (Shape shape in page.Shapes)
+                // Iterate through pages to find the first non-deleted shape
+                foreach (Page page in diagram.Pages)
                 {
-                    if (shape.Del == BOOL.False && shape.Master != null)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        sourceShape = shape;
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Ensure the shape has an associated master
+                        if (shape.Master == null)
+                            continue;
+
+                        // Retrieve master name to reuse for the new shape
+                        string masterName = shape.Master.Name;
+
+                        // Get original shape position
+                        double origPinX = shape.XForm.PinX.Value;
+                        double origPinY = shape.XForm.PinY.Value;
+
+                        // Define offset for the duplicated shape (e.g., 2 inches right and down)
+                        double offsetX = 2.0;
+                        double offsetY = 2.0;
+
+                        // Calculate new position
+                        double newPinX = origPinX + offsetX;
+                        double newPinY = origPinY + offsetY;
+
+                        // Add a new shape with the same master at the new position
+                        long newShapeId = page.AddShape(newPinX, newPinY, masterName);
+
+                        // Optionally retrieve the newly added shape for further adjustments
+                        Shape newShape = page.Shapes.GetShape(newShapeId);
+                        // Example: ensure the new shape is not marked as deleted
+                        newShape.Del = BOOL.False;
+
+                        duplicated = true;
+                        // Break after duplicating one shape
                         break;
                     }
+
+                    if (duplicated)
+                        break;
                 }
-
-                if (sourceShape == null)
-                {
-                    Console.Error.WriteLine("No suitable shape found to duplicate.");
-                    return;
-                }
-
-                // Retrieve master name from the source shape
-                string masterName = sourceShape.Master.Name;
-
-                // Retrieve original position
-                double originalPinX = sourceShape.XForm.PinX.Value;
-                double originalPinY = sourceShape.XForm.PinY.Value;
-
-                // Define offset for the duplicated shape (e.g., 1 inch right and down)
-                double offsetX = 1.0;
-                double offsetY = 1.0;
-
-                // Add a new shape using the same master and adjusted position
-                // page.AddShape returns the new shape's ID (long)
-                long newShapeId = page.AddShape(originalPinX + offsetX, originalPinY + offsetY, masterName);
-
-                // Retrieve the newly added shape instance
-                Shape newShape = page.Shapes.GetShape((int)newShapeId);
-                if (newShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the newly added shape.");
-                    return;
-                }
-
-                // Optional: copy size from source shape
-                newShape.XForm.Width.Value = sourceShape.XForm.Width.Value;
-                newShape.XForm.Height.Value = sourceShape.XForm.Height.Value;
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

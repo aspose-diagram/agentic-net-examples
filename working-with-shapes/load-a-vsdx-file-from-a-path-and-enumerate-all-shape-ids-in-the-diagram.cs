@@ -6,46 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Verify that a file path argument was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <path-to-vsdx-file>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the specified file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block to ensure proper disposal
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages in the diagram
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over all shapes on the current page
+                    // Iterate through each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are marked as deleted
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
                         // Output the page name and shape ID
-                        Console.WriteLine($"Page: {page.Name}, Shape ID: {shape.ID}");
+                        Console.WriteLine($"Page: {page.NameU}, Shape ID: {shape.ID}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or enumeration to the error stream
+            // Write any errors that occur during processing to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,69 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+
+        // Output folder for HTML files
+        string outputFolder = "output";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <PageIndex>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string pageIndexArg = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
-
-        // Parse the page index argument.
-        if (!int.TryParse(pageIndexArg, out int pageIndex) || pageIndex < 0)
-        {
-            Console.Error.WriteLine("Error: PageIndex must be a non‑negative integer.");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(visioPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Validate the requested page index.
-            if (pageIndex >= diagram.Pages.Count)
+            // Specify the page index to process (0‑based)
+            int pageIndex = 0;
+
+            // Validate page index
+            if (pageIndex < 0 || pageIndex >= diagram.Pages.Count)
             {
-                Console.Error.WriteLine($"Error: PageIndex {pageIndex} is out of range. Diagram has {diagram.Pages.Count} pages.");
+                Console.Error.WriteLine($"Invalid page index: {pageIndex}");
                 return;
             }
 
-            // Retrieve the specific page.
+            // Get the target page
             Page page = diagram.Pages[pageIndex];
 
-            // Iterate over each shape on the page.
+            // Prepare HTML save options (default options embed CSS)
+            HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+
+            // Iterate over each shape on the page
             foreach (Shape shape in page.Shapes)
             {
-                // Build a unique file name for the shape HTML output.
-                // Using shape ID ensures uniqueness even if shapes have the same name.
-                string outputFileName = $"page_{pageIndex + 1}_shape_{shape.ID}.html";
+                try
+                {
+                    // Build output file name using the shape's unique ID
+                    string shapeHtmlPath = Path.Combine(outputFolder, $"shape_{shape.ID}.html");
 
-                // Configure HTML export options.
-                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                // Export only visible content; hidden pages are not relevant for shape export.
-                htmlOptions.ExportHiddenPage = false;
-                // Do not export comments to keep the HTML clean.
-                htmlOptions.IsExportComments = false;
-
-                // Export the shape to an individual HTML file with embedded CSS.
-                shape.ToHTML(outputFileName, htmlOptions);
-
-                Console.WriteLine($"Exported Shape ID {shape.ID} to {outputFileName}");
+                    // Export the shape to an individual HTML file
+                    shape.ToHTML(shapeHtmlPath, htmlOptions);
+                }
+                catch (Exception exShape)
+                {
+                    Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {exShape.Message}");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

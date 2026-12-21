@@ -7,75 +7,67 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        Diagram diagram = null;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // For demonstration, we will attempt to glue the first two shapes on the first page.
-            // In a real scenario, shape IDs could be discovered dynamically.
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            Page page = diagram.Pages[0];
-
-            // Ensure there are at least two shapes to work with.
-            if (page.Shapes.Count < 2)
-            {
-                Console.Error.WriteLine("The page does not contain enough shapes to perform gluing.");
-                return;
-            }
-
-            // Retrieve the first two shape IDs.
-            long shapeId1 = page.Shapes[0].ID;
-            long shapeId2 = page.Shapes[1].ID;
-
-            // Attempt to glue shape1 to shape2 at the Center connection point.
-            // If gluing is disabled for the document/window, Aspose.Diagram will throw an exception.
-            try
-            {
-                page.GlueShapes(shapeId1, ConnectionPointPlace.Center, shapeId2);
-                Console.WriteLine($"Successfully glued shape {shapeId1} to shape {shapeId2}.");
-            }
-            catch (Exception glueEx)
-            {
-                // Handle the specific case where gluing is disabled.
-                Console.Error.WriteLine($"Error: Unable to glue shapes {shapeId1} and {shapeId2}. " +
-                                         "Gluing may be disabled for this diagram or the shapes involved.");
-                Console.Error.WriteLine($"Exception details: {glueEx.Message}");
-                // Optionally, you could decide to continue without gluing or abort.
-                // Here we choose to abort further processing.
-                return;
-            }
-
-            // Save the modified diagram.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}.");
+            // Load the diagram
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // General error handling for any Aspose.Diagram operation.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Define shape IDs to connect
+        long shapeFromId = 7;
+        long shapeToId = 494;
+
+        // Get the first page (or a specific page by name)
+        Page page = null;
+        try
+        {
+            page = diagram.Pages[0];
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to retrieve page: {ex.Message}");
+            return;
+        }
+
+        // Attempt to glue shapes; handle cases where gluing is disabled
+        try
+        {
+            // Use the Center connection point for both shapes
+            page.GlueShapes(shapeFromId, ConnectionPointPlace.Center, shapeToId);
+            Console.WriteLine($"Successfully glued shape {shapeFromId} to shape {shapeToId}.");
+        }
+        catch (Exception ex)
+        {
+            // Error handling for gluing disabled or other issues
+            Console.Error.WriteLine($"Error gluing shapes (IDs {shapeFromId} -> {shapeToId}): {ex.Message}");
+        }
+
+        // Save the modified diagram
+        try
+        {
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
         }
     }
 }

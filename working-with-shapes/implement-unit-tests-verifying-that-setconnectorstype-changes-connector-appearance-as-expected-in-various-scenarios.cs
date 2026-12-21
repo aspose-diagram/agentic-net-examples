@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Manipulation;
 
@@ -6,81 +7,96 @@ class Program
 {
     static void Main(string[] args)
     {
-        try
-        {
-            RunConnectorTypeTest("StraightLines", ConnectorsTypeValue.StraightLines);
-            RunConnectorTypeTest("RightAngle", ConnectorsTypeValue.RightAngle);
-            RunConnectorTypeTest("CurvedLines", ConnectorsTypeValue.CurvedLines);
-            Console.WriteLine("All connector type tests passed.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Test execution failed: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Creates a diagram, adds a rectangle and a dynamic connector,
-    /// sets the connector type, and verifies that the routing style matches the expected value.
-    /// </summary>
-    /// <param name="testName">Name of the test scenario.</param>
-    /// <param name="connectorType">Connector type to set.</param>
-    private static void RunConnectorTypeTest(string testName, ConnectorsTypeValue connectorType)
-    {
-        Console.WriteLine($"Running test: {testName}");
-
-        // Use a using block for Diagram as required.
+        // Create a new empty diagram.
         using (Diagram diagram = new Diagram())
         {
             try
             {
-                // Ensure there is at least one page.
-                Page page = diagram.Pages[0];
+                // Add a single page to the diagram.
+                Page page = new Page();
+                diagram.Pages.Add(page);
 
-                // Add a rectangle shape using the built‑in master name "Rectangle".
-                long rectId = page.AddShape(1.0, 1.0, 2.0, 1.0, "Rectangle", false);
-                Shape rectangle = page.Shapes.GetShape(rectId);
+                // Add two rectangle shapes to serve as connector endpoints.
+                long rect1Id = page.AddShape(1.0, 1.0, 2.0, 1.0, "Rectangle", false);
+                long rect2Id = page.AddShape(5.0, 1.0, 2.0, 1.0, "Rectangle", false);
+                Shape rect1 = page.Shapes.GetShape(rect1Id);
+                Shape rect2 = page.Shapes.GetShape(rect2Id);
 
-                // Add a dynamic connector shape.
-                long connId = page.AddShape(2.0, 2.0, "Dynamic connector", false);
-                Shape connector = page.Shapes.GetShape(connId);
-
-                // Set the desired connector type.
-                connector.SetConnectorsType(connectorType);
-
-                // Determine the expected routing style based on the connector type.
-                ShapeRouteStyleValue expectedStyle = GetExpectedRouteStyle(connectorType);
-
-                // Verify that the connector's routing style matches the expected style.
-                // CurvedLines does not have a distinct ShapeRouteStyleValue, so skip verification for that case.
-                if (connectorType != ConnectorsTypeValue.CurvedLines)
+                // Helper method to run a test and report result.
+                void RunTest(string testName, Action testAction)
                 {
-                    if (connector.Layout.ShapeRouteStyle.Value != expectedStyle)
+                    try
                     {
-                        throw new Exception($"Connector type verification failed. Expected routing style {expectedStyle}, but got {connector.Layout.ShapeRouteStyle.Value}.");
+                        testAction();
+                        Console.WriteLine($"{testName}: Passed");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"{testName}: Failed - {ex.Message}");
                     }
                 }
+
+                // Test 1: Straight line connector appearance.
+                RunTest("TestStraightConnector", () =>
+                {
+                    long connId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
+                    Shape connector = page.Shapes.GetShape(connId);
+                    connector.SetConnectorsType(ConnectorsTypeValue.StraightLines);
+
+                    if (connector.Layout == null ||
+                        connector.Layout.ShapeRouteStyle == null ||
+                        connector.Layout.ShapeRouteStyle.Value != ShapeRouteStyleValue.Straight)
+                    {
+                        throw new Exception("Connector routing style is not Straight as expected.");
+                    }
+                });
+
+                // Test 2: Right-angle connector appearance.
+                RunTest("TestRightAngleConnector", () =>
+                {
+                    long connId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
+                    Shape connector = page.Shapes.GetShape(connId);
+                    connector.SetConnectorsType(ConnectorsTypeValue.RightAngle);
+
+                    if (connector.Layout == null ||
+                        connector.Layout.ShapeRouteStyle == null ||
+                        connector.Layout.ShapeRouteStyle.Value != ShapeRouteStyleValue.RightAngle)
+                    {
+                        throw new Exception("Connector routing style is not RightAngle as expected.");
+                    }
+                });
+
+                // Test 3: Curved connector appearance.
+                RunTest("TestCurvedConnector", () =>
+                {
+                    long connId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
+                    Shape connector = page.Shapes.GetShape(connId);
+                    connector.SetConnectorsType(ConnectorsTypeValue.CurvedLines);
+
+                    // Curved connectors typically have no explicit ShapeRouteStyle set.
+                    if (connector.Layout != null && connector.Layout.ShapeRouteStyle != null)
+                    {
+                        throw new Exception("Curved connector should not have a ShapeRouteStyle defined.");
+                    }
+                });
+
+                // Test 4: Ensure non-connector shape is unaffected.
+                RunTest("TestNonConnectorUnaffected", () =>
+                {
+                    // Attempt to set connector type on a rectangle shape.
+                    rect1.SetConnectorsType(ConnectorsTypeValue.CurvedLines);
+
+                    // Rectangle should not have a Layout or ShapeRouteStyle set.
+                    if (rect1.Layout != null && rect1.Layout.ShapeRouteStyle != null)
+                    {
+                        throw new Exception("Non-connector shape should not have a routing style set.");
+                    }
+                });
             }
             catch (Exception ex)
             {
-                // Wrap any Aspose operation errors with test context.
-                throw new Exception($"Error in test '{testName}': {ex.Message}", ex);
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
-    }
-
-    /// <summary>
-    /// Maps a ConnectorsTypeValue to the corresponding ShapeRouteStyleValue.
-    /// </summary>
-    private static ShapeRouteStyleValue GetExpectedRouteStyle(ConnectorsTypeValue connectorType)
-    {
-        return connectorType switch
-        {
-            ConnectorsTypeValue.StraightLines => ShapeRouteStyleValue.Straight,
-            ConnectorsTypeValue.RightAngle => ShapeRouteStyleValue.RightAngle,
-            // CurvedLines does not have a dedicated ShapeRouteStyleValue; default to Straight for verification purposes.
-            ConnectorsTypeValue.CurvedLines => ShapeRouteStyleValue.Straight,
-            _ => throw new ArgumentOutOfRangeException(nameof(connectorType), $"Unsupported connector type: {connectorType}")
-        };
     }
 }

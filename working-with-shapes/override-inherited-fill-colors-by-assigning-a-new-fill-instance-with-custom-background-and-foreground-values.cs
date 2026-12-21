@@ -6,56 +6,45 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths
+        // Define input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram within a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram
-                foreach (Page page in diagram.Pages)
-                {
-                    // Iterate through all shapes on the current page
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip logically deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                // Access the first page (index 0)
+                Page page = diagram.Pages[0];
 
-                        // Override fill colors by setting a solid fill pattern
-                        // Set fill pattern to solid (value 1)
-                        shape.Fill.FillPattern.Value = 1;
+                // Retrieve a shape by its ID (example uses ID 1)
+                long shapeId = 1;
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                        // Set custom foreground and background colors (hex strings)
-                        shape.Fill.FillForegnd.Value = "#FF0000"; // Red foreground
-                        shape.Fill.FillBkgnd.Value = "#00FF00";   // Green background
-                    }
-                }
+                // Override inherited fill by setting explicit fill colors
+                // Set solid fill pattern (1 = solid)
+                shape.Fill.FillPattern.Value = 1;
+                // Set foreground (foreground) color
+                shape.Fill.FillForegnd.Value = "#FF0000"; // Red
+                // Set background color
+                shape.Fill.FillBkgnd.Value = "#00FF00"; // Green
 
-                // Save the modified diagram to the output file
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

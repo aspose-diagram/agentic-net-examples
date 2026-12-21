@@ -7,74 +7,64 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path to the Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists before attempting to load.
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block (Diagram implements IDisposable).
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Retrieve the mapping of shape IDs to their absolute Pin coordinates.
-                Dictionary<long, Tuple<double, double>> pinMap = GetShapeAbsolutePinCoordinates(diagram);
+                // Retrieve absolute pin coordinates for all shapes
+                Dictionary<long, (double PinX, double PinY)> shapePins = GetShapeAbsolutePins(diagram);
 
-                // Output the results to the console.
-                foreach (var kvp in pinMap)
+                // Output the results
+                foreach (KeyValuePair<long, (double PinX, double PinY)> kvp in shapePins)
                 {
-                    Console.WriteLine($"Shape ID: {kvp.Key}, Absolute PinX: {kvp.Value.Item1}, Absolute PinY: {kvp.Value.Item2}");
+                    Console.WriteLine($"Shape ID: {kvp.Key}, Absolute PinX: {kvp.Value.PinX}, Absolute PinY: {kvp.Value.PinY}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Returns a dictionary that maps each shape's ID to a tuple containing its absolute PinX and PinY coordinates.
+    /// Returns a dictionary mapping each shape's ID to its absolute PinX and PinY coordinates.
+    /// For top‑level shapes the Pin values are already absolute. Grouped sub‑shapes are ignored
+    /// because their absolute positions require additional matrix calculations not covered here.
     /// </summary>
-    /// <param name="diagram">The loaded Aspose.Diagram Diagram instance.</param>
-    /// <returns>Dictionary with shape ID as key and (PinX, PinY) as value.</returns>
-    private static Dictionary<long, Tuple<double, double>> GetShapeAbsolutePinCoordinates(Diagram diagram)
+    /// <param name="diagram">The loaded Aspose.Diagram Diagram object.</param>
+    /// <returns>Dictionary where key is shape ID and value is a tuple of absolute PinX and PinY.</returns>
+    static Dictionary<long, (double PinX, double PinY)> GetShapeAbsolutePins(Diagram diagram)
     {
-        // Initialize the result dictionary.
-        var result = new Dictionary<long, Tuple<double, double>>();
+        var result = new Dictionary<long, (double PinX, double PinY)>();
 
-        // Iterate through all pages in the diagram.
+        // Iterate through all pages in the diagram
         foreach (Page page in diagram.Pages)
         {
-            // Iterate through all shapes on the current page.
+            // Iterate through each shape on the current page
             foreach (Shape shape in page.Shapes)
             {
-                // Skip logically deleted shapes.
+                // Skip deleted shapes
                 if (shape.Del == BOOL.True)
                     continue;
 
-                // Retrieve the PinX and PinY values from the shape's XForm.
-                // These values represent the shape's position. For group sub‑shapes,
-                // they are relative to the parent group; however, Aspose.Diagram
-                // does not expose a direct GetAbsolutePinX/Y method, so we use the
-                // available coordinates.
+                // Retrieve the absolute PinX and PinY values
                 double pinX = shape.XForm.PinX.Value;
                 double pinY = shape.XForm.PinY.Value;
 
-                // Add to the dictionary using the shape's unique ID.
-                result[shape.ID] = Tuple.Create(pinX, pinY);
+                // Store the coordinates using the shape's unique ID
+                result[shape.ID] = (pinX, pinY);
             }
         }
 

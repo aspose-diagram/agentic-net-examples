@@ -6,84 +6,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: ensure the file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
-            if (diagram.Pages.Count == 0)
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Ensure fill inheritance is disabled by assigning current values back to themselves
+                    shape.Fill.FillForegnd.Value = shape.Fill.FillForegnd.Value;
+                    shape.Fill.FillBkgnd.Value = shape.Fill.FillBkgnd.Value;
+                    shape.Fill.FillPattern.Value = shape.Fill.FillPattern.Value;
+                    shape.Fill.FillForegndTrans.Value = shape.Fill.FillForegndTrans.Value;
+                    shape.Fill.FillBkgndTrans.Value = shape.Fill.FillBkgndTrans.Value;
+
+                    // Retrieve fill details
+                    string foreColor = shape.Fill.FillForegnd.Value;
+                    string backColor = shape.Fill.FillBkgnd.Value;
+                    int pattern = shape.Fill.FillPattern.Value;
+                    double foreTransparency = shape.Fill.FillForegndTrans.Value;
+                    double backTransparency = shape.Fill.FillBkgndTrans.Value;
+
+                    // Output the retrieved fill information
+                    Console.WriteLine($"Shape ID: {shape.ID}, Name: {shape.Name}");
+                    Console.WriteLine($"  Fill Foreground Color: {foreColor}");
+                    Console.WriteLine($"  Fill Background Color: {backColor}");
+                    Console.WriteLine($"  Fill Pattern: {pattern}");
+                    Console.WriteLine($"  Foreground Transparency (0=opaque): {foreTransparency}");
+                    Console.WriteLine($"  Background Transparency (0=opaque): {backTransparency}");
+                    Console.WriteLine();
+                }
             }
-
-            // Get the first page
-            Page page = diagram.Pages[0];
-
-            // Ensure the page has at least one shape
-            if (page.Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the page
-            Shape shape = null;
-            foreach (Shape s in page.Shapes)
-            {
-                shape = s;
-                break;
-            }
-
-            if (shape == null)
-            {
-                Console.Error.WriteLine("Unable to retrieve a shape from the page.");
-                return;
-            }
-
-            // ------------------------------------------------------------
-            // Disable inheritance for fill properties by explicitly setting
-            // the current values back to the cells.
-            // ------------------------------------------------------------
-            shape.Fill.FillForegnd.Value = shape.Fill.FillForegnd.Value;
-            shape.Fill.FillBkgnd.Value = shape.Fill.FillBkgnd.Value;
-            shape.Fill.FillPattern.Value = shape.Fill.FillPattern.Value;
-
-            // ------------------------------------------------------------
-            // Retrieve fill details after inheritance is disabled
-            // ------------------------------------------------------------
-            string foreColor = shape.Fill.FillForegnd.Value;   // e.g., "#FF0000"
-            string backColor = shape.Fill.FillBkgnd.Value;    // e.g., "#00FF00"
-            int pattern = shape.Fill.FillPattern.Value;       // pattern index
-
-            // Output the retrieved fill information
-            Console.WriteLine("Fill Details for Shape ID {0} (Name: {1}):", shape.ID, shape.Name);
-            Console.WriteLine($"  Foreground Color (FillForegnd): {foreColor}");
-            Console.WriteLine($"  Background Color (FillBkgnd): {backColor}");
-            Console.WriteLine($"  Fill Pattern (FillPattern): {pattern}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine("An error occurred while processing the diagram:");
-            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

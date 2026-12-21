@@ -8,123 +8,98 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output combined PDF file
+        string outputPath = "output.pdf";
+        // Temporary folder for per‑shape PDFs
+        string tempFolder = "tempShapePdfs";
 
-        string inputPath = args[0];
-        string outputPdfPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Create a temporary directory for per‑shape PDFs
-        string tempDir = Path.Combine(Path.GetTempPath(), "ShapePdfExport_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Ensure temporary folder exists
+        Directory.CreateDirectory(tempFolder);
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // List to keep track of generated PDF file paths in correct order
-            List<string> pdfPages = new List<string>();
-
-            // Iterate each page
-            foreach (Page page in diagram.Pages)
+            // Process only the first page (adjust if needed)
+            if (diagram.Pages.Count == 0)
             {
-                // Iterate layers in the order they appear
-                foreach (Layer layer in page.PageSheet.Layers)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // List to keep paths of generated PDFs
+            List<string> shapePdfPaths = new List<string>();
+
+            // Iterate layers in their original order
+            foreach (Layer layer in page.PageSheet.Layers)
+            {
+                // Iterate all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    string layerIndexStr = layer.IX.ToString();
+                    // Get the layer membership string (semicolon‑separated indices)
+                    string membership = shape.LayerMem?.LayerMember?.Value ?? string.Empty;
+                    if (string.IsNullOrEmpty(membership))
+                        continue;
 
-                    // Iterate shapes in the page's shape collection
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                    // Split and check if the current layer index is present
+                    string[] indices = membership.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string idxStr in indices)
                     {
-                        // Determine if the shape belongs to the current layer
-                        if (shape.LayerMem != null && shape.LayerMem.LayerMember != null)
+                        if (int.TryParse(idxStr.Trim(), out int idx) && idx == layer.IX)
                         {
-                            string memberValue = shape.LayerMem.LayerMember.Value ?? string.Empty;
-                            string[] members = memberValue.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-                            bool belongsToLayer = false;
-                            foreach (string m in members)
-                            {
-                                if (m.Trim() == layerIndexStr)
-                                {
-                                    belongsToLayer = true;
-                                    break;
-                                }
-                            }
-
-                            if (!belongsToLayer)
-                                continue; // Skip shapes not in this layer
-                        }
-                        else
-                        {
-                            // Shape has no layer membership; skip it
-                            continue;
-                        }
-
-                        // Export the shape to a temporary PDF file
-                        string shapePdfPath = Path.Combine(tempDir, $"shape_{shape.ID}_{Guid.NewGuid().ToString("N")}.pdf");
-                        try
-                        {
-                            // Shape.ToPdf writes a vector PDF of the shape
+                            // Export the shape to an individual PDF file
+                            string shapePdfPath = Path.Combine(tempFolder, $"shape_{shape.ID}.pdf");
                             shape.ToPdf(shapePdfPath);
-                            pdfPages.Add(shapePdfPath);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} to PDF: {ex.Message}");
+                            shapePdfPaths.Add(shapePdfPath);
+                            break; // Shape processed for this layer, move to next shape
                         }
                     }
                 }
             }
 
-            // Combine individual PDFs into a single document using Aspose.Pdf (fully qualified)
+            // Merge individual PDFs into a single document using Aspose.Pdf (fully qualified)
             Aspose.Pdf.Document finalPdf = new Aspose.Pdf.Document();
 
-            foreach (string pagePath in pdfPages)
+            foreach (string pdfPath in shapePdfPaths)
             {
-                try
+                // Load the temporary PDF
+                Aspose.Pdf.Document part = new Aspose.Pdf.Document(pdfPath);
+                // Append each page from the part to the final document
+                foreach (Aspose.Pdf.Page pageToAdd in part.Pages)
                 {
-                    // Load the temporary PDF
-                    Aspose.Pdf.Document tempDoc = new Aspose.Pdf.Document(pagePath);
-                    // Append each page from the temporary document to the final document
-                    foreach (Aspose.Pdf.Page tempPage in tempDoc.Pages)
-                    {
-                        finalPdf.Pages.Add(tempPage);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to merge PDF page '{pagePath}': {ex.Message}");
+                    finalPdf.Pages.Add(pageToAdd);
                 }
             }
 
             // Save the combined PDF
-            finalPdf.Save(outputPdfPath);
-            Console.WriteLine($"Combined PDF saved to: {outputPdfPath}");
+            finalPdf.Save(outputPath);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            return;
         }
         finally
         {
             // Clean up temporary files
             try
             {
-                if (Directory.Exists(tempDir))
+                if (Directory.Exists(tempFolder))
                 {
-                    Directory.Delete(tempDir, true);
+                    Directory.Delete(tempFolder, true);
                 }
             }
             catch

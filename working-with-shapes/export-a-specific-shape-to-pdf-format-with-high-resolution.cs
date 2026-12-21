@@ -1,63 +1,55 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input diagram path, shape ID, output PDF path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeId> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: check if input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the Visio diagram
+            // Load the Visio diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Get the active page (or first page if no active page)
-            Page page = diagram.ActivePage ?? diagram.Pages[0];
-
-            // Retrieve the shape by its ID
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
+            // Ensure the diagram contains at least one page
+            if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found on page.");
+                Console.Error.WriteLine("The diagram does not contain any pages.");
                 return;
             }
 
-            // Export the specific shape to PDF.
-            // The Shape.ToPdf method generates a vector PDF which is inherently high‑resolution.
-            shape.ToPdf(outputPath);
+            // Get the first page (you can change the index to target a different page)
+            Page page = diagram.Pages[0];
 
-            Console.WriteLine($"Shape {shapeId} exported successfully to PDF: {outputPath}");
+            // Ensure the page contains at least one shape
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The selected page does not contain any shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the page (replace with specific logic if needed)
+            Shape shape = page.Shapes[0];
+
+            // Export the selected shape to a high‑resolution PDF.
+            // The ToPdf method uses the internal rendering engine which outputs at print quality.
+            shape.ToPdf(outputPdfPath);
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

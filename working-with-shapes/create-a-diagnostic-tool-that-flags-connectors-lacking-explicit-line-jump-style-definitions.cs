@@ -6,52 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: DiagnosticTool <input‑visio‑file>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – \"{inputPath}\"");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to find connectors.
+            bool anyFlagged = false;
+
+            // Iterate through all pages
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all shapes on the page
+                for (int i = 0; i < page.Shapes.Count; i++)
                 {
-                    // Identify 1‑D shapes (connectors).
+                    Shape shape = page.Shapes[i];
+
+                    // Identify connectors (1‑D shapes)
                     if (shape.OneD)
                     {
-                        // Access the line jump style via the layout object.
-                        // If the value is PageDefault or Undefined, the connector lacks an explicit jump style.
-                        var jumpStyle = shape.Layout?.ConLineJumpStyle?.Value;
+                        // Default to PageDefault when layout or jump style is missing
+                        ConLineJumpStyleValue jumpStyle = ConLineJumpStyleValue.PageDefault;
 
+                        if (shape.Layout != null && shape.Layout.ConLineJumpStyle != null)
+                        {
+                            jumpStyle = shape.Layout.ConLineJumpStyle.Value;
+                        }
+
+                        // Flag connectors without an explicit jump style
                         if (jumpStyle == ConLineJumpStyleValue.PageDefault ||
                             jumpStyle == ConLineJumpStyleValue.Undefined)
                         {
-                            Console.WriteLine(
-                                $"Connector ID {shape.ID} on Page {page.ID} lacks explicit line jump style (Current value: {jumpStyle}).");
+                            anyFlagged = true;
+                            Console.WriteLine($"Connector ID {shape.ID} on Page ID {page.ID} lacks explicit line jump style (value: {jumpStyle}).");
                         }
                     }
                 }
             }
+
+            if (!anyFlagged)
+            {
+                Console.WriteLine("No connectors without explicit line jump style were found.");
+            }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

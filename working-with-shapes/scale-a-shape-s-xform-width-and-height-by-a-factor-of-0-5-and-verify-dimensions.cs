@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,69 +19,65 @@ class Program
 
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate whether the target shape was found
+            // Define the shape ID to scale (example uses ID = 1)
+            long targetShapeId = 1;
+
+            // Flag to indicate whether the shape was found
             bool shapeFound = false;
 
-            // Iterate through all pages and shapes to locate the first non-deleted shape named "Rectangle"
+            // Iterate through all pages to locate the shape
             foreach (Page page in diagram.Pages)
             {
-                foreach (Shape shape in page.Shapes)
+                // Retrieve the shape by ID; GetShape returns null if not found
+                Shape shape = page.Shapes.GetShape(targetShapeId);
+                if (shape == null || shape.Del == BOOL.True)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Check shape name (NameU) – adjust as needed for your diagram
-                    if (shape.NameU == "Rectangle")
-                    {
-                        shapeFound = true;
-
-                        // Store original dimensions
-                        double originalWidth = shape.XForm.Width.Value;
-                        double originalHeight = shape.XForm.Height.Value;
-
-                        // Scale dimensions by 0.5
-                        double factor = 0.5;
-                        shape.XForm.Width.Value = originalWidth * factor;
-                        shape.XForm.Height.Value = originalHeight * factor;
-
-                        // Verify the scaling
-                        double expectedWidth = originalWidth * factor;
-                        double expectedHeight = originalHeight * factor;
-                        double tolerance = 0.0001; // tolerance for floating‑point comparison
-
-                        if (Math.Abs(shape.XForm.Width.Value - expectedWidth) > tolerance ||
-                            Math.Abs(shape.XForm.Height.Value - expectedHeight) > tolerance)
-                        {
-                            throw new Exception("Scaling verification failed: dimensions do not match expected values.");
-                        }
-
-                        Console.WriteLine($"Shape '{shape.NameU}' scaled successfully. New Width={shape.XForm.Width.Value}, New Height={shape.XForm.Height.Value}");
-                        // Exit after processing the first matching shape
-                        break;
-                    }
+                    continue;
                 }
 
-                if (shapeFound)
-                    break;
+                shapeFound = true;
+
+                // Store original dimensions
+                double originalWidth = shape.XForm.Width.Value;
+                double originalHeight = shape.XForm.Height.Value;
+
+                // Scale dimensions by a factor of 0.5
+                double scaleFactor = 0.5;
+                shape.XForm.Width.Value = originalWidth * scaleFactor;
+                shape.XForm.Height.Value = originalHeight * scaleFactor;
+
+                // Verify the new dimensions
+                double expectedWidth = originalWidth * scaleFactor;
+                double expectedHeight = originalHeight * scaleFactor;
+                double tolerance = 0.0001;
+
+                if (Math.Abs(shape.XForm.Width.Value - expectedWidth) > tolerance ||
+                    Math.Abs(shape.XForm.Height.Value - expectedHeight) > tolerance)
+                {
+                    throw new Exception("Scaled dimensions do not match expected values.");
+                }
+
+                // Since the shape is found and processed, exit the loop
+                break;
             }
 
             if (!shapeFound)
             {
-                Console.Error.WriteLine("Target shape named 'Rectangle' was not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} was not found or is deleted.");
                 return;
             }
 
-            // Save the modified diagram
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine("Shape scaling completed successfully.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -8,23 +8,18 @@ class Program
     {
         // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
             // Ensure the diagram has at least one page
@@ -34,11 +29,8 @@ class Program
                 return;
             }
 
-            // Get the first page
+            // Work with the first page
             Page page = diagram.Pages[0];
-
-            // Apply a preset theme to the page (e.g., Bubble theme)
-            page.PresetTheme = PresetThemeValue.Bubble;
 
             // Ensure the page has at least one shape
             if (page.Shapes.Count == 0)
@@ -47,28 +39,31 @@ class Program
                 return;
             }
 
-            // Get the first shape on the page
+            // Retrieve the first shape on the page
             Shape shape = page.Shapes[0];
 
-            // If the shape has no text, add sample text
+            // Ensure the shape has a Text object; add sample text if empty
             if (shape.Text == null || string.IsNullOrWhiteSpace(shape.Text.Value.ToString()))
             {
+                shape.Text = new Text();
                 shape.Text.Value.Add(new Txt("Sample Text"));
             }
 
-            // Modify text formatting for each character in the shape
+            // Modify character formatting: set font size (14 points) and color (red)
+            // Font size in inches = points / 72
+            double fontSizeInches = 14.0 / 72.0;
+            // Apply formatting to each character in the shape
             for (int i = 0; i < shape.Chars.Count; i++)
             {
-                // Set font color to red
-                shape.Chars[i].Color.Value = "#FF0000";
-
-                // Set font size to 14 points (converted to inches)
-                shape.Chars[i].Size.Value = 14.0 / 72.0;
+                shape.Chars[i].Size.Value = fontSizeInches;
+                shape.Chars[i].Color.Value = "#FF0000"; // Red color in hex
             }
 
-            // Save the modified diagram
+            // Assign a preset theme to the page (theme assignment)
+            page.PresetTheme = PresetThemeValue.Bubble;
+
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {

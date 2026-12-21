@@ -7,17 +7,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: <inputVisioFile> <outputSvgFile>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputSvgPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,55 +20,38 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block for proper disposal
+            // Load the Visio diagram.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Get the first page
+                // Get the first page of the diagram.
                 Page page = diagram.Pages[0];
 
-                // Find the first non-deleted shape on the page
-                Shape targetShape = null;
-                foreach (Shape shape in page.Shapes)
+                // Ensure the page contains at least one shape.
+                if (page.Shapes.Count == 0)
                 {
-                    // Use BOOL.False to check the deletion flag
-                    if (shape.Del == BOOL.False)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine("No visible shape found on the first page.");
+                    Console.Error.WriteLine("No shapes found on the first page.");
                     return;
                 }
 
-                // Prepare SVG save options (default options are sufficient for basic export)
+                // Retrieve the first shape on the page.
+                Shape shape = page.Shapes[0];
+
+                // Prepare SVG save options (default settings).
                 SVGSaveOptions svgOptions = new SVGSaveOptions();
 
-                // Export the selected shape to SVG
-                targetShape.ToSvg(outputSvgPath, svgOptions);
-
-                Console.WriteLine($"Shape successfully exported to SVG: {outputSvgPath}");
+                // Convert the shape to SVG and save to the output file.
+                shape.ToSvg(outputPath, svgOptions);
             }
         }
-        catch (DiagramException dex)
+        catch (DiagramException ex)
         {
-            // Handle Aspose.Diagram specific exceptions
-            Console.Error.WriteLine($"DiagramException occurred: {dex.Message}");
+            // Log detailed error information for SVG conversion failures.
+            Console.Error.WriteLine($"Error during SVG conversion: {ex.Message}");
         }
         catch (Exception ex)
         {
-            // Handle any other unexpected exceptions
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any other unexpected errors.
+            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

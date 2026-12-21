@@ -7,82 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the folder containing diagram files.
-        string folderPath;
-        if (args.Length > 0)
-        {
-            folderPath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the folder path containing Visio files: ");
-            folderPath = Console.ReadLine();
-        }
+        // Input folder containing diagram files
+        string inputFolder = "input";
+        // Output folder for processed diagrams
+        string outputFolder = "output";
 
-        // Validate folder existence.
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Folder does not exist: " + folderPath);
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Get all Visio files (VSDX and VSD) in the folder.
-        string[] diagramFiles = Directory.GetFiles(folderPath, "*.vsdx");
-        string[] legacyFiles = Directory.GetFiles(folderPath, "*.vsd");
-        string[] allFiles = new string[diagramFiles.Length + legacyFiles.Length];
-        diagramFiles.CopyTo(allFiles, 0);
-        legacyFiles.CopyTo(allFiles, diagramFiles.Length);
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        if (allFiles.Length == 0)
+        // Get all Visio files in the input folder
+        string[] diagramFiles = Directory.GetFiles(inputFolder, "*.vsdx");
+
+        // Process each diagram file
+        foreach (string inputPath in diagramFiles)
         {
-            Console.WriteLine("No Visio files found in the specified folder.");
-            return;
-        }
-
-        // Process each diagram file.
-        foreach (string inputPath in allFiles)
-        {
-            // Guard: ensure the file exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine("File not found: " + inputPath);
-                continue;
-            }
-
             try
             {
-                // Load the diagram inside a using block as required.
+                // Load diagram inside a using block
                 using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Iterate through each page.
+                    // Apply the preset theme to every shape on every page
                     foreach (Page page in diagram.Pages)
                     {
-                        // Iterate through each shape on the page.
                         foreach (Shape shape in page.Shapes)
                         {
-                            // Apply a preset theme to the shape.
-                            // Example theme: Bubble. Adjust as needed.
+                            // Set preset theme and variant (write‑only properties)
                             shape.PresetTheme = PresetThemeValue.Bubble;
-
-                            // Optionally apply a variant (write‑only property).
                             shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                         }
                     }
 
-                    // Construct output file name (original name with "_themed" suffix).
-                    string directory = Path.GetDirectoryName(inputPath);
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                    string outputPath = Path.Combine(directory, fileNameWithoutExt + "_themed.vsdx");
+                    // Determine output file path
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
 
-                    // Save the modified diagram using the required overload.
+                    // Save the modified diagram
                     diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-                    Console.WriteLine($"Processed and saved: {outputPath}");
                 }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during processing.
+                // Log any errors that occur during processing of a file
                 Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }

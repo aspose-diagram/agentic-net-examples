@@ -7,20 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputEmfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.emf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -30,38 +24,42 @@ class Program
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // ------------------------------------------------------------
-                // Create a custom StyleSheet.
+                // Create a custom StyleSheet to be applied to all shapes.
                 // ------------------------------------------------------------
                 StyleSheet customStyle = new StyleSheet();
-                customStyle.Name = "CustomStyle";
 
                 // Assign a unique ID for the stylesheet.
                 customStyle.ID = diagram.StyleSheets.Count + 1;
 
-                // Define a character style (e.g., blue text).
-                Aspose.Diagram.Char charStyle = new Aspose.Diagram.Char();
-                charStyle.Color.Value = "#0000FF"; // Blue text color.
-                charStyle.IX = 0; // First character style.
-                customStyle.Chars.Add(charStyle);
+                // Define character (text) style – set text color to blue.
+                Aspose.Diagram.Char textChar = new Aspose.Diagram.Char();
+                textChar.IX = 0; // Index of the character style.
+                textChar.Color.Value = "#0000FF"; // Blue text.
+                customStyle.Chars.Add(textChar);
 
-                // Define line style (e.g., red line, thin weight).
-                customStyle.Line.LineColor.Value = "#FF0000"; // Red line color.
-                customStyle.Line.LineWeight.Value = 0.02;    // Thin line (in inches).
+                // Define line style – set line color to red and weight to 0.5 pt.
+                // The Line property is read‑only; modify its members directly.
+                customStyle.Line.LineColor.Value = "#FF0000"; // Red line.
+                customStyle.Line.LineWeight.Value = 0.5; // Line weight in inches.
 
-                // Define fill style (e.g., green fill, solid pattern).
-                customStyle.Fill.FillForegnd.Value = "#00FF00"; // Green fill color.
-                customStyle.Fill.FillPattern.Value = 1;        // Solid fill pattern.
+                // Define fill style – set fill foreground color to light gray.
+                // The Fill property is read‑only; modify its members directly.
+                customStyle.Fill.FillForegnd.Value = "#D3D3D3"; // Light gray fill.
 
-                // Add the stylesheet to the document.
+                // Add the custom stylesheet to the diagram's collection.
                 diagram.StyleSheets.Add(customStyle);
 
                 // ------------------------------------------------------------
-                // Apply the custom stylesheet to every shape in every page.
+                // Apply the custom stylesheet to every shape in the diagram.
                 // ------------------------------------------------------------
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
+                        // Skip deleted shapes.
+                        if (shape.Del == BOOL.True)
+                            continue;
+
                         // Assign the stylesheet to text, fill, and line styles.
                         shape.TextStyle = customStyle;
                         shape.FillStyle = customStyle;
@@ -70,17 +68,17 @@ class Program
                 }
 
                 // ------------------------------------------------------------
-                // Render the diagram as an EMF image.
+                // Render the entire diagram as an EMF image.
                 // ------------------------------------------------------------
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Emf);
                 diagram.Save(outputPath, saveOptions);
             }
 
-            Console.WriteLine($"Diagram successfully saved as EMF to: {outputPath}");
+            Console.WriteLine($"Diagram processed and saved as EMF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

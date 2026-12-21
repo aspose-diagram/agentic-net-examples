@@ -7,107 +7,85 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        try
+        // Load the diagram inside a using block
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(inputPath))
+            try
             {
-                // Ensure the diagram has at least one page.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Work with the first page.
+                // Access the first page
                 Page page = diagram.Pages[0];
 
-                // Find the first two group shapes on the page.
-                Shape groupShape1 = null;
-                Shape groupShape2 = null;
-
+                // Find the first two group shapes on the page
+                Shape[] groupShapes = new Shape[2];
+                int found = 0;
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Detect a group shape via the Type property.
                     if (shape.Type == TypeValue.Group)
                     {
-                        if (groupShape1 == null)
-                        {
-                            groupShape1 = shape;
-                        }
-                        else if (groupShape2 == null)
-                        {
-                            groupShape2 = shape;
-                            break; // Found both groups.
-                        }
+                        groupShapes[found++] = shape;
+                        if (found == 2) break;
                     }
                 }
 
-                if (groupShape1 == null || groupShape2 == null)
+                // Ensure we have at least two groups
+                if (found < 2)
                 {
-                    Console.Error.WriteLine("Could not find two group shapes on the page.");
+                    Console.Error.WriteLine("The diagram does not contain at least two group shapes.");
                     return;
                 }
 
-                // Retrieve a sub‑shape (first child) from each group.
+                // Retrieve the first sub‑shape from each group
                 Shape subShape1 = null;
-                foreach (Shape child in groupShape1.Shapes)
+                foreach (Shape child in groupShapes[0].Shapes)
                 {
                     subShape1 = child;
-                    break;
+                    break; // take the first child
                 }
 
                 Shape subShape2 = null;
-                foreach (Shape child in groupShape2.Shapes)
+                foreach (Shape child in groupShapes[1].Shapes)
                 {
                     subShape2 = child;
-                    break;
+                    break; // take the first child
                 }
 
+                // Validate that sub‑shapes were found
                 if (subShape1 == null || subShape2 == null)
                 {
                     Console.Error.WriteLine("One of the groups does not contain any sub‑shapes.");
                     return;
                 }
 
-                // Add a dynamic connector shape to the page.
-                // Parameters: pinX, pinY, width, height, master name, isCalculate.
+                // Add a dynamic connector shape to the page (isCalculate = false)
                 long connectorId = page.AddShape(0, 0, 0, 0, "Dynamic connector", false);
 
-                // Connect the two sub‑shapes via the connector.
+                // Connect the two sub‑shapes via the connector
+                // Example: connect Right side of the first shape to Bottom side of the second shape
                 page.ConnectShapesViaConnector(
                     subShape1.ID,
-                    ConnectionPointPlace.Bottom,
+                    ConnectionPointPlace.Right,
                     subShape2.ID,
-                    ConnectionPointPlace.Top,
+                    ConnectionPointPlace.Bottom,
                     connectorId);
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

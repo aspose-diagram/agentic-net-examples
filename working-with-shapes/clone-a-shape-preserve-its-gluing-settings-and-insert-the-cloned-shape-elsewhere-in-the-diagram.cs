@@ -2,128 +2,82 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Manipulation;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, shape ID to clone, output diagram path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <shapeId> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long originalShapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal
+            // Load the source diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (modify if a different page is required)
+                // Get the first page (assumes at least one page exists)
                 Page page = diagram.Pages[0];
 
-                // Retrieve the original shape by its ID
-                Shape originalShape = page.Shapes.GetShape(originalShapeId);
+                // Find a shape to clone (skip connectors based on master name)
+                Shape originalShape = null;
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Simple check: skip shapes whose master name is "Dynamic connector"
+                    if (shape.Master != null && shape.Master.Name == "Dynamic connector")
+                        continue;
+
+                    originalShape = shape;
+                    break;
+                }
+
                 if (originalShape == null)
                 {
-                    Console.Error.WriteLine($"Shape with ID {originalShapeId} not found on the first page.");
+                    Console.Error.WriteLine("No suitable shape found to clone.");
                     return;
                 }
 
-                // Ensure the shape has an associated master (required for cloning)
-                if (originalShape.Master == null)
+                // Create a new shape instance and copy the original shape's data
+                Shape clonedShape = new Shape();
+                clonedShape.Copy(originalShape);
+
+                // Add the cloned shape to the page and obtain its new ID
+                long clonedShapeId = page.Shapes.Add(clonedShape);
+                Shape insertedClonedShape = page.Shapes.GetShape(clonedShapeId);
+
+                // Offset the cloned shape position to avoid overlap
+                insertedClonedShape.XForm.PinX.Value = originalShape.XForm.PinX.Value + 2.0;
+                insertedClonedShape.XForm.PinY.Value = originalShape.XForm.PinY.Value + 2.0;
+
+                // Preserve gluing: find all connector shapes glued to the original shape
+                foreach (Shape possibleConnector in page.Shapes)
                 {
-                    Console.Error.WriteLine("The original shape does not have a master; cannot clone.");
-                    return;
-                }
+                    // Identify connectors by master name "Dynamic connector"
+                    if (possibleConnector.Master == null || possibleConnector.Master.Name != "Dynamic connector")
+                        continue;
 
-                // Store master name for reuse
-                string masterName = originalShape.Master.Name;
-
-                // Add a new shape on the same page using the same master and position
-                long clonedShapeId = page.AddShape(
-                    originalShape.XForm.PinX.Value,
-                    originalShape.XForm.PinY.Value,
-                    masterName,
-                    false); // isCalculate = false
-
-                // Retrieve the newly added shape instance
-                Shape clonedShape = page.Shapes.GetShape(clonedShapeId);
-                if (clonedShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the cloned shape.");
-                    return;
-                }
-
-                // Copy geometry (size) from the original shape
-                clonedShape.XForm.Width.Value = originalShape.XForm.Width.Value;
-                clonedShape.XForm.Height.Value = originalShape.XForm.Height.Value;
-
-                // Copy text content
-                clonedShape.Text.Value.Clear();
-                foreach (var item in originalShape.Text.Value)
-                {
-                    // Preserve only text runs (Txt); ignore formatting runs (Cp)
-                    if (item is Txt txt)
+                    // Check if this connector is glued to the original shape
+                    if (possibleConnector.IsGlued(originalShape))
                     {
-                        clonedShape.Text.Value.Add(new Txt(txt.Text));
+                        // Glue the same connector to the cloned shape using the center point
+                        page.GlueShapes(possibleConnector.ID, ConnectionPointPlace.Center, insertedClonedShape.ID);
                     }
                 }
 
-                // Copy fill properties (foreground color and transparency)
-                clonedShape.Fill.FillForegnd.Value = originalShape.Fill.FillForegnd.Value;
-                clonedShape.Fill.FillForegndTrans.Value = originalShape.Fill.FillForegndTrans.Value;
-
-                // Preserve gluing: rewire any connectors that were glued to the original shape
-                // Retrieve IDs of connectors glued to the original shape
-                long[] gluedConnectorIds = originalShape.GluedShapes(GluedShapesFlags.GluedShapesAll1D, null, null);
-                if (gluedConnectorIds != null)
-                {
-                    foreach (long connectorId in gluedConnectorIds)
-                    {
-                        // Update the connection definitions (Connect objects) that reference the original shape
-                        foreach (Connect conn in page.Connects)
-                        {
-                            if (conn.FromSheet == originalShapeId)
-                            {
-                                conn.FromSheet = clonedShapeId;
-                            }
-                            if (conn.ToSheet == originalShapeId)
-                            {
-                                conn.ToSheet = clonedShapeId;
-                            }
-                        }
-                    }
-                }
-
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

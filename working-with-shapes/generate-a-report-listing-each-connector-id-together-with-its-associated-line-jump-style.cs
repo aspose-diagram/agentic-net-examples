@@ -6,56 +6,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input‑visio‑file>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output report file path
+        string outputReportPath = "outputReport.txt";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
-                foreach (Page page in diagram.Pages)
+                // Prepare the report writer
+                using (StreamWriter writer = new StreamWriter(outputReportPath, false))
                 {
-                    // Iterate through all shapes on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    writer.WriteLine("ConnectorID\tLineJumpStyle");
+
+                    // Iterate through all pages
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Identify dynamic connector shapes.
-                        if (shape.OneD && shape.Master != null && shape.Master.Name == "Dynamic connector")
+                        // Iterate through all shapes on the page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            // Retrieve the line jump style from the shape's layout.
-                            var layout = shape.Layout;
-                            var jumpStyleValue = layout?.ConLineJumpStyle?.Value;
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
+                                continue;
 
-                            // Convert the enum value to a readable string; handle undefined cases.
-                            string jumpStyle = jumpStyleValue.HasValue
-                                ? jumpStyleValue.Value.ToString()
-                                : "Undefined";
+                            // Identify connector shapes (1‑D lines)
+                            if (shape.OneD)
+                            {
+                                // Determine the line jump style; default to Undefined if not set
+                                ConLineJumpStyleValue jumpStyle = ConLineJumpStyleValue.Undefined;
+                                if (shape.Layout != null && shape.Layout.ConLineJumpStyle != null)
+                                {
+                                    jumpStyle = shape.Layout.ConLineJumpStyle.Value;
+                                }
 
-                            // Output the connector ID and its associated jump style.
-                            Console.WriteLine($"Connector ID: {shape.ID}, Jump Style: {jumpStyle}");
+                                // Write connector ID and its jump style to the report
+                                writer.WriteLine($"{shape.ID}\t{jumpStyle}");
+                            }
                         }
                     }
                 }
+
+                Console.WriteLine($"Report generated successfully at: {outputReportPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

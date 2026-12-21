@@ -6,41 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
+                // Ensure the diagram has at least one page
                 if (diagram.Pages.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: The diagram contains no pages.");
+                    Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
-                // Get the first page.
-                Page firstPage = diagram.Pages[0];
-                Shape targetShape = null;
+                // Get the first page
+                Page page = diagram.Pages[0];
 
-                // Find the first non‑deleted shape on the page.
-                foreach (Shape shape in firstPage.Shapes)
+                // Find the first shape that is not marked as deleted
+                Shape targetShape = null;
+                foreach (Shape shape in page.Shapes)
                 {
                     if (shape.Del != BOOL.True)
                     {
@@ -51,26 +45,27 @@ class Program
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine("Error: No visible shape found on the first page.");
+                    Console.Error.WriteLine("No visible shape found on the first page.");
                     return;
                 }
 
-                // Set the 3‑D distance from ground to 20 points.
-                // DistanceFromGround is a double value representing points.
+                // Set DistanceFromGround to 20 points (the property expects a double value)
                 targetShape.ThreeDFormat.DistanceFromGround.Value = 20.0;
 
-                // NOTE: The Aspose.Diagram API does not expose a PreviewElevation property
-                // on ThreeDFormat. Therefore it cannot be set. This comment documents the
-                // limitation and the intended behavior.
+                // NOTE: The Aspose.Diagram API does not expose a PreviewElevation property.
+                // As a substitute, we only set the DistanceFromGround value. If preview elevation
+                // functionality is required, it would need to be handled via a different API or
+                // external processing.
 
-                // Save the modified diagram as VSDX.
+                // Output the new value for verification
+                Console.WriteLine($"Shape ID {targetShape.ID} DistanceFromGround set to {targetShape.ThreeDFormat.DistanceFromGround.Value}");
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

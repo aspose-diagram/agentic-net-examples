@@ -6,61 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – \"{inputPath}\"");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            bool anyInvalid = false;
+            bool hasInvalidRotation = false;
+            int pageIndex = 0;
 
-            // Iterate through all pages.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                Page page = diagram.Pages[pageIndex];
-
-                // Iterate through all shapes on the current page.
+                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes.
+                    // Skip logically deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Retrieve the Y‑axis rotation angle.
+                    // Ensure ThreeDFormat is available
+                    if (shape.ThreeDFormat == null)
+                        continue;
+
+                    // Retrieve the Y-axis rotation angle
                     double rotationY = shape.ThreeDFormat.RotationYAngle.Value;
 
-                    // Validate the angle does not exceed 360 degrees.
+                    // Validate the rotation does not exceed 360 degrees
                     if (rotationY > 360.0)
                     {
-                        anyInvalid = true;
-                        Console.WriteLine($"Page {pageIndex + 1}, Shape ID {shape.ID} has RotationYAngle = {rotationY}° (exceeds 360°).");
+                        hasInvalidRotation = true;
+                        Console.WriteLine($"Shape ID {shape.ID} on page {pageIndex} has RotationYAngle {rotationY} exceeding 360 degrees.");
                     }
                 }
+
+                pageIndex++;
             }
 
-            if (!anyInvalid)
+            // Report overall validation result
+            if (!hasInvalidRotation)
             {
-                Console.WriteLine("Validation passed: No shape exceeds a RotationYAngle of 360 degrees.");
+                Console.WriteLine("All shapes have RotationYAngle within 360 degrees.");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

@@ -7,80 +7,70 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input Visio file, background image file, output PDF file
-        if (args.Length < 3)
+        // Input Visio file, background image, and output PDF file
+        string inputPath = "input.vsdx";
+        string imagePath = "background.png";
+        string outputPath = "output.pdf";
+
+        // Verify that the input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <backgroundImagePath> <outputPdfPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string visioPath = args[0];
-        string imagePath = args[1];
-        string outputPdfPath = args[2];
-
-        // Guard against missing input files
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
-            return;
-        }
-
         if (!File.Exists(imagePath))
         {
-            Console.Error.WriteLine($"Background image file not found: {imagePath}");
+            Console.Error.WriteLine($"Image file does not exist: {imagePath}");
             return;
         }
 
-        // Read the background image into a byte array for reuse
-        byte[] imageBytes;
         try
         {
-            imageBytes = File.ReadAllBytes(imagePath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to read background image: {ex.Message}");
-            return;
-        }
-
-        // Load the Visio diagram inside a using block
-        try
-        {
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages and add the background image shape
+                // Add the background image to each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Create a fresh memory stream for each page
-                    using (MemoryStream imgStream = new MemoryStream(imageBytes))
-                    {
-                        // Add the image as a shape; position (0,0) and size (0,0) let Visio use the image's native dimensions
-                        long shapeId = page.AddShape(0, 0, 0, 0, imgStream);
+                    // Retrieve page dimensions (in inches)
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                        // Retrieve the shape object to adjust its Z-order
-                        Shape bgShape = page.Shapes.GetShape(shapeId);
-                        if (bgShape != null)
-                        {
-                            // Send the image shape to the back so it appears as a background
-                            bgShape.SendToBack();
-                        }
+                    // Calculate the center point for the shape
+                    double pinX = pageWidth / 2.0;
+                    double pinY = pageHeight / 2.0;
+
+                    // Open the image file as a stream
+                    using (FileStream imgStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                    {
+                        // Insert a shape that spans the whole page using the image stream
+                        long shapeId = page.AddShape(pinX, pinY, pageWidth, pageHeight, imgStream);
+                        Shape backgroundShape = page.Shapes.GetShape(shapeId);
+
+                        // Send the image shape to the back so it appears behind other content
+                        backgroundShape.SendToBack();
+
+                        // Make the background shape non‑selectable
+                        backgroundShape.Protection.LockSelect.Value = BOOL.True;
                     }
                 }
 
-                // Prepare PDF save options
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format (optional but clarifies intent)
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                pdfOptions.ExportHiddenPage = false;
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
+                pdfOptions.JpegQuality = 100;
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
 
                 // Export the updated diagram to PDF
-                diagram.Save(outputPdfPath, pdfOptions);
-                Console.WriteLine($"Diagram saved to PDF: {outputPdfPath}");
+                diagram.Save(outputPath, pdfOptions);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

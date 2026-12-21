@@ -7,81 +7,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for cached thumbnails
+        string outputFolder = "cache";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <CacheDirectory>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string cacheDir = args[1];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
+        // Ensure output folder exists
+        if (!Directory.Exists(outputFolder))
         {
-            Console.Error.WriteLine($"Error: Visio file not found at '{visioPath}'.");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
-        // Ensure the cache directory exists (create if necessary)
         try
         {
-            if (!Directory.Exists(cacheDir))
-                Directory.CreateDirectory(cacheDir);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error creating cache directory '{cacheDir}': {ex.Message}");
-            return;
-        }
-
-        // Load the Visio diagram inside a using block (mandatory pattern)
-        try
-        {
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are logically deleted
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Build a unique file name for the shape thumbnail
-                        string thumbnailPath = Path.Combine(
-                            cacheDir,
-                            $"shape_page{page.ID}_id{shape.ID}.png");
-
-                        // Configure image save options for a 64 × 64 PNG thumbnail
-                        ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                        // Set the physical size of the rendered image (width & height in pixels)
-                        imgOptions.PageSize = new PageSize(64f, 64f);
-                        // Do not export hidden pages/shapes
-                        imgOptions.ExportHiddenPage = false;
-
-                        // Export the shape to an image file
                         try
                         {
-                            shape.ToImage(thumbnailPath, imgOptions);
+                            // Prepare thumbnail file name
+                            string thumbPath = Path.Combine(outputFolder, $"shape_{page.ID}_{shape.ID}.png");
+
+                            // Configure image save options for a 64×64 PNG thumbnail
+                            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                            imgOptions.PageSize = new PageSize(64f, 64f);
+
+                            // Export the shape to an image file
+                            shape.ToImage(thumbPath, imgOptions);
                         }
-                        catch (Exception ex)
+                        catch (Exception exShape)
                         {
-                            Console.Error.WriteLine($"Error exporting shape ID {shape.ID} on page {page.ID}: {ex.Message}");
-                            // Continue processing remaining shapes
+                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page ID {page.ID}: {exShape.Message}");
                         }
                     }
                 }
-
-                Console.WriteLine("Thumbnail generation completed.");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

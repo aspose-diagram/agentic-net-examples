@@ -1,101 +1,78 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
-
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputReportFile]");
-            return;
-        }
-
-        string inputPath = args[0];
-        string reportPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "InvalidLinksReport.txt");
-
-        // Guard against missing input file.
+        // Input Visio file path
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prepare a list to hold details of invalid hyperlinks.
-        List<string> invalidLinks = new List<string>();
+        // Output report file path
+        string outputReportPath = "invalid_links_report.txt";
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages.
-            for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
-            {
-                Aspose.Diagram.Page page = diagram.Pages[pageIndex];
+            // Prepare a list to hold report lines
+            var reportLines = new System.Collections.Generic.List<string>();
+            bool anyInvalid = false;
 
-                // Iterate through all shapes on the current page.
+            // Iterate through all pages
+            for (int pageIdx = 0; pageIdx < diagram.Pages.Count; pageIdx++)
+            {
+                Page page = diagram.Pages[pageIdx];
+
+                // Iterate through all shapes on the page
                 for (int shapeIdx = 0; shapeIdx < page.Shapes.Count; shapeIdx++)
                 {
                     Shape shape = page.Shapes[shapeIdx];
 
-                    // Ensure the shape has a hyperlink collection.
-                    if (shape.Hyperlinks == null)
-                        continue;
-
-                    // Iterate through each hyperlink of the shape.
-                    foreach (Hyperlink link in shape.Hyperlinks)
+                    // Ensure the shape has a hyperlink collection
+                    if (shape.Hyperlinks != null && shape.Hyperlinks.Count > 0)
                     {
-                        // Retrieve the address; guard against nulls.
-                        string address = link.Address?.Value ?? string.Empty;
-
-                        // Validate the URL format.
-                        bool isValid = Uri.TryCreate(address, UriKind.Absolute, out Uri uriResult) &&
-                                       (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps);
-
-                        if (!isValid && !string.IsNullOrWhiteSpace(address))
+                        // Iterate through each hyperlink
+                        for (int linkIdx = 0; linkIdx < shape.Hyperlinks.Count; linkIdx++)
                         {
-                            // Record details of the invalid hyperlink.
-                            string entry = $"Page {pageIndex + 1}, Shape ID {shape.ID}, Shape Name \"{shape.NameU}\", Invalid URL: {address}";
-                            invalidLinks.Add(entry);
+                            Hyperlink link = shape.Hyperlinks[linkIdx];
+                            string address = link.Address?.Value ?? string.Empty;
+
+                            // Validate URL format (must be absolute HTTP/HTTPS)
+                            bool isValid = Uri.TryCreate(address, UriKind.Absolute, out Uri? uriResult) &&
+                                           (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps);
+
+                            if (!isValid)
+                            {
+                                anyInvalid = true;
+                                string line = $"Page {pageIdx + 1}, Shape ID {shape.ID}, Hyperlink \"{address}\" is invalid.";
+                                reportLines.Add(line);
+                            }
                         }
                     }
                 }
             }
 
-            // Write the report to the console.
-            Console.WriteLine("Invalid Hyperlink Report:");
-            if (invalidLinks.Count == 0)
+            // If no invalid links were found, add a friendly message
+            if (!anyInvalid)
             {
-                Console.WriteLine("No invalid hyperlinks found.");
-            }
-            else
-            {
-                foreach (string line in invalidLinks)
-                {
-                    Console.WriteLine(line);
-                }
+                reportLines.Add("No invalid hyperlinks found.");
             }
 
-            // Write the report to the output file.
-            try
-            {
-                File.WriteAllLines(reportPath, invalidLinks);
-                Console.WriteLine($"Report saved to: {reportPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to write report file: {ex.Message}");
-            }
+            // Write the report to the output file
+            File.WriteAllLines(outputReportPath, reportLines);
+            Console.WriteLine($"Report generated: {outputReportPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

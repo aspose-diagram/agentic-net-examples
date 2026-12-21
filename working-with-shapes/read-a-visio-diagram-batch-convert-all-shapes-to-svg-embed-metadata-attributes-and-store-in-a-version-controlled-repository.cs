@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Xml;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -8,108 +7,74 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputRepositoryPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for SVG files
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputRepoPath = args[1];
-
-        // Guard: check input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output directory exists or create it.
-        try
+        // Ensure output folder exists
+        if (!Directory.Exists(outputFolder))
         {
-            if (!Directory.Exists(outputRepoPath))
-                Directory.CreateDirectory(outputRepoPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output directory '{outputRepoPath}': {ex.Message}");
-            return;
+            Directory.CreateDirectory(outputFolder);
         }
 
-        // Load the Visio diagram inside a using block as required.
+        // Load diagram inside a using block
         try
         {
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Prepare SVG file path for the current shape.
-                        string svgFileName = $"shape_{shape.ID}.svg";
-                        string svgFullPath = Path.Combine(outputRepoPath, svgFileName);
-
-                        // Export the shape to SVG using ImageSaveOptions.
                         try
                         {
-                            ImageSaveOptions svgOptions = new ImageSaveOptions(SaveFileFormat.Svg);
-                            shape.ToImage(svgFullPath, svgOptions);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} to SVG: {ex.Message}");
-                            continue;
-                        }
+                            // Build a safe file name for the shape SVG
+                            string safeName = shape.NameU?.Replace(" ", "_") ?? "shape";
+                            string svgFileName = $"shape_{shape.ID}_{safeName}.svg";
+                            string svgPath = Path.Combine(outputFolder, svgFileName);
 
-                        // Embed shape custom properties as metadata into the SVG file.
-                        try
-                        {
-                            XmlDocument svgDoc = new XmlDocument();
-                            svgDoc.Load(svgFullPath);
+                            // Export the shape to SVG using SVGSaveOptions
+                            SVGSaveOptions svgOptions = new SVGSaveOptions();
+                            shape.ToSvg(svgPath, svgOptions);
 
-                            XmlElement root = svgDoc.DocumentElement; // <svg>
-                            if (root == null)
-                                throw new Exception("Invalid SVG format: missing root element.");
-
-                            // Create <metadata> element.
-                            XmlElement metadataElem = svgDoc.CreateElement("metadata");
-
-                            // Add each custom property as a <customProp> element.
-                            foreach (Prop prop in shape.Props)
+                            // Prepare metadata comment (shape ID, name, custom properties)
+                            string metadata = $"ShapeID={shape.ID};Name={shape.NameU}";
+                            if (shape.Props != null && shape.Props.Count > 0)
                             {
-                                XmlElement propElem = svgDoc.CreateElement("customProp");
-                                propElem.SetAttribute("name", prop.Name);
-                                propElem.SetAttribute("value", prop.Value?.Val ?? string.Empty);
-                                metadataElem.AppendChild(propElem);
+                                foreach (Prop prop in shape.Props)
+                                {
+                                    string propName = prop.Name ?? "UnnamedProp";
+                                    string propValue = prop.Value?.Val ?? "";
+                                    metadata += $";{propName}={propValue}";
+                                }
                             }
 
-                            // Append metadata to the SVG root.
-                            root.AppendChild(metadataElem);
-
-                            // Save the modified SVG back to disk.
-                            svgDoc.Save(svgFullPath);
+                            // Read the generated SVG, prepend metadata as an XML comment, and write back
+                            string svgContent = File.ReadAllText(svgPath);
+                            string comment = $"<!-- {metadata} -->{Environment.NewLine}";
+                            File.WriteAllText(svgPath, comment + svgContent);
                         }
-                        catch (Exception ex)
+                        catch (Exception exShape)
                         {
-                            Console.Error.WriteLine($"Failed to embed metadata for shape ID {shape.ID}: {ex.Message}");
+                            Console.Error.WriteLine($"Error processing shape ID {shape.ID}: {exShape.Message}");
                         }
                     }
                 }
-
-                // Optionally, save the diagram back (e.g., after any modifications).
-                // Here we just keep the original diagram unchanged.
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load or process diagram: {ex.Message}");
         }
     }
 }

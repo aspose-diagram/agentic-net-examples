@@ -1,75 +1,69 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the diagram inside a using block (mandatory pattern)
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Manual page counter because Page does not have an Index property
-                int pageNumber = 0;
-
                 // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    pageNumber++;
-                    Console.WriteLine($"Processing Page {pageNumber} (Name: {page.Name})...");
+                    // Use page.Name directly (no .Value property)
+                    Console.WriteLine($"Page: {page.Name ?? "(unnamed)"}");
 
                     // Iterate through top‑level shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
+                        // Skip shapes that are marked for deletion
+                        if (shape.Del == BOOL.True)
+                            continue;
+
                         // Count all descendant shapes using depth‑first traversal
                         int descendantCount = CountDescendants(shape);
 
-                        Console.WriteLine($"Shape ID {shape.ID} (Name: {shape.Name}) has {descendantCount} descendant(s).");
+                        // Use shape.Name directly (no .Value property)
+                        string shapeName = shape.Name ?? $"ID_{shape.ID}";
+                        Console.WriteLine($"  Shape: {shapeName}, Descendants: {descendantCount}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 
-    /// <summary>
-    /// Recursively counts all descendant shapes of the given shape using depth‑first traversal.
-    /// </summary>
-    /// <param name="shape">The shape whose descendants are to be counted.</param>
-    /// <returns>The total number of descendant shapes.</returns>
-    private static int CountDescendants(Shape shape)
+    // Recursively counts all descendant shapes of the given shape (depth‑first)
+    static int CountDescendants(Shape shape)
     {
         int count = 0;
 
-        // Guard against null Shapes collection (non‑group shapes)
+        // Group shapes contain a Shapes collection; non‑group shapes have null
         if (shape.Shapes != null)
         {
-            // Iterate through each child shape
             foreach (Shape child in shape.Shapes)
             {
+                // Skip deleted child shapes
+                if (child.Del == BOOL.True)
+                    continue;
+
                 // Count the child itself
                 count++;
 

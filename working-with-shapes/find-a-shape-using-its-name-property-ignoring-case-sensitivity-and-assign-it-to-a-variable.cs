@@ -6,69 +6,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <ShapeNameToFind>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string visioPath = args[0];
-        string targetName = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(visioPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
-            return;
-        }
+        // Name of the shape to find (case‑insensitive)
+        string targetShapeName = "TargetShape";
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
-            using (Diagram diagram = new Diagram(visioPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Variable to hold the found shape
+            Shape foundShape = null;
+
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
             {
-                // Variable to hold the found shape.
-                Shape foundShape = null;
-
-                // Iterate through all pages and shapes to locate the shape by name (case‑insensitive).
-                foreach (Page page in diagram.Pages)
+                foreach (Shape shape in page.Shapes)
                 {
-                    foreach (Shape shape in page.Shapes)
+                    // Compare shape.Name with the target name, ignoring case
+                    if (shape.Name != null && shape.Name.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Compare the shape's Name property ignoring case.
-                        if (!string.IsNullOrEmpty(shape.Name) &&
-                            string.Equals(shape.Name, targetName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            foundShape = shape;
-                            break;
-                        }
-                    }
-
-                    if (foundShape != null)
+                        foundShape = shape;
                         break;
+                    }
                 }
 
-                // Output the result.
                 if (foundShape != null)
-                {
-                    Console.WriteLine($"Shape found: ID={foundShape.ID}, Name=\"{foundShape.Name}\"");
-                    // The shape is now stored in the variable 'foundShape' and can be used for further processing.
-                }
-                else
-                {
-                    Console.WriteLine($"Shape with name \"{targetName}\" was not found in the diagram.");
-                }
+                    break;
+            }
+
+            // Output the result
+            if (foundShape != null)
+            {
+                Console.WriteLine($"Shape found: ID = {foundShape.ID}, Name = {foundShape.Name}");
+            }
+            else
+            {
+                Console.WriteLine("Shape not found.");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

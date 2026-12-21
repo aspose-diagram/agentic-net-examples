@@ -1,65 +1,65 @@
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string csvPath = "output.csv";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputCsvPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the Visio file exists.
-        if (!File.Exists(inputPath))
+        Diagram diagram = null;
+        try
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
+            // Prepare CSV content
+            var sb = new StringBuilder();
+            sb.AppendLine("ShapeID,Angle");
 
-            // Prepare to write the CSV file.
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                // Write CSV header.
-                writer.WriteLine("ShapeId,Angle");
-
-                // Iterate through all pages.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    Page page = diagram.Pages[pageIndex];
+                    // Retrieve shape ID
+                    long shapeId = shape.ID;
 
-                    // Iterate through all shapes on the current page.
-                    for (int i = 0; i < page.Shapes.Count; i++)
-                    {
-                        Shape shape = page.Shapes[i];
+                    // Retrieve rotation angle (in degrees)
+                    double angle = shape.XForm.Angle.Value;
 
-                        // Retrieve the shape's unique ID (long) and rotation angle (degrees).
-                        long shapeId = shape.ID;
-                        double angle = shape.XForm.Angle.Value; // Angle is stored in degrees.
-
-                        // Write a CSV line for this shape.
-                        writer.WriteLine($"{shapeId},{angle}");
-                    }
+                    // Append CSV line
+                    sb.AppendLine($"{shapeId},{angle}");
                 }
             }
 
-            Console.WriteLine($"CSV file successfully created at \"{outputPath}\".");
+            // Write CSV to file
+            File.WriteAllText(csvPath, sb.ToString());
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error while extracting angles or writing CSV: {ex.Message}");
         }
     }
 }

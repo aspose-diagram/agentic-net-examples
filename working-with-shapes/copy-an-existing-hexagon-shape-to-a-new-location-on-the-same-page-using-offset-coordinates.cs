@@ -1,105 +1,88 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: inputPath, outputPath, offsetX, offsetY
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <offsetX> <offsetY>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string offsetXStr = args[2];
-        string offsetYStr = args[3];
-
-        // Guard: ensure the input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse offset values
-        if (!double.TryParse(offsetXStr, out double offsetX) ||
-            !double.TryParse(offsetYStr, out double offsetY))
-        {
-            Console.Error.WriteLine("Offset values must be valid numbers.");
-            return;
-        }
+        // Offset values for the copied shape
+        double offsetX = 2.0;
+        double offsetY = 1.0;
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Assume the shape is on the first page
+                // Assume we work with the first page
                 if (diagram.Pages.Count == 0)
                 {
                     Console.Error.WriteLine("The diagram contains no pages.");
                     return;
                 }
 
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Locate the first hexagon shape (master name "Hexagon")
-                Shape hexagonShape = null;
+                // Find the first hexagon shape on the page
+                Shape? hexagon = null;
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Ensure the shape has an associated master before checking its name
-                    if (shape.Master != null && shape.Master.Name == "Hexagon")
+                    // Check the master name; typical hexagon master name is "Hexagon"
+                    if (shape.Master != null && shape.Master.NameU == "Hexagon")
                     {
-                        hexagonShape = shape;
+                        hexagon = shape;
                         break;
                     }
                 }
 
-                if (hexagonShape == null)
+                if (hexagon == null)
                 {
-                    Console.Error.WriteLine("No hexagon shape found on the first page.");
+                    Console.Error.WriteLine("No hexagon shape found on the page.");
                     return;
                 }
 
-                // Calculate new position using the provided offsets
-                double newPinX = hexagonShape.XForm.PinX.Value + offsetX;
-                double newPinY = hexagonShape.XForm.PinY.Value + offsetY;
+                // Retrieve original position and size
+                double originalPinX = hexagon.XForm.PinX.Value;
+                double originalPinY = hexagon.XForm.PinY.Value;
+                double originalWidth = hexagon.XForm.Width.Value;
+                double originalHeight = hexagon.XForm.Height.Value;
 
-                // Add a new shape based on the same master at the new location
-                // page.AddShape returns the ID of the newly added shape
-                long newShapeId = page.AddShape(newPinX, newPinY, hexagonShape.Master.Name);
+                // Calculate new position using the offset
+                double newPinX = originalPinX + offsetX;
+                double newPinY = originalPinY + offsetY;
 
-                // Retrieve the newly added shape object to copy size and other properties
+                // Add a new shape using the same master name at the new location
+                long newShapeId = page.AddShape(newPinX, newPinY, hexagon.Master.NameU);
                 Shape newShape = page.Shapes.GetShape(newShapeId);
-                if (newShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve the newly added shape.");
-                    return;
-                }
 
-                // Copy width and height from the original hexagon
-                newShape.XForm.Width.Value = hexagonShape.XForm.Width.Value;
-                newShape.XForm.Height.Value = hexagonShape.XForm.Height.Value;
+                // Apply the same size as the original hexagon
+                newShape.XForm.Width.Value = originalWidth;
+                newShape.XForm.Height.Value = originalHeight;
 
-                // Optionally, copy other visual properties (fill, line, etc.) if needed
-                // Example: copy fill foreground color
-                newShape.InheritFill.FillForegnd.Value = hexagonShape.InheritFill.FillForegnd.Value;
-                // Example: copy line pattern
-                newShape.InheritLine.LinePattern.Value = hexagonShape.InheritLine.LinePattern.Value;
+                // Optionally copy other formatting (fill, line) if needed
+                // newShape.InheritFill = hexagon.InheritFill;
+                // newShape.InheritLine = hexagon.InheritLine;
 
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Hexagon shape copied successfully. Output saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

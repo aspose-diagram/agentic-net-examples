@@ -7,73 +7,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-visio-file>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
+        // Output folder for PDF pages
+        string outputFolder = "output";
 
-        // Guard against missing input file.
+        // Desired border thickness (line weight) for all shapes
+        double lineWeight = 2.0;
+
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Iterate over each page in the diagram
+                int pageIndex = 0;
+                foreach (Page page in diagram.Pages)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Apply custom border thickness to every shape on the current page.
-                    for (int shapeIndex = 0; shapeIndex < page.Shapes.Count; shapeIndex++)
+                    // Apply the custom border thickness to every shape on the current page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        Shape shape = page.Shapes[shapeIndex];
-
-                        // Set line weight (border thickness) to 2.0 points.
-                        shape.Line.LineWeight.Value = 2.0;
+                        // Set the line weight (border thickness)
+                        shape.Line.LineWeight.Value = lineWeight;
                     }
 
-                    // Prepare PDF save options for the current page.
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions
-                    {
-                        // Export only the current page.
-                        PageIndex = pageIndex,
-                        PageCount = 1,
+                    // Prepare PDF save options for the current page
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    pdfOptions.SaveFormat = SaveFileFormat.Pdf;   // Explicitly set the format
+                    pdfOptions.PageIndex = pageIndex;            // Zero‑based page index
+                    pdfOptions.PageCount = 1;                    // Export only this page
 
-                        // Ensure the format is explicitly set.
-                        SaveFormat = SaveFileFormat.Pdf,
+                    // Build the output PDF file name for the current page
+                    string outputPdfPath = Path.Combine(outputFolder, $"page_{pageIndex + 1}.pdf");
 
-                        // Optional: improve PDF size and quality.
-                        ExportHiddenPage = false,
-                        TextCompression = PdfTextCompression.Flate,
-                        HorizontalResolution = 300,
-                        VerticalResolution = 300,
-                        JpegQuality = 100
-                    };
+                    // Save the current page as a PDF using the configured options
+                    diagram.Save(outputPdfPath, pdfOptions);
 
-                    // Build output file name (e.g., "output_page_1.pdf").
-                    string outputDirectory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-                    string outputFileName = $"output_page_{pageIndex + 1}.pdf";
-                    string outputPath = Path.Combine(outputDirectory, outputFileName);
-
-                    // Save the current page as a PDF.
-                    diagram.Save(outputPath, pdfOptions);
-                    Console.WriteLine($"Page {pageIndex + 1} saved to {outputPath}");
+                    pageIndex++;
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

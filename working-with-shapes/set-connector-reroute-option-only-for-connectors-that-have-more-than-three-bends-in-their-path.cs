@@ -6,81 +6,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputVisioFile]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        Diagram diagram;
         try
         {
             // Load the Visio diagram
-            diagram = new Diagram(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
+            Diagram diagram = new Diagram(inputPath);
 
-        // Iterate through all pages and shapes to find connectors
-        foreach (Page page in diagram.Pages)
-        {
-            foreach (Shape shape in page.Shapes)
+            // Iterate through each page in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                // Skip deleted shapes
-                if (shape.Del == BOOL.True)
-                    continue;
-
-                // Identify connector shapes (1-D shapes with a layout)
-                if (shape.OneD && shape.Layout != null && shape.Geoms != null && shape.Geoms.Count > 0)
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    // Count the number of line segments in the first geometry
-                    int segmentCount = 0;
-                    try
+                    // Process only connector shapes (1‑D shapes with a layout)
+                    if (shape.OneD && shape.Layout != null)
                     {
-                        // According to API, LineToCol holds the line-to points
-                        segmentCount = shape.Geoms[0].CoordinateCol.LineToCol.Count;
-                    }
-                    catch
-                    {
-                        // If the expected collections are not present, skip this shape
-                        continue;
-                    }
+                        int segmentCount = 0;
 
-                    // Calculate bends (segments - 1)
-                    int bends = segmentCount - 1;
+                        // Ensure geometry data is present before accessing
+                        if (shape.Geoms != null && shape.Geoms.Count > 0 &&
+                            shape.Geoms[0].CoordinateCol != null &&
+                            shape.Geoms[0].CoordinateCol.LineToCol != null)
+                        {
+                            // Number of line segments in the first geometry
+                            segmentCount = shape.Geoms[0].CoordinateCol.LineToCol.Count;
+                        }
 
-                    // Apply reroute option only if bends > 3
-                    if (bends > 3)
-                    {
-                        shape.Layout.ConFixedCode.Value = ConFixedCodeValue.RerouteFreely;
+                        // Bends are segments minus one
+                        int bends = segmentCount - 1;
+
+                        // Enable rerouting for connectors with more than three bends
+                        if (bends > 3)
+                        {
+                            shape.Layout.ConFixedCode.Value = ConFixedCodeValue.RerouteFreely;
+                        }
                     }
                 }
             }
-        }
 
-        try
-        {
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

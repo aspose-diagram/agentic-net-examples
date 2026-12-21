@@ -6,65 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages and shapes to find isolated ones.
+            // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
+                // Iterate through each shape on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip shapes that are marked as deleted.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Retrieve IDs of shapes connected to the current shape.
+                    // Get IDs of shapes connected to the current shape
                     long[] connectedIds = shape.ConnectedShapes(ConnectedShapesFlags.ConnectedShapesAllNodes, null);
 
-                    // If no connections are found, flag the shape.
+                    // If no connections are found, flag the shape for review
                     if (connectedIds == null || connectedIds.Length == 0)
                     {
-                        // Add a comment to the shape for review purposes.
+                        // Add a comment to the shape indicating it is isolated
                         if (shape.Misc != null && shape.Misc.Comment != null)
                         {
-                            shape.Misc.Comment.Value = "Isolated shape – review";
+                            shape.Misc.Comment.Value = "Isolated shape - review";
                         }
-
-                        Console.WriteLine($"Isolated shape ID {shape.ID} on page \"{page.Name}\" flagged.");
                     }
                 }
             }
 
-            // Save the modified diagram with a new file name.
-            string outputPath = Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(inputPath) + "_flagged.vsdx");
-
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with flags to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

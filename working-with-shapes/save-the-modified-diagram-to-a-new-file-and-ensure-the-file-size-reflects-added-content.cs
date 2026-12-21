@@ -1,23 +1,16 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,46 +19,42 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Record original file size for later comparison
-                long originalSize = new FileInfo(inputPath).Length;
-
-                // --- Begin modification block ---
-                // Add a new blank page to the diagram to increase its content size
+                // Add a new page to ensure the diagram size increases.
                 Page newPage = new Page();
                 newPage.Name = "AddedPage";
-                // Assign a unique ID (max existing ID + 1)
+                // Page IDs must be unique; set to max existing ID + 1.
                 int maxId = 0;
                 foreach (Page p in diagram.Pages)
                 {
-                    if (p.ID > maxId) maxId = p.ID;
+                    if (p.ID > maxId)
+                        maxId = p.ID;
                 }
                 newPage.ID = maxId + 1;
                 diagram.Pages.Add(newPage);
-                // --- End modification block ---
 
-                // Save the modified diagram to the specified output path using VSDX format
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
 
-                // Verify that the new file size reflects the added content
-                long newSize = new FileInfo(outputPath).Length;
-                Console.WriteLine($"Original file size: {originalSize} bytes");
-                Console.WriteLine($"New file size: {newSize} bytes");
-                if (newSize > originalSize)
-                {
-                    Console.WriteLine("The file size increased as expected after modification.");
-                }
-                else
-                {
-                    Console.WriteLine("Warning: The file size did not increase after modification.");
-                }
+            // Compare file sizes to confirm the added content increased the size.
+            long originalSize = new FileInfo(inputPath).Length;
+            long newSize = new FileInfo(outputPath).Length;
+
+            if (newSize > originalSize)
+            {
+                Console.WriteLine($"Success: Output file size ({newSize} bytes) is larger than input file size ({originalSize} bytes).");
+            }
+            else
+            {
+                Console.WriteLine($"Warning: Output file size ({newSize} bytes) is not larger than input file size ({originalSize} bytes).");
             }
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

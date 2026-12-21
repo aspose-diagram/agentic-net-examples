@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input diagram path (modify as needed)
-        string inputPath = "Themes1.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
-        // Output diagram path
-        string outputPath = "Themes1_Updated.vsdx";
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,43 +22,77 @@ class Program
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Define the target theme to apply
+            // Define the target preset theme
             PresetThemeValue targetTheme = PresetThemeValue.Bubble;
             string targetThemeName = "Bubble";
 
-            // Iterate through all pages
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through all shapes on the page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip logically deleted shapes
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Detect if the shape already has the target theme applied
-                    // We use the shape's Data1 field as a marker for applied theme
-                    if (shape.Data1 != null && shape.Data1.Equals(targetThemeName, StringComparison.OrdinalIgnoreCase))
+                    bool alreadyHasTheme = false;
+
+                    // Check custom property "AppliedTheme" to determine if the theme was already applied
+                    foreach (Prop prop in shape.Props)
                     {
-                        // Shape already has the theme; skip processing
-                        continue;
+                        if (prop.Name == "AppliedTheme")
+                        {
+                            // The value is stored in prop.Value.Val
+                            if (prop.Value != null && prop.Value.Val == targetThemeName)
+                            {
+                                alreadyHasTheme = true;
+                                break;
+                            }
+                        }
                     }
+
+                    // If the shape already has the target theme, skip processing
+                    if (alreadyHasTheme)
+                        continue;
 
                     // Apply the preset theme to the shape
                     shape.PresetTheme = targetTheme;
 
-                    // Mark the shape as having the theme applied
-                    shape.Data1 = targetThemeName;
+                    // Add or update the custom property to mark the theme as applied
+                    Prop themeProp = null;
+                    foreach (Prop p in shape.Props)
+                    {
+                        if (p.Name == "AppliedTheme")
+                        {
+                            themeProp = p;
+                            break;
+                        }
+                    }
+
+                    if (themeProp == null)
+                    {
+                        // Create a new custom property
+                        themeProp = new Prop();
+                        themeProp.Name = "AppliedTheme";
+                        themeProp.Label.Value = "Applied Theme";
+                        themeProp.Prompt.Value = "";
+                        themeProp.Type.Value = TypePropValue.String;
+                        themeProp.Value.Val = targetThemeName;
+                        shape.Props.Add(themeProp);
+                    }
+                    else
+                    {
+                        // Update existing property value
+                        themeProp.Value.Val = targetThemeName;
+                    }
                 }
             }
 
-            // Save the updated diagram
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

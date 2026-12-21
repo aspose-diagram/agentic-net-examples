@@ -7,60 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define input Visio file and output PDF file paths
+        // Input Visio file and output PDF file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.pdf";
 
-        // Guard: ensure the input file exists before proceeding
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Define the watermark text to be applied to each page
+            // Watermark settings
             string watermarkText = "CONFIDENTIAL";
+            string fontName = "Calibri";
+            string fontColor = "#a5a5a5";
+            double fontSize = 36.0;
 
-            // Iterate over all pages in the diagram and add the watermark
+            // Apply watermark to each page
             foreach (Page page in diagram.Pages)
             {
-                // Retrieve the page dimensions (width and height)
+                // Retrieve page dimensions
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Add watermark text covering the full page area.
-                // pinX and pinY are set to 0 to start at the top‑left corner.
-                // Font name "Calibri", light gray color "#a5a5a5", and size 36 are used.
-                page.AddText(0, 0, pageWidth, pageHeight, watermarkText, "Calibri", "#a5a5a5", 36);
+                // Center position for the watermark
+                double pinX = pageWidth / 2.0;
+                double pinY = pageHeight / 2.0;
+
+                // Add the watermark text covering the full page
+                page.AddText(pinX, pinY, pageWidth, pageHeight, watermarkText, fontName, fontColor, fontSize);
             }
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Explicitly set the format tracker
-            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-            // Apply flate compression to reduce PDF size
-            pdfOptions.TextCompression = PdfTextCompression.Flate;
-            // Optional: set high resolution for raster images embedded in the PDF
-            pdfOptions.HorizontalResolution = 300;
-            pdfOptions.VerticalResolution = 300;
-            pdfOptions.JpegQuality = 100;
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format
+            pdfOptions.TextCompression = PdfTextCompression.Flate; // Reduce PDF size
+            pdfOptions.ExportHiddenPage = false; // Do not export hidden pages
 
-            // Save the watermarked diagram as a PDF file using the configured options
+            // Save the diagram as a PDF with the watermark applied
             diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error console
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

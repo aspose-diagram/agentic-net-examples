@@ -1,100 +1,105 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (adjust as needed)
+        // Define input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram has at least one page
-            if (diagram.Pages.Count == 0)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
-            }
-
-            // Work with the first page
-            Page page = diagram.Pages[0];
-
-            // Find the first non-deleted shape to duplicate
-            Shape originalShape = null;
-            foreach (Shape shape in page.Shapes)
-            {
-                if (shape.Del == BOOL.False)
+                // Ensure there is at least one page
+                if (diagram.Pages.Count == 0)
                 {
-                    originalShape = shape;
-                    break;
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
                 }
+
+                // Work with the first page
+                Page page = diagram.Pages[0];
+
+                // Find the first non-deleted shape to duplicate
+                Shape? sourceShape = null;
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (shape.Del == BOOL.False)
+                    {
+                        sourceShape = shape;
+                        break;
+                    }
+                }
+
+                if (sourceShape == null)
+                {
+                    Console.Error.WriteLine("No suitable shape found to duplicate.");
+                    return;
+                }
+
+                // Determine the master name for the new shapes
+                string masterName = sourceShape.Master?.Name ?? "Rectangle";
+
+                // Store original shape geometry
+                double origPinX = sourceShape.XForm.PinX.Value;
+                double origPinY = sourceShape.XForm.PinY.Value;
+                double origWidth = sourceShape.XForm.Width.Value;
+                double origHeight = sourceShape.XForm.Height.Value;
+
+                // Number of duplicates and offset increments (in inches)
+                int copyCount = 5;
+                double offsetX = 1.0;
+                double offsetY = 1.0;
+
+                // Retrieve source text once
+                string sourceText = sourceShape.Text?.Value?.Text ?? string.Empty;
+
+                // Create duplicates with incremental offsets
+                for (int i = 1; i <= copyCount; i++)
+                {
+                    double newPinX = origPinX + i * offsetX;
+                    double newPinY = origPinY + i * offsetY;
+
+                    // Add a new shape based on the same master
+                    long newShapeId = page.AddShape(newPinX, newPinY, masterName, false);
+
+                    // Retrieve the newly added shape
+                    Shape newShape = page.Shapes.GetShape(newShapeId);
+
+                    // Set size to match the source shape
+                    newShape.XForm.Width.Value = origWidth;
+                    newShape.XForm.Height.Value = origHeight;
+
+                    // Copy text if the source shape has any
+                    if (!string.IsNullOrEmpty(sourceText))
+                    {
+                        // Clear any existing text and add the source text
+                        newShape.Text.Value.Clear();
+                        newShape.Text.Value.Add(new Txt(sourceText));
+                    }
+                }
+
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
-
-            if (originalShape == null)
-            {
-                Console.Error.WriteLine("No non-deleted shape found to duplicate.");
-                return;
-            }
-
-            // Determine master name (fallback to a basic rectangle if master is missing)
-            string masterName = originalShape.Master != null ? originalShape.Master.Name : "Rectangle";
-
-            // Configuration for duplication
-            int numberOfCopies = 5;          // How many duplicates to create
-            double offsetX = 1.0;            // Horizontal offset per copy (in inches)
-            double offsetY = 1.0;            // Vertical offset per copy (in inches)
-
-            // Base position of the original shape
-            double basePinX = originalShape.XForm.PinX.Value;
-            double basePinY = originalShape.XForm.PinY.Value;
-
-            // Duplicate the shape with incremental offsets
-            for (int i = 1; i <= numberOfCopies; i++)
-            {
-                // Calculate new position
-                double newPinX = basePinX + i * offsetX;
-                double newPinY = basePinY + i * offsetY;
-
-                // Add a new shape using the same master; AddShape returns the new shape ID (long)
-                long newShapeId = page.AddShape(newPinX, newPinY, masterName, false);
-
-                // Retrieve the newly added shape
-                Shape newShape = page.Shapes.GetShape(newShapeId);
-
-                // Copy visual properties from the original shape to the new shape
-                // (Assumes Shape.Copy method exists as per documentation)
-                newShape.Copy(originalShape);
-
-                // Ensure the new shape retains the intended position (Copy may overwrite it)
-                newShape.XForm.PinX.Value = newPinX;
-                newShape.XForm.PinY.Value = newPinY;
-            }
-
-            // Save the modified diagram
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

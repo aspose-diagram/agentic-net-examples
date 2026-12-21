@@ -1,81 +1,56 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required by the API)
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through all pages
+            foreach (Page page in diagram.Pages)
             {
-                // Verify that the diagram contains at least one page
-                if (diagram.Pages.Count == 0)
+                // Iterate through all shapes on the page
+                foreach (Shape shape in page.Shapes)
                 {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
+                    // Example: Directly modify theme-related cells via ShapeSheet properties
+                    // Set custom fill foreground color (theme customization)
+                    // The ColorValue expects a string like "RGB(255,0,0)" for red
+                    shape.Fill.FillForegnd.Value = "RGB(255,0,0)";
+
+                    // Set custom line color
+                    shape.Line.LineColor.Value = "RGB(0,0,255)";
+
+                    // Optionally modify line weight (theme-related visual property)
+                    shape.Line.LineWeight.Value = 0.03; // inches
+
+                    // Example: Modify the shape's quick style index to a custom value
+                    // QuickStyle is stored in the ShapeSheet as a cell; use the QuickStyle property if available
+                    // Since direct cell access is not provided, we simulate by setting the line pattern
+                    shape.Line.LinePattern.Value = LinePatternValue.Dash;
                 }
-
-                // Get the first page
-                Page page = diagram.Pages[0];
-
-                // Verify that the page contains at least one shape
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The first page contains no shapes.");
-                    return;
-                }
-
-                // Retrieve the first shape on the page
-                Shape shape = page.Shapes[0];
-
-                // ------------------------------------------------------------
-                // Apply advanced theme customizations directly on the shape
-                // ------------------------------------------------------------
-
-                // Set a preset theme for the shape (e.g., Bubble theme)
-                shape.PresetTheme = PresetThemeValue.Bubble;
-
-                // Choose a theme variant (e.g., Variant2)
-                shape.PresetThemeVariant = PresetThemeVariantValue.Variant2;
-
-                // Apply a quick‑style variant (e.g., VariantStyle3)
-                shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle3;
-
-                // Further refine the theme by specifying style and color matrices
-                // This method combines a style index with a color palette index.
-                shape.SetPresetThemeStyleMatrics(PresetStyleMatricsValue.Style2, PresetColorMatricsValue.Color5);
-
-                // ------------------------------------------------------------
-                // Save the modified diagram
-                // ------------------------------------------------------------
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

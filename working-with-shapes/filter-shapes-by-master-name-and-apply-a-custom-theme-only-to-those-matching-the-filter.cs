@@ -6,21 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> <masterName>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string targetMasterName = args[2];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -28,6 +21,9 @@ class Program
         {
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
+
+            // Define the master name to filter shapes
+            string targetMasterName = "Rectangle";
 
             // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
@@ -38,11 +34,10 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has a master and compare its name
+                    // Ensure the shape has a master and check its name
                     if (shape.Master != null && shape.Master.Name == targetMasterName)
                     {
-                        // Apply a preset theme to the matching shape
-                        // PresetTheme and PresetThemeVariant are write‑only properties
+                        // Apply a preset theme and variant to the matching shape
                         shape.PresetTheme = PresetThemeValue.Bubble;
                         shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                     }
@@ -51,7 +46,6 @@ class Program
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {

@@ -7,91 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <commaSeparatedShapeIds>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string idsArgument = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: Diagram file not found at '{diagramPath}'.");
-            return;
-        }
-
-        // Parse expected shape IDs from the second argument.
-        string[] idTokens = idsArgument.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-        long[] expectedShapeIds = new long[idTokens.Length];
-        for (int i = 0; i < idTokens.Length; i++)
-        {
-            if (!long.TryParse(idTokens[i].Trim(), out long parsedId))
-            {
-                Console.Error.WriteLine($"Error: Invalid shape ID '{idTokens[i]}' at position {i + 1}.");
-                return;
-            }
-            expectedShapeIds[i] = parsedId;
-        }
+        // Expected shape IDs that should be present before applying the theme
+        long[] expectedShapeIds = new long[] { 1, 2, 3, 4, 5 };
 
         try
         {
-            // Load the diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram contains at least one page.
-                if (diagram.Pages.Count == 0)
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    Console.Error.WriteLine("Error: Diagram contains no pages.");
-                    return;
-                }
-
-                // Work with the first page (index 0).
-                Page page = diagram.Pages[0];
-
-                bool anyMissing = false;
-
-                // Check each expected shape ID.
-                foreach (long shapeId in expectedShapeIds)
-                {
-                    // Retrieve the shape by ID.
-                    Shape shape = page.Shapes.GetShape(shapeId);
-
-                    // If the shape is null or marked as deleted, log it.
-                    if (shape == null || shape.Del == BOOL.True)
+                    // Check each expected shape ID on the current page
+                    foreach (long shapeId in expectedShapeIds)
                     {
-                        Console.WriteLine($"Missing shape with ID {shapeId}.");
-                        anyMissing = true;
+                        // Retrieve the shape by ID
+                        Shape shape = page.Shapes.GetShape(shapeId);
+
+                        // If shape is missing or logically deleted, log the discrepancy
+                        if (shape == null || shape.Del == BOOL.True)
+                        {
+                            Console.WriteLine($"Missing or deleted shape with ID {shapeId} on page {page.ID}");
+                        }
                     }
+
+                    // Apply a preset theme to the page after validation
+                    page.PresetTheme = PresetThemeValue.Bubble;
+                    page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                 }
 
-                if (!anyMissing)
-                {
-                    Console.WriteLine("All expected shapes are present.");
-                }
-
-                // Apply a preset theme to the page after verification.
-                // Using Bubble theme as an example.
-                page.PresetTheme = PresetThemeValue.Bubble;
-                // Optionally set a variant (Variant1 is a valid member).
-                page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-
-                // Save the themed diagram to a new file.
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(diagramPath) ?? string.Empty,
-                    Path.GetFileNameWithoutExtension(diagramPath) + "_themed.vsdx");
-
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Themed diagram saved to '{outputPath}'.");
+                Console.WriteLine("Diagram saved successfully.");
             }
         }
         catch (Exception ex)
         {
-            // Log any Aspose or IO exceptions.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Log any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

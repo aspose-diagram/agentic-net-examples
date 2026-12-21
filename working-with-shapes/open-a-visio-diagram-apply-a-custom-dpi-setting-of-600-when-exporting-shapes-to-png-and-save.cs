@@ -7,41 +7,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPngPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block for proper disposal.
+            // Load the Visio diagram from the input file inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Configure PNG export options with a custom DPI of 600.
-                ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-                pngOptions.Resolution = 600f; // Set both horizontal and vertical DPI.
+                // Configure image export options with a custom DPI of 600.
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                // Set the resolution (DPI) for the exported image.
+                saveOptions.Resolution = 600f;
+                // Do not export hidden pages.
+                saveOptions.ExportHiddenPage = false;
 
-                // Save the diagram (all pages) as a PNG image using the configured options.
-                diagram.Save(outputPath, pngOptions);
-
-                Console.WriteLine($"Diagram successfully exported to PNG with 600 DPI: {outputPath}");
+                // Save the diagram as a PNG image using the configured options.
+                diagram.Save(outputPath, saveOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or saving.
+            // Write any errors that occur during processing to the error stream.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,35 +6,25 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and shape name (NameU)
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeNameU>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string targetShapeName = args[1];
-
-        // Guard: check if the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Flag to indicate if the shape was found
-            bool shapeFound = false;
-
-            // Iterate through all pages and shapes to locate the target shape by NameU
+            // Iterate through all pages in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Iterate using index to avoid potential enumeration issues
+                // Iterate through all shapes on the current page
                 for (int i = 0; i < page.Shapes.Count; i++)
                 {
                     Shape shape = page.Shapes[i];
@@ -43,53 +33,18 @@ class Program
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // Ensure the shape has a valid NameU before comparing
-                    if (shape.NameU != null && shape.NameU.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        shapeFound = true;
+                    // Compare the shape's line color with its inherited line color
+                    bool isLineInherited = shape.Line.LineColor.Value == shape.InheritLine.LineColor.Value;
 
-                        // Compare the line color with the inherited line color to determine inheritance
-                        // Matching values indicate the shape is using the inherited line formatting
-                        bool isLineInherited = false;
-
-                        // Guard against null Line or InheritLine (should not be null in normal cases)
-                        if (shape.Line != null && shape.InheritLine != null)
-                        {
-                            // Compare line color values
-                            if (shape.Line.LineColor != null && shape.InheritLine.LineColor != null)
-                            {
-                                isLineInherited = shape.Line.LineColor.Value == shape.InheritLine.LineColor.Value;
-                            }
-                        }
-
-                        // Output the result
-                        Console.WriteLine($"Shape '{targetShapeName}' found on page '{page.Name}'.");
-                        Console.WriteLine($"Line inheritance status: {(isLineInherited ? "Inherited" : "Custom")}");
-
-                        // Optionally, display the actual line color values for debugging
-                        string lineColor = shape.Line?.LineColor?.Value ?? "N/A";
-                        string inheritLineColor = shape.InheritLine?.LineColor?.Value ?? "N/A";
-                        Console.WriteLine($"Current Line Color: {lineColor}");
-                        Console.WriteLine($"Inherited Line Color: {inheritLineColor}");
-
-                        // Since the shape is found, we can exit the loops
-                        break;
-                    }
+                    // Output the inheritance status for the shape
+                    Console.WriteLine($"Shape ID {shape.ID}, NameU \"{shape.NameU}\": Line Inherited = {isLineInherited}");
                 }
-
-                if (shapeFound)
-                    break;
-            }
-
-            if (!shapeFound)
-            {
-                Console.Error.WriteLine($"Error: Shape with NameU '{targetShapeName}' not found in the diagram.");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O exceptions and report them
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

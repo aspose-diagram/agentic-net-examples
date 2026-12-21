@@ -6,69 +6,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
+        // Unique shape identifier to locate
+        long shapeId = 12345L;
 
-        // Guard: ensure the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the shape identifier (must be a long)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. Must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
+                // Locate the shape by its ID across all pages
                 Shape targetShape = null;
-
-                // Search each page for the shape with the specified ID
                 foreach (Page page in diagram.Pages)
                 {
-                    // GetShape expects a long identifier
-                    Shape shape = page.Shapes.GetShape(shapeId);
-                    if (shape != null && shape.ID == shapeId)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        targetShape = shape;
-                        break;
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        if (shape.ID == shapeId)
+                        {
+                            targetShape = shape;
+                            break;
+                        }
                     }
+
+                    if (targetShape != null)
+                        break;
                 }
 
                 if (targetShape == null)
                 {
-                    Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found in the diagram.");
+                    Console.Error.WriteLine($"Shape with ID {shapeId} not found.");
                     return;
                 }
 
-                // Retrieve the inherited fill data (shape.InheritFill)
-                Fill inheritFill = targetShape.InheritFill;
+                // Retrieve inherited fill values from the InheritFill property
+                // Example: foreground color and fill pattern inherited from parent style/master
+                string inheritForegnd = targetShape.InheritFill.FillForegnd.Value;
+                int inheritPattern = targetShape.InheritFill.FillPattern.Value;
 
-                // Output some representative inherited fill properties
-                Console.WriteLine($"Shape ID: {shapeId}");
-                Console.WriteLine($"Inherited Fill Foreground Color: {inheritFill.FillForegnd.Value}");
-                Console.WriteLine($"Inherited Fill Background Color: {inheritFill.FillBkgnd.Value}");
-                Console.WriteLine($"Inherited Fill Pattern: {inheritFill.FillPattern.Value}");
+                // Output the retrieved inherited fill information
+                Console.WriteLine($"Inherited Fill for shape ID {shapeId}:");
+                Console.WriteLine($"  FillForegnd (color): {inheritForegnd}");
+                Console.WriteLine($"  FillPattern (index): {inheritPattern}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

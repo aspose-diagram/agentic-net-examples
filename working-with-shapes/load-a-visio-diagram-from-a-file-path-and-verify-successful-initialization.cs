@@ -6,35 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure a file path argument is provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the Visio file path as a command-line argument.");
-            return;
-        }
+        // Define the input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string filePath = args[0];
-
-        // Guard: verify the file exists before attempting to load
-        if (!File.Exists(filePath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(filePath))
+            // Load the Visio diagram inside a using block to ensure proper disposal.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Verify successful initialization by checking the page count
-                int pageCount = diagram.Pages.Count;
-                Console.WriteLine($"Diagram loaded successfully. Page count: {pageCount}");
+                // Simple verification: check that the diagram contains at least one page.
+                if (diagram != null && diagram.Pages != null && diagram.Pages.Count > 0)
+                {
+                    Console.WriteLine($"Diagram loaded successfully. Page count: {diagram.Pages.Count}");
+                }
+                else
+                {
+                    Console.Error.WriteLine("Diagram loaded but contains no pages.");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Output any errors encountered during loading
+            // Report any errors that occur during loading.
             Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
         }
     }

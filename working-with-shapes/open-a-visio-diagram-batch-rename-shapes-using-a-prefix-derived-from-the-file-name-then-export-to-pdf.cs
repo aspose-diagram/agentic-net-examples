@@ -1,22 +1,17 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path and output PDF file path as arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,34 +20,35 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (ensures proper disposal)
+            // Load the Visio diagram using a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Derive prefix from the input file name (without extension)
-                string prefix = Path.GetFileNameWithoutExtension(inputPath);
+                // Create a prefix based on the input file name (without extension)
+                string prefix = Path.GetFileNameWithoutExtension(inputPath) + "_";
 
-                // Iterate through all pages and shapes to rename them
+                // Iterate through all pages and shapes to rename each shape
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Build new name using the prefix and the shape's ID to ensure uniqueness
-                        string newName = $"{prefix}_{shape.ID}";
-                        // Rename the shape (NameU is the universal name)
-                        shape.NameU = newName;
+                        // Prepend the derived prefix to the shape's NameU property
+                        shape.NameU = prefix + shape.NameU;
                     }
                 }
 
-                // Export the modified diagram to PDF
-                diagram.Save(outputPath, SaveFileFormat.Pdf);
-            }
+                // Set up PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                pdfOptions.ExportHiddenPage = false;
 
-            Console.WriteLine($"Diagram processed and saved to PDF: {outputPath}");
+                // Save the modified diagram as a PDF file
+                diagram.Save(outputPdfPath, pdfOptions);
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

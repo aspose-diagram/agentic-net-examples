@@ -1,113 +1,100 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
-    /// <summary>
-    /// Applies a preset theme to the specified shape.
-    /// </summary>
-    /// <param name="shape">The shape to which the theme will be applied.</param>
-    /// <param name="themeName">The name of the preset theme (e.g., "Bubble", "Clouds").</param>
-    /// <returns>True if the theme was applied successfully; otherwise, false.</returns>
-    static bool ApplyThemeToShape(Shape shape, string themeName)
-    {
-        // Validate the shape reference and ensure it is not deleted.
-        if (shape == null)
-        {
-            Console.Error.WriteLine("Shape reference is null.");
-            return false;
-        }
-
-        if (shape.Del == BOOL.True)
-        {
-            Console.Error.WriteLine("Cannot apply a theme to a deleted shape.");
-            return false;
-        }
-
-        // Try to parse the theme name to the corresponding PresetThemeValue enum.
-        if (Enum.TryParse<PresetThemeValue>(themeName, ignoreCase: true, out var presetTheme))
-        {
-            try
-            {
-                // Apply the preset theme. The property is write‑only.
-                shape.PresetTheme = presetTheme;
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error applying theme: {ex.Message}");
-                return false;
-            }
-        }
-        else
-        {
-            Console.Error.WriteLine($"Invalid theme name '{themeName}'.");
-            return false;
-        }
-    }
-
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and theme name.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <themeName>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string diagramPath = args[0];
-        string themeName = args[1];
-
-        // Guard: ensure the input file exists.
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Ensure the diagram has at least one page and one shape.
-            if (diagram.Pages.Count == 0)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Ensure the diagram has at least one page and one shape
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.Error.WriteLine("Diagram contains no pages.");
+                    return;
+                }
+
+                Page page = diagram.Pages[0];
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("First page contains no shapes.");
+                    return;
+                }
+
+                // Retrieve the first shape on the first page
+                Shape shape = page.Shapes[0];
+
+                // Apply a theme to the shape
+                bool success = ApplyTheme(shape, "Bubbles");
+                Console.WriteLine($"Theme applied: {success}");
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            if (diagram.Pages[0].Shapes.Count == 0)
-            {
-                Console.Error.WriteLine("The first page contains no shapes.");
-                return;
-            }
-
-            // Retrieve the first shape on the first page.
-            Shape shape = diagram.Pages[0].Shapes[0];
-
-            // Apply the requested theme to the shape.
-            bool success = ApplyThemeToShape(shape, themeName);
-            if (!success)
-            {
-                Console.Error.WriteLine("Failed to apply the theme.");
-                return;
-            }
-
-            // Prepare output path (original name with "_themed" suffix).
-            string directory = Path.GetDirectoryName(diagramPath);
-            string filenameWithoutExt = Path.GetFileNameWithoutExtension(diagramPath);
-            string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_themed.vsdx");
-
-            // Save the modified diagram in VSDX format.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Theme applied successfully. Saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Applies a preset theme to the given shape based on the theme name.
+    /// Returns true if the theme was recognized and applied; otherwise false.
+    /// </summary>
+    /// <param name="shape">The shape to modify.</param>
+    /// <param name="themeName">The name of the theme (e.g., "Bubbles", "Clouds").</param>
+    /// <returns>True if applied successfully; false otherwise.</returns>
+    static bool ApplyTheme(Shape shape, string themeName)
+    {
+        if (shape == null || string.IsNullOrWhiteSpace(themeName))
+            return false;
+
+        try
+        {
+            // Normalize the theme name for case‑insensitive comparison
+            string name = themeName.Trim().ToLowerInvariant();
+
+            // Map the theme name to a PresetThemeValue enum member
+            switch (name)
+            {
+                case "bubbles":
+                    shape.PresetTheme = PresetThemeValue.Bubble;
+                    break;
+                case "clouds":
+                    shape.PresetTheme = PresetThemeValue.Clouds;
+                    break;
+                default:
+                    // Theme not supported
+                    return false;
+            }
+
+            // Apply a default variant and quick style
+            shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
+            shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error applying theme '{themeName}': {ex.Message}");
+            return false;
         }
     }
 }

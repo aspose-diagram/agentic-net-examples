@@ -7,83 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <input-diagram-path>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists.
+        // Verify the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Dictionary to map shape IDs to the list of page names where they appear.
-                Dictionary<long, List<string>> idToPages = new Dictionary<long, List<string>>();
+                // Track seen shape IDs and duplicates
+                HashSet<long> seenIds = new HashSet<long>();
+                List<long> duplicateIds = new List<long>();
 
-                // Iterate through all pages and their shapes.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Ensure the page name is not null.
-                    string pageName = page.Name ?? "UnnamedPage";
-
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        long shapeId = shape.ID;
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                        if (!idToPages.ContainsKey(shapeId))
+                        long id = shape.ID;
+
+                        // If the ID was already seen, record it as duplicate
+                        if (!seenIds.Add(id))
                         {
-                            // First occurrence of this ID.
-                            idToPages[shapeId] = new List<string> { pageName };
-                        }
-                        else
-                        {
-                            // Duplicate occurrence; add the page name to the list.
-                            idToPages[shapeId].Add(pageName);
+                            duplicateIds.Add(id);
                         }
                     }
                 }
 
-                // Collect duplicate IDs.
-                List<long> duplicateIds = new List<long>();
-                foreach (KeyValuePair<long, List<string>> kvp in idToPages)
+                // Report results
+                if (duplicateIds.Count > 0)
                 {
-                    if (kvp.Value.Count > 1)
+                    Console.WriteLine("Duplicate shape IDs found:");
+                    foreach (long dupId in duplicateIds)
                     {
-                        duplicateIds.Add(kvp.Key);
+                        Console.WriteLine($"- Shape ID: {dupId}");
                     }
-                }
-
-                // Report results.
-                if (duplicateIds.Count == 0)
-                {
-                    Console.WriteLine("No duplicate shape IDs found.");
                 }
                 else
                 {
-                    Console.WriteLine("Duplicate shape IDs detected:");
-                    foreach (long dupId in duplicateIds)
-                    {
-                        List<string> pages = idToPages[dupId];
-                        Console.WriteLine($"- Shape ID {dupId} appears on pages: {string.Join(", ", pages)}");
-                    }
+                    Console.WriteLine("No duplicate shape IDs found.");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

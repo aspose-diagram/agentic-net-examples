@@ -7,53 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output PDF file path
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (ensures proper disposal).
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Batch apply a preset theme to every page in the diagram.
+                // Iterate over all pages and apply a preset theme as a substitute for a custom theme
+                // (Aspose.Diagram does not support custom themes directly)
                 foreach (Page page in diagram.Pages)
                 {
-                    // Example preset theme – adjust as needed for your custom look.
+                    // Apply the Bubble preset theme to the page
                     page.PresetTheme = PresetThemeValue.Bubble;
+                    // Apply a variant of the preset theme
                     page.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                 }
 
-                // Configure PDF save options.
+                // Configure PDF save options
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Explicitly set the format tracker.
+                // Explicitly set the format tracker
                 pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-                // Optional: set a fallback font for missing fonts.
-                pdfOptions.DefaultFont = "Arial";
+                // Enable text compression to reduce file size
+                pdfOptions.TextCompression = PdfTextCompression.Flate;
+                // Set high resolution for raster images embedded in the PDF
+                pdfOptions.HorizontalResolution = 300;
+                pdfOptions.VerticalResolution = 300;
+                // Set JPEG quality for raster images (100 = best quality)
+                pdfOptions.JpegQuality = 100;
 
-                // Export the themed diagram to PDF.
-                diagram.Save(outputPath, pdfOptions);
+                // Save the themed diagram as a PDF
+                diagram.Save(outputPdfPath, pdfOptions);
             }
 
-            Console.WriteLine($"Diagram successfully saved to PDF: {outputPath}");
+            Console.WriteLine($"The diagram was successfully themed and exported to PDF: {outputPdfPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -7,44 +7,59 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths (use defaults if not provided)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.svg";
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output SVG file path
+        string outputPath = "output.svg";
 
-        // Guard: ensure the input Visio file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages and shapes to update fill inheritance
+                // Iterate through all pages and shapes to ensure custom fill colors are not inherited
                 foreach (Page page in diagram.Pages)
                 {
-                    // Shapes collection may contain many shapes; iterate safely
+                    // Iterate over each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Disable fill inheritance so that custom fill colors are retained.
-                        // Assign the current fill foreground value back to itself.
-                        // This breaks inheritance according to Aspose.Diagram guidelines.
-                        shape.Fill.FillForegnd.Value = shape.Fill.FillForegnd.Value;
+                        // If the shape has a fill foreground color defined, assign it explicitly
+                        // This disables inheritance and preserves the custom color
+                        if (!string.IsNullOrEmpty(shape.Fill?.FillForegnd?.Value))
+                        {
+                            shape.Fill.FillForegnd.Value = shape.Fill.FillForegnd.Value;
+                        }
+
+                        // Similarly, handle fill background color if needed
+                        if (!string.IsNullOrEmpty(shape.Fill?.FillBkgnd?.Value))
+                        {
+                            shape.Fill.FillBkgnd.Value = shape.Fill.FillBkgnd.Value;
+                        }
                     }
                 }
 
-                // Export the updated diagram to SVG format
-                diagram.Save(outputPath, SaveFileFormat.Svg);
-                Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
+                // Configure SVG save options
+                SVGSaveOptions svgOptions = new SVGSaveOptions();
+                svgOptions.ExportHiddenPage = false;          // Do not export hidden pages
+                svgOptions.ExportGuideShapes = false;        // Do not export guide shapes
+                svgOptions.SVGFitToViewPort = true;          // Fit SVG to viewport
+                svgOptions.ExportElementAsRectTag = true;    // Export elements as <rect> where appropriate
+
+                // Save the diagram as SVG using the configured options
+                diagram.Save(outputPath, svgOptions);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

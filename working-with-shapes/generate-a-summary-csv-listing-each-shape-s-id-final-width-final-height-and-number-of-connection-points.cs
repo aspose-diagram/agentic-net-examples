@@ -6,17 +6,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputCsvPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV file path
+        string outputPath = "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,49 +20,59 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Prepare the CSV writer.
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            // Load the Visio diagram inside a using block as required
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Write CSV header.
-                writer.WriteLine("ShapeID,Width,Height,ConnectionPoints");
-
-                // Iterate through each page in the diagram.
-                foreach (Page page in diagram.Pages)
+                // Prepare to write the summary CSV
+                using (StreamWriter writer = new StreamWriter(outputPath))
                 {
-                    // Iterate through each shape on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    // Write CSV header
+                    writer.WriteLine("ShapeID,Width,Height,ConnectionPoints");
+
+                    // Iterate through all pages in the diagram
+                    foreach (Page page in diagram.Pages)
                     {
-                        // Retrieve shape identifier.
-                        long shapeId = shape.ID;
-
-                        // Retrieve final width and height (values are stored in the XForm cell collection).
-                        double width = shape.XForm.Width.Value;
-                        double height = shape.XForm.Height.Value;
-
-                        // Count how many connections involve this shape.
-                        int connectionCount = 0;
-                        foreach (Connect conn in page.Connects)
+                        // Iterate through all shapes on the current page
+                        foreach (Shape shape in page.Shapes)
                         {
-                            if (conn.FromSheet == shapeId || conn.ToSheet == shapeId)
-                            {
-                                connectionCount++;
-                            }
-                        }
+                            // Skip deleted shapes
+                            if (shape.Del == BOOL.True)
+                                continue;
 
-                        // Write the shape information as a CSV line.
-                        writer.WriteLine($"{shapeId},{width},{height},{connectionCount}");
+                            // Retrieve shape ID
+                            long shapeId = shape.ID;
+
+                            // Retrieve final width and height from the shape's XForm
+                            double width = shape.XForm.Width.Value;
+                            double height = shape.XForm.Height.Value;
+
+                            // Count the number of connection points (Connections collection)
+                            int connectionPoints = 0;
+                            try
+                            {
+                                if (shape.Connections != null)
+                                {
+                                    connectionPoints = shape.Connections.Count;
+                                }
+                            }
+                            catch
+                            {
+                                // If the Connections collection is unavailable, keep count as 0
+                                connectionPoints = 0;
+                            }
+
+                            // Write the shape information as a CSV line
+                            writer.WriteLine($"{shapeId},{width},{height},{connectionPoints}");
+                        }
                     }
                 }
-            }
 
-            Console.WriteLine($"Summary CSV has been created at: {outputPath}");
+                Console.WriteLine($"Summary CSV generated at: {outputPath}");
+            }
         }
         catch (Exception ex)
         {
-            // Capture any errors from Aspose.Diagram operations or file I/O.
+            // Log any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

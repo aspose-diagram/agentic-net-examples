@@ -5,33 +5,16 @@ using Aspose.Diagram;
 
 class Program
 {
-    // DTO to hold line and fill definitions
-    private class ShapeStyle
-    {
-        public string LineColor { get; set; }
-        public double LineWeight { get; set; }
-        public string LinePattern { get; set; }
-        public int BeginArrow { get; set; }
-        public int EndArrow { get; set; }
-
-        public string FillForegnd { get; set; }
-        public string FillBkgnd { get; set; }
-        public int FillPattern { get; set; }
-        public double FillForegndTrans { get; set; }
-        public double FillBkgndTrans { get; set; }
-    }
-
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        // Output JSON file path (second argument or default)
-        string outputPath = args.Length > 1 ? args[1] : "shapeStyle.json";
+        // Input Visio file and output JSON file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.json";
 
-        // Guard against missing input file
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -53,54 +36,79 @@ class Program
             // Ensure the page has at least one shape
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("The first page contains no shapes.");
+                Console.Error.WriteLine("The page contains no shapes.");
                 return;
             }
 
-            // Get the first shape (ID 1 is typical, but we use the first in collection)
+            // Retrieve the first shape (ID 1 is typical for the first shape)
             Shape shape = page.Shapes.GetShape(1);
 
-            // Extract line properties
-            string lineColor = shape.Line.LineColor.Value;
-            double lineWeight = shape.Line.LineWeight.Value;
-            string linePattern = shape.Line.LinePattern.Value.ToString();
-            int beginArrow = (int)shape.Line.BeginArrow.Value;
-            int endArrow = (int)shape.Line.EndArrow.Value;
-
-            // Extract fill properties
-            string fillForegnd = shape.Fill.FillForegnd.Value;
-            string fillBkgnd = shape.Fill.FillBkgnd.Value;
-            int fillPattern = shape.Fill.FillPattern.Value;
-            double fillForegndTrans = shape.Fill.FillForegndTrans.Value;
-            double fillBkgndTrans = shape.Fill.FillBkgndTrans.Value;
-
-            // Populate DTO
-            ShapeStyle style = new ShapeStyle
+            // Extract line definition
+            var lineDef = new LineDefinition
             {
-                LineColor = lineColor,
-                LineWeight = lineWeight,
-                LinePattern = linePattern,
-                BeginArrow = beginArrow,
-                EndArrow = endArrow,
-                FillForegnd = fillForegnd,
-                FillBkgnd = fillBkgnd,
-                FillPattern = fillPattern,
-                FillForegndTrans = fillForegndTrans,
-                FillBkgndTrans = fillBkgndTrans
+                Color = shape.Line.LineColor.Value,
+                Weight = shape.Line.LineWeight.Value,
+                Pattern = shape.Line.LinePattern.Value.ToString(),
+                BeginArrow = shape.Line.BeginArrow.Value,
+                EndArrow = shape.Line.EndArrow.Value
+            };
+
+            // Extract fill definition
+            var fillDef = new FillDefinition
+            {
+                Pattern = shape.Fill.FillPattern.Value,
+                ForegroundColor = shape.Fill.FillForegnd.Value,
+                BackgroundColor = shape.Fill.FillBkgnd.Value,
+                ForegroundTransparency = shape.Fill.FillForegndTrans.Value,
+                BackgroundTransparency = shape.Fill.FillBkgndTrans.Value
+            };
+
+            // Combine into a single export object
+            var export = new ShapeStyleExport
+            {
+                Line = lineDef,
+                Fill = fillDef
             };
 
             // Serialize to JSON with indentation
             var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(style, jsonOptions);
+            string json = JsonSerializer.Serialize(export, jsonOptions);
 
-            // Write JSON to output file
+            // Write JSON to the output file
             File.WriteAllText(outputPath, json);
-            Console.WriteLine($"Shape style exported successfully to: {outputPath}");
+            Console.WriteLine($"Shape style exported successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // Class representing line properties for JSON export
+    class LineDefinition
+    {
+        public string Color { get; set; }
+        public double Weight { get; set; }
+        public string Pattern { get; set; }
+        public int BeginArrow { get; set; }
+        public int EndArrow { get; set; }
+    }
+
+    // Class representing fill properties for JSON export
+    class FillDefinition
+    {
+        public int Pattern { get; set; }
+        public string ForegroundColor { get; set; }
+        public string BackgroundColor { get; set; }
+        public double ForegroundTransparency { get; set; }
+        public double BackgroundTransparency { get; set; }
+    }
+
+    // Root class combining line and fill definitions
+    class ShapeStyleExport
+    {
+        public LineDefinition Line { get; set; }
+        public FillDefinition Fill { get; set; }
     }
 }

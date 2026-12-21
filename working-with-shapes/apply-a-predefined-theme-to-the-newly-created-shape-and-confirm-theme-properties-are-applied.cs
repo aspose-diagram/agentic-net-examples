@@ -6,45 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
-        string outputPath = "ThemedShape.vsdx";
+        // Define output file path.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram
+            // Create a new empty diagram.
             Diagram diagram = new Diagram();
 
-            // Add a new page to the diagram
-            // The Add method returns the newly created Page object
+            // Add a new page to the diagram.
             Page page = new Page();
             diagram.Pages.Add(page);
 
-            // Define shape position (in inches) and master name
-            double pinX = 2.0;
-            double pinY = 2.0;
-            string masterName = "Rectangle"; // Using a built‑in master shape
+            // Add a rectangle shape to the page.
+            // Parameters: pinX, pinY, master name, isCalculate (set to false for simplicity).
+            long shapeId = page.AddShape(2.0, 2.0, "Rectangle", false);
 
-            // Add the shape to the page; the method returns the shape ID (long)
-            long shapeId = page.AddShape(pinX, pinY, masterName, false);
-
-            // Retrieve the Shape instance using the returned ID
+            // Retrieve the newly added shape using its ID.
             Shape shape = page.Shapes.GetShape(shapeId);
 
-            // Apply a predefined theme to the shape
-            // These properties are write‑only; they cannot be read back
+            // Apply a predefined theme to the shape.
             shape.PresetTheme = PresetThemeValue.Bubble;
             shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
             shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
 
-            // Save the diagram to verify that the theme was applied
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            // Confirm that the theme properties were set (write‑only, so we rely on successful assignment).
+            Console.WriteLine("Theme applied to shape: PresetTheme=Bubble, Variant=Variant1, QuickStyle=VariantStyle1");
 
-            // Confirmation message
-            Console.WriteLine($"Diagram saved to '{outputPath}'. Theme applied to shape ID {shapeId}.");
+            // Save the diagram to the specified output file.
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

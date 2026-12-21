@@ -1,94 +1,90 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: old diagram path, new diagram path, output diagram path
-        if (args.Length < 3)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        // Output diagram path
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <oldDiagramPath> <newDiagramPath> <outputDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string oldPath = args[0];
-        string newPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input files
-        if (!File.Exists(oldPath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {oldPath}");
-            return;
-        }
-        if (!File.Exists(newPath))
-        {
-            Console.Error.WriteLine($"File not found: {newPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load both diagrams inside using blocks (mandatory pattern)
-            using (Diagram oldDiagram = new Diagram(oldPath))
-            using (Diagram newDiagram = new Diagram(newPath))
+            // Load the first diagram
+            using (Diagram diagram1 = new Diagram(inputPath))
             {
-                // Build a lookup of shapes from the old diagram by their unique ID
-                var oldShapeLookup = new System.Collections.Generic.Dictionary<long, Shape>();
-
-                for (int p = 0; p < oldDiagram.Pages.Count; p++)
+                // Load the second diagram
+                using (Diagram diagram2 = new Diagram(secondPath))
                 {
-                    Page oldPage = oldDiagram.Pages[p];
-                    for (int s = 0; s < oldPage.Shapes.Count; s++)
+                    // Determine the number of pages to compare
+                    int pageCount = Math.Min(diagram1.Pages.Count, diagram2.Pages.Count);
+
+                    // Iterate through each page
+                    for (int p = 0; p < pageCount; p++)
                     {
-                        Shape oldShape = oldPage.Shapes[s];
-                        // Shape.ID is a unique identifier for the shape
-                        oldShapeLookup[oldShape.ID] = oldShape;
-                    }
-                }
+                        // Retrieve corresponding pages
+                        Page page1 = diagram1.Pages[p];
+                        Page page2 = diagram2.Pages[p];
 
-                // Iterate through shapes in the new diagram and compare paragraph text
-                for (int p = 0; p < newDiagram.Pages.Count; p++)
-                {
-                    Page newPage = newDiagram.Pages[p];
-                    for (int s = 0; s < newPage.Shapes.Count; s++)
-                    {
-                        Shape newShape = newPage.Shapes[s];
-
-                        // Skip deleted shapes
-                        if (newShape.Del == BOOL.True)
-                            continue;
-
-                        if (oldShapeLookup.TryGetValue(newShape.ID, out Shape oldShape))
+                        // Iterate through each shape on the first page
+                        foreach (Shape shape1 in page1.Shapes)
                         {
-                            // Retrieve plain text from the shape (concatenated paragraphs)
-                            string oldText = oldShape.Text?.Value?.Text ?? string.Empty;
-                            string newText = newShape.Text?.Value?.Text ?? string.Empty;
-
-                            // Compare texts; if different, highlight the shape in the new diagram
-                            if (!string.Equals(oldText, newText, StringComparison.Ordinal))
+                            // Attempt to locate the shape with the same ID on the second page
+                            Shape shape2 = null;
+                            try
                             {
-                                Console.WriteLine($"Difference found in shape ID {newShape.ID} on page {p + 1}");
-                                // Highlight by setting the line color to red
-                                newShape.Line.LineColor.Value = "#FF0000";
+                                shape2 = page2.Shapes.GetShape(shape1.ID);
+                            }
+                            catch
+                            {
+                                // Shape not found; skip to next shape
+                                continue;
+                            }
+
+                            if (shape2 == null)
+                                continue;
+
+                            // Extract plain text from both shapes
+                            string text1 = shape1.Text?.Value?.Text ?? string.Empty;
+                            string text2 = shape2.Text?.Value?.Text ?? string.Empty;
+
+                            // Compare texts; if they differ, highlight the shape in the first diagram
+                            if (!string.Equals(text1, text2, StringComparison.Ordinal))
+                            {
+                                try
+                                {
+                                    // Apply a light red fill to indicate a difference
+                                    shape1.Fill.FillForegnd.Value = "#FFCCCC";
+                                    // Apply a red border color
+                                    shape1.Line.LineColor.Value = "#FF0000";
+                                }
+                                catch (Exception ex)
+                                {
+                                    Console.Error.WriteLine($"Failed to highlight shape ID {shape1.ID}: {ex.Message}");
+                                }
                             }
                         }
-                        else
-                        {
-                            // Shape does not exist in the old diagram; treat as added shape
-                            Console.WriteLine($"New shape added with ID {newShape.ID} on page {p + 1}");
-                            // Highlight added shapes with green line color
-                            newShape.Line.LineColor.Value = "#00FF00";
-                        }
                     }
-                }
 
-                // Save the modified new diagram with highlights
-                newDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Comparison completed. Output saved to: {outputPath}");
+                    // Save the modified first diagram with highlights
+                    diagram1.Save(outputPath, SaveFileFormat.Vsdx);
+                }
             }
         }
         catch (Exception ex)

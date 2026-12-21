@@ -6,46 +6,40 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate that a diagram file path was provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio diagram file as the first argument.");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard against missing file
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the diagram inside a using block to ensure proper disposal
-            using (Diagram diagram = new Diagram(diagramPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
                 // Initialize counters
-                int totalPages = diagram.Pages.Count;
+                int pageCount = diagram.Pages.Count;
                 int totalShapes = 0;
                 int totalConnectors = 0;
 
-                // Iterate through each page in the diagram
+                // Iterate through each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through each shape on the current page
+                    // Iterate through each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip shapes that are logically deleted
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Count the shape
+                        // Count all non-deleted shapes
                         totalShapes++;
 
-                        // Identify connector shapes by checking the OneD property (1‑D shapes are connectors)
+                        // Count connectors (1-D shapes)
                         if (shape.OneD)
                         {
                             totalConnectors++;
@@ -56,7 +50,7 @@ class Program
                 // Output the summary report
                 Console.WriteLine("Diagram Summary Report");
                 Console.WriteLine("----------------------");
-                Console.WriteLine($"Total Pages      : {totalPages}");
+                Console.WriteLine($"Total Pages      : {pageCount}");
                 Console.WriteLine($"Total Shapes     : {totalShapes}");
                 Console.WriteLine($"Total Connectors : {totalConnectors}");
             }
@@ -64,7 +58,7 @@ class Program
         catch (Exception ex)
         {
             // Write any errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

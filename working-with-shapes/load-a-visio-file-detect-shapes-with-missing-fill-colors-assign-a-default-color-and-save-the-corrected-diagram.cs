@@ -6,68 +6,54 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Detect shapes with missing fill.
-                        // In Visio, a FillPattern value of 0 means no fill.
-                        // We'll treat such shapes as having a missing fill.
-                        if (shape.Fill != null && shape.Fill.FillPattern != null)
+                        // Determine if the shape has a missing fill color
+                        bool missingFill = string.IsNullOrEmpty(shape.Fill.FillForegnd.Value) ||
+                                           shape.Fill.FillPattern.Value == 0;
+
+                        if (missingFill)
                         {
-                            int patternValue = shape.Fill.FillPattern.Value;
-                            if (patternValue == 0)
-                            {
-                                // Assign a default solid fill pattern.
-                                shape.Fill.FillPattern.Value = 1; // 1 = solid fill.
+                            // Assign a solid fill pattern
+                            shape.Fill.FillPattern.Value = 1; // Solid fill
 
-                                // Assign a default foreground fill color (e.g., light orange).
-                                // The FillForegnd property holds a color string like "#FFCC00".
-                                shape.Fill.FillForegnd.Value = "#FFCC00";
+                            // Set a default fill color (red)
+                            shape.Fill.FillForegnd.Value = "#FF0000";
 
-                                // Optionally ensure the fill is fully opaque.
-                                if (shape.Fill.FillForegndTrans != null)
-                                {
-                                    shape.Fill.FillForegndTrans.Value = 0.0; // 0 = fully opaque.
-                                }
-                            }
+                            // Ensure the fill is fully opaque
+                            shape.Fill.FillForegndTrans.Value = 0.0;
                         }
                     }
                 }
 
-                // Save the corrected diagram in VSDX format.
+                // Save the corrected diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

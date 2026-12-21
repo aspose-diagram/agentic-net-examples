@@ -7,152 +7,88 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output files
+        string shapeHtmlPath = "shape.html";
+        if (!System.IO.File.Exists(shapeHtmlPath))
         {
-            Console.Error.WriteLine("Usage: <program> <diagramPath> <shapeNameU> <outputDirectory>");
+            Console.Error.WriteLine($"File not found: {shapeHtmlPath}");
+            return;
+        }
+        string fallbackImagePath = "fallback.png";
+        string diagramSwfPath = "output.swf";
+        string combinedHtmlPath = "combined.html";
+        if (!System.IO.File.Exists(combinedHtmlPath))
+        {
+            Console.Error.WriteLine($"File not found: {combinedHtmlPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string shapeNameU = args[1];
-        string outputDir = args[2];
-
-        // Guard: diagram file must exist
-        if (!File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: output directory must exist or be created
-        if (!Directory.Exists(outputDir))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
-                return;
-            }
-        }
-
-        Diagram diagram;
         try
         {
-            // Load the Visio diagram
-            diagram = new Diagram(diagramPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error loading diagram: {ex.Message}");
-            return;
-        }
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-        // Locate the target shape by its NameU property
-        Shape targetShape = null;
-        try
-        {
-            foreach (Page page in diagram.Pages)
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Retrieve the first shape on the page
+            Shape shape = null;
+            for (int i = 0; i < page.Shapes.Count; i++)
             {
-                for (int i = 0; i < page.Shapes.Count; i++)
-                {
-                    Shape shape = page.Shapes.GetShape(i);
-                    if (shape != null && shape.NameU == shapeNameU)
-                    {
-                        targetShape = shape;
-                        break;
-                    }
-                }
-                if (targetShape != null)
+                shape = page.Shapes[i];
+                if (shape != null)
                     break;
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error while searching for shape '{shapeNameU}': {ex.Message}");
-            return;
-        }
 
-        if (targetShape == null)
-        {
-            Console.Error.WriteLine($"Shape with NameU '{shapeNameU}' not found in the diagram.");
-            return;
-        }
+            if (shape == null)
+            {
+                Console.Error.WriteLine("No shape found in the diagram.");
+                return;
+            }
 
-        // Export the shape to HTML
-        string htmlPath = Path.Combine(outputDir, $"{shapeNameU}.html");
-        try
-        {
+            // Export the shape to HTML
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            targetShape.ToHTML(htmlPath, htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error exporting shape to HTML: {ex.Message}");
-            return;
-        }
+            shape.ToHTML(shapeHtmlPath, htmlOptions);
 
-        // Export the shape to PNG (fallback image)
-        string pngPath = Path.Combine(outputDir, $"{shapeNameU}.png");
-        try
-        {
-            ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
-            targetShape.ToImage(pngPath, imgOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error exporting shape to PNG: {ex.Message}");
-            return;
-        }
+            // Export the shape to a PNG image for fallback
+            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+            shape.ToImage(fallbackImagePath, pngOptions);
 
-        // Export the whole diagram to SWF
-        string swfFileName = Path.GetFileNameWithoutExtension(diagramPath) + ".swf";
-        string swfPath = Path.Combine(outputDir, swfFileName);
-        try
-        {
-            diagram.Save(swfPath, SaveFileFormat.Swf);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error exporting diagram to SWF: {ex.Message}");
-            return;
-        }
+            // Export the whole diagram to SWF
+            diagram.Save(diagramSwfPath, SaveFileFormat.Swf);
 
-        // Generate an HTML file that embeds the SWF with fallback PNG
-        string embedHtmlPath = Path.Combine(outputDir, $"{shapeNameU}_embed.html");
-        try
-        {
-            string embedHtmlContent = $@"<!DOCTYPE html>
+            // Create combined HTML that embeds SWF with PNG fallback
+            string combinedHtmlContent = $@"
+<!DOCTYPE html>
 <html>
 <head>
     <meta charset=""UTF-8"">
-    <title>Shape Export - {shapeNameU}</title>
+    <title>Shape with SWF fallback</title>
 </head>
 <body>
-    <!-- Embed SWF with PNG fallback -->
-    <object type=""application/x-shockwave-flash"" data=""{Path.GetFileName(swfPath)}"" width=""800"" height=""600"">
-        <param name=""movie"" value=""{Path.GetFileName(swfPath)}"" />
-        <img src=""{Path.GetFileName(pngPath)}"" alt=""Fallback image for SWF"" width=""800"" height=""600"" />
-        Your browser does not support Flash content.
+    <object type=""application/x-shockwave-flash"" data=""{Path.GetFileName(diagramSwfPath)}"" width=""800"" height=""600"">
+        <param name=""movie"" value=""{Path.GetFileName(diagramSwfPath)}"" />
+        <img src=""{Path.GetFileName(fallbackImagePath)}"" alt=""Fallback image"" width=""800"" height=""600"" />
+        Your browser does not support embedded SWF files.
     </object>
-    <p>HTML representation of the shape is available <a href=""{Path.GetFileName(htmlPath)}"">here</a>.</p>
 </body>
 </html>";
-            File.WriteAllText(embedHtmlPath, embedHtmlContent);
+
+            // Write the combined HTML file
+            File.WriteAllText(combinedHtmlPath, combinedHtmlContent);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error writing embed HTML file: {ex.Message}");
-            return;
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-
-        Console.WriteLine("Export completed successfully.");
-        Console.WriteLine($"HTML: {htmlPath}");
-        Console.WriteLine($"PNG fallback: {pngPath}");
-        Console.WriteLine($"SWF: {swfPath}");
-        Console.WriteLine($"Embedded HTML: {embedHtmlPath}");
     }
 }

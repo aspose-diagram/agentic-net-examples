@@ -9,109 +9,82 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputPdfPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // -----------------------------------------------------------------
-            // Configure font locations before any diagram processing.
-            // -----------------------------------------------------------------
-            string systemFontDir = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-            if (Directory.Exists(systemFontDir))
-            {
-                // Register the system font folder (recursive search).
-                FontConfigs.SetFontFolder(systemFontDir, true);
-            }
-            else
-            {
-                Console.Error.WriteLine($"Warning: System font directory not found: {systemFontDir}");
-            }
-
-            // Set a default fallback font for missing fonts.
+            // Configure global font folder (system fonts) before loading diagram
+            string fontFolder = @"C:\Windows\Fonts";
+            FontConfigs.SetFontFolder(fontFolder, true);
+            // Set a default fallback font
             FontConfigs.DefaultFontName = "Arial";
 
-            // -----------------------------------------------------------------
-            // Load the Visio diagram.
-            // -----------------------------------------------------------------
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // -----------------------------------------------------------------
-            // Check for missing fonts used in the diagram.
-            // -----------------------------------------------------------------
+            // Validate diagram fonts against installed system fonts
             var installedFonts = new InstalledFontCollection();
-            var installedNames = installedFonts.Families
-                .Select(f => f.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            foreach (Font diagramFont in diagram.Fonts)
+            var installedNames = installedFonts.Families.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (Font font in diagram.Fonts)
             {
-                string fontName = diagramFont.Name;
-                if (!installedNames.Contains(fontName))
+                if (!installedNames.Contains(font.Name))
                 {
-                    Console.Error.WriteLine($"Warning: Font \"{fontName}\" used in diagram is not installed. It will be substituted with the default font.");
+                    Console.WriteLine($"Warning: Diagram uses missing font \"{font.Name}\".");
                 }
             }
 
-            // -----------------------------------------------------------------
-            // Add a full‑page watermark to each page.
-            // -----------------------------------------------------------------
-            const string watermarkText = "Sample Watermark";
-            const string watermarkFont = "Calibri"; // Font that may be missing.
-            const string watermarkColor = "#a5a5a5";
-            const double watermarkFontSizePoints = 72.0; // 1 inch.
-            double watermarkFontSizeInches = watermarkFontSizePoints / 72.0;
-
+            // Add a full‑page watermark to each page
             foreach (Page page in diagram.Pages)
             {
-                // Retrieve page dimensions.
+                // Retrieve page dimensions
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Center position for the watermark.
-                double pinX = pageWidth / 2.0;
-                double pinY = pageHeight / 2.0;
+                // Center position (pinX, pinY) set to 0 to start at top‑left; watermark will cover whole page
+                double pinX = 0;
+                double pinY = 0;
 
-                // Use full page dimensions for the text box.
-                double width = pageWidth;
-                double height = pageHeight;
+                // Font size in inches (e.g., 36 points = 0.5 inches)
+                double fontSizeInches = 36.0 / 72.0;
 
-                // Add the watermark text.
-                page.AddText(pinX, pinY, width, height, watermarkText, watermarkFont, watermarkColor, watermarkFontSizeInches);
+                // Add watermark text
+                page.AddText(pinX, pinY, pageWidth, pageHeight,
+                    "CONFIDENTIAL", "Arial", "#a5a5a5", fontSizeInches);
             }
 
-            // -----------------------------------------------------------------
-            // Prepare PDF save options with the default font fallback.
-            // -----------------------------------------------------------------
+            // Prepare PDF save options with warning callback for font substitution
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            pdfOptions.WarningCallback = new FontWarningCallback();
             pdfOptions.DefaultFont = "Arial";
-            pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set the format tracker.
+            pdfOptions.SaveFormat = SaveFileFormat.Pdf;
 
-            // -----------------------------------------------------------------
-            // Save the diagram as PDF.
-            // -----------------------------------------------------------------
+            // Save the diagram as PDF
             diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors.
             Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}
+
+// Implementation of warning callback to capture font substitution warnings
+class FontWarningCallback : IWarningCallback
+{
+    public void Warning(WarningInfo info)
+    {
+        if (info.WarningType == WarningType.FontSubstitution)
+        {
+            Console.WriteLine($"Font substitution warning: {info.Description}");
         }
     }
 }

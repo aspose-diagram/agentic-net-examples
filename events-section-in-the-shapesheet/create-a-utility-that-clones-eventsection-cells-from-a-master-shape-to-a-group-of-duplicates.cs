@@ -1,40 +1,25 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input diagram, output diagram, number of duplicates
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> <duplicateCount>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string duplicateCountStr = args[2];
-
-        // Guard for input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse duplicate count
-        if (!int.TryParse(duplicateCountStr, out int duplicateCount) || duplicateCount <= 0)
-        {
-            Console.Error.WriteLine("Duplicate count must be a positive integer.");
-            return;
-        }
-
         try
         {
-            // Load the source diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
             // Ensure there is at least one page
@@ -47,79 +32,76 @@ class Program
             // Work with the first page
             Page page = diagram.Pages[0];
 
-            // Ensure there is at least one shape to serve as the master source
-            if (page.Shapes.Count == 0)
+            // Find the master shape (source of event formulas) by name; fallback to first shape
+            Shape sourceShape = null;
+            foreach (Shape shp in page.Shapes)
             {
-                Console.Error.WriteLine("The first page contains no shapes to clone from.");
+                if (shp.NameU == "MasterShape")
+                {
+                    sourceShape = shp;
+                    break;
+                }
+            }
+            if (sourceShape == null && page.Shapes.Count > 0)
+            {
+                sourceShape = page.Shapes[0];
+            }
+
+            if (sourceShape == null)
+            {
+                Console.Error.WriteLine("No source shape found to copy events from.");
                 return;
             }
 
-            // Retrieve the source shape (assumed to be based on a master)
-            Shape masterShape = page.Shapes[0];
-
-            // Verify the shape has an associated master
-            if (masterShape.Master == null)
+            // Ensure the source shape has a master (required for AddShape)
+            if (sourceShape.Master == null)
             {
-                Console.Error.WriteLine("The selected shape does not have an associated master.");
+                Console.Error.WriteLine("Source shape does not have an associated master.");
                 return;
             }
 
-            // Prepare a list to hold the duplicated shapes
-            List<Shape> duplicatedShapes = new List<Shape>();
-
-            // Starting coordinates for duplication (adjust as needed)
-            double startX = 1.0;
-            double startY = 1.0;
+            // Create duplicates of the source shape
+            const int duplicateCount = 3;
             double offsetX = 2.0; // horizontal offset between duplicates
-            double offsetY = 0.0; // vertical offset (can be changed)
+            double offsetY = 0.0; // vertical offset (none)
 
-            // Clone the shape multiple times
+            Shape[] duplicateShapes = new Shape[duplicateCount];
             for (int i = 0; i < duplicateCount; i++)
             {
-                double pinX = startX + i * offsetX;
-                double pinY = startY + i * offsetY;
+                // Calculate new position
+                double newPinX = sourceShape.XForm.PinX.Value + (i + 1) * offsetX;
+                double newPinY = sourceShape.XForm.PinY.Value + (i + 1) * offsetY;
 
                 // Add a new shape based on the same master as the source shape
-                long newShapeId = page.AddShape(pinX, pinY, masterShape.Master.Name, false);
+                long newShapeId = page.AddShape(newPinX, newPinY, sourceShape.Master.Name, false);
 
-                // Retrieve the newly added shape object
-                Shape newShape = page.Shapes.GetShape((int)newShapeId);
+                // Retrieve the newly added shape
+                Shape newShape = page.Shapes.GetShape(newShapeId);
+                duplicateShapes[i] = newShape;
 
-                // Copy EventSection formulas from the master shape to the new shape
+                // Clone event formulas from the source shape to the duplicate
                 // EventDrop
-                newShape.Event.EventDrop.Ufe.F = masterShape.Event.EventDrop.Ufe.F;
+                newShape.Event.EventDrop.Ufe.F = sourceShape.Event.EventDrop.Ufe.F;
                 // EventDblClick
-                newShape.Event.EventDblClick.Ufe.F = masterShape.Event.EventDblClick.Ufe.F;
+                newShape.Event.EventDblClick.Ufe.F = sourceShape.Event.EventDblClick.Ufe.F;
                 // EventXFMod
-                newShape.Event.EventXFMod.Ufe.F = masterShape.Event.EventXFMod.Ufe.F;
+                newShape.Event.EventXFMod.Ufe.F = sourceShape.Event.EventXFMod.Ufe.F;
                 // EventMultiDrop
-                newShape.Event.EventMultiDrop.Ufe.F = masterShape.Event.EventMultiDrop.Ufe.F;
-                // TheText
-                newShape.Event.TheText.Ufe.F = masterShape.Event.TheText.Ufe.F;
-                // TheData
-                newShape.Event.TheData.Ufe.F = masterShape.Event.TheData.Ufe.F;
-
-                // Add to collection for later grouping
-                duplicatedShapes.Add(newShape);
+                newShape.Event.EventMultiDrop.Ufe.F = sourceShape.Event.EventMultiDrop.Ufe.F;
             }
 
-            // Group all duplicated shapes into a single group shape
-            if (duplicatedShapes.Count > 0)
-            {
-                Shape groupShape = page.Shapes.Group(duplicatedShapes.ToArray());
+            // Group the duplicate shapes together
+            Shape groupShape = page.Shapes.Group(duplicateShapes);
 
-                // Optional: you can set a name for the group (if needed)
-                // groupShape.NameU = "ClonedEventGroup";
-            }
+            // Optionally, you could also copy the events to the group shape itself
+            // (depending on desired behavior). Here we leave the group without events.
 
-            // Save the modified diagram to the specified output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

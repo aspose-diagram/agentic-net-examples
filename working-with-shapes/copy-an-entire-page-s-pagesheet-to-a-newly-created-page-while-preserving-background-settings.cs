@@ -7,78 +7,53 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <sourcePageName> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file containing the source page.
+        string inputPath = "input.vsdx";
+        // Output Visio file with the copied page added.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string sourcePageName = args[1];
-        string outputPath = args[2];
-
-        // Guard: check input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block (mandatory)
+            // Load the source diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Locate the source page by name
-                Page sourcePage = null;
-                foreach (Page p in diagram.Pages)
+                // Ensure the diagram has at least one page to copy.
+                if (diagram.Pages.Count == 0)
                 {
-                    if (p.Name == sourcePageName)
-                    {
-                        sourcePage = p;
-                        break;
-                    }
-                }
-
-                if (sourcePage == null)
-                {
-                    Console.Error.WriteLine($"Source page \"{sourcePageName}\" not found in the diagram.");
+                    Console.Error.WriteLine("The diagram contains no pages to copy.");
                     return;
                 }
 
-                // Create a new page instance
+                // Get the first page (or any specific page) to be copied.
+                Page sourcePage = diagram.Pages[0];
+
+                // Create a new blank page instance.
                 Page newPage = new Page();
 
-                // Add the new page to the diagram's page collection
-                diagram.Pages.Add(newPage);
-
-                // Copy the entire PageSheet (including shapes, layers, etc.) from the source page
+                // Copy the entire PageSheet (including background settings) from the source page.
                 newPage.Copy(sourcePage);
 
-                // Preserve background settings
-                // Copy the Background flag (BOOL) from the source page
-                newPage.Background = sourcePage.Background;
+                // Optionally give the new page a distinct name.
+                newPage.Name = "CopiedPage";
 
-                // If the source page references a background page, link the same background page
-                if (sourcePage.BackPage != null)
-                {
-                    newPage.BackPage = sourcePage.BackPage;
-                }
+                // Add the newly created page to the diagram's page collection.
+                diagram.Pages.Add(newPage);
 
-                // Optionally give the new page a distinct name
-                newPage.Name = sourcePage.Name + "_Copy";
-
-                // Save the modified diagram to the specified output path using VSDX format
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Page copied successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,135 +1,101 @@
 using System;
 using System.IO;
-using System.Xml.Linq;
+using System.Xml;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Path to the input Visio diagram (XML based format such as .vdx or .vsdx)
-        string diagramPath = "inputDiagram.vdx";
-        if (!System.IO.File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Input Visio diagram (XML VDX format) and XML data source paths
+        string inputPath = "input.vdx";
+        string xmlDataPath = "data.xml";
+        string outputPath = "output.vsdx";
 
-        // Path to the XML data source that contains shape mappings
-        string xmlDataPath = "shapeData.xml";
-        if (!System.IO.File.Exists(xmlDataPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {xmlDataPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(xmlDataPath))
         {
-            Console.Error.WriteLine($"File not found: {xmlDataPath}");
+            Console.Error.WriteLine($"Input file does not exist: {xmlDataPath}");
             return;
         }
 
-        // Path where the modified diagram will be saved
-        string outputPath = "outputDiagram.vsdx";
-
         try
         {
-            // Load the XML mapping file
-            XDocument xmlDoc = XDocument.Load(xmlDataPath);
-
-            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the Visio diagram from the XML VDX file
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each <Shape> element defined in the XML
-                foreach (XElement shapeElement in xmlDoc.Root.Elements("Shape"))
+                // Load the XML data that contains shape property mappings
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.Load(xmlDataPath);
+
+                // Select all Shape elements in the XML
+                XmlNodeList shapeNodes = xmlDoc.SelectNodes("//Shape");
+                if (shapeNodes != null)
                 {
-                    // Retrieve the shape ID from the XML attribute
-                    XAttribute idAttr = shapeElement.Attribute("id");
-                    if (idAttr == null)
-                        continue; // Skip if no ID attribute
-
-                    if (!long.TryParse(idAttr.Value, out long shapeId))
-                        continue; // Skip if ID is not a valid number
-
-                    // Find the shape with the specified ID across all pages
-                    Shape targetShape = null;
-                    foreach (Page page in diagram.Pages)
+                    foreach (XmlNode shapeNode in shapeNodes)
                     {
-                        Shape found = page.Shapes.GetShape(shapeId);
-                        if (found != null)
+                        // Retrieve the NameU attribute to identify the target shape
+                        string nameU = shapeNode.Attributes?["NameU"]?.Value;
+                        if (string.IsNullOrEmpty(nameU))
+                            continue;
+
+                        // Find the shape in the diagram by NameU
+                        Shape targetShape = null;
+                        foreach (Page page in diagram.Pages)
                         {
-                            targetShape = found;
-                            break;
+                            foreach (Shape shape in page.Shapes)
+                            {
+                                if (shape.NameU == nameU)
+                                {
+                                    targetShape = shape;
+                                    break;
+                                }
+                            }
+                            if (targetShape != null)
+                                break;
                         }
-                    }
 
-                    if (targetShape == null)
-                        continue; // Shape not found in the diagram
-
-                    // ----- Map text attribute -----
-                    XAttribute textAttr = shapeElement.Attribute("text");
-                    if (textAttr != null)
-                    {
-                        // Clear existing text runs and add a new text run
-                        targetShape.Text.Value.Clear();
-                        targetShape.Text.Value.Add(new Txt(textAttr.Value));
-                    }
-
-                    // ----- Map fillColor attribute -----
-                    XAttribute fillAttr = shapeElement.Attribute("fillColor");
-                    if (fillAttr != null)
-                    {
-                        // Set the foreground fill color (hex string, e.g., "#FF0000")
-                        targetShape.Fill.FillForegnd.Value = fillAttr.Value;
-                    }
-
-                    // ----- Map position attributes (pinX, pinY) -----
-                    XAttribute pinXAttr = shapeElement.Attribute("pinX");
-                    if (pinXAttr != null && double.TryParse(pinXAttr.Value, out double pinX))
-                    {
-                        targetShape.XForm.PinX.Value = pinX;
-                    }
-
-                    XAttribute pinYAttr = shapeElement.Attribute("pinY");
-                    if (pinYAttr != null && double.TryParse(pinYAttr.Value, out double pinY))
-                    {
-                        targetShape.XForm.PinY.Value = pinY;
-                    }
-
-                    // ----- Map hidden attribute -----
-                    XAttribute hiddenAttr = shapeElement.Attribute("hidden");
-                    if (hiddenAttr != null && bool.TryParse(hiddenAttr.Value, out bool isHidden))
-                    {
-                        if (isHidden)
+                        // If the shape is not found, skip to the next XML entry
+                        if (targetShape == null)
                         {
-                            // Hide the shape by setting its width and height to zero
-                            targetShape.XForm.Width.Value = 0.0;
-                            targetShape.XForm.Height.Value = 0.0;
+                            Console.WriteLine($"Shape with NameU '{nameU}' not found in diagram.");
+                            continue;
                         }
-                        else
+
+                        // Map FillForegnd property if present
+                        XmlNode fillNode = shapeNode.SelectSingleNode("FillForegnd");
+                        if (fillNode != null && !string.IsNullOrEmpty(fillNode.InnerText))
                         {
-                            // Restore to a default size (1 inch) if previously hidden
-                            targetShape.XForm.Width.Value = 1.0;
-                            targetShape.XForm.Height.Value = 1.0;
+                            // Set the fill foreground color (expects a string like "#FF0000")
+                            targetShape.Fill.FillForegnd.Value = fillNode.InnerText.Trim();
                         }
+
+                        // Map Text property if present
+                        XmlNode textNode = shapeNode.SelectSingleNode("Text");
+                        if (textNode != null && !string.IsNullOrEmpty(textNode.InnerText))
+                        {
+                            // Clear existing text and add new text run
+                            targetShape.Text.Value.Clear();
+                            targetShape.Text.Value.Add(new Txt(textNode.InnerText.Trim()));
+                        }
+
+                        // Additional property mappings can be added here following the same pattern
                     }
                 }
 
-                // Refresh the diagram to apply any pending changes
-                diagram.Refresh();
-
-                // Save the modified diagram to the output file in VSDX format
+                // Save the modified diagram to the output file
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
                 Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

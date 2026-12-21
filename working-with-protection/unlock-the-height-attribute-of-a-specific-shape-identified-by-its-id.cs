@@ -6,80 +6,62 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input file, shape ID, output file
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <shapeId> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-        string outputPath = args[2];
-
-        // Guard: ensure the input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the shape ID (expected to be a numeric value)
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
+        // ID of the shape whose Height protection should be unlocked
+        long targetShapeId = 1;
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape with the specified ID across all pages
-            Shape targetShape = null;
+            // Flag to indicate whether the shape was found
+            bool shapeFound = false;
+
+            // Iterate through all pages to locate the shape by its ID
             foreach (Page page in diagram.Pages)
             {
-                // GetShape expects an int ID; cast safely
-                int idAsInt = (int)shapeId;
-                try
+                // Attempt to retrieve the shape directly from the page's collection
+                Shape shape = page.Shapes.GetShape(targetShapeId);
+                if (shape != null)
                 {
-                    Shape shape = page.Shapes.GetShape(idAsInt);
-                    if (shape != null)
+                    // Ensure the shape is not logically deleted
+                    if (shape.Del == BOOL.True)
                     {
-                        targetShape = shape;
-                        break;
+                        // Skip deleted shapes
+                        continue;
                     }
-                }
-                catch (ArgumentOutOfRangeException)
-                {
-                    // Shape not found on this page; continue searching
+
+                    // Unlock the Height attribute by setting the protection flag to FALSE
+                    shape.Protection.LockHeight.Value = BOOL.False;
+
+                    shapeFound = true;
+                    break; // Shape found and processed; exit the loop
                 }
             }
 
-            if (targetShape == null)
+            if (!shapeFound)
             {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
+                Console.Error.WriteLine($"Shape with ID {targetShapeId} was not found in the diagram.");
                 return;
             }
 
-            // Ensure the shape is not marked as deleted before modifying protection
-            if (targetShape.Del == BOOL.True)
-            {
-                Console.Error.WriteLine($"Shape with ID {shapeId} is marked as deleted and cannot be modified.");
-                return;
-            }
-
-            // Unlock the Height attribute by setting the corresponding protection flag to FALSE
-            targetShape.Protection.LockHeight.Value = BOOL.False;
-
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Shape height protection unlocked and diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

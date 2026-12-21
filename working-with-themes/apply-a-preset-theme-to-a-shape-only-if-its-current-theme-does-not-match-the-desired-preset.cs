@@ -1,27 +1,18 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Desired preset theme to apply
-    private const PresetThemeValue DesiredTheme = PresetThemeValue.Bubble;
-    // Name of the custom property used to track applied theme
-    private const string ThemeTrackingPropName = "AppliedTheme";
-
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -30,73 +21,80 @@ class Program
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages and shapes
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block (required)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                // Desired preset theme to apply
+                PresetThemeValue desiredTheme = PresetThemeValue.Bubble;
+
+                // Iterate through all pages
+                foreach (Page page in diagram.Pages)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Check if the shape already has the desired theme applied
-                    bool themeAlreadyApplied = false;
-                    foreach (Prop prop in shape.Props)
+                    // Iterate through all shapes on the page
+                    foreach (Shape shape in page.Shapes)
                     {
-                        if (prop.Name == ThemeTrackingPropName && prop.Value != null && prop.Value.Val == DesiredTheme.ToString())
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Determine whether the shape already has the desired theme recorded
+                        bool themeMatches = false;
+                        if (shape.Props != null)
                         {
-                            themeAlreadyApplied = true;
-                            break;
+                            foreach (Prop prop in shape.Props)
+                            {
+                                // Look for a custom property named "AppliedTheme"
+                                if (prop.Name != null && prop.Name.Equals("AppliedTheme", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    // Compare stored theme name with the desired theme
+                                    if (prop.Value != null && prop.Value.Val != null && prop.Value.Val.Equals(desiredTheme.ToString(), StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        themeMatches = true;
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+
+                        // Apply the preset theme only if it does not match the desired one
+                        if (!themeMatches)
+                        {
+                            // Apply the preset theme to the shape (write‑only property)
+                            shape.PresetTheme = desiredTheme;
+
+                            // Remove any existing "AppliedTheme" custom property
+                            if (shape.Props != null)
+                            {
+                                List<Prop> toRemove = new List<Prop>();
+                                foreach (Prop prop in shape.Props)
+                                {
+                                    if (prop.Name != null && prop.Name.Equals("AppliedTheme", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        toRemove.Add(prop);
+                                    }
+                                }
+                                foreach (Prop prop in toRemove)
+                                {
+                                    shape.Props.Remove(prop);
+                                }
+                            }
+
+                            // Add a new custom property recording the applied theme
+                            Prop themeProp = new Prop();
+                            themeProp.Name = "AppliedTheme";
+                            themeProp.Label.Value = "AppliedTheme";
+                            themeProp.Value.Val = desiredTheme.ToString();
+                            shape.Props.Add(themeProp);
                         }
                     }
-
-                    if (themeAlreadyApplied)
-                    {
-                        // Theme matches; no action needed
-                        continue;
-                    }
-
-                    // Apply the preset theme to the shape
-                    shape.PresetTheme = DesiredTheme;
-
-                    // Optionally, you could also set a variant or quickstyle here
-                    // shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
-                    // shape.PresetThemeQuickStyle = PresetQuickStyleValue.VariantStyle1;
-
-                    // Record the applied theme in a custom property for future checks
-                    Prop trackingProp = null;
-                    foreach (Prop prop in shape.Props)
-                    {
-                        if (prop.Name == ThemeTrackingPropName)
-                        {
-                            trackingProp = prop;
-                            break;
-                        }
-                    }
-
-                    if (trackingProp == null)
-                    {
-                        // Create a new custom property if it does not exist
-                        trackingProp = new Prop();
-                        trackingProp.Name = ThemeTrackingPropName;
-                        shape.Props.Add(trackingProp);
-                    }
-
-                    // Store the theme name as the property value
-                    trackingProp.Value.Val = DesiredTheme.ToString();
                 }
-            }
 
-            // Save the modified diagram to the output path
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

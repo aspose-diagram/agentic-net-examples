@@ -1,135 +1,90 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Create a custom stylesheet
+            StyleSheet customStyle = new StyleSheet();
+            customStyle.ID = diagram.StyleSheets.Count + 1;
+            customStyle.Name = "CustomLineHeight";
+
+            // (Optional) Configure any character style if needed
+            // Example: set character color to black
+            Aspose.Diagram.Char charStyle = new Aspose.Diagram.Char();
+            charStyle.Color.Value = "#000000";
+            charStyle.IX = 0;
+            customStyle.Chars.Add(charStyle);
+
+            // Add the stylesheet to the diagram
+            diagram.StyleSheets.Add(customStyle);
+
+            // Apply the stylesheet to each page
+            foreach (Page page in diagram.Pages)
             {
-                // -------------------------------------------------------------
-                // 1. Create a custom StyleSheet (empty – Paragraph class not available).
-                // -------------------------------------------------------------
-                StyleSheet customStyle = new StyleSheet();
-
-                // Assign a unique ID for the stylesheet.
-                customStyle.ID = diagram.StyleSheets.Count + 1;
-
-                // Add the stylesheet to the diagram.
-                diagram.StyleSheets.Add(customStyle);
-
-                // Apply the stylesheet to all pages (TextStyle, FillStyle, LineStyle).
-                foreach (Page page in diagram.Pages)
-                {
-                    page.ApplyStyle(customStyle.ID, customStyle.ID, customStyle.ID);
-                }
-
-                // -------------------------------------------------------------
-                // 2. Set line spacing (SpLine) to 1.5 on all multi‑line text shapes.
-                // -------------------------------------------------------------
-                const double ExpectedLineSpacing = 1.5;
-
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True) continue;
-
-                        // Retrieve plain text of the shape.
-                        string plainText = shape.Text.Value.Text ?? string.Empty;
-
-                        // Consider only shapes that contain a line‑break.
-                        if (!plainText.Contains("\n")) continue;
-
-                        // Set the desired line spacing for each paragraph.
-                        for (int i = 0; i < shape.Paras.Count; i++)
-                        {
-                            shape.Paras[i].SpLine.Value = ExpectedLineSpacing;
-                        }
-                    }
-                }
-
-                // -------------------------------------------------------------
-                // 3. Verify that multi‑line text shapes have the expected line spacing.
-                // -------------------------------------------------------------
-                bool allVerified = true;
-
-                foreach (Page page in diagram.Pages)
-                {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True) continue;
-
-                        // Retrieve plain text of the shape.
-                        string plainText = shape.Text.Value.Text ?? string.Empty;
-
-                        // Consider only shapes that contain a line‑break.
-                        if (!plainText.Contains("\n")) continue;
-
-                        // Check each paragraph's SpLine value.
-                        bool shapeVerified = true;
-                        for (int i = 0; i < shape.Paras.Count; i++)
-                        {
-                            double actualSpacing = shape.Paras[i].SpLine.Value;
-                            if (Math.Abs(actualSpacing - ExpectedLineSpacing) > 0.001)
-                            {
-                                shapeVerified = false;
-                                break;
-                            }
-                        }
-
-                        if (!shapeVerified)
-                        {
-                            allVerified = false;
-                            Console.WriteLine($"Shape ID {shape.ID} on Page {page.ID} has incorrect line spacing.");
-                        }
-                    }
-                }
-
-                if (allVerified)
-                {
-                    Console.WriteLine("All multi‑line text shapes have the expected line spacing.");
-                }
-                else
-                {
-                    Console.WriteLine("Some shapes did not match the expected line spacing. See details above.");
-                }
-
-                // -------------------------------------------------------------
-                // 4. Save the modified diagram.
-                // -------------------------------------------------------------
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
+                // Apply the same style for line, fill, and text
+                page.ApplyStyle(customStyle.ID, customStyle.ID, customStyle.ID);
             }
+
+            // Desired line spacing (in lines)
+            double desiredLineSpacing = 1.5;
+
+            // Iterate through pages and shapes to set and verify line spacing
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Process only shapes that contain text
+                    string shapeText = shape.Text.Value?.ToString() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(shapeText))
+                        continue;
+
+                    // Set line spacing for each paragraph in the shape
+                    for (int i = 0; i < shape.Paras.Count; i++)
+                    {
+                        shape.Paras[i].SpLine.Value = desiredLineSpacing;
+                    }
+
+                    // Verify that the line spacing was applied correctly
+                    for (int i = 0; i < shape.Paras.Count; i++)
+                    {
+                        double actualSpacing = shape.Paras[i].SpLine.Value;
+                        if (Math.Abs(actualSpacing - desiredLineSpacing) > 0.001)
+                        {
+                            throw new Exception($"Line spacing verification failed for shape ID {shape.ID} on page {page.ID}.");
+                        }
+                    }
+                }
+            }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

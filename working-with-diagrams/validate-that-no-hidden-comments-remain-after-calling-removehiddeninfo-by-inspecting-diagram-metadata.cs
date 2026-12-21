@@ -6,65 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input file path as the first argument.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
-
-        string inputPath = args[0];
-        // Guard: ensure the input file exists.
+        // Input Visio file
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Determine output path (optional second argument or default).
-        string outputPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", Path.GetFileNameWithoutExtension(inputPath) + "_cleaned.vsdx");
+        // Output Visio file after hidden info removal
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Remove hidden information (shapes and masters as an example).
-                diagram.RemoveHiddenInformation((int)(RemoveHiddenInfoItem.Shapes | RemoveHiddenInfoItem.Masters));
+                // Check if the diagram contains hidden information before removal
+                bool hasHiddenInfo = diagram.HasHiddenInfo();
+                Console.WriteLine($"Has hidden info before removal: {hasHiddenInfo}");
 
-                // Validate that no comments (annotations) remain in the diagram.
+                // Remove hidden information (personal info, shapes, masters, styles, data record sets)
+                int flags = (int)(RemoveHiddenInfoItem.PersonalInfo |
+                                   RemoveHiddenInfoItem.Shapes |
+                                   RemoveHiddenInfoItem.Masters |
+                                   RemoveHiddenInfoItem.Styles |
+                                   RemoveHiddenInfoItem.DataRecordSets);
+                diagram.RemoveHiddenInformation(flags);
+
+                // Save the cleaned diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+
+                // Verify that no page-level comments (annotations) remain
                 bool hasComments = false;
                 foreach (Page page in diagram.Pages)
                 {
-                    // Access page-level annotations (comments).
-                    foreach (Annotation annotation in page.PageSheet.Annotations)
+                    // Ensure the page sheet and its annotations collection are available
+                    if (page.PageSheet != null && page.PageSheet.Annotations != null && page.PageSheet.Annotations.Count > 0)
                     {
-                        // If any annotation exists, consider it a remaining comment.
                         hasComments = true;
-                        // Optionally, output details for debugging.
-                        Console.WriteLine($"Found comment on page '{page.Name ?? "Unnamed"}' by reviewer ID {annotation.ReviewerID?.Value ?? 0}.");
+                        break;
                     }
                 }
 
+                // Output validation result
                 if (hasComments)
                 {
-                    // Validation failed: hidden comments still present.
-                    throw new Exception("Validation failed: hidden comments are still present after removing hidden information.");
+                    Console.WriteLine("Hidden comments still present after removal.");
                 }
                 else
                 {
-                    Console.WriteLine("Validation succeeded: no comments remain after removing hidden information.");
+                    Console.WriteLine("No hidden comments found after removal.");
                 }
-
-                // Save the cleaned diagram to the output path.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Cleaned diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

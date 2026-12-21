@@ -6,63 +6,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <shapeId>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string shapeIdArg = args[2];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Parse the shape identifier.
-        if (!long.TryParse(shapeIdArg, out long shapeId))
+        // Load the diagram inside a using block
+        using (Diagram diagram = new Diagram(inputPath))
         {
-            Console.Error.WriteLine($"Invalid shape ID: {shapeIdArg}");
-            return;
-        }
-
-        try
-        {
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
+            try
             {
-                // Assume we work with the first page; adjust if needed.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve the target shape by its structural ID.
-                Shape shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
+                // Find the first non-deleted shape on the page
+                Shape targetShape = null;
+                foreach (Shape s in page.Shapes)
                 {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on page 0.");
+                    if (s.Del == BOOL.False)
+                    {
+                        targetShape = s;
+                        break;
+                    }
+                }
+
+                if (targetShape == null)
+                {
+                    Console.Error.WriteLine("No non-deleted shape found on the first page.");
                     return;
                 }
 
-                // ------------------------------------------------------------
-                // Create a new Geometry (Geom) instance.
-                // ------------------------------------------------------------
+                // Create a new geometry (Geom) instance
                 Geom newGeom = new Geom();
 
-                // ------------------------------------------------------------
-                // Define custom vertices for the geometry.
-                // Example: a simple rectangle defined by MoveTo and four LineTo segments.
-                // ------------------------------------------------------------
-
+                // Define custom vertices for a simple rectangle
                 // MoveTo (0,0)
                 MoveTo move = new MoveTo();
                 move.X.Value = 0.0;
@@ -87,28 +70,22 @@ class Program
                 line3.Y.Value = 2.0;
                 newGeom.CoordinateCol.Add(line3);
 
-                // LineTo (0,0) – close the rectangle
+                // LineTo (0,0) to close the shape
                 LineTo line4 = new LineTo();
                 line4.X.Value = 0.0;
                 line4.Y.Value = 0.0;
                 newGeom.CoordinateCol.Add(line4);
 
-                // ------------------------------------------------------------
-                // Add the new geometry to the shape's Geoms collection.
-                // ------------------------------------------------------------
-                shape.Geoms.Add(newGeom);
+                // Add the new geometry to the target shape
+                targetShape.Geoms.Add(newGeom);
 
-                // ------------------------------------------------------------
-                // Save the modified diagram.
-                // ------------------------------------------------------------
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            }
         }
     }
 }

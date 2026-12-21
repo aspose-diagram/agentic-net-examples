@@ -6,101 +6,76 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // -----------------------------------------------------------------
-        // Load diagram, add a shape with a custom "Category" property, and save.
-        // -----------------------------------------------------------------
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
-            using (Diagram diagram = new Diagram(inputPath))
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Get the first page (assumes at least one page exists)
+            Page page = diagram.Pages[0];
+
+            // Ensure the page contains at least one shape
+            if (page.Shapes.Count == 0)
             {
-                // Obtain the first page, or create a new one if the diagram is empty.
-                Page page;
-                if (diagram.Pages.Count > 0)
-                {
-                    page = diagram.Pages[0];
-                }
-                else
-                {
-                    // Create a new blank page and add it to the diagram.
-                    page = new Page();
-                    diagram.Pages.Add(page);
-                }
-
-                // Add a rectangle shape to the selected page.
-                // The AddShape overload: AddShape(pinX, pinY, masterName, isCalculate)
-                long shapeId = page.AddShape(1.0, 1.0, "Rectangle", false);
-                Shape shape = page.Shapes.GetShape(shapeId);
-
-                // Create a custom property named "Category".
-                Prop categoryProp = new Prop();
-                categoryProp.Name = "Category";
-                categoryProp.Label.Value = "Category";          // Display label.
-                categoryProp.Value.Val = "Finance";            // Property value.
-                categoryProp.Type.Value = TypePropValue.String; // Data type.
-
-                // Add the custom property to the shape.
-                shape.Props.Add(categoryProp);
-
-                // Save the modified diagram.
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+                Console.Error.WriteLine("No shapes found in the diagram.");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
-            return;
-        }
 
-        // -----------------------------------------------------------------
-        // Reload the saved diagram and query shapes that have the "Category" property.
-        // -----------------------------------------------------------------
-        try
-        {
-            using (Diagram diagram = new Diagram(outputPath))
+            // Retrieve the first shape on the page
+            Shape firstShape = page.Shapes[0];
+
+            // Create a custom property named "Category"
+            Prop categoryProp = new Prop();
+            categoryProp.Name = "Category";
+            categoryProp.Label.Value = "Category";
+            categoryProp.Value.Val = "Finance";               // Example value
+            categoryProp.Type.Value = TypePropValue.String;   // Set the property type
+
+            // Add the custom property to the shape
+            firstShape.Props.Add(categoryProp);
+
+            // Query and list all shapes that share the same "Category" value
+            string targetValue = "Finance";
+            Console.WriteLine($"Shapes with Category = '{targetValue}':");
+
+            foreach (Page pg in diagram.Pages)
             {
-                Console.WriteLine("Shapes with custom property \"Category\":");
-                foreach (Page page in diagram.Pages)
+                foreach (Shape shp in pg.Shapes)
                 {
-                    foreach (Shape shape in page.Shapes)
-                    {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
+                    // Skip deleted shapes
+                    if (shp.Del == BOOL.True)
+                        continue;
 
-                        // Look for the "Category" custom property.
-                        foreach (Prop prop in shape.Props)
+                    // Look for a "Category" property with the target value
+                    foreach (Prop p in shp.Props)
+                    {
+                        if (p.Name == "Category" && p.Value != null && p.Value.Val == targetValue)
                         {
-                            if (prop.Name == "Category")
-                            {
-                                Console.WriteLine($"Shape ID: {shape.ID}, Category: {prop.Value.Val}");
-                                break; // Property found; move to next shape.
-                            }
+                            Console.WriteLine($"- Shape ID {shp.ID} on page '{pg.Name}'");
+                            break;
                         }
                     }
                 }
             }
+
+            // Save the modified diagram
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error querying diagram: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

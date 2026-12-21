@@ -6,25 +6,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_cleaned.vsdx");
 
         try
         {
@@ -34,28 +25,27 @@ class Program
             // Iterate through each page in the diagram
             foreach (Page page in diagram.Pages)
             {
-                // Collect shapes that need to be removed
+                // Iterate through each shape on the current page
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Retrieve the layer membership string; empty means no layer assigned
-                    string layerMember = shape.LayerMem?.LayerMember?.Value;
+                    // Retrieve the layer membership string (semicolon‑separated list of layer indices)
+                    string layerMember = shape.LayerMem.LayerMember.Value;
 
                     // If the shape is not assigned to any layer, mark it for deletion
                     if (string.IsNullOrWhiteSpace(layerMember))
                     {
-                        shape.Del = BOOL.True; // Mark shape as deleted
+                        shape.Del = BOOL.True;
                     }
                 }
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Orphaned shapes removed. Saved cleaned diagram to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

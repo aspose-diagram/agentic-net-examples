@@ -1,44 +1,48 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <legacyDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input legacy diagram file
+        string inputPath = "input.vsd";
+        // Output diagram file in the latest format
+        string outputPath = "output.vsdx";
 
-        string legacyPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the legacy file exists.
-        if (!File.Exists(legacyPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: The file '{legacyPath}' does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the legacy diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(legacyPath))
+            // Load the legacy diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // The diagram is loaded with all its content, including page-level comments.
-                // Save it to the latest VSDX format. Comments are preserved automatically.
+                // Iterate through pages and log existing comments
+                foreach (Page page in diagram.Pages)
+                {
+                    foreach (Annotation annotation in page.PageSheet.Annotations)
+                    {
+                        string commentText = annotation.Comment?.Value ?? string.Empty;
+                        int reviewerId = annotation.ReviewerID?.Value ?? -1;
+                        Console.WriteLine($"Page: {page.Name}, ReviewerID: {reviewerId}, Comment: {commentText}");
+                    }
+                }
+
+                // Save the diagram to the latest VSDX format
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Successfully migrated '{legacyPath}' to '{outputPath}'.");
+                Console.WriteLine($"Diagram successfully saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred during migration: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

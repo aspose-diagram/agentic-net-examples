@@ -2,22 +2,17 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input diagram path and output diagram path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,55 +21,76 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram
-                foreach (Page page in diagram.Pages)
+                // Collect pages to avoid modification during enumeration
+                List<Page> pages = new List<Page>();
+                foreach (Page p in diagram.Pages)
                 {
-                    // Collect all group shapes on the current page
-                    var groupShapes = new List<Shape>();
+                    pages.Add(p);
+                }
+
+                // Process each page
+                foreach (Page page in pages)
+                {
+                    // Collect group shapes first
+                    List<Shape> groupShapes = new List<Shape>();
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Detect a group shape using the Type property
+                        // Identify group shapes using TypeValue.Group
                         if (shape.Type == TypeValue.Group)
                         {
                             groupShapes.Add(shape);
                         }
                     }
 
-                    // Process each group shape
-                    foreach (Shape group in groupShapes)
+                    // Flatten each group
+                    foreach (Shape groupShape in groupShapes)
                     {
-                        // Copy child shapes out of the group
-                        var childShapes = new List<Shape>(group.Shapes);
+                        // Store group's transformation values
+                        double groupPinX = groupShape.XForm.PinX.Value;
+                        double groupPinY = groupShape.XForm.PinY.Value;
+                        double groupLocPinX = groupShape.XForm.LocPinX.Value;
+                        double groupLocPinY = groupShape.XForm.LocPinY.Value;
+
+                        // Collect child shapes (make a copy to avoid enumeration issues)
+                        List<Shape> childShapes = new List<Shape>();
+                        foreach (Shape child in groupShape.Shapes)
+                        {
+                            childShapes.Add(child);
+                        }
+
+                        // Move each child to the page with absolute coordinates
                         foreach (Shape child in childShapes)
                         {
-                            // Compute absolute position for the child shape
-                            double absolutePinX = group.XForm.PinX.Value + child.XForm.PinX.Value - group.XForm.LocPinX.Value;
-                            double absolutePinY = group.XForm.PinY.Value + child.XForm.PinY.Value - group.XForm.LocPinY.Value;
+                            double childPinX = child.XForm.PinX.Value;
+                            double childPinY = child.XForm.PinY.Value;
 
-                            // Apply the absolute position to the child shape
+                            // Calculate absolute position
+                            double absolutePinX = groupPinX + childPinX - groupLocPinX;
+                            double absolutePinY = groupPinY + childPinY - groupLocPinY;
+
+                            // Update child's position
                             child.XForm.PinX.Value = absolutePinX;
                             child.XForm.PinY.Value = absolutePinY;
 
-                            // Add the child shape to the page's shape collection
+                            // Add child shape directly to the page
                             page.Shapes.Add(child);
                         }
 
                         // Mark the original group shape as deleted
-                        group.Del = BOOL.True;
+                        groupShape.Del = BOOL.True;
                     }
                 }
 
-                // Save the flattened diagram to the specified output path
+                // Save the flattened diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

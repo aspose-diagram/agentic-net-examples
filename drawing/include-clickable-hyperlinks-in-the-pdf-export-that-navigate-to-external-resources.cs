@@ -7,58 +7,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages.
-                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
+                // Ensure there is at least one page and one shape.
+                if (diagram.Pages.Count > 0)
                 {
-                    Page page = diagram.Pages[pageIndex];
-
-                    // Iterate over all shapes on the current page.
-                    foreach (Shape shape in page.Shapes)
+                    Page firstPage = diagram.Pages[0];
+                    if (firstPage.Shapes.Count > 0)
                     {
-                        // Skip deleted shapes.
-                        if (shape.Del == BOOL.True)
-                            continue;
-
-                        // Ensure the Hyperlinks collection is available.
-                        if (shape.Hyperlinks == null)
-                            continue;
+                        // Retrieve the first shape on the first page.
+                        Shape shape = firstPage.Shapes[0];
 
                         // Create a new hyperlink that points to an external URL.
                         Hyperlink link = new Hyperlink();
                         link.Name = "ExternalLink";
                         link.Address.Value = "https://www.example.com";
+                        // Open the link in a new window/tab.
+                        link.NewWindow.Value = BOOL.True;
 
-                        // Add the hyperlink to the shape.
+                        // Add the hyperlink to the shape's Hyperlinks collection.
                         shape.Hyperlinks.Add(link);
                     }
                 }
 
-                // Configure PDF save options (default options are sufficient for hyperlinks).
+                // Configure PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Export hidden pages if needed (set to false for typical scenarios).
+                pdfOptions.ExportHiddenPage = false;
+                // Set page range to export all pages.
+                pdfOptions.PageIndex = 0;
+                pdfOptions.PageCount = diagram.Pages.Count;
 
-                // Export the diagram to PDF with the configured options.
+                // Save the diagram as a PDF with the configured options.
                 diagram.Save(outputPath, pdfOptions);
             }
 
@@ -66,7 +60,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
     }

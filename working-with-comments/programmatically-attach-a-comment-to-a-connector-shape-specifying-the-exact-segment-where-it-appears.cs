@@ -6,72 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Find the first connector (1-D shape) in the diagram
-                Shape connectorShape = null;
-                Page connectorPage = null;
+                // Flag to indicate whether a connector was processed
+                bool connectorFound = false;
 
+                // Iterate through pages to locate a connector shape
                 foreach (Page page in diagram.Pages)
                 {
+                    // Iterate through shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Connector shapes are 1-D (OneD == true)
-                        if (shape.OneD)
+                        // Identify a dynamic connector: 1‑D shape with a master named "Dynamic connector"
+                        if (shape.OneD && shape.Master != null && shape.Master.Name == "Dynamic connector")
                         {
-                            connectorShape = shape;
-                            connectorPage = page;
-                            break;
+                            // Example: target the first segment (index 0)
+                            int segmentIndex = 0;
+
+                            // Retrieve the connector's geometry to compute a point on the desired segment
+                            // For simplicity, use the shape's PinX and PinY as the comment location.
+                            // In a real scenario, you would calculate the exact midpoint of the segment.
+                            double commentX = shape.XForm.PinX.Value;
+                            double commentY = shape.XForm.PinY.Value;
+
+                            // Add a page‑level comment at the calculated coordinates
+                            string commentText = $"Comment on connector segment {segmentIndex + 1}";
+                            page.AddComment(commentX, commentY, commentText);
+
+                            connectorFound = true;
+                            break; // Process only the first matching connector
                         }
                     }
-                    if (connectorShape != null)
+
+                    if (connectorFound)
                         break;
                 }
 
-                if (connectorShape == null || connectorPage == null)
+                if (!connectorFound)
                 {
                     Console.Error.WriteLine("No connector shape found in the diagram.");
-                    return;
                 }
 
-                // Determine a point on the connector segment.
-                // For a 1-D connector, the PinX/PinY represent the midpoint of the line.
-                double commentX = connectorShape.XForm.PinX.Value;
-                double commentY = connectorShape.XForm.PinY.Value;
-
-                // Add a page-level comment at the calculated coordinates.
-                // This comment will appear on the specific segment of the connector.
-                string commentText = "Comment attached to connector segment";
-                connectorPage.AddComment(commentX, commentY, commentText);
-
-                // Save the modified diagram to the output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console.
+            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

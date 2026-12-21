@@ -6,47 +6,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define output file path
+        // Output file path
         string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new blank diagram (contains a default page)
+            // Create a new empty diagram
             Diagram diagram = new Diagram();
 
-            // Get the first (active) page
-            Page page = diagram.ActivePage;
+            // Access the first page (index 0)
+            Page page = diagram.Pages[0];
 
-            // Convert centimeters to inches (Aspose.Diagram uses inches for geometry)
-            double cmToInch = 1.0 / 2.54;
-            double pinX = 2.0 * cmToInch; // X coordinate (2 cm)
-            double pinY = 2.0 * cmToInch; // Y coordinate (2 cm)
-            double widthInches = 3.0 * cmToInch; // Width (3 cm)
+            // Convert 3 centimeters to inches (1 cm = 0.393700787 inches)
+            double widthInches = 3.0 * 0.393700787;
 
-            // Add a rectangle shape using the built‑in "Rectangle" master.
-            // The fourth argument 'isCalculate' must be a bool; false means no immediate recalculation.
-            long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
+            // Add a rectangle shape at (2,2) with the calculated width and height
+            // The master name "Rectangle" is a built‑in shape
+            long shapeId = page.AddShape(2.0, 2.0, widthInches, widthInches, "Rectangle", false);
 
-            // Retrieve the newly added shape to modify its dimensions.
-            Shape rectShape = page.Shapes.GetShape(shapeId);
-            if (rectShape != null)
-            {
-                // Set the width to 3 cm (converted to inches). Height remains default.
-                rectShape.XForm.Width.Value = widthInches;
-            }
-            else
-            {
-                Console.Error.WriteLine("Failed to retrieve the newly added rectangle shape.");
-                return;
-            }
+            // Retrieve the shape object if further modifications are needed
+            Shape rectangle = page.Shapes.GetShape(shapeId);
 
-            // Save the diagram to a VSDX file.
+            // (Optional) Example: set the shape's fill color to light gray
+            // rectangle.Fill.FillPattern.Value = 1; // Solid fill
+            // rectangle.Fill.FillForegnd.Value = "#D3D3D3";
+
+            // Save the diagram to VSDX format
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

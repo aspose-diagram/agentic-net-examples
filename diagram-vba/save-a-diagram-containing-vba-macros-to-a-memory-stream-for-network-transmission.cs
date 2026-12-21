@@ -1,54 +1,61 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
+using Aspose.Diagram.Vba;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect the first argument to be the path of the input Visio file.
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input file path provided.");
-            return;
-        }
+        // Input Visio file that contains VBA macros
+        string inputPath = "input.vsdm";
 
-        string inputPath = args[0];
-
-        // Guard: verify that the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block to ensure proper disposal.
+            // Load the diagram (macro-enabled)
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a memory stream to hold the saved diagram.
-                using (MemoryStream memoryStream = new MemoryStream())
+                // Output basic VBA project information
+                if (diagram.VbaProject != null)
                 {
-                    // Save the diagram in macro-enabled format (VSDM) to preserve VBA macros.
-                    diagram.Save(memoryStream, SaveFileFormat.Vsdm);
+                    Console.WriteLine($"VBA Project Name: {diagram.VbaProject.Name}");
+                    Console.WriteLine($"Is Signed: {diagram.VbaProject.IsSigned}");
+                    Console.WriteLine($"Is Protected: {diagram.VbaProject.IsProtected}");
+                    Console.WriteLine("Modules:");
+                    foreach (VbaModule module in diagram.VbaProject.Modules)
+                    {
+                        Console.WriteLine($" - {module.Name}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No VBA project found in the diagram.");
+                }
 
-                    // Reset the stream position to the beginning for any subsequent reading.
-                    memoryStream.Position = 0;
+                // Save the diagram, preserving macros, to a memory stream
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    diagram.Save(ms, SaveFileFormat.Vsdm);
+                    ms.Position = 0; // Reset for reading/transmission
 
-                    // Example: output the size of the generated stream.
-                    Console.WriteLine($"Diagram saved to memory stream. Size: {memoryStream.Length} bytes.");
+                    // Example output: size of the generated stream
+                    Console.WriteLine($"Diagram saved to memory stream. Size: {ms.Length} bytes.");
 
-                    // At this point, 'memoryStream' can be transmitted over the network.
-                    // For demonstration, you could write it to a file (optional):
-                    // File.WriteAllBytes("output.vsdm", memoryStream.ToArray());
+                    // The memory stream (ms) can now be transmitted over a network.
                 }
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

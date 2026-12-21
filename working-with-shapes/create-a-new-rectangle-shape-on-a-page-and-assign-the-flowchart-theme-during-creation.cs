@@ -7,50 +7,34 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Define the output file path
+        // Output file path
         string outputPath = "output.vsdx";
-
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
-            return;
-        }
 
         try
         {
-            // Create a new empty diagram inside a using block as required by Aspose.Diagram
-            using (Diagram diagram = new Diagram())
-            {
-                // Get the first (default) page
-                Page page = diagram.Pages[0];
+            // Create a new empty diagram
+            Diagram diagram = new Diagram();
 
-                // Add a rectangle shape to the page
-                // Parameters: pinX, pinY, masterName, isCalculate
-                double pinX = 2.0;
-                double pinY = 2.0;
-                string masterName = "Rectangle";
-                bool isCalculate = false;
-                long shapeId = page.AddShape(pinX, pinY, masterName, isCalculate);
+            // Get the first (default) page
+            Page page = diagram.Pages[0];
 
-                // Retrieve the newly added shape using its ID
-                Shape shape = page.Shapes.GetShape(shapeId);
+            // Add a rectangle shape to the page
+            // Parameters: pinX, pinY, width, height, master name, placeholder flag
+            long shapeId = page.AddShape(2.0, 2.0, 2.0, 1.0, "Rectangle", false);
 
-                // Assign a preset theme to the shape.
-                // The "Flowchart" preset theme is not available in the current API.
-                // Using a known theme as a placeholder; replace with the correct enum when available.
-                shape.PresetTheme = PresetThemeValue.Bubble; // TODO: replace with Flowchart theme when supported
+            // Retrieve the shape instance using its ID
+            Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Save the diagram to the specified file in VSDX format
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            }
+            // Assign a preset theme to the shape.
+            // The requested "flowchart" theme is not available in the API.
+            // Using the closest available preset theme (Bubble) as a substitute.
+            shape.PresetTheme = PresetThemeValue.Bubble;
 
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
+            // Save the diagram in VSDX format
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

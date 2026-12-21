@@ -6,57 +6,50 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists before proceeding.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate over each page and each shape within the page.
+            // Iterate through all pages and shapes
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip shapes that are marked as deleted.
+                    // Skip deleted shapes
                     if (shape.Del == BOOL.True)
                         continue;
 
-                    // TODO: Implement detection of a color in the shape's existing theme matrix.
-                    // Placeholder: assume the shape does NOT have a theme color.
-                    bool hasThemeColor = false;
+                    // Check if the shape's fill foreground contains a color value
+                    // The FillForegnd.Value holds the color formula or literal
+                    string fillValue = shape.Fill?.FillForegnd?.Value?.ToString();
 
-                    // Apply a preset theme variant only when the shape's theme matrix contains a color.
-                    if (hasThemeColor)
+                    if (!string.IsNullOrWhiteSpace(fillValue))
                     {
-                        // Example: apply the Bubble theme with Variant1 to the shape.
+                        // Apply a preset theme and variant to the shape
                         shape.PresetTheme = PresetThemeValue.Bubble;
                         shape.PresetThemeVariant = PresetThemeVariantValue.Variant1;
                     }
                 }
             }
 
-            // Save the modified diagram to the output path in VSDX format.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

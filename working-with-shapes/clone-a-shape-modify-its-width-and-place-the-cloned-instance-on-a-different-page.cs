@@ -1,30 +1,27 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths
+        // Input Visio diagram path
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Output Visio diagram path
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the source diagram inside a using block (mandatory)
+            // Load the source diagram inside a using block (required pattern)
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Ensure the diagram has at least one page
@@ -34,31 +31,31 @@ class Program
                     return;
                 }
 
-                // Source page (first page)
+                // Get the first page as the source page
                 Page sourcePage = diagram.Pages[0];
 
-                // Ensure the source page has at least one shape
-                if (sourcePage.Shapes.Count == 0)
+                // Retrieve the first shape on the source page
+                Shape sourceShape = null;
+                foreach (Shape s in sourcePage.Shapes)
                 {
-                    Console.Error.WriteLine("The source page contains no shapes to clone.");
+                    sourceShape = s;
+                    break;
+                }
+
+                if (sourceShape == null)
+                {
+                    Console.Error.WriteLine("No shape found on the source page to clone.");
                     return;
                 }
 
-                // Retrieve the first shape on the source page
-                Shape sourceShape = sourcePage.Shapes[0];
-
-                // Create a new shape instance and copy the source shape's data
+                // Create a new Shape instance and copy the source shape into it
                 Shape clonedShape = new Shape();
                 clonedShape.Copy(sourceShape);
 
-                // Modify the cloned shape's width (example: set to 2.0 inches)
-                clonedShape.XForm.Width.Value = 2.0;
+                // Modify the width of the cloned shape (example width: 5.0 inches)
+                clonedShape.XForm.Width.Value = 5.0;
 
-                // Optionally adjust the cloned shape's position to avoid overlap
-                clonedShape.XForm.PinX.Value = sourceShape.XForm.PinX.Value + 2.0;
-                clonedShape.XForm.PinY.Value = sourceShape.XForm.PinY.Value;
-
-                // Determine target page (different from source page)
+                // Determine the target page (different from source)
                 Page targetPage;
                 if (diagram.Pages.Count > 1)
                 {
@@ -68,8 +65,9 @@ class Program
                 else
                 {
                     // Create a new page and add it to the diagram
-                    targetPage = new Page();
-                    diagram.Pages.Add(targetPage);
+                    Page newPage = new Page();
+                    diagram.Pages.Add(newPage);
+                    targetPage = newPage;
                 }
 
                 // Add the cloned shape to the target page
@@ -77,12 +75,10 @@ class Program
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

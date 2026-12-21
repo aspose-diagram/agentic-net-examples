@@ -1,138 +1,153 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using System.Collections.Generic;
+using System.Text.Json;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
-    // Model representing the JSON structure
-    private class JsonModel
-    {
-        public long ShapeId { get; set; }
-        public List<ParagraphData> Paragraphs { get; set; } = new();
-    }
-
+    // Model representing paragraph data in JSON
     private class ParagraphData
     {
-        public int HorzAlign { get; set; }          // Maps to HorzAlignValue enum
-        public double IndLeft { get; set; }        // Inches
-        public double IndRight { get; set; }       // Inches
-        public double IndFirst { get; set; }       // Inches
-        public double SpBefore { get; set; }       // Inches
-        public double SpAfter { get; set; }        // Inches
-        public double SpLine { get; set; }         // Lines
-        public int Bullet { get; set; }            // Maps to BulletValue enum
-        public string BulletStr { get; set; }      // Optional bullet string
+        public string HorzAlign { get; set; }
+        public double? IndLeft { get; set; }
+        public double? IndRight { get; set; }
+        public double? IndFirst { get; set; }
+        public double? SpBefore { get; set; }
+        public double? SpAfter { get; set; }
+        public double? SpLine { get; set; }
+        public string Bullet { get; set; }
+        public string BulletStr { get; set; }
     }
 
     static void Main(string[] args)
     {
-        // Expect three arguments: diagram path, JSON path, output diagram path
-        if (args.Length < 3)
+        // Input diagram and JSON files
+        string inputPath = "input.vsdx";
+        string jsonPath = "paragraphs.json";
+        string outputPath = "output.vsdx";
+
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <jsonPath> <outputPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string diagramPath = args[0];
-        string jsonPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing files
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
-            return;
-        }
-
         if (!File.Exists(jsonPath))
         {
-            Console.Error.WriteLine($"JSON file not found: {jsonPath}");
+            Console.Error.WriteLine($"Input file does not exist: {jsonPath}");
             return;
         }
 
-        // Load and deserialize JSON
-        JsonModel model;
         try
         {
-            string jsonContent = File.ReadAllText(jsonPath);
-            model = JsonSerializer.Deserialize<JsonModel>(jsonContent, new JsonSerializerOptions
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                PropertyNameCaseInsensitive = true
-            });
+                // Deserialize paragraph data from JSON
+                string jsonContent = File.ReadAllText(jsonPath);
+                List<ParagraphData> paragraphList = JsonSerializer.Deserialize<List<ParagraphData>>(jsonContent);
 
-            if (model == null)
-            {
-                Console.Error.WriteLine("Failed to deserialize JSON.");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error reading or parsing JSON: {ex.Message}");
-            return;
-        }
-
-        // Load the diagram and apply paragraph data
-        try
-        {
-            // Use a using block as required by the API
-            using (Diagram diagram = new Diagram(diagramPath))
-            {
-                // Access the first page (adjust if needed)
-                Page page = diagram.Pages[0];
-
-                // Retrieve the target shape by ID
-                Shape shape = page.Shapes.GetShape((int)model.ShapeId);
-                if (shape == null)
+                if (paragraphList == null || paragraphList.Count == 0)
                 {
-                    Console.Error.WriteLine($"Shape with ID {model.ShapeId} not found on the first page.");
+                    Console.Error.WriteLine("No paragraph data found in JSON.");
                     return;
                 }
 
-                // Clear existing paragraphs
+                // Access the first page and the first shape on that page
+                Page page = diagram.ActivePage;
+                if (page.Shapes.Count == 0)
+                {
+                    Console.Error.WriteLine("The diagram contains no shapes to modify.");
+                    return;
+                }
+                Shape shape = page.Shapes[0];
+
+                // Clear existing paragraphs (optional)
                 shape.Paras.Clear();
 
-                // Populate paragraphs from JSON data
-                foreach (ParagraphData paraData in model.Paragraphs)
+                // Populate shape's paragraphs based on JSON data
+                foreach (ParagraphData pdata in paragraphList)
                 {
-                    // Create a new paragraph instance
+                    // Create a new paragraph
                     Para para = new Para();
 
-                    // Horizontal alignment
-                    para.HorzAlign.Value = (HorzAlignValue)paraData.HorzAlign;
-
-                    // Indentation values (in inches)
-                    para.IndLeft.Value = paraData.IndLeft;
-                    para.IndRight.Value = paraData.IndRight;
-                    para.IndFirst.Value = paraData.IndFirst;
-
-                    // Spacing values
-                    para.SpBefore.Value = paraData.SpBefore;
-                    para.SpAfter.Value = paraData.SpAfter;
-                    para.SpLine.Value = paraData.SpLine; // line spacing in lines
-
-                    // Bullet settings
-                    para.Bullet.Value = (BulletValue)paraData.Bullet;
-                    if (!string.IsNullOrEmpty(paraData.BulletStr))
+                    // Set horizontal alignment if provided
+                    if (!string.IsNullOrEmpty(pdata.HorzAlign))
                     {
-                        para.BulletStr.Value = paraData.BulletStr;
+                        switch (pdata.HorzAlign.Trim().ToLower())
+                        {
+                            case "left":
+                                para.HorzAlign.Value = HorzAlignValue.LeftAlign;
+                                break;
+                            case "center":
+                                // Center alignment enum member
+                                para.HorzAlign.Value = HorzAlignValue.Center;
+                                break;
+                            case "right":
+                                para.HorzAlign.Value = HorzAlignValue.RightAlign;
+                                break;
+                            case "justify":
+                                para.HorzAlign.Value = HorzAlignValue.Justify;
+                                break;
+                            default:
+                                // Default to left alignment if unknown
+                                para.HorzAlign.Value = HorzAlignValue.LeftAlign;
+                                break;
+                        }
+                    }
+
+                    // Set indentation values if provided
+                    if (pdata.IndLeft.HasValue) para.IndLeft.Value = pdata.IndLeft.Value;
+                    if (pdata.IndRight.HasValue) para.IndRight.Value = pdata.IndRight.Value;
+                    if (pdata.IndFirst.HasValue) para.IndFirst.Value = pdata.IndFirst.Value;
+
+                    // Set spacing values if provided
+                    if (pdata.SpBefore.HasValue) para.SpBefore.Value = pdata.SpBefore.Value;
+                    if (pdata.SpAfter.HasValue) para.SpAfter.Value = pdata.SpAfter.Value;
+                    if (pdata.SpLine.HasValue) para.SpLine.Value = pdata.SpLine.Value;
+
+                    // Set bullet style if provided
+                    if (!string.IsNullOrEmpty(pdata.Bullet))
+                    {
+                        switch (pdata.Bullet.Trim().ToLower())
+                        {
+                            case "style1":
+                                para.Bullet.Value = BulletValue.Style1;
+                                break;
+                            case "style2":
+                                para.Bullet.Value = BulletValue.Style2;
+                                break;
+                            case "none":
+                                para.Bullet.Value = BulletValue.None;
+                                break;
+                            default:
+                                // Default to none if unknown
+                                para.Bullet.Value = BulletValue.None;
+                                break;
+                        }
+                    }
+
+                    // Set custom bullet string if provided
+                    if (!string.IsNullOrEmpty(pdata.BulletStr))
+                    {
+                        para.BulletStr.Value = pdata.BulletStr;
                     }
 
                     // Add the configured paragraph to the shape
                     shape.Paras.Add(para);
                 }
 
+                // Refresh shape data to ensure changes are applied
+                shape.RefreshData();
+
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Aspose.Diagram operation failed: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -2,108 +2,72 @@ using System;
 using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
-using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input Visio file and output root folder
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputRootFolder>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputRoot = args[1];
+        // Output folder for SVG files
+        string outputFolder = "output";
 
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure output root folder exists or create it
-        try
-        {
-            Directory.CreateDirectory(outputRoot);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output directory '{outputRoot}': {ex.Message}");
-            return;
-        }
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare auto-space options (required before exporting)
-                AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions
-                {
-                    DistanceInHorizontal = 0.5,
-                    DistanceInVertical = 0.5
-                };
-
-                // Manual page counter because Page does not have an Index property
-                int pageCounter = 1;
-
                 // Iterate through each page in the diagram
+                int pageIndex = 0;
                 foreach (Page page in diagram.Pages)
                 {
-                    // Apply auto-spacing to the page's shapes
-                    page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
+                    pageIndex++;
 
-                    // Determine a safe folder name for the page
-                    string pageFolderName = string.IsNullOrWhiteSpace(page.NameU)
-                        ? $"Page_{pageCounter}"
-                        : page.NameU;
-
-                    // Replace invalid path characters
-                    foreach (char c in Path.GetInvalidFileNameChars())
-                    {
-                        pageFolderName = pageFolderName.Replace(c, '_');
-                    }
-
-                    string pageFolderPath = Path.Combine(outputRoot, pageFolderName);
-                    Directory.CreateDirectory(pageFolderPath);
+                    // Create a subfolder for the current page
+                    string pageFolder = Path.Combine(outputFolder, $"Page_{pageIndex}");
+                    Directory.CreateDirectory(pageFolder);
 
                     // Iterate through each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Prepare SVG save options (default settings)
-                        SVGSaveOptions svgOptions = new SVGSaveOptions();
-
-                        // Build a file name for the shape SVG
-                        string shapeFileName = $"Shape_{shape.ID}.svg";
-                        string shapeOutputPath = Path.Combine(pageFolderPath, shapeFileName);
-
                         try
                         {
+                            // Prepare SVG save options (default settings)
+                            SVGSaveOptions svgOptions = new SVGSaveOptions();
+
+                            // Build the output file name using the shape ID
+                            string shapeFileName = $"Shape_{shape.ID}.svg";
+                            string shapeFilePath = Path.Combine(pageFolder, shapeFileName);
+
                             // Export the shape to SVG
-                            shape.ToSvg(shapeOutputPath, svgOptions);
+                            shape.ToSvg(shapeFilePath, svgOptions);
                         }
-                        catch (Exception shapeEx)
+                        catch (Exception exShape)
                         {
-                            Console.Error.WriteLine($"Failed to export shape ID {shape.ID} on page '{pageFolderName}': {shapeEx.Message}");
-                            // Continue with next shape
+                            Console.Error.WriteLine($"Error exporting shape ID {shape.ID} on page {pageIndex}: {exShape.Message}");
                         }
                     }
-
-                    pageCounter++;
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

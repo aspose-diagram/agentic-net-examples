@@ -1,60 +1,56 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine input file path (first argument or default)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Define output file paths
-        string outputWithoutAutoExpand = "output_noexpand.vsdx";
-        string outputWithAutoExpand = "output_withexpand.vsdx";
-
         try
         {
-            // Load the diagram inside a using block (mandatory pattern)
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the first page (index 0)
+                // Ensure the diagram contains at least one page
+                if (diagram.Pages.Count == 0)
+                {
+                    Console.Error.WriteLine("The diagram contains no pages.");
+                    return;
+                }
+
+                // Access the first page
                 Page page = diagram.Pages[0];
 
-                // -----------------------------------------------------------------
-                // Step 1: Disable page auto‑expand (DrawingResizeType) before resizing
-                // -----------------------------------------------------------------
+                // Store the original auto‑expand setting
+                DrawingResizeTypeValue originalResize = page.PageSheet.PageProps.DrawingResizeType.Value;
+
+                // Temporarily disable page auto‑expand
                 page.PageSheet.PageProps.DrawingResizeType.Value = DrawingResizeTypeValue.NotAutomatically;
 
-                // Modify the page size (values are in inches)
-                double newWidthInches = 20.0;
-                double newHeightInches = 15.0;
-                page.PageSheet.PageProps.PageWidth.Value = newWidthInches;
-                page.PageSheet.PageProps.PageHeight.Value = newHeightInches;
+                // Modify the page size (example: width = 20 inches, height = 15 inches)
+                page.PageSheet.PageProps.PageWidth.Value = 20.0;
+                page.PageSheet.PageProps.PageHeight.Value = 15.0;
 
-                // Save the diagram with auto‑expand disabled
-                diagram.Save(outputWithoutAutoExpand, SaveFileFormat.Vsdx);
+                // Re‑enable page auto‑expand by restoring the original setting
+                page.PageSheet.PageProps.DrawingResizeType.Value = originalResize;
 
-                // -----------------------------------------------------------------
-                // Step 2: Re‑enable page auto‑expand and save again
-                // -----------------------------------------------------------------
-                page.PageSheet.PageProps.DrawingResizeType.Value = DrawingResizeTypeValue.Automatically;
-
-                // Save the diagram with auto‑expand re‑enabled
-                diagram.Save(outputWithAutoExpand, SaveFileFormat.Vsdx);
+                // Save the updated diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -8,17 +8,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputJsonFile>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output JSON file path
+        string outputPath = "layers.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -27,77 +22,78 @@ class Program
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // List to hold layer information across all pages
-            List<LayerInfo> layerInfos = new List<LayerInfo>();
+            // Dictionary to hold layer name and shape count
+            Dictionary<string, int> layerShapeCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             // Iterate through each page in the diagram
-            int pageIndex = 0;
             foreach (Page page in diagram.Pages)
             {
-                // Iterate through each layer on the current page
+                // Build a map of layer index to layer name for the current page
+                Dictionary<int, string> indexToName = new Dictionary<int, string>();
                 foreach (Layer layer in page.PageSheet.Layers)
                 {
-                    int shapeCount = 0;
-                    string layerIxString = layer.IX.ToString();
+                    // Ensure layer name is not null
+                    string layerName = layer.Name?.Value ?? string.Empty;
+                    int layerIx = layer.IX;
+                    indexToName[layerIx] = layerName;
 
-                    // Count shapes that belong to this layer
-                    foreach (Shape shape in page.Shapes)
+                    // Initialize count for this layer if not already present
+                    if (!layerShapeCounts.ContainsKey(layerName))
                     {
-                        // Skip deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                        layerShapeCounts[layerName] = 0;
+                    }
+                }
 
-                        // Get the layer membership string (semicolon-separated)
-                        string memberValue = shape.LayerMem?.LayerMember?.Value ?? string.Empty;
-                        if (string.IsNullOrEmpty(memberValue))
-                            continue;
+                // Iterate through each shape on the page
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Get the layer membership string (semicolon-separated list of layer indices)
+                    string memberValue = shape.LayerMem?.LayerMember?.Value;
+                    if (string.IsNullOrEmpty(memberValue))
+                    {
+                        continue; // Shape does not belong to any layer
+                    }
 
-                        // Split and compare each index
-                        string[] members = memberValue.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-                        foreach (string member in members)
+                    // Split the membership string into individual indices
+                    string[] indices = memberValue.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string idxStr in indices)
+                    {
+                        // Trim and parse the index
+                        string trimmed = idxStr.Trim();
+                        if (int.TryParse(trimmed, out int layerIndex))
                         {
-                            if (member.Trim() == layerIxString)
+                            // Find the layer name using the index map
+                            if (indexToName.TryGetValue(layerIndex, out string layerName))
                             {
-                                shapeCount++;
-                                break; // shape counted once per layer
+                                // Increment the count for the corresponding layer
+                                if (layerShapeCounts.ContainsKey(layerName))
+                                {
+                                    layerShapeCounts[layerName]++;
+                                }
+                                else
+                                {
+                                    // Fallback in case the layer was not pre‑initialized
+                                    layerShapeCounts[layerName] = 1;
+                                }
                             }
                         }
                     }
-
-                    // Add the collected info to the list
-                    layerInfos.Add(new LayerInfo
-                    {
-                        PageIndex = pageIndex,
-                        LayerName = layer.Name?.Value ?? string.Empty,
-                        ShapeCount = shapeCount
-                    });
                 }
-
-                pageIndex++;
             }
 
-            // Serialize the result to JSON with indentation
-            string json = JsonSerializer.Serialize(layerInfos, new JsonSerializerOptions { WriteIndented = true });
+            // Serialize the dictionary to formatted JSON
+            string json = JsonSerializer.Serialize(layerShapeCounts, new JsonSerializerOptions { WriteIndented = true });
 
             // Write JSON to the output file
             File.WriteAllText(outputPath, json);
-            Console.WriteLine($"Layer information exported successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
             // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Helper class to represent layer information
-    private class LayerInfo
-    {
-        public int PageIndex { get; set; }
-        public string LayerName { get; set; }
-        public int ShapeCount { get; set; }
     }
 }

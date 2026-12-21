@@ -1,72 +1,75 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Linq;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output summary text file path
+        string outputPath = "output.txt";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputSummaryFile>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+        // Dictionary to hold master name and shape count
+        var masterCounts = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        // Guard: ensure the input Visio file exists.
-        if (!File.Exists(inputPath))
+        try
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
+
+            // Iterate through all pages and shapes
+            foreach (Page page in diagram.Pages)
+            {
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True)
+                        continue;
+
+                    // Ensure the shape has an associated master
+                    if (shape.Master != null)
+                    {
+                        string masterName = shape.Master.Name ?? "UnnamedMaster";
+
+                        if (masterCounts.ContainsKey(masterName))
+                            masterCounts[masterName]++;
+                        else
+                            masterCounts[masterName] = 1;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Dictionary to hold master name -> shape count.
-            Dictionary<string, int> masterCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            // Iterate through all pages and shapes.
-            foreach (Page page in diagram.Pages)
-            {
-                foreach (Shape shape in page.Shapes)
-                {
-                    // Skip deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Determine the master name; use "NoMaster" when the shape has no master.
-                    string masterName = shape.Master != null ? shape.Master.Name : "NoMaster";
-
-                    // Increment the count for this master.
-                    if (masterCounts.ContainsKey(masterName))
-                        masterCounts[masterName]++;
-                    else
-                        masterCounts[masterName] = 1;
-                }
-            }
-
-            // Write the summary to the output text file.
+            // Write the summary to the output text file
             using (StreamWriter writer = new StreamWriter(outputPath))
             {
-                foreach (KeyValuePair<string, int> kvp in masterCounts)
+                writer.WriteLine("Shape count per master:");
+                foreach (var kvp in masterCounts.OrderBy(k => k.Key))
                 {
                     writer.WriteLine($"{kvp.Key}: {kvp.Value}");
                 }
             }
-
-            Console.WriteLine($"Summary written to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error writing summary file: {ex.Message}");
         }
     }
 }

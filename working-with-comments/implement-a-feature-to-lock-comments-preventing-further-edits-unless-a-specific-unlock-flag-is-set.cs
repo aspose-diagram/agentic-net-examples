@@ -6,77 +6,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath> [unlock]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        bool unlockFlag = args.Length > 2 && args[2].Equals("unlock", StringComparison.OrdinalIgnoreCase);
-
-        // Guard: ensure input file exists
+        // Guard against missing input file
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
+        // Flag that determines whether comments can be edited
+        // Set to true to allow editing; false keeps comments locked
+        bool unlockFlag = false;
+
         try
         {
             // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Ensure there is at least one page
-            Page page;
-            if (diagram.Pages.Count > 0)
+            // Iterate through all pages in the diagram
+            foreach (Page page in diagram.Pages)
             {
-                page = diagram.Pages[0];
-            }
-            else
-            {
-                // Create a new page and add it to the diagram
-                page = new Page();
-                diagram.Pages.Add(page);
-            }
-
-            // Add a comment if none exist on the page
-            if (page.PageSheet.Annotations.Count == 0)
-            {
-                // Add a comment at arbitrary coordinates (e.g., 2.0, 2.0)
-                page.AddComment(2.0, 2.0, "Initial comment (locked)");
-                Console.WriteLine("Added initial comment to the diagram.");
-            }
-
-            // Process comment editing based on the unlock flag
-            foreach (Annotation annotation in page.PageSheet.Annotations)
-            {
-                // If unlock flag is not set, treat comment as locked and skip editing
-                if (!unlockFlag)
+                // Access the annotations (comments) collection via PageSheet
+                foreach (Annotation annotation in page.PageSheet.Annotations)
                 {
-                    Console.WriteLine($"Comment ID {annotation.MarkerIndex.Value} is locked. Skipping edit.");
-                    continue;
+                    // Retrieve current comment text
+                    string currentText = annotation.Comment.Value;
+
+                    if (unlockFlag)
+                    {
+                        // Edit the comment text when unlocking is allowed
+                        annotation.Comment.Value = currentText + " - edited";
+                        Console.WriteLine($"Edited comment ID {annotation.MarkerIndex.Value} on page '{page.Name}'.");
+                    }
+                    else
+                    {
+                        // Skip editing and indicate that the comment is locked
+                        Console.WriteLine($"Comment ID {annotation.MarkerIndex.Value} on page '{page.Name}' is locked and was not modified.");
+                    }
                 }
-
-                // Unlock is active: perform edit
-                string oldText = annotation.Comment.Value;
-                string newText = "Edited comment after unlock";
-                annotation.Comment.Value = newText;
-                Console.WriteLine($"Edited comment ID {annotation.MarkerIndex.Value} from \"{oldText}\" to \"{newText}\".");
-
-                // For demonstration, edit only the first comment
-                break;
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any Aspose or runtime errors
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

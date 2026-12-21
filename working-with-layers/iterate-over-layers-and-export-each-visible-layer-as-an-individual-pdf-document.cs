@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
@@ -7,102 +8,83 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to the Visio file as the first argument.");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for PDFs
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-
-        // Guard against missing file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a using block as required
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
+
         try
         {
+            // Load diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page in the diagram
                 int pageIndex = 0;
+                // Iterate through each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // Collect layers of the current page into a list for safe iteration
-                    var pageLayers = new System.Collections.Generic.List<Layer>();
+                    pageIndex++;
+
+                    // Collect layers for the current page
+                    List<Layer> layers = new List<Layer>();
                     foreach (Layer layer in page.PageSheet.Layers)
                     {
-                        pageLayers.Add(layer);
+                        layers.Add(layer);
                     }
 
                     // Process each visible layer
-                    foreach (Layer targetLayer in pageLayers)
+                    foreach (Layer layer in layers)
                     {
-                        // Check if the layer is visible
-                        if (targetLayer.Visible.Value != BOOL.True)
-                            continue;
+                        if (layer.Visible.Value != BOOL.True)
+                            continue; // Skip non‑visible layers
 
-                        // Preserve original visibility states of all layers on this page
-                        var originalVisibilities = new System.Collections.Generic.List<(Layer layer, BOOL visibility)>();
-                        foreach (Layer layer in pageLayers)
+                        // Store original visibility of all layers
+                        Dictionary<Layer, BOOL> originalVis = new Dictionary<Layer, BOOL>();
+                        foreach (Layer l in layers)
                         {
-                            originalVisibilities.Add((layer, layer.Visible.Value));
+                            originalVis[l] = l.Visible.Value;
+                            l.Visible.Value = BOOL.False;
                         }
 
-                        try
+                        // Make only the current layer visible
+                        layer.Visible.Value = BOOL.True;
+
+                        // Build a safe file name
+                        string safeLayerName = layer.Name.Value;
+                        foreach (char c in Path.GetInvalidFileNameChars())
                         {
-                            // Hide all layers
-                            foreach (Layer layer in pageLayers)
-                            {
-                                layer.Visible.Value = BOOL.False;
-                            }
-
-                            // Show only the target layer
-                            targetLayer.Visible.Value = BOOL.True;
-
-                            // Prepare output file name (sanitize layer name)
-                            string rawLayerName = targetLayer.Name.Value ?? "UnnamedLayer";
-                            foreach (char c in Path.GetInvalidFileNameChars())
-                            {
-                                rawLayerName = rawLayerName.Replace(c, '_');
-                            }
-
-                            string outputFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_Page{pageIndex}_Layer_{rawLayerName}.pdf";
-                            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", outputFileName);
-
-                            // Configure PDF save options
-                            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                            // Export the diagram (current page visibility settings will affect the output)
-                            diagram.Save(outputPath, pdfOptions);
-
-                            Console.WriteLine($"Exported layer '{targetLayer.Name.Value}' to PDF: {outputPath}");
+                            safeLayerName = safeLayerName.Replace(c.ToString(), string.Empty);
                         }
-                        catch (Exception ex)
+                        safeLayerName = safeLayerName.Replace(' ', '_');
+
+                        string outputPath = Path.Combine(outputFolder,
+                            $"Page{pageIndex}_Layer{layer.IX}_{safeLayerName}.pdf");
+
+                        // Export the diagram (with only this layer visible) to PDF
+                        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                        diagram.Save(outputPath, pdfOptions);
+
+                        // Restore original visibility for all layers
+                        foreach (var kvp in originalVis)
                         {
-                            Console.Error.WriteLine($"Error exporting layer '{targetLayer.Name.Value}': {ex.Message}");
-                        }
-                        finally
-                        {
-                            // Restore original visibility states
-                            foreach (var (layer, visibility) in originalVisibilities)
-                            {
-                                layer.Visible.Value = visibility;
-                            }
+                            kvp.Key.Visible.Value = kvp.Value;
                         }
                     }
-
-                    pageIndex++;
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to process diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

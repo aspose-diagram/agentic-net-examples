@@ -6,28 +6,22 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the path to a VSD file as the first argument.");
-            return;
-        }
+        // Input Visio file (VSD format)
+        string inputPath = "input.vsd";
 
-        string filePath = args[0];
-
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(filePath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Open the VSD file via a FileStream
-            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+            using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
             {
-                // Load the diagram inside a using block as required by the API
+                // Load the diagram from the stream
                 using (Diagram diagram = new Diagram(fs))
                 {
                     // Ensure the diagram contains at least one page
@@ -37,28 +31,26 @@ class Program
                         return;
                     }
 
-                    // Get the first page (index 0)
+                    // Get the first page
                     Page firstPage = diagram.Pages[0];
 
-                    Console.WriteLine($"Enumerating shapes on page: {firstPage.NameU}");
-
-                    // Iterate through all shapes on the first page
+                    // Enumerate all shapes on the first page
                     foreach (Shape shape in firstPage.Shapes)
                     {
-                        // Skip deleted shapes
+                        // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
                         // Output basic shape information
-                        Console.WriteLine($"Shape ID: {shape.ID}, NameU: {shape.NameU}");
+                        Console.WriteLine($"Shape ID: {shape.ID}, Name: {shape.NameU}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during processing to the error stream
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

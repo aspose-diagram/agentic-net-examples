@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check if input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,19 +19,16 @@ class Program
 
         try
         {
-            // Load the protected diagram inside a using block (ensures proper disposal)
+            // Load the protected diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Save the diagram to a new file preserving all original metadata.
-                // Using the same format (VSDX) ensures metadata is retained.
+                // Save the diagram to a new file, preserving all original metadata
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

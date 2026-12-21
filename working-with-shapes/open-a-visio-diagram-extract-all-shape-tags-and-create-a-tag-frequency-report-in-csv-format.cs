@@ -7,107 +7,77 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> [outputCsvFile]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output CSV report path
+        string outputReportPath = "tag_report.csv";
 
-        string inputPath = args[0];
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output CSV path.
-        string outputPath;
-        if (args.Length >= 2)
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            // Default: same folder, same name with suffix "_TagReport.csv".
-            string directory = Path.GetDirectoryName(inputPath) ?? "";
-            string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            outputPath = Path.Combine(directory, $"{filenameWithoutExt}_TagReport.csv");
-        }
-
-        // Dictionary to hold tag name frequencies.
-        Dictionary<string, int> tagFrequencies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages in the diagram.
+                // Dictionary to hold tag name frequencies
+                Dictionary<string, int> tagFrequency = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                // Iterate through all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the current page.
+                    // Iterate through all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes.
+                        // Skip deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the shape has a Props collection.
+                        // Ensure the shape has custom properties (tags)
                         if (shape.Props == null)
                             continue;
 
-                        // Iterate through all custom properties (tags) of the shape.
+                        // Iterate through each custom property (tag)
                         foreach (Prop prop in shape.Props)
                         {
-                            // The property name serves as the tag identifier.
                             string tagName = prop.Name ?? string.Empty;
-
                             if (string.IsNullOrEmpty(tagName))
                                 continue;
 
-                            // Increment frequency count for this tag.
-                            if (tagFrequencies.ContainsKey(tagName))
-                                tagFrequencies[tagName]++;
+                            // Increment frequency count
+                            if (tagFrequency.ContainsKey(tagName))
+                                tagFrequency[tagName]++;
                             else
-                                tagFrequencies[tagName] = 1;
+                                tagFrequency[tagName] = 1;
                         }
                     }
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error processing Visio file: {ex.Message}");
-            return;
-        }
 
-        try
-        {
-            // Write the tag frequency report to a CSV file.
-            using (StreamWriter writer = new StreamWriter(outputPath))
-            {
-                // CSV header.
-                writer.WriteLine("TagName,Frequency");
-
-                // Write each tag and its count.
-                foreach (KeyValuePair<string, int> entry in tagFrequencies)
+                // Write the frequency report to CSV
+                using (StreamWriter writer = new StreamWriter(outputReportPath))
                 {
-                    // Simple CSV escaping for commas and quotes.
-                    string escapedTag = entry.Key.Replace("\"", "\"\"");
-                    if (escapedTag.Contains(",") || escapedTag.Contains("\""))
-                        escapedTag = $"\"{escapedTag}\"";
+                    // CSV header
+                    writer.WriteLine("TagName,Count");
 
-                    writer.WriteLine($"{escapedTag},{entry.Value}");
+                    // Write each tag and its count
+                    foreach (KeyValuePair<string, int> entry in tagFrequency)
+                    {
+                        // Escape commas in tag names if necessary
+                        string escapedTag = entry.Key.Contains(",") ? $"\"{entry.Key.Replace("\"", "\"\"")}\"" : entry.Key;
+                        writer.WriteLine($"{escapedTag},{entry.Value}");
+                    }
                 }
-            }
 
-            Console.WriteLine($"Tag frequency report generated successfully at \"{outputPath}\".");
+                Console.WriteLine($"Tag frequency report generated: {outputReportPath}");
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error writing CSV file: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

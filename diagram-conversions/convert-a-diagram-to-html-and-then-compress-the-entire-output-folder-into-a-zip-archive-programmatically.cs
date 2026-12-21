@@ -8,74 +8,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputFolderPath> <outputZipPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-        string zipPath = args[2];
+        // Output folder for HTML files
+        string outputFolder = "output";
 
-        // Guard: ensure the input Visio file exists.
+        // Path for the main HTML file
+        string outputHtmlPath = Path.Combine(outputFolder, "output.html");
+
+        // Path for the ZIP archive
+        string zipPath = "output.zip";
+
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output folder exists.
-        try
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-            return;
-        }
+        // Ensure the output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Load the diagram and export each page to HTML.
         try
         {
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                int pageCount = diagram.Pages.Count;
-                for (int i = 0; i < pageCount; i++)
-                {
-                    // Configure HTML export for a single page.
-                    HTMLSaveOptions htmlOptions = new HTMLSaveOptions
-                    {
-                        PageIndex = i,
-                        PageCount = 1
-                    };
+                // Configure HTML export options
+                HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
 
-                    // Build the HTML file name (e.g., page_1.html).
-                    string htmlFilePath = Path.Combine(outputFolder, $"page_{i + 1}.html");
-
-                    // Export the page.
-                    diagram.Save(htmlFilePath, htmlOptions);
-                }
+                // Export the diagram to HTML (resources will be placed in the same folder)
+                diagram.Save(outputHtmlPath, htmlOptions);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during HTML export: {ex.Message}");
+            Console.Error.WriteLine($"Error during HTML conversion: {ex.Message}");
             return;
         }
 
-        // Compress the output folder into a ZIP archive.
         try
         {
-            // Delete existing ZIP if it exists to avoid IOException.
+            // Compress the entire output folder into a ZIP archive
             if (File.Exists(zipPath))
             {
+                // Overwrite existing ZIP if present
                 File.Delete(zipPath);
             }
-
-            ZipFile.CreateFromDirectory(outputFolder, zipPath, CompressionLevel.Optimal, false);
+            ZipFile.CreateFromDirectory(outputFolder, zipPath);
         }
         catch (Exception ex)
         {
@@ -83,6 +64,6 @@ class Program
             return;
         }
 
-        Console.WriteLine("Diagram successfully exported to HTML and compressed into ZIP.");
+        Console.WriteLine("Diagram successfully converted to HTML and compressed into ZIP.");
     }
 }

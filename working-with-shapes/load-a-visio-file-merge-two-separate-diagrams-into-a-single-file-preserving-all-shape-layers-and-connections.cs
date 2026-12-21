@@ -1,56 +1,47 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: Program <FirstVisioFile> <SecondVisioFile> <OutputVisioFile>");
-            return;
-        }
+        // Input Visio files and output file
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+        string outputPath = "output.vsdx";
 
-        string firstPath = args[0];
-        string secondPath = args[1];
-        string outputPath = args[2];
-
-        // Guard against missing input files.
-        if (!File.Exists(firstPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {firstPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"Error: File not found – {secondPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the first Visio diagram (target diagram).
-            Diagram targetDiagram = new Diagram(firstPath);
+            // Load the first diagram
+            using (Diagram diagram = new Diagram(inputPath))
+            {
+                // Load the second diagram to be merged
+                using (Diagram secondDiagram = new Diagram(secondPath))
+                {
+                    // Merge the second diagram into the first, preserving layers and connections
+                    diagram.Combine(secondDiagram);
+                }
 
-            // Load the second Visio diagram (source diagram to be merged).
-            Diagram sourceDiagram = new Diagram(secondPath);
-
-            // Merge the source diagram into the target diagram.
-            // This combines pages, masters, layers, and connections.
-            targetDiagram.Combine(sourceDiagram);
-
-            // Save the merged diagram to the specified output path in VSDX format.
-            targetDiagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Successfully merged diagrams into '{outputPath}'.");
+                // Save the combined diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any exceptions to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error during merging diagrams: {ex.Message}");
         }
     }
 }

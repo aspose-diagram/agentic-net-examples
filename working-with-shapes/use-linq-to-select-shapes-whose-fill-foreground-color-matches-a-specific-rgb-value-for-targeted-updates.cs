@@ -7,46 +7,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: inputPath, outputPath, target RGB (e.g., "255,0,0"), new background hex (e.g., "#00FF00")
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath> <targetRGB> <newBackgroundHex>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string targetRgb = args[2];
-        string newBackgroundHex = args[3];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Parse target RGB and convert to hex string (e.g., "#FF0000")
-        string targetHex;
-        try
-        {
-            var rgbParts = targetRgb.Split(',').Select(p => int.Parse(p.Trim())).ToArray();
-            if (rgbParts.Length != 3 ||
-                rgbParts.Any(v => v < 0 || v > 255))
-                throw new FormatException();
-
-            targetHex = $"#{rgbParts[0]:X2}{rgbParts[1]:X2}{rgbParts[2]:X2}";
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Invalid target RGB value '{targetRgb}'. Expected format: R,G,B (0-255). Error: {ex.Message}");
-            return;
-        }
-
-        // Guard: ensure new background hex is a valid hex string (basic check)
-        if (!newBackgroundHex.StartsWith("#") || newBackgroundHex.Length != 7)
-        {
-            Console.Error.WriteLine($"Invalid new background hex color '{newBackgroundHex}'. Expected format: #RRGGBB.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -55,30 +23,40 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through all pages
-            foreach (Page page in diagram.Pages)
-            {
-                // Use LINQ to select shapes whose FillForegnd matches the target hex color
-                var matchingShapes = page.Shapes
-                                         .Cast<Shape>()
-                                         .Where(s => string.Equals(s.Fill.FillForegnd.Value, targetHex, StringComparison.OrdinalIgnoreCase))
-                                         .ToList();
+            // Define the target fill foreground color (hex string)
+            string targetFillForegnd = "#FF0000"; // Red
 
-                // Apply targeted update: change the background fill color
-                foreach (Shape shape in matchingShapes)
+            // Use LINQ to find all shapes across all pages with the matching fill foreground color
+            var matchingShapes = diagram.Pages
+                .SelectMany(page => page.Shapes.Cast<Shape>())
+                .Where(shape =>
+                    shape.Fill != null &&
+                    shape.Fill.FillForegnd != null &&
+                    shape.Fill.FillForegnd.Value != null &&
+                    shape.Fill.FillForegnd.Value.Equals(targetFillForegnd, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            // Update each matching shape (e.g., change background fill color to green)
+            foreach (var shape in matchingShapes)
+            {
+                // Ensure the Fill object is present
+                if (shape.Fill != null)
                 {
-                    shape.Fill.FillBkgnd.Value = newBackgroundHex;
+                    // Set a solid fill pattern
+                    shape.Fill.FillPattern.Value = 1; // Solid
+
+                    // Change background fill color to green
+                    shape.Fill.FillBkgnd.Value = "#00FF00";
                 }
             }
 
-            // Save the updated diagram to the specified output path in VSDX format
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram processed and saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

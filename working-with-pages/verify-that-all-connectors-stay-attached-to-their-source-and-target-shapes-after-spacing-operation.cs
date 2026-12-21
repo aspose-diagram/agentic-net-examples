@@ -1,115 +1,82 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
+using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the diagram inside a using block as required.
         try
         {
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through each page to perform spacing and verification.
+                // Prepare auto‑spacing options (default distances)
+                AutoSpaceOptions spaceOptions = new AutoSpaceOptions();
+
+                // Apply auto‑spacing to each page
                 foreach (Page page in diagram.Pages)
                 {
-                    // ------------------------------------------------------------
-                    // Spacing operation: auto‑space shapes on the page.
-                    // ------------------------------------------------------------
-                    try
-                    {
-                        AutoSpaceOptions options = new AutoSpaceOptions();
-                        options.DistanceInHorizontal = 2; // horizontal spacing (in inches)
-                        options.DistanceInVertical = 2;   // vertical spacing (in inches)
+                    page.AutoSpaceShapes(page.Shapes, spaceOptions);
+                }
 
-                        // AutoSpaceShapes requires the shape collection and options.
-                        page.AutoSpaceShapes(page.Shapes, options);
-                    }
-                    catch (Exception spacingEx)
-                    {
-                        Console.Error.WriteLine($"Spacing operation failed on page '{page.Name}': {spacingEx.Message}");
-                        // Continue with verification even if spacing failed.
-                    }
+                // Verify that every connector remains attached to existing source and target shapes
+                bool allConnectorsValid = true;
 
-                    // ------------------------------------------------------------
-                    // Verify that all connectors remain attached to valid source and target shapes.
-                    // ------------------------------------------------------------
+                foreach (Page page in diagram.Pages)
+                {
+                    // Iterate over all connections on the page
                     foreach (Connect connect in page.Connects)
                     {
-                        long fromId = connect.FromSheet;
-                        long toId = connect.ToSheet;
+                        long sourceId = connect.FromSheet;
+                        long targetId = connect.ToSheet;
 
-                        Shape sourceShape = null;
-                        Shape targetShape = null;
+                        // Retrieve source and target shapes
+                        Shape sourceShape = page.Shapes.GetShape(sourceId);
+                        Shape targetShape = page.Shapes.GetShape(targetId);
 
-                        // Attempt to retrieve the source shape.
-                        try
+                        // Check existence and non‑deletion of source shape
+                        if (sourceShape == null || sourceShape.Del == BOOL.True)
                         {
-                            sourceShape = page.Shapes.GetShape(fromId);
-                        }
-                        catch
-                        {
-                            // Shape may not exist; leave as null.
+                            Console.Error.WriteLine($"Connector (FromSheet ID {sourceId}) has an invalid source shape.");
+                            allConnectorsValid = false;
                         }
 
-                        // Attempt to retrieve the target shape.
-                        try
+                        // Check existence and non‑deletion of target shape
+                        if (targetShape == null || targetShape.Del == BOOL.True)
                         {
-                            targetShape = page.Shapes.GetShape(toId);
-                        }
-                        catch
-                        {
-                            // Shape may not exist; leave as null.
-                        }
-
-                        bool sourceValid = sourceShape != null && sourceShape.Del == BOOL.False;
-                        bool targetValid = targetShape != null && targetShape.Del == BOOL.False;
-
-                        if (!sourceValid || !targetValid)
-                        {
-                            Console.WriteLine($"[ERROR] Connector on page '{page.Name}' has invalid attachment. Source ID {fromId} valid: {sourceValid}, Target ID {toId} valid: {targetValid}");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"[OK] Connector on page '{page.Name}' correctly attached to source ID {fromId} and target ID {toId}.");
+                            Console.Error.WriteLine($"Connector (ToSheet ID {targetId}) has an invalid target shape.");
+                            allConnectorsValid = false;
                         }
                     }
                 }
 
-                // Save the diagram after spacing.
-                try
+                if (!allConnectorsValid)
                 {
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
+                    throw new Exception("One or more connectors are not correctly attached after spacing.");
                 }
-                catch (Exception saveEx)
-                {
-                    Console.Error.WriteLine($"Failed to save diagram: {saveEx.Message}");
-                }
+
+                Console.WriteLine("All connectors are correctly attached after spacing.");
+
+                // Save the updated diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

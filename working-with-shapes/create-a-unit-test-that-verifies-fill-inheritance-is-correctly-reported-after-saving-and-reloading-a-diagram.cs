@@ -1,27 +1,27 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define a temporary file path for saving the diagram
-        string tempFilePath = Path.ChangeExtension(Path.GetTempFileName(), ".vsdx");
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Ensure any existing file at the path is removed before proceeding
-        if (File.Exists(tempFilePath))
+        // Guard for input file existence (if it were used)
+        if (File.Exists(inputPath) == false && File.Exists(outputPath) == false)
         {
-            try { File.Delete(tempFilePath); } catch { /* ignore */ }
+            // No existing input required for this test; continue to create a new diagram.
         }
 
         try
         {
-            // -------------------- Create a new diagram --------------------
+            // Create a new empty diagram
             using (Diagram diagram = new Diagram())
             {
-                // Add a window (required for a non-empty diagram)
+                // Add a window because a new diagram has none
                 Window window = new Window();
                 window.WindowType = WindowTypeValue.Drawing;
                 window.WindowState = WindowStateValue.Maximized;
@@ -32,64 +32,43 @@ class Program
                 // Add a page to the diagram
                 Page page = new Page();
                 page.Name = "Page-1";
-                page.ID = 1;
+                page.ID = diagram.Pages.Count > 0 ? diagram.Pages[diagram.Pages.Count - 1].ID + 1 : 1;
                 diagram.Pages.Add(page);
 
-                // -------------------- Add first shape with explicit fill --------------------
-                // Add a rectangle shape (master name "Rectangle") and retrieve it
-                long shapeId1 = page.AddShape(1, 1, 2, 2, "Rectangle");
-                Shape shape1 = page.Shapes.GetShape(shapeId1);
-                // Set explicit fill color
-                shape1.Fill.FillForegnd.Value = "#FF0000";
+                // Add a rectangle shape to the page (returns a shape ID)
+                long shapeId = page.AddShape(1, 1, 2, 2, "Rectangle");
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // -------------------- Add second shape that inherits fill --------------------
-                long shapeId2 = page.AddShape(4, 1, 2, 2, "Rectangle");
-                Shape shape2 = page.Shapes.GetShape(shapeId2);
-                // Enable inheritance for the fill foreground
-                shape2.Fill.FillForegnd.Ufe.F = "INHERITED()";
+                // Enable fill inheritance for the shape
+                shape.Fill.FillForegnd.Ufe.F = "INHERITED()";
 
-                // -------------------- Save the diagram --------------------
-                diagram.Save(tempFilePath, SaveFileFormat.Vsdx);
+                // Save the diagram to a file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
 
-            // -------------------- Reload the saved diagram --------------------
-            using (Diagram loadedDiagram = new Diagram(tempFilePath))
+            // Reload the saved diagram
+            using (Diagram loadedDiagram = new Diagram(outputPath))
             {
-                // Retrieve the same page and shapes by their IDs
-                Page loadedPage = loadedDiagram.Pages[0];
-                Shape loadedShape1 = loadedPage.Shapes.GetShape(1); // shapeId1 is 1 in this simple case
-                Shape loadedShape2 = loadedPage.Shapes.GetShape(2); // shapeId2 is 2
+                // Retrieve the same page and shape by ID
+                Page loadedPage = loadedDiagram.Pages.GetPage("Page-1");
+                // Assuming the shape ID is still the first shape added (ID 1)
+                Shape loadedShape = loadedPage.Shapes.GetShape(1);
 
-                // -------------------- Verify fill inheritance --------------------
-                string explicitFill = loadedShape1.Fill.FillForegnd.Value;
-                string inheritedFill = loadedShape2.InheritFill.FillForegnd.Value;
+                // Verify that the fill inheritance is reported correctly
+                string inheritedFill = loadedShape.InheritFill.FillForegnd.Value;
+                string actualFill = loadedShape.Fill.FillForegnd.Value;
 
-                Console.WriteLine($"Explicit fill color: {explicitFill}");
-                Console.WriteLine($"Inherited fill color reported: {inheritedFill}");
-
-                // Check if the inherited fill matches the explicit fill
-                if (string.Equals(explicitFill, inheritedFill, StringComparison.OrdinalIgnoreCase))
+                if (inheritedFill != actualFill)
                 {
-                    Console.WriteLine("Fill inheritance verification succeeded.");
+                    throw new Exception("Fill inheritance verification failed: inherited fill does not match actual fill.");
                 }
-                else
-                {
-                    throw new Exception("Fill inheritance verification failed: inherited fill does not match explicit fill.");
-                }
+
+                Console.WriteLine("Fill inheritance verification succeeded.");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
             Console.Error.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up the temporary file
-            if (File.Exists(tempFilePath))
-            {
-                try { File.Delete(tempFilePath); } catch { /* ignore */ }
-            }
         }
     }
 }

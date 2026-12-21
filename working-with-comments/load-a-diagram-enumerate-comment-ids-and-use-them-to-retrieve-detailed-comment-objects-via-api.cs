@@ -7,82 +7,74 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Determine the diagram file path (first argument or default)
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        // Guard: ensure the file exists before proceeding
-        if (!File.Exists(diagramPath))
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram from the specified file
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Iterate through each page in the diagram
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Output page name (or placeholder if null)
-                Console.WriteLine($"Page: {page.Name ?? "Unnamed"}");
-
-                // First pass: collect all comment (annotation) IDs on this page
-                List<int> commentIds = new List<int>();
-                foreach (Annotation annotation in page.PageSheet.Annotations)
+                // Iterate through each page in the diagram
+                foreach (Page page in diagram.Pages)
                 {
-                    // MarkerIndex uniquely identifies a comment
-                    int? id = annotation.MarkerIndex?.Value;
-                    if (id.HasValue)
+                    // Access the collection of annotations (comments) on the page
+                    var annotations = page.PageSheet.Annotations;
+                    if (annotations == null || annotations.Count == 0)
                     {
-                        commentIds.Add(id.Value);
+                        Console.WriteLine($"Page '{page.Name ?? "Unnamed"}' contains no comments.");
+                        continue;
                     }
-                }
 
-                Console.WriteLine($"Found {commentIds.Count} comment(s) on this page.");
-
-                // Second pass: retrieve detailed comment objects using the collected IDs
-                foreach (int commentId in commentIds)
-                {
-                    Annotation foundAnnotation = null;
-
-                    // Search for the annotation with the matching MarkerIndex
-                    foreach (Annotation annotation in page.PageSheet.Annotations)
+                    // Gather all comment IDs (MarkerIndex values)
+                    List<int> commentIds = new List<int>();
+                    foreach (Annotation ann in annotations)
                     {
-                        if (annotation.MarkerIndex?.Value == commentId)
+                        commentIds.Add(ann.MarkerIndex.Value);
+                    }
+
+                    // Output the number of comments found on the page
+                    Console.WriteLine($"Page '{page.Name ?? "Unnamed"}' has {commentIds.Count} comment(s).");
+
+                    // Retrieve each comment by its ID and display detailed information
+                    foreach (int id in commentIds)
+                    {
+                        Annotation found = null;
+                        foreach (Annotation ann in annotations)
                         {
-                            foundAnnotation = annotation;
-                            break;
+                            if (ann.MarkerIndex.Value == id)
+                            {
+                                found = ann;
+                                break;
+                            }
+                        }
+
+                        if (found != null)
+                        {
+                            Console.WriteLine($"Comment ID: {id}");
+                            Console.WriteLine($"  Text       : {found.Comment?.Value}");
+                            Console.WriteLine($"  Reviewer ID: {found.ReviewerID?.Value}");
+                            Console.WriteLine($"  Shape ID   : {found.ShapeID}");
+                            Console.WriteLine($"  Date       : {found.Date?.Value}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Comment ID {id} not found.");
                         }
                     }
-
-                    if (foundAnnotation != null)
-                    {
-                        // Extract detailed information from the annotation
-                        string commentText = foundAnnotation.Comment?.Value ?? string.Empty;
-                        int reviewerId = foundAnnotation.ReviewerID?.Value ?? 0;
-                        DateTime commentDate = foundAnnotation.Date?.Value ?? DateTime.MinValue;
-
-                        // Output the detailed comment information
-                        Console.WriteLine($"Comment ID: {commentId}");
-                        Console.WriteLine($"  Reviewer ID: {reviewerId}");
-                        Console.WriteLine($"  Date: {commentDate}");
-                        Console.WriteLine($"  Text: {commentText}");
-                    }
-                    else
-                    {
-                        // This should not happen, but handle gracefully
-                        Console.WriteLine($"Comment ID {commentId} could not be retrieved.");
-                    }
                 }
-
-                Console.WriteLine(); // Blank line between pages
             }
         }
         catch (Exception ex)
         {
-            // Write any errors that occur during loading or processing
+            // Report any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

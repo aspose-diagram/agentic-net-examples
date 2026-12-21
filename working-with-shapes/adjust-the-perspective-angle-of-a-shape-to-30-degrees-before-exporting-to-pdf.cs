@@ -7,67 +7,57 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPdfPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: check input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Adjust the Perspective angle of the first shape found (30 degrees)
-            bool perspectiveSet = false;
-            foreach (Page page in diagram.Pages)
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
             {
-                for (int i = 0; i < page.Shapes.Count; i++)
-                {
-                    Shape shape = page.Shapes[i];
-                    if (shape != null)
-                    {
-                        // Set Perspective angle to 30 degrees
-                        shape.ThreeDFormat.Perspective.Value = 30;
-                        perspectiveSet = true;
-                        break; // Adjust only the first shape
-                    }
-                }
-                if (perspectiveSet) break;
-            }
-
-            if (!perspectiveSet)
-            {
-                Console.Error.WriteLine("No shape found to adjust perspective.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the page
+            Shape shape = page.Shapes[0];
+
+            // Adjust the perspective angle to 30 degrees
+            // Perspective is a double value representing the angle
+            shape.ThreeDFormat.Perspective.Value = 30.0;
+
             // Prepare PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.ExportHiddenPage = false;          // Do not export hidden pages
-            pdfOptions.HorizontalResolution = 300;        // High resolution for raster images
-            pdfOptions.VerticalResolution = 300;
-            pdfOptions.JpegQuality = 100;                // Maximum JPEG quality
 
-            // Save the diagram as PDF
-            diagram.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Diagram saved to PDF successfully: {outputPath}");
+            // Export the diagram to PDF with the modified shape
+            diagram.Save(outputPdfPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

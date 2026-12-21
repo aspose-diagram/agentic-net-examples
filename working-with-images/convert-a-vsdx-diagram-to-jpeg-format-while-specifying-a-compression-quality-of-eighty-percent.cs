@@ -7,36 +7,27 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input VSDX path and output JPEG path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.jpg>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.jpg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify that the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram within a using block to ensure proper disposal
+            // Load the Visio diagram from the input file.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create image save options for JPEG format
+                // Set up image save options for JPEG format with 80% quality.
                 ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Jpeg);
-                // Set JPEG compression quality to 80%
                 saveOptions.JpegQuality = 80;
-                // Optional: do not export hidden pages (plain bool, not BOOL)
-                // saveOptions.ExportHiddenPage = false;
 
-                // Save the diagram as a JPEG image using the configured options
+                // Save the diagram as a JPEG image.
                 diagram.Save(outputPath, saveOptions);
             }
 
@@ -44,7 +35,7 @@ class Program
         }
         catch (Exception ex)
         {
-            // Output any errors that occur during processing
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }

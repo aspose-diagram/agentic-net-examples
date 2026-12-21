@@ -8,66 +8,41 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputSvgPath>");
-            return;
-        }
+        // Input Visio diagram path
+        string inputPath = "input.vsdx";
+        // Output SVG file path
+        string outputPath = "output.svg";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (mandatory pattern).
+            // Load the diagram inside a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // ------------------------------------------------------------
-                // Perform auto‑spacing on each page before exporting.
-                // ------------------------------------------------------------
+                // Configure auto-spacing options (default distances can be adjusted if needed)
                 AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
-                // Example spacing values; adjust as needed.
-                autoSpaceOptions.DistanceInHorizontal = 0.5;
-                autoSpaceOptions.DistanceInVertical = 0.5;
 
-                // Iterate through all pages and apply auto‑spacing.
+                // Apply auto-spacing to each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // AutoSpaceShapes expects the shape collection and options.
                     page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
                 }
 
-                // ------------------------------------------------------------
-                // Configure SVG save options.
-                // ------------------------------------------------------------
-                SVGSaveOptions svgOptions = new SVGSaveOptions();
-                // Ensure the correct format is tracked (optional but explicit).
-                svgOptions.SaveFormat = SaveFileFormat.Svg;
-                // Example: do not export hidden pages.
-                svgOptions.ExportHiddenPage = false;
-                // Example: do not export guide shapes.
-                svgOptions.ExportGuideShapes = false;
-                // Fit the SVG to the viewport (preserves viewbox).
-                svgOptions.SVGFitToViewPort = true;
-
-                // ------------------------------------------------------------
-                // Save the diagram as SVG.
-                // ------------------------------------------------------------
-                diagram.Save(outputPath, svgOptions);
-                Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
+                // Save the auto-spaced diagram as SVG to preserve vector quality for web display
+                diagram.Save(outputPath, SaveFileFormat.Svg);
             }
+
+            Console.WriteLine($"Diagram successfully exported to SVG: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
+            // Write any errors to the error console
             Console.Error.WriteLine($"Error during processing: {ex.Message}");
         }
     }

@@ -1,11 +1,11 @@
 {
   "category": "working-with-themes",
   "display_name": "Working With Themes",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "framework": "net8.0",
   "total": 40,
   "pass_rate": 100.0,
-  "generated": "2026-11-30",
+  "generated": "2026-12-21",
   "common_pattern": "Load \u2192 Modify \u2192 Save",
   "examples": [
     {
@@ -18,6 +18,7 @@
         "System",
         "System.Collections.Generic",
         "System.IO",
+        "System.Linq",
         "System.Text.Json"
       ],
       "key_apis": [
@@ -103,7 +104,6 @@
       "task": "Apply a preset theme to a page then flatten the page to ensure theme persistence in exported formats",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
@@ -121,15 +121,17 @@
       "task": "Apply a preset theme to a shape only if its current theme does not match the desired preset",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "PresetTheme",
-        "PresetThemeVariant",
-        "Prop"
+        "Prop",
+        "Save"
       ]
     },
     {
@@ -231,10 +233,9 @@
       ],
       "key_apis": [
         "Diagram",
-        "Page",
         "Pages",
-        "PresetTheme",
-        "PresetThemeVariant"
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -262,8 +263,7 @@
         "Aspose.Diagram",
         "System",
         "System.Collections.Generic",
-        "System.IO",
-        "System.Text.Json"
+        "System.IO"
       ],
       "key_apis": [
         "Diagram",
@@ -279,6 +279,7 @@
       "task": "Create a script that reads theme preferences from a database and applies them to corresponding diagram pages",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.Data",
         "System.IO"
@@ -287,8 +288,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "PresetThemeVariant",
-        "Save"
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -305,8 +306,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "PresetThemeVariant",
-        "Save"
+        "Save",
+        "Shape"
       ]
     },
     {
@@ -315,18 +316,15 @@
       "task": "Export a themed diagram to pdf and inspect the visual consistency across all pages",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.AutoLayout",
-        "Aspose.Diagram.Manipulation",
         "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
-        "AutoSpaceOptions",
-        "AutoSpaceShapes",
         "Diagram",
-        "Pages",
-        "PdfSaveOptions"
+        "PdfSaveOptions",
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -359,9 +357,10 @@
       ],
       "key_apis": [
         "Diagram",
-        "SVGSaveOptions",
-        "Save",
-        "diagram"
+        "Pages",
+        "PresetTheme",
+        "PresetThemeVariant",
+        "SVGSaveOptions"
       ]
     },
     {
@@ -379,8 +378,8 @@
         "Diagram",
         "Pages",
         "PresetTheme",
-        "Save",
-        "Shapes"
+        "PresetThemeVariant",
+        "Save"
       ]
     },
     {
@@ -389,9 +388,9 @@
       "task": "Implement a retry mechanism when setting a preset theme on a shape that may be locked",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
-        "System.IO"
+        "System.IO",
+        "System.Threading"
       ],
       "key_apis": [
         "Diagram",
@@ -493,15 +492,15 @@
       "task": "Load a vsdx diagram from disk and apply a preset theme to its first page",
       "namespaces": [
         "Aspose.Diagram",
-        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
-        "diagram"
+        "PresetTheme",
+        "PresetThemeVariant",
+        "Save"
       ]
     },
     {
@@ -568,9 +567,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "PresetThemeVariant",
-        "Shape",
-        "Shapes"
+        "Shapes",
+        "diagram",
+        "page"
       ]
     },
     {
@@ -602,9 +601,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
+        "PresetTheme",
         "Save",
-        "Shapes",
-        "diagram"
+        "Shapes"
       ]
     },
     {
@@ -620,9 +619,9 @@
       "key_apis": [
         "Diagram",
         "Pages",
-        "Save",
-        "Shapes",
-        "diagram"
+        "PresetTheme",
+        "PresetThemeVariant",
+        "Save"
       ]
     },
     {
@@ -651,15 +650,14 @@
         "System",
         "System.Collections.Generic",
         "System.IO",
-        "System.Threading",
         "System.Threading.Tasks"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "PresetTheme",
-        "PresetThemeVariant",
-        "Save"
+        "Save",
+        "diagram"
       ]
     },
     {
@@ -686,13 +684,14 @@
       "namespaces": [
         "Aspose.Diagram",
         "System",
+        "System.Collections.Generic",
         "System.IO"
       ],
       "key_apis": [
         "Diagram",
         "Pages",
         "PresetTheme",
-        "PresetThemeVariant",
+        "Save",
         "Shapes"
       ]
     },
@@ -702,6 +701,7 @@
       "task": "Validate that the applied preset theme matches the expected theme by comparing theme identifiers after saving",
       "namespaces": [
         "Aspose.Diagram",
+        "Aspose.Diagram.Saving",
         "System",
         "System.IO"
       ],

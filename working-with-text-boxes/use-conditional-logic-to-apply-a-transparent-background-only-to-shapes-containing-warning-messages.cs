@@ -1,61 +1,101 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (adjust as needed)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Iterate through all pages
-            foreach (Page page in diagram.Pages)
+            // Load the diagram inside a using block (Diagram implements IDisposable)
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all shapes on the current page
-                foreach (Shape shape in page.Shapes)
+                // Collect warnings during a dummy save
+                var warningCollector = new WarningCollector();
+
+                // Prepare save options with warning callback (use concrete DiagramSaveOptions)
+                var saveOptions = new DiagramSaveOptions(SaveFileFormat.Vsdx);
+                saveOptions.WarningCallback = warningCollector;
+
+                // Perform a dummy save to a memory stream to capture warnings
+                using (var ms = new MemoryStream())
                 {
-                    // Retrieve the plain text of the shape
-                    string shapeText = shape.Text?.Value?.Text ?? string.Empty;
+                    diagram.Save(ms, saveOptions);
+                }
 
-                    // Check if the shape's text contains the word "warning" (case‑insensitive)
-                    if (shapeText.IndexOf("warning", StringComparison.OrdinalIgnoreCase) >= 0)
+                // Extract shape IDs from warning descriptions
+                var shapeIdsWithWarnings = new HashSet<long>();
+                foreach (WarningInfo warning in warningCollector.Warnings)
+                {
+                    if (warning?.Description == null) continue;
+
+                    // Find all integer numbers in the description (possible shape IDs)
+                    foreach (Match match in Regex.Matches(warning.Description, @"\b\d+\b"))
                     {
-                        // Ensure the shape has a solid fill pattern
-                        shape.Fill.FillPattern.Value = 1; // 1 = solid fill
-
-                        // Apply full transparency to the foreground fill (100% transparent)
-                        shape.Fill.FillForegndTrans.Value = 1.0; // 0.0 = opaque, 1.0 = fully transparent
+                        if (long.TryParse(match.Value, out long id))
+                        {
+                            shapeIdsWithWarnings.Add(id);
+                        }
                     }
                 }
-            }
 
-            // Save the modified diagram in VSDX format
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
+                // Apply transparent background to shapes that have warnings
+                foreach (Page page in diagram.Pages)
+                {
+                    foreach (Shape shape in page.Shapes)
+                    {
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True) continue;
+
+                        // Shape.ID provides the unique identifier of the shape
+                        if (shapeIdsWithWarnings.Contains(shape.ID))
+                        {
+                            // Ensure solid fill pattern
+                            shape.Fill.FillPattern.Value = 1; // Solid fill
+
+                            // Set foreground transparency to 50% (0.5)
+                            shape.Fill.FillForegndTrans.Value = 0.5;
+                        }
+                    }
+                }
+
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
+            }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}
+
+// Implementation of IWarningCallback to collect warnings
+class WarningCollector : IWarningCallback
+{
+    public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
+
+    // Called by Aspose.Diagram for each warning
+    public void Warning(WarningInfo info)
+    {
+        if (info != null)
+        {
+            Warnings.Add(info);
         }
     }
 }

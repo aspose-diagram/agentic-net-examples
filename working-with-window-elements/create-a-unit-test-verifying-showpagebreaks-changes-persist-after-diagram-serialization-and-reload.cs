@@ -6,85 +6,65 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input diagram file path provided.");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prepare a temporary output path for the serialized diagram
-        string tempPath = Path.ChangeExtension(Path.GetTempFileName(), ".vsdx");
-
+        // Load diagram, modify ShowPageBreaks, and save
         try
         {
-            // Load the original diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Guard: ensure the diagram has at least one window
+                // Ensure there is at least one window to work with
                 if (diagram.Windows.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: Diagram contains no windows.");
-                    return;
+                    Window newWindow = new Window();
+                    diagram.Windows.Add(newWindow);
                 }
 
-                // Access the first window and set ShowPageBreaks to TRUE
-                Window window = diagram.Windows[0];
-                window.ShowPageBreaks = BOOL.True;
+                // Set ShowPageBreaks to true
+                diagram.Windows[0].ShowPageBreaks = BOOL.True;
 
-                // Save the modified diagram to the temporary file
-                diagram.Save(tempPath, SaveFileFormat.Vsdx);
-            }
-
-            // Reload the diagram from the temporary file to verify persistence
-            using (Diagram reloadedDiagram = new Diagram(tempPath))
-            {
-                // Guard: ensure the reloaded diagram has at least one window
-                if (reloadedDiagram.Windows.Count == 0)
-                {
-                    Console.Error.WriteLine("Error: Reloaded diagram contains no windows.");
-                    return;
-                }
-
-                // Access the first window and verify ShowPageBreaks is TRUE
-                Window reloadedWindow = reloadedDiagram.Windows[0];
-                if (reloadedWindow.ShowPageBreaks != BOOL.True)
-                {
-                    throw new Exception("ShowPageBreaks property did not persist after save and reload.");
-                }
-
-                // If verification passes, output success message
-                Console.WriteLine("Success: ShowPageBreaks property persisted correctly after serialization.");
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during modification and save: {ex.Message}");
+            return;
         }
-        finally
+
+        // Reload the saved diagram and verify the property persisted
+        try
         {
-            // Clean up the temporary file if it exists
-            if (File.Exists(tempPath))
+            using (Diagram reloadedDiagram = new Diagram(outputPath))
             {
-                try
+                if (reloadedDiagram.Windows.Count == 0)
                 {
-                    File.Delete(tempPath);
+                    throw new Exception("No windows found in reloaded diagram.");
                 }
-                catch
+
+                // Check if ShowPageBreaks is still true
+                if (reloadedDiagram.Windows[0].ShowPageBreaks != BOOL.True)
                 {
-                    // Suppress any cleanup errors
+                    throw new Exception("ShowPageBreaks change did not persist after reload.");
                 }
+
+                Console.WriteLine("ShowPageBreaks persisted successfully after reload.");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error during verification: {ex.Message}");
+            return;
         }
     }
 }

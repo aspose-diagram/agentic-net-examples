@@ -7,95 +7,77 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input Visio file path as first argument
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Please provide the input Visio file path as an argument.");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        // Guard: verify input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output PDF path (same folder, same name with .pdf)
-        string outputPath = Path.ChangeExtension(inputPath, ".pdf");
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(inputPath);
-
-            // Validate that shapes inheriting fill from masters have the same gradient as the master
-            foreach (Page page in diagram.Pages)
+            // Load the diagram within a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                foreach (Shape shape in page.Shapes)
+                // Iterate through all pages and shapes to validate fill inheritance
+                foreach (Page page in diagram.Pages)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Process only shapes that have an associated master
-                    if (shape.Master == null)
-                        continue;
-
-                    // Retrieve the master shape (first shape in the master collection)
-                    Shape masterShape = null;
-                    foreach (Shape ms in shape.Master.Shapes)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        masterShape = ms;
-                        break; // take the first shape as representative
-                    }
+                        // Skip deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
 
-                    if (masterShape == null)
-                        continue; // no master shape to compare against
+                        // Process only shapes that have an associated master
+                        if (shape.Master != null)
+                        {
+                            Master master = shape.Master;
 
-                    // Compare gradient fill settings between shape and its master
-                    bool patternMatch = shape.Fill.FillPattern.Value == masterShape.Fill.FillPattern.Value;
-                    bool gradientEnabledMatch = shape.Fill.GradientFill.GradientEnabled.Value == masterShape.Fill.GradientFill.GradientEnabled.Value;
-                    bool gradientDirMatch = shape.Fill.GradientFill.GradientDir.Value == masterShape.Fill.GradientFill.GradientDir.Value;
+                            // Retrieve the visual definition shape of the master (first shape in the master collection)
+                            Shape masterShape = master.Shapes[0];
 
-                    // Simple validation: if any of the key gradient properties differ, report
-                    if (!patternMatch || !gradientEnabledMatch || !gradientDirMatch)
-                    {
-                        Console.Error.WriteLine($"Gradient mismatch on page {page.Name}, shape ID {shape.ID} (master: {shape.Master.Name}).");
-                        throw new Exception("Inherited gradient validation failed.");
+                            // Compare fill pattern inheritance
+                            bool patternMatches = shape.InheritFill.FillPattern.Value == masterShape.Fill.FillPattern.Value;
+
+                            // Compare gradient enable inheritance
+                            bool gradientEnabledMatches = shape.InheritFill.GradientFill.GradientEnabled.Value == masterShape.Fill.GradientFill.GradientEnabled.Value;
+
+                            if (patternMatches && gradientEnabledMatches)
+                            {
+                                Console.WriteLine($"Shape ID {shape.ID} on page \"{page.NameU}\" correctly inherits fill from master \"{master.Name}\".");
+                            }
+                            else
+                            {
+                                Console.Error.WriteLine($"Shape ID {shape.ID} on page \"{page.NameU}\" does NOT correctly inherit fill from master \"{master.Name}\".");
+                                if (!patternMatches)
+                                    Console.Error.WriteLine("  Fill pattern mismatch.");
+                                if (!gradientEnabledMatches)
+                                    Console.Error.WriteLine("  Gradient enabled state mismatch.");
+                            }
+                        }
                     }
                 }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    JpegQuality = 100
+                };
+
+                // Export the diagram to PDF
+                diagram.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
             }
-
-            // Set up PDF save options with a page-saving callback for logging
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            pdfOptions.PageSavingCallback = new PdfPageCallback();
-
-            // Export the diagram to PDF
-            diagram.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Diagram successfully exported to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
-    }
-}
-
-// Custom callback to log page saving events
-class PdfPageCallback : IPageSavingCallback
-{
-    public void PageStartSaving(PageStartSavingArgs args)
-    {
-        Console.WriteLine($"Starting to save page {args.PageIndex + 1} of {args.PageCount}.");
-    }
-
-    public void PageEndSaving(PageEndSavingArgs args)
-    {
-        Console.WriteLine($"Finished saving page {args.PageIndex + 1}.");
-        // Example: stop after first page (uncomment if needed)
-        // args.HasMorePages = false;
     }
 }

@@ -1,77 +1,53 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
-using Aspose.Diagram.Manipulation;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file and output PDF file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the diagram within a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Increment value: 0.5 point = 0.5/72 inches.
-                const double incrementInInches = 0.5 / 72.0;
-
-                // Iterate through all pages.
+                // Iterate over each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
+                    // Iterate over each shape on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip deleted shapes.
+                        // Skip shapes that are marked as deleted
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Process only 1‑D connector shapes.
+                        // Identify connector shapes (1‑D shapes) and increase their line weight
                         if (shape.OneD)
                         {
-                            // Ensure the Line object exists.
-                            if (shape.Line != null && shape.Line.LineWeight != null)
-                            {
-                                // Increase the line weight by the calculated increment.
-                                shape.Line.LineWeight.Value += incrementInInches;
-                            }
+                            // Increase line weight by 0.5 pt (Visio stores line weight in inches)
+                            shape.Line.LineWeight.Value += 0.5;
                         }
                     }
                 }
 
-                // Prepare PDF save options.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf; // Explicitly set format tracker.
-                // (Optional) Set high resolution for raster images inside PDF.
-                pdfOptions.HorizontalResolution = 300;
-                pdfOptions.VerticalResolution = 300;
-                pdfOptions.JpegQuality = 100;
-
-                // Save the modified diagram as PDF.
-                diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Successfully saved PDF to: {outputPath}");
+                // Save the modified diagram as a PDF file
+                diagram.Save(outputPath, SaveFileFormat.Pdf);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Output any errors that occur during processing
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

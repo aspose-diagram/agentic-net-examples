@@ -6,65 +6,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputDiagramPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        // Determine output path (optional second argument or default suffix)
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_centered.vsdx");
 
         try
         {
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Iterate through pages
-            foreach (Page page in diagram.Pages)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                // Iterate through shapes on the page
-                foreach (Shape shape in page.Shapes)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Work with the first page
+            Page page = diagram.Pages[0];
+
+            // Iterate through shapes on the page
+            for (int i = 0; i < page.Shapes.Count; i++)
+            {
+                Shape shape = page.Shapes[i];
+
+                // Skip deleted shapes
+                if (shape.Del == BOOL.True)
+                    continue;
+
+                // Check if the shape contains any text
+                string shapeText = shape.Text.Value.ToString();
+                if (string.IsNullOrWhiteSpace(shapeText))
+                    continue;
+
+                // Center the text vertically within the shape
+                shape.TextBlock.VerticalAlign.Value = VerticalAlignValue.Middle;
+
+                // Center the text horizontally for each paragraph
+                for (int p = 0; p < shape.Paras.Count; p++)
                 {
-                    // Skip deleted shapes
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // ----- Modify vertical alignment to middle -----
-                    // TextBlock.VerticalAlign controls vertical alignment of the text block
-                    shape.TextBlock.VerticalAlign.Value = VerticalAlignValue.Middle;
-
-                    // ----- Modify horizontal alignment to center for each paragraph -----
-                    // Horizontal alignment is set per paragraph via HorzAlign
-                    for (int i = 0; i < shape.Paras.Count; i++)
-                    {
-                        shape.Paras[i].HorzAlign.Value = HorzAlignValue.Center;
-                    }
-
-                    // Refresh shape data after modifications
-                    shape.RefreshData();
+                    shape.Paras[p].HorzAlign.Value = HorzAlignValue.Center;
                 }
+
+                // Optionally, stop after processing the first text-containing shape
+                // break;
             }
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved with centered text alignment to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

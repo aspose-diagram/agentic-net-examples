@@ -1,57 +1,46 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create AutoSpaceOptions with zero horizontal distance.
-                AutoSpaceOptions options = new AutoSpaceOptions();
-                // Horizontal distance set to zero to align shapes vertically without gaps.
-                options.DistanceInHorizontal = 0;
-                // Keep the default vertical distance (or you can set it explicitly if needed).
-                // options.DistanceInVertical = 2; // example default value
+                // Create AutoSpaceOptions with zero horizontal distance
+                AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions();
+                autoSpaceOptions.DistanceInHorizontal = 0; // Align shapes vertically without gaps
+                // Optionally keep the default vertical distance (or set as needed)
+                // autoSpaceOptions.DistanceInVertical = 1.0;
 
-                // Apply the auto‑spacing to each page in the diagram.
+                // Apply auto-spacing to each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Auto‑space the shapes on the current page using the configured options.
-                    page.AutoSpaceShapes(page.Shapes, options);
+                    page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Auto‑spacing applied successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

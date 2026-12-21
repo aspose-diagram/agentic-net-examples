@@ -7,94 +7,71 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Guard: ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-        {
-            Console.Error.WriteLine($"Output directory does not exist: {outputDir}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block (required pattern).
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Work with the first page.
+                // Work with the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve page dimensions (in inches).
+                // Retrieve page dimensions (in inches)
                 double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
                 double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                // Define a 10‑pixel margin (Visio uses inches; 1 pixel ≈ 1/96 inch).
-                double marginInches = 10.0 / 96.0;
+                // Define a 10‑pixel margin (convert to inches assuming 96 DPI)
+                double dpi = 96.0;
+                double marginInches = 10.0 / dpi;
 
-                // Find the first rectangle shape (master name "Rectangle").
-                Shape rectangle = null;
+                // Find the first rectangle shape on the page
+                Shape? rectangleShape = null;
                 foreach (Shape shape in page.Shapes)
                 {
-                    // Skip deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Ensure the shape has a master and compare its name.
-                    if (shape.Master != null && 
-                        string.Equals(shape.Master.Name, "Rectangle", StringComparison.OrdinalIgnoreCase))
+                    // Ensure the shape is not deleted and has a master
+                    if (shape.Del == BOOL.False && shape.Master != null &&
+                        shape.Master.Name.Equals("Rectangle", StringComparison.OrdinalIgnoreCase))
                     {
-                        rectangle = shape;
+                        rectangleShape = shape;
                         break;
                     }
                 }
 
-                if (rectangle == null)
+                if (rectangleShape == null)
                 {
                     Console.Error.WriteLine("No rectangle shape found on the first page.");
                     return;
                 }
 
-                // Retrieve the shape's width and height (in inches).
-                double shapeWidth = rectangle.XForm.Width.Value;
-                double shapeHeight = rectangle.XForm.Height.Value;
+                // Get shape dimensions (in inches)
+                double shapeWidth = rectangleShape.XForm.Width.Value;
+                double shapeHeight = rectangleShape.XForm.Height.Value;
 
-                // Compute new PinX and PinY so the rectangle sits at the top‑left
-                // corner with the specified margin.
-                double halfWidth = shapeWidth / 2.0;
-                double halfHeight = shapeHeight / 2.0;
+                // Calculate new center position for the rectangle
+                double newPinX = marginInches + shapeWidth / 2.0;
+                double newPinY = pageHeight - marginInches - shapeHeight / 2.0;
 
-                // Visio's origin (0,0) is at the bottom‑left of the page.
-                double newPinX = marginInches + halfWidth;
-                double newPinY = pageHeight - marginInches - halfHeight;
+                // Align the rectangle to the top‑left corner with the margin
+                rectangleShape.XForm.PinX.Value = newPinX;
+                rectangleShape.XForm.PinY.Value = newPinY;
 
-                // Apply the new position.
-                rectangle.XForm.PinX.Value = newPinX;
-                rectangle.XForm.PinY.Value = newPinY;
-
-                // Save the modified diagram.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

@@ -1,25 +1,18 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 using System.Xml.Linq;
-using System.Xml;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -28,53 +21,56 @@ class Program
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Validate each SolutionXML element's XML namespaces.
+            // Validate each SolutionXML element's namespaces
             foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                if (string.IsNullOrWhiteSpace(solXml.XmlValue))
+                if (!ValidateXmlNamespaces(solXml.XmlValue))
                 {
-                    Console.Error.WriteLine($"SolutionXML \"{solXml.Name}\" contains empty XML.");
-                    return;
-                }
-
-                try
-                {
-                    // Parse the XML content.
-                    XDocument xDoc = XDocument.Parse(solXml.XmlValue);
-
-                    // Check that the root element has a namespace defined.
-                    XNamespace ns = xDoc.Root.Name.Namespace;
-                    if (ns == null || ns == XNamespace.None)
-                    {
-                        Console.Error.WriteLine($"SolutionXML \"{solXml.Name}\" root element is missing a namespace.");
-                        return;
-                    }
-                }
-                catch (XmlException xmlEx)
-                {
-                    // XML is not well‑formed.
-                    Console.Error.WriteLine($"SolutionXML \"{solXml.Name}\" contains invalid XML: {xmlEx.Message}");
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    // General parsing error.
-                    Console.Error.WriteLine($"Error processing SolutionXML \"{solXml.Name}\": {ex.Message}");
+                    Console.Error.WriteLine($"Namespace validation failed for SolutionXML named '{solXml.Name}'.");
+                    // Abort saving if validation fails
                     return;
                 }
             }
 
-            // All SolutionXML entries passed validation; proceed to save the diagram.
+            // Save the diagram after successful validation
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+        }
+    }
+
+    // Validates that the XML is well‑formed and that every element has a namespace defined
+    private static bool ValidateXmlNamespaces(string xmlContent)
+    {
+        if (string.IsNullOrWhiteSpace(xmlContent))
+        {
+            Console.Error.WriteLine("SolutionXML content is empty.");
+            return false;
+        }
+
+        try
+        {
+            XDocument doc = XDocument.Parse(xmlContent);
+            foreach (XElement element in doc.Descendants())
+            {
+                // Check that the element belongs to a namespace
+                if (string.IsNullOrEmpty(element.Name.NamespaceName))
+                {
+                    Console.Error.WriteLine($"Element '{element.Name.LocalName}' lacks a namespace.");
+                    return false;
+                }
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"XML parsing error: {ex.Message}");
+            return false;
         }
     }
 }

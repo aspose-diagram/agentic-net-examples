@@ -6,77 +6,68 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expecting arguments: <inputVisioPath> <shapeNameU> <hyperlinkAddress> <tooltipText>
-        if (args.Length < 4)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <shapeNameU> <hyperlinkAddress> <tooltipText>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string targetShapeNameU = args[1];
-        string hyperlinkAddress = args[2];
-        string tooltipText = args[3];
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
+            // Load the diagram from the input file
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the shape by its universal name (NameU)
-            Shape targetShape = null;
+            bool hyperlinkSet = false;
+
+            // Iterate through pages and shapes to find the first non-deleted shape
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    if (string.Equals(shape.NameU, targetShapeNameU, StringComparison.OrdinalIgnoreCase))
+                    if (shape.Del != BOOL.True)
                     {
-                        targetShape = shape;
+                        Hyperlink link;
+
+                        // Use existing hyperlink if present, otherwise create a new one
+                        if (shape.Hyperlinks.Count > 0)
+                        {
+                            link = shape.Hyperlinks[0];
+                        }
+                        else
+                        {
+                            link = new Hyperlink();
+                            shape.Hyperlinks.Add(link);
+                        }
+
+                        // Set the hyperlink address (example URL)
+                        link.Address.Value = "https://example.com";
+
+                        // Set the description which appears as a tooltip on mouse hover
+                        link.Description.Value = "Tooltip text on hover";
+
+                        // Optionally open the link in a new window
+                        link.NewWindow.Value = BOOL.True;
+
+                        hyperlinkSet = true;
                         break;
                     }
                 }
-                if (targetShape != null) break;
+                if (hyperlinkSet) break;
             }
 
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with NameU '{targetShapeNameU}' not found.");
-                return;
-            }
-
-            // Create a new hyperlink instance
-            Hyperlink link = new Hyperlink();
-
-            // Set the hyperlink address (e.g., URL or page reference)
-            link.Address.Value = hyperlinkAddress;
-
-            // Set the description property which appears as tooltip on mouse hover
-            link.Description.Value = tooltipText;
-
-            // Add the hyperlink to the shape's Hyperlinks collection
-            targetShape.Hyperlinks.Add(link);
-
-            // Prepare output path (append "_modified" before extension)
-            string directory = Path.GetDirectoryName(inputPath) ?? "";
-            string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_modified.vsdx");
-
-            // Save the modified diagram in VSDX format
+            // Save the modified diagram to the output file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Hyperlink added with tooltip. Saved modified diagram to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

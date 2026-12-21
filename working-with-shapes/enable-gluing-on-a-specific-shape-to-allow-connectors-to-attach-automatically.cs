@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputDiagramPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,42 +21,26 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block (Diagram implements IDisposable)
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Get the first page (adjust as needed)
-                Page page = diagram.Pages[0];
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-                // Ensure there is at least one shape to modify
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no shapes to enable gluing on.");
-                    return;
-                }
+            // Retrieve the page where the shapes reside (using a known page name)
+            Page page = diagram.Pages.GetPage("Page-1");
 
-                // Retrieve the first shape (target for gluing)
-                Shape targetShape = page.Shapes[0];
-                long targetShapeId = targetShape.ID;
+            // IDs of the shapes to be glued (example IDs from documentation)
+            long shape1Id = 7;   // Shape that will receive the glue
+            long shape2Id = 494; // Shape that will be glued to shape1
 
-                // Enable dynamic gluing on the target shape
-                // GlueTypeValue.AllowDynamicGlue permits connectors to glue automatically
-                targetShape.Misc.GlueType.Value = GlueTypeValue.AllowDynamicGlue;
+            // Enable gluing by attaching shape2 to shape1 at the center connection point
+            page.GlueShapes(shape1Id, ConnectionPointPlace.Center, shape2Id);
 
-                // Add a dynamic connector shape to the page
-                // Parameters: pinX, pinY, width, height, master name, isCalculate (bool)
-                long connectorId = page.AddShape(0.0, 0.0, 0.0, 0.0, "Dynamic connector", false);
-
-                // Glue the connector to the target shape at its center
-                page.GlueShapes(targetShapeId, ConnectionPointPlace.Center, connectorId);
-
-                // Save the modified diagram (VSDX format)
-                diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-            }
+            // Save the modified diagram to the output file
+            diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

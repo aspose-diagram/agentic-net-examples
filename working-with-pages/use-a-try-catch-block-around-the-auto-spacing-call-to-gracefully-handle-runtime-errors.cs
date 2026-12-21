@@ -1,25 +1,25 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.AutoLayout;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths.
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        Diagram diagram = null;
-
-        // Load the diagram inside a try-catch to handle any loading errors.
+        Diagram diagram;
+        // Load the diagram inside a try/catch to handle loading errors.
         try
         {
             diagram = new Diagram(inputPath);
@@ -30,42 +30,39 @@ class Program
             return;
         }
 
-        // Ensure the diagram contains at least one page.
+        // Ensure the diagram has at least one page.
         if (diagram.Pages.Count == 0)
         {
-            Console.Error.WriteLine("The diagram does not contain any pages.");
+            Console.Error.WriteLine("The diagram contains no pages.");
             return;
         }
 
-        // Get the first page (you can modify this to target a specific page).
+        // Get the first page.
         Page page = diagram.Pages[0];
 
-        // Configure auto-space options (horizontal and vertical distances).
-        AutoSpaceOptions autoSpaceOptions = new AutoSpaceOptions
+        // Configure auto-space options using the correct property names.
+        AutoSpaceOptions options = new AutoSpaceOptions
         {
-            // Set distances using the correct property names.
-            DistanceInHorizontal = 0.5, // Adjust as needed.
-            DistanceInVertical = 0.5    // Adjust as needed.
+            // Set desired horizontal and vertical spacing (in inches).
+            DistanceInHorizontal = 0.5,
+            DistanceInVertical = 0.5
         };
 
-        // Perform auto-spacing within a try-catch to gracefully handle runtime errors.
+        // Perform auto-spacing with error handling.
         try
         {
-            // Auto-space all shapes on the page using the configured options.
-            page.AutoSpaceShapes(page.Shapes, autoSpaceOptions);
-            Console.WriteLine("Auto-spacing completed successfully.");
+            page.AutoSpaceShapes(page.Shapes, options);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Auto-spacing failed: {ex.Message}");
-            // Continue execution; the diagram will be saved in its current state.
+            // Continue execution; the diagram will be saved without auto-spacing.
         }
 
-        // Save the modified diagram inside a try-catch to capture any saving errors.
+        // Save the modified diagram.
         try
         {
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {

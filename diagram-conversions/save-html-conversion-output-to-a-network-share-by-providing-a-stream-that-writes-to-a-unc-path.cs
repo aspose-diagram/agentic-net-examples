@@ -3,102 +3,85 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class NetworkStreamProvider : IStreamProvider
-{
-    private readonly string _uncPath;
-
-    public NetworkStreamProvider(string uncPath)
-    {
-        _uncPath = uncPath;
-    }
-
-    // Called by Aspose.Diagram when it needs a stream to write HTML resources.
-    public void InitStream(StreamProviderOptions options)
-    {
-        try
-        {
-            // Ensure the target directory exists.
-            string directory = Path.GetDirectoryName(_uncPath);
-            if (!Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            // Create a file stream that writes directly to the UNC path.
-            options.Stream = new FileStream(_uncPath, FileMode.Create, FileAccess.Write);
-
-            // Set a custom base URL/path if required by the HTML export.
-            options.CustomPath = _uncPath;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to initialize stream for '{_uncPath}': {ex.Message}");
-            throw;
-        }
-    }
-
-    // Called by Aspose.Diagram after writing is complete.
-    public void CloseStream(StreamProviderOptions options)
-    {
-        try
-        {
-            options.Stream?.Close();
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to close stream for '{_uncPath}': {ex.Message}");
-        }
-    }
-}
-
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and UNC output path for HTML.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <uncOutputPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string uncOutputPath = args[1];
-
-        // Guard: verify input file exists.
+        // Input Visio file path
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the UNC path is not empty.
-        if (string.IsNullOrWhiteSpace(uncOutputPath))
+        // Output HTML file path on a network share (UNC)
+        string outputPath = @"\\Server\Share\VisioHtml\output.html";
+
+        // Folder on the network share where HTML resources (images, CSS, etc.) will be written
+        string resourceFolder = @"\\Server\Share\VisioHtml\Resources";
+
+        // Ensure the resource folder exists
+        if (!Directory.Exists(resourceFolder))
         {
-            Console.Error.WriteLine("UNC output path is empty or invalid.");
-            return;
+            Directory.CreateDirectory(resourceFolder);
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Configure HTML export options.
+            // Configure HTML save options with a custom stream provider
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
+            htmlOptions.StreamProvider = new NetworkShareStreamProvider(resourceFolder);
 
-            // Assign a custom stream provider that writes to the network share.
-            htmlOptions.StreamProvider = new NetworkStreamProvider(uncOutputPath);
-
-            // Perform the export. The dummy file name is required by the API but
-            // the actual data will be written via the stream provider.
-            diagram.Save("dummy.html", htmlOptions);
-
-            Console.WriteLine($"HTML export completed successfully to UNC path: {uncOutputPath}");
+            // Save the diagram as HTML to the UNC path
+            diagram.Save(outputPath, htmlOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+        }
+    }
+}
+
+// Custom stream provider that writes HTML resources to a network share folder
+class NetworkShareStreamProvider : IStreamProvider
+{
+    private readonly string _baseFolder;
+
+    public NetworkShareStreamProvider(string baseFolder)
+    {
+        _baseFolder = baseFolder;
+    }
+
+    // Called by Aspose.Diagram when a resource stream is needed
+    public void InitStream(StreamProviderOptions options)
+    {
+        // Combine the base folder with the default resource name (e.g., image files)
+        string filePath = Path.Combine(_baseFolder, options.DefaultPath);
+
+        // Ensure the directory for the specific file exists
+        string dir = Path.GetDirectoryName(filePath);
+        if (!Directory.Exists(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        // Create a writable file stream and assign it to the options
+        options.Stream = new FileStream(filePath, FileMode.Create, FileAccess.Write);
+    }
+
+    // Called by Aspose.Diagram after the resource has been written
+    public void CloseStream(StreamProviderOptions options)
+    {
+        // Close and dispose the stream if it was created
+        if (options.Stream != null)
+        {
+            options.Stream.Close();
+            options.Stream.Dispose();
+            options.Stream = null;
         }
     }
 }

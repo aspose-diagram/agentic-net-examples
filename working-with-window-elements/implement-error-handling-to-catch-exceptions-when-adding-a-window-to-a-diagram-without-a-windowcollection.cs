@@ -1,61 +1,52 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input and output file paths (adjust as needed)
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create a new Window instance and set its properties
-                Window newWindow = new Window();
-                newWindow.WindowState = WindowStateValue.Maximized;
-                newWindow.WindowHeight = 800;
-                newWindow.WindowWidth = 1200;
-                newWindow.WindowType = WindowTypeValue.Drawing;
-
-                // Attempt to add the window to the diagram
                 try
                 {
-                    // If the diagram somehow lacks a WindowCollection, this will throw
-                    diagram.Windows.Add(newWindow);
-                    Console.WriteLine("Window added successfully.");
+                    // Attempt to add a new window to the diagram
+                    Window window = new Window();
+                    window.WindowState = WindowStateValue.Maximized;
+                    window.WindowHeight = 600;
+                    window.WindowWidth = 800;
+                    window.WindowType = WindowTypeValue.Drawing;
+
+                    // Add the window to the diagram's WindowCollection
+                    diagram.Windows.Add(window);
                 }
                 catch (Exception ex)
                 {
-                    // Catch and report any exception that occurs during the add operation
+                    // Handle errors that occur when adding a window (e.g., missing WindowCollection)
                     Console.Error.WriteLine($"Error adding window: {ex.Message}");
                 }
 
                 // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during loading or saving
+            // Handle any unexpected errors during diagram processing
             Console.Error.WriteLine($"Unexpected error: {ex.Message}");
         }
     }

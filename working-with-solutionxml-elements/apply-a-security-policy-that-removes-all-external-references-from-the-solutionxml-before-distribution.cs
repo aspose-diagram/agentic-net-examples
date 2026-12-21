@@ -1,64 +1,47 @@
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args == null || args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVisioFile>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Regular expressions to identify external URLs in XML attributes or text.
-            // Removes attributes like href="http://example.com" or src='https://example.com'.
-            Regex urlAttributeRegex = new Regex(@"(href|src)\s*=\s*[""']https?://[^""']+[""']", RegexOptions.IgnoreCase);
-            // Removes bare URLs appearing in the text content.
-            Regex urlTextRegex = new Regex(@"https?://\S+", RegexOptions.IgnoreCase);
-
-            // Iterate over all SolutionXML elements.
+            // Collect all SolutionXML elements to remove.
+            List<SolutionXML> toRemove = new List<SolutionXML>();
             foreach (SolutionXML solXml in diagram.SolutionXMLs)
             {
-                if (solXml == null || string.IsNullOrEmpty(solXml.XmlValue))
-                    continue;
-
-                string cleanedXml = solXml.XmlValue;
-
-                // Remove URL attributes.
-                cleanedXml = urlAttributeRegex.Replace(cleanedXml, string.Empty);
-                // Remove any remaining plain URLs.
-                cleanedXml = urlTextRegex.Replace(cleanedXml, string.Empty);
-
-                // Update the SolutionXML with the sanitized content.
-                solXml.XmlValue = cleanedXml;
+                toRemove.Add(solXml);
             }
 
-            // Save the sanitized diagram. Using Vsdx as a widely compatible format.
+            // Remove each SolutionXML element from the diagram.
+            foreach (SolutionXML solXml in toRemove)
+            {
+                diagram.SolutionXMLs.Remove(solXml);
+            }
+
+            // Save the modified diagram to the output file.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Capture and report any errors from Aspose.Diagram operations.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

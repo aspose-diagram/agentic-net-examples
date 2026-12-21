@@ -7,42 +7,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect at least the input diagram path
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> [outputReportPath]");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path after modification
+        string outputPath = "output.vsdx";
+        // Report file path listing original and new page dimensions
+        string reportPath = "outputReport.txt";
 
-        string inputPath = args[0];
-        string reportPath = args.Length >= 2 ? args[1] : null;
-
-        // Guard: verify input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // StringBuilder to accumulate the report
+        // StringBuilder to accumulate report content
         StringBuilder reportBuilder = new StringBuilder();
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over each page with explicit type
-                foreach (Page page in diagram.Pages)
+                // Iterate over each page in the diagram
+                foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Capture original dimensions (in inches)
+                    // Retrieve original dimensions (in inches)
                     double originalWidth = page.PageSheet.PageProps.PageWidth.Value;
                     double originalHeight = page.PageSheet.PageProps.PageHeight.Value;
 
-                    // Define a scaling factor (e.g., increase size by 20%)
-                    double scaleFactor = 1.2;
+                    // Define scaling factor (e.g., increase size by 50%)
+                    double scaleFactor = 1.5;
 
-                    // Compute new dimensions
+                    // Calculate new dimensions
                     double newWidth = originalWidth * scaleFactor;
                     double newHeight = originalHeight * scaleFactor;
 
@@ -50,35 +47,30 @@ class Program
                     page.PageSheet.PageProps.PageWidth.Value = newWidth;
                     page.PageSheet.PageProps.PageHeight.Value = newHeight;
 
-                    // Append information for this page to the report
-                    reportBuilder.AppendLine($"Page ID: {page.ID}, Name: {page.Name}");
-                    reportBuilder.AppendLine($"  Original Size: {originalWidth:F2} in x {originalHeight:F2} in");
-                    reportBuilder.AppendLine($"  New Size: {newWidth:F2} in x {newHeight:F2} in");
-                }
-            }
-
-            // Output the report to the console
-            Console.WriteLine("Page Size Modification Report:");
-            Console.WriteLine(reportBuilder.ToString());
-
-            // If an output path is provided, write the report to a file
-            if (!string.IsNullOrEmpty(reportPath))
-            {
-                // Ensure the directory exists
-                string directory = Path.GetDirectoryName(reportPath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
+                    // Append information to the report
+                    reportBuilder.AppendLine($"Page ID {page.ID}: Original Width = {originalWidth:F2} in, Original Height = {originalHeight:F2} in; New Width = {newWidth:F2} in, New Height = {newHeight:F2} in");
                 }
 
-                File.WriteAllText(reportPath, reportBuilder.ToString());
-                Console.WriteLine($"Report saved to: {reportPath}");
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to standard error
+            // Write any errors that occur during processing to the error console
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
+        }
+
+        try
+        {
+            // Write the report to the specified file
+            File.WriteAllText(reportPath, reportBuilder.ToString());
+        }
+        catch (Exception ex)
+        {
+            // Write any errors that occur while writing the report
+            Console.Error.WriteLine($"Error writing report: {ex.Message}");
         }
     }
 }

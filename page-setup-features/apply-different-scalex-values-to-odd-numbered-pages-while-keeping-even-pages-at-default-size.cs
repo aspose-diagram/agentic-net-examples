@@ -6,59 +6,49 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages using an index‑based loop.
+                // Iterate through all pages using an index to determine odd/even numbering.
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Explicitly type the iterator as Page.
+                    // Retrieve the current page (1‑based page number is i + 1).
                     Page page = diagram.Pages[i];
 
-                    // Page numbers are 1‑based for user readability.
-                    int pageNumber = i + 1;
-
-                    if (pageNumber % 2 == 1) // Odd‑numbered page.
+                    // Apply a custom ScaleX value to odd‑numbered pages.
+                    if ((i + 1) % 2 == 1) // odd page
                     {
-                        // Apply a custom horizontal scaling factor (e.g., 0.5).
-                        page.PageSheet.PrintProps.ScaleX.Value = 0.5;
+                        // Example scaling factor; adjust as needed.
+                        page.PageSheet.PrintProps.ScaleX.Value = 2.0;
                     }
                     else
                     {
-                        // Ensure even pages retain the default scaling (1.0).
-                        page.PageSheet.PrintProps.ScaleX.Value = 1.0;
+                        // Even pages retain the default scaling (typically 1.0).
+                        // Explicitly setting to 1.0 is optional; omitted to keep defaults.
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file in VSDX format.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine($"Diagram saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

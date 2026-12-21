@@ -6,79 +6,61 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: folder path, user‑defined cell name, new value
-        if (args.Length < 3)
+        // Define input and output folders and the target user-defined cell.
+        string inputFolder = "input";
+        string outputFolder = "output";
+        string cellName = "MyCell";
+        string cellValue = "123";
+
+        // Verify the input folder exists.
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: <exe> <folderPath> <cellName> <newValue>");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string folderPath = args[0];
-        string targetCellName = args[1];
-        string newCellValue = args[2];
+        // Ensure the output folder exists.
+        Directory.CreateDirectory(outputFolder);
 
-        // Guard: folder must exist
-        if (!Directory.Exists(folderPath))
-        {
-            Console.Error.WriteLine($"Folder does not exist: {folderPath}");
-            return;
-        }
+        // Get all Visio files in the input folder.
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        // Get Visio files (common extensions) in the specified folder
-        string[] visioFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
         foreach (string filePath in visioFiles)
         {
-            // Process only known Visio extensions
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".vsdx" && ext != ".vsd" && ext != ".vsx" && ext != ".vtx")
-                continue;
-
-            // Guard: file must exist (redundant after GetFiles, but required by rules)
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
             try
             {
-                // Load the Visio diagram
+                // Load the Visio diagram.
                 Diagram diagram = new Diagram(filePath);
 
-                // Iterate through all pages and shapes
+                // Iterate through all pages and shapes.
                 foreach (Page page in diagram.Pages)
                 {
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
+                        // Skip logically deleted shapes.
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Ensure the Users collection is not null
-                        if (shape.Users == null)
-                            continue;
-
-                        // Search for the target user‑defined cell
-                        foreach (User userCell in shape.Users)
+                        // Update the specified user-defined cell if it exists.
+                        foreach (User user in shape.Users)
                         {
-                            if (userCell.Name == targetCellName || userCell.NameU == targetCellName)
+                            if (user.Name == cellName || user.NameU == cellName)
                             {
-                                // Update the cell's value
-                                userCell.Value.Val = newCellValue;
-                                // Optionally, break if only one occurrence per shape is expected
-                                break;
+                                user.Value.Val = cellValue;
                             }
                         }
                     }
                 }
 
-                // Save the diagram back to the original file (overwrites)
-                diagram.Save(filePath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Updated file: {filePath}");
+                // Build the output file path.
+                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+
+                // Save the updated diagram.
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
             catch (Exception ex)
             {
-                // Report any errors encountered while processing the file
+                // Log any errors that occur while processing a file.
                 Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }

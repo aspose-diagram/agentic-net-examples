@@ -6,42 +6,36 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, and the company name for the header.
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputDiagramPath> <outputDiagramPath> <companyName>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string companyName = args[2];
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output Visio file.
+        string outputPath = "output.vsdx";
+        // Custom company name to set in the center header.
+        string companyName = "Acme Corp";
 
         // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Update the center header text with the provided company name.
+                // Update the center header text with the custom company name.
                 diagram.HeaderFooter.HeaderCenter = companyName;
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Header updated and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

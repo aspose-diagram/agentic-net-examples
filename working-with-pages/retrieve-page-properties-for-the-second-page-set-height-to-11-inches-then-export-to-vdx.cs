@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect input and output file paths as command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputVdxFile>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify the input file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -36,25 +30,25 @@ class Program
             }
 
             // Retrieve the second page (index 1).
-            Page secondPage = diagram.Pages[1];
+            Page page = diagram.Pages[1];
 
-            // Read current page dimensions (in inches).
-            double originalWidth = secondPage.PageSheet.PageProps.PageWidth.Value;
-            double originalHeight = secondPage.PageSheet.PageProps.PageHeight.Value;
-            Console.WriteLine($"Original page size - Width: {originalWidth} in, Height: {originalHeight} in");
+            // Output current page dimensions.
+            double currentWidth = page.PageSheet.PageProps.PageWidth.Value;
+            double currentHeight = page.PageSheet.PageProps.PageHeight.Value;
+            Console.WriteLine($"Original page size - Width: {currentWidth} inches, Height: {currentHeight} inches");
 
             // Set the page height to 11 inches.
-            secondPage.PageSheet.PageProps.PageHeight.Value = 11.0;
+            page.PageSheet.PageProps.PageHeight.Value = 11.0;
             Console.WriteLine("Page height set to 11 inches.");
 
             // Save the modified diagram to VDX format.
             diagram.Save(outputPath, SaveFileFormat.Vdx);
-            Console.WriteLine($"Diagram successfully saved to VDX: {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Write any errors to the error stream.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

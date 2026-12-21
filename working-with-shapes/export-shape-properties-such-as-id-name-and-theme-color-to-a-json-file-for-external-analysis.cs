@@ -8,81 +8,75 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputJsonPath>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.json";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input Visio file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required.
+            // Load the Visio diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Prepare a list to hold extracted shape information.
-                List<ShapeInfo> shapesInfo = new List<ShapeInfo>();
+                // Prepare a list to hold shape information.
+                var shapeInfos = new List<ShapeInfo>();
 
                 // Iterate through all pages in the diagram.
-                foreach (Page page in diagram.Pages)
+                for (int pageIndex = 0; pageIndex < diagram.Pages.Count; pageIndex++)
                 {
+                    Page page = diagram.Pages[pageIndex];
+
                     // Iterate through all shapes on the current page.
-                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
+                    foreach (Shape shape in page.Shapes)
                     {
-                        // Extract the shape ID.
-                        long id = shape.ID;
+                        // Retrieve shape ID.
+                        long shapeId = shape.ID;
 
-                        // Extract the shape name (may be empty).
-                        string name = shape.Name ?? string.Empty;
+                        // Retrieve shape name; fallback to empty string if null.
+                        string shapeName = shape.Name ?? string.Empty;
 
-                        // Attempt to retrieve a theme‑related color.
-                        // Here we use the foreground fill color as a representative theme color.
+                        // Retrieve theme color (using FillForegnd value as the color string).
+                        // If the Fill or FillForegnd is null, use empty string.
                         string themeColor = string.Empty;
                         if (shape.Fill != null && shape.Fill.FillForegnd != null && shape.Fill.FillForegnd.Value != null)
                         {
                             themeColor = shape.Fill.FillForegnd.Value;
                         }
 
-                        // Add the collected data to the list.
-                        shapesInfo.Add(new ShapeInfo
+                        // Add the collected information to the list.
+                        shapeInfos.Add(new ShapeInfo
                         {
-                            ID = id,
-                            Name = name,
+                            Id = shapeId,
+                            Name = shapeName,
                             ThemeColor = themeColor
                         });
                     }
                 }
 
-                // Serialize the list to JSON with indentation for readability.
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(shapesInfo, jsonOptions);
+                // Serialize the shape information to JSON with indentation.
+                string json = JsonSerializer.Serialize(shapeInfos, new JsonSerializerOptions { WriteIndented = true });
 
-                // Write the JSON output to the specified file.
+                // Write the JSON content to the output file.
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Shape information exported to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during processing.
+            // Output any errors that occur during processing.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 
-    // Simple DTO to hold shape properties for JSON serialization.
+    // Simple DTO class for JSON serialization of shape properties.
     private class ShapeInfo
     {
-        public long ID { get; set; }
+        public long Id { get; set; }
         public string Name { get; set; }
         public string ThemeColor { get; set; }
     }

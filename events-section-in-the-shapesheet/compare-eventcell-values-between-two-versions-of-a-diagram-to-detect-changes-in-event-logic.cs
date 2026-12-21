@@ -1,79 +1,100 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: old diagram path and new diagram path
-        if (args.Length < 2)
+        // Input diagram paths
+        string inputPath = "input.vsdx";
+        string secondPath = "second.vsdx";
+
+        // Validate input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <oldDiagramPath> <newDiagramPath>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
-
-        string oldPath = args[0];
-        string newPath = args[1];
-
-        // Guard against missing files
-        if (!File.Exists(oldPath))
+        if (!File.Exists(secondPath))
         {
-            Console.Error.WriteLine($"File not found: {oldPath}");
-            return;
-        }
-        if (!File.Exists(newPath))
-        {
-            Console.Error.WriteLine($"File not found: {newPath}");
+            Console.Error.WriteLine($"Input file does not exist: {secondPath}");
             return;
         }
 
         try
         {
-            // Load the old diagram inside a using block
-            using (Diagram oldDiagram = new Diagram(oldPath))
+            // Load both diagrams inside using blocks
+            using (Diagram diagram1 = new Diagram(inputPath))
+            using (Diagram diagram2 = new Diagram(secondPath))
             {
-                // Load the new diagram inside a using block
-                using (Diagram newDiagram = new Diagram(newPath))
-                {
-                    // Build a lookup of shapes from the new diagram by their ID
-                    var newShapesById = new System.Collections.Generic.Dictionary<long, Shape>();
-                    foreach (Page newPage in newDiagram.Pages)
-                    {
-                        foreach (Shape newShape in newPage.Shapes)
-                        {
-                            // Skip deleted shapes
-                            if (newShape.Del == BOOL.True)
-                                continue;
+                int pageCount1 = diagram1.Pages.Count;
+                int pageCount2 = diagram2.Pages.Count;
+                int maxPages = Math.Max(pageCount1, pageCount2);
 
-                            newShapesById[newShape.ID] = newShape;
-                        }
+                // Iterate through all pages present in either diagram
+                for (int pageIndex = 0; pageIndex < maxPages; pageIndex++)
+                {
+                    // Retrieve pages if they exist
+                    Page page1 = pageIndex < pageCount1 ? diagram1.Pages[pageIndex] : null;
+                    Page page2 = pageIndex < pageCount2 ? diagram2.Pages[pageIndex] : null;
+
+                    if (page1 == null)
+                    {
+                        Console.WriteLine($"Page {pageIndex + 1} added in second diagram.");
+                        continue;
+                    }
+                    if (page2 == null)
+                    {
+                        Console.WriteLine($"Page {pageIndex + 1} removed in second diagram.");
+                        continue;
                     }
 
-                    // Iterate through pages and shapes of the old diagram
-                    foreach (Page oldPage in oldDiagram.Pages)
+                    // Build dictionaries of shapes keyed by name (fallback to ID)
+                    Dictionary<string, Shape> shapes1 = new Dictionary<string, Shape>(StringComparer.OrdinalIgnoreCase);
+                    foreach (Shape shape in page1.Shapes)
                     {
-                        foreach (Shape oldShape in oldPage.Shapes)
+                        string key = !string.IsNullOrEmpty(shape.Name) ? shape.Name : shape.ID.ToString();
+                        if (!shapes1.ContainsKey(key))
+                            shapes1.Add(key, shape);
+                    }
+
+                    Dictionary<string, Shape> shapes2 = new Dictionary<string, Shape>(StringComparer.OrdinalIgnoreCase);
+                    foreach (Shape shape in page2.Shapes)
+                    {
+                        string key = !string.IsNullOrEmpty(shape.Name) ? shape.Name : shape.ID.ToString();
+                        if (!shapes2.ContainsKey(key))
+                            shapes2.Add(key, shape);
+                    }
+
+                    // Compare shapes present in the first diagram
+                    foreach (KeyValuePair<string, Shape> kvp in shapes1)
+                    {
+                        string shapeKey = kvp.Key;
+                        Shape shape1 = kvp.Value;
+
+                        if (!shapes2.TryGetValue(shapeKey, out Shape shape2))
                         {
-                            // Skip deleted shapes
-                            if (oldShape.Del == BOOL.True)
-                                continue;
+                            Console.WriteLine($"Shape '{shapeKey}' on page {pageIndex + 1} removed in second diagram.");
+                            continue;
+                        }
 
-                            long shapeId = oldShape.ID;
+                        // Compare each supported event cell
+                        CompareEventFormula(shape1.Event.EventDblClick, shape2.Event.EventDblClick, "EventDblClick", shapeKey, pageIndex);
+                        CompareEventFormula(shape1.Event.EventXFMod, shape2.Event.EventXFMod, "EventXFMod", shapeKey, pageIndex);
+                        CompareEventFormula(shape1.Event.EventDrop, shape2.Event.EventDrop, "EventDrop", shapeKey, pageIndex);
+                        CompareEventFormula(shape1.Event.EventMultiDrop, shape2.Event.EventMultiDrop, "EventMultiDrop", shapeKey, pageIndex);
+                        CompareEventFormula(shape1.Event.TheText, shape2.Event.TheText, "TheText", shapeKey, pageIndex);
+                        CompareEventFormula(shape1.Event.TheData, shape2.Event.TheData, "TheData", shapeKey, pageIndex);
+                    }
 
-                            if (!newShapesById.TryGetValue(shapeId, out Shape newShape))
-                            {
-                                Console.WriteLine($"Shape ID {shapeId} exists in old diagram but not in new diagram.");
-                                continue;
-                            }
-
-                            // Compare each relevant event cell
-                            CompareEventCell("EventDrop", oldShape.Event.EventDrop?.Ufe?.F, newShape.Event.EventDrop?.Ufe?.F, shapeId);
-                            CompareEventCell("EventDblClick", oldShape.Event.EventDblClick?.Ufe?.F, newShape.Event.EventDblClick?.Ufe?.F, shapeId);
-                            CompareEventCell("EventXFMod", oldShape.Event.EventXFMod?.Ufe?.F, newShape.Event.EventXFMod?.Ufe?.F, shapeId);
-                            CompareEventCell("EventMultiDrop", oldShape.Event.EventMultiDrop?.Ufe?.F, newShape.Event.EventMultiDrop?.Ufe?.F, shapeId);
-                            CompareEventCell("TheText", oldShape.Event.TheText?.Ufe?.F, newShape.Event.TheText?.Ufe?.F, shapeId);
-                            CompareEventCell("TheData", oldShape.Event.TheData?.Ufe?.F, newShape.Event.TheData?.Ufe?.F, shapeId);
+                    // Detect shapes added in the second diagram
+                    foreach (KeyValuePair<string, Shape> kvp in shapes2)
+                    {
+                        if (!shapes1.ContainsKey(kvp.Key))
+                        {
+                            Console.WriteLine($"Shape '{kvp.Key}' on page {pageIndex + 1} added in second diagram.");
                         }
                     }
                 }
@@ -85,18 +106,18 @@ class Program
         }
     }
 
-    // Helper method to compare two event formulas and report differences
-    private static void CompareEventCell(string cellName, string oldFormula, string newFormula, long shapeId)
+    // Helper method to compare two event cells (dynamic) and report differences
+    private static void CompareEventFormula(dynamic cell1, dynamic cell2, string eventName, string shapeKey, int pageIndex)
     {
-        // Normalize nulls to empty strings for comparison
-        string oldVal = oldFormula ?? string.Empty;
-        string newVal = newFormula ?? string.Empty;
+        // Retrieve the formula string safely; if the cell or its Ufe is null, treat as empty
+        string formula1 = cell1?.Ufe?.F ?? string.Empty;
+        string formula2 = cell2?.Ufe?.F ?? string.Empty;
 
-        if (!oldVal.Equals(newVal, StringComparison.Ordinal))
+        if (!string.Equals(formula1, formula2, StringComparison.Ordinal))
         {
-            Console.WriteLine($"Shape ID {shapeId}: {cellName} changed.");
-            Console.WriteLine($"    Old: \"{oldVal}\"");
-            Console.WriteLine($"    New: \"{newVal}\"");
+            Console.WriteLine($"Shape '{shapeKey}' on page {pageIndex + 1} event '{eventName}' changed:");
+            Console.WriteLine($"  Old: \"{formula1}\"");
+            Console.WriteLine($"  New: \"{formula2}\"");
         }
     }
 }

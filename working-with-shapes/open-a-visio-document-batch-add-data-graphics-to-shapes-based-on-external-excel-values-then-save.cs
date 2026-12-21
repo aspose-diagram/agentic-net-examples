@@ -2,54 +2,61 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and input CSV (Excel) file path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath> <CsvFilePath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // External CSV file containing shape name and value pairs
+        string csvPath = "data.csv";
+        // Output Visio file
+        string outputPath = "output.vsdx";
 
-        string visioPath = args[0];
-        string csvPath = args[1];
-        string outputPath = Path.Combine(Path.GetDirectoryName(visioPath) ?? "", "output.vsdx");
-
-        // Guard against missing files
-        if (!File.Exists(visioPath))
+        // Verify input files exist
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Visio file not found: {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
         if (!File.Exists(csvPath))
         {
-            Console.Error.WriteLine($"CSV file not found: {csvPath}");
+            Console.Error.WriteLine($"CSV file does not exist: {csvPath}");
             return;
         }
 
-        // Load external data from CSV into a dictionary (key: shape NameU, value: data value)
-        Dictionary<string, string> shapeDataMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Load CSV data into a dictionary (key: shape NameU, value: data value)
+        var shapeData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (string line in File.ReadAllLines(csvPath))
+            string[] lines = File.ReadAllLines(csvPath);
+            int startIndex = 0;
+            // Detect header row (simple heuristic)
+            if (lines.Length > 0 && lines[0].Contains(","))
             {
-                // Skip empty lines
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
+                string[] headerParts = lines[0].Split(',');
+                if (headerParts.Length >= 2 && !double.TryParse(headerParts[1], out _))
+                {
+                    startIndex = 1; // skip header
+                }
+            }
 
-                // Expect format: ShapeName,Value
-                string[] parts = line.Split(new[] { ',' }, 2);
-                if (parts.Length != 2)
-                    continue; // malformed line, ignore
+            for (int i = startIndex; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                string[] parts = line.Split(',');
+                if (parts.Length < 2) continue;
 
                 string shapeName = parts[0].Trim();
                 string value = parts[1].Trim();
-                if (!shapeDataMap.ContainsKey(shapeName))
-                    shapeDataMap.Add(shapeName, value);
+
+                if (!shapeData.ContainsKey(shapeName))
+                {
+                    shapeData.Add(shapeName, value);
+                }
             }
         }
         catch (Exception ex)
@@ -58,50 +65,65 @@ class Program
             return;
         }
 
-        // Open the Visio document and apply data graphics
+        // Open the Visio diagram and apply data graphics
         try
         {
-            using (Diagram diagram = new Diagram(visioPath))
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages
+                // Iterate through all pages and shapes
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over all shapes on the page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Skip logically deleted shapes
-                        if (shape.Del == BOOL.True)
-                            continue;
+                        // Ensure the shape is not deleted
+                        if (shape.Del == BOOL.True) continue;
 
-                        // Match shape by its NameU property
-                        if (!string.IsNullOrEmpty(shape.NameU) && shapeDataMap.TryGetValue(shape.NameU, out string dataValue))
+                        // Match shape by its universal name
+                        if (!string.IsNullOrEmpty(shape.NameU) && shapeData.TryGetValue(shape.NameU, out string dataValue))
                         {
-                            // Add a custom property named "DataValue" with the external value
-                            Prop prop = new Prop();
-                            prop.Name = "DataValue";
-                            prop.Label.Value = "Data Value";
-                            prop.Value.Val = dataValue;
-                            prop.Type.Value = TypePropValue.String;
-                            shape.Props.Add(prop);
-
-                            // Example: set a red fill if the value contains "Critical"
-                            if (dataValue.IndexOf("Critical", StringComparison.OrdinalIgnoreCase) >= 0)
+                            // Add a custom property to store the external data value
+                            try
                             {
-                                // FillForegnd is a cell that accepts a color string like "#FF0000"
-                                shape.Fill.FillForegnd.Value = "#FF0000";
+                                Prop prop = new Prop();
+                                prop.Name = "DataValue";
+                                prop.Label.Value = "Data Value";
+                                prop.Value.Val = dataValue;
+                                prop.Type.Value = TypePropValue.String;
+                                shape.Props.Add(prop);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"Failed to add property to shape '{shape.NameU}': {ex.Message}");
+                            }
+
+                            // Apply a simple data graphic: change fill color based on numeric value
+                            try
+                            {
+                                if (double.TryParse(dataValue, out double numeric))
+                                {
+                                    // Example rule: value >= 50 -> green, else red
+                                    string colorHex = numeric >= 50 ? "#00FF00" : "#FF0000";
+                                    shape.Fill.FillForegnd.Value = colorHex;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"Failed to set fill color for shape '{shape.NameU}': {ex.Message}");
                             }
                         }
                     }
                 }
 
-                // Save the modified diagram to a new file (VSDX format)
+                // Refresh the diagram to apply changes
+                diagram.Refresh();
+
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing Visio document: {ex.Message}");
+            Console.Error.WriteLine($"Error processing Visio diagram: {ex.Message}");
         }
     }
 }

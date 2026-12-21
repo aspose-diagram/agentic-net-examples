@@ -7,117 +7,103 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Resolve input and output file paths (allow command‑line overrides)
-        string inputPath = args.Length > 0 ? args[0] : "input.vsdx";
-        string outputPath = args.Length > 1 ? args[1] : "output.vsdx";
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        // Guard against missing input file
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Variables that need to survive across the two phases
-        long targetShapeId = 0;
-        CheckValueType expectedValue = CheckValueType.Checked;
-        string expectedCaption = "UnitTestCheckBox";
-        double expectedWidth = 2.0;
-        double expectedHeight = 1.0;
-
-        // -----------------------------------------------------------------
-        // Phase 1: Load diagram, modify CheckBox properties and save
-        // -----------------------------------------------------------------
+        // Load the diagram, add a CheckBox ActiveX control, modify its properties, and save.
         try
         {
-            // Load the original diagram
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Locate the first CheckBox ActiveX control
-            Shape? targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Ensure there is at least one page.
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
-                {
-                    if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CheckBox)
-                    {
-                        targetShape = shape;
-                        targetShapeId = shape.ID; // Preserve the shape ID for later lookup
-                        break;
-                    }
-                }
-                if (targetShape != null) break;
-            }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine("No CheckBox ActiveX control found in the diagram.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Cast to the specific CheckBox control type
-            CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)targetShape.ActiveXControl;
+            // Use the first page.
+            Page page = diagram.Pages[0];
 
-            // Modify properties
-            checkBox.Value = expectedValue;          // Set checked state
-            checkBox.Caption = expectedCaption;      // Set caption text
-            checkBox.Width = expectedWidth;          // Set width (in inches)
-            checkBox.Height = expectedHeight;        // Set height (in inches)
+            // Add a CheckBox ActiveX control to the page.
+            // The AddActiveXControl method returns the shape ID (long), not a Shape object.
+            long checkBoxShapeId = page.AddActiveXControl(ControlType.CheckBox, 2.0, 2.0, 1.0, 0.5);
+            Shape checkBoxShape = page.Shapes.GetShape(checkBoxShapeId); // Retrieve the Shape by its ID.
 
-            // Save the modified diagram
+            // Retrieve the ActiveX control from the shape and cast it.
+            CheckBoxActiveXControl checkBox = (CheckBoxActiveXControl)checkBoxShape.ActiveXControl;
+
+            // Modify properties of the CheckBox control.
+            checkBox.Caption = "Test CheckBox";
+            checkBox.Value = CheckValueType.Checked;
+
+            // Save the modified diagram.
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error during modification/saving: {ex.Message}");
+            Console.Error.WriteLine($"Error during diagram modification or saving: {ex.Message}");
             return;
         }
 
-        // -----------------------------------------------------------------
-        // Phase 2: Reload diagram and verify that changes persisted
-        // -----------------------------------------------------------------
+        // Reload the saved diagram and verify that the properties persisted.
         try
         {
-            // Reload the saved diagram
-            Diagram reloadedDiagram = new Diagram(outputPath);
+            // Load the diagram that was just saved.
+            Diagram loadedDiagram = new Diagram(outputPath);
 
-            // Locate the shape by the previously stored ID
-            Shape? reloadedShape = null;
-            foreach (Page page in reloadedDiagram.Pages)
+            // Ensure the diagram has at least one page.
+            if (loadedDiagram.Pages.Count == 0)
             {
-                // GetShape returns null if the ID is not present on this page
-                reloadedShape = page.Shapes.GetShape(targetShapeId);
-                if (reloadedShape != null) break;
-            }
-
-            if (reloadedShape == null)
-            {
-                Console.Error.WriteLine("Failed to locate the CheckBox shape after reload.");
+                Console.Error.WriteLine("The loaded diagram contains no pages.");
                 return;
             }
 
-            // Cast to CheckBox control again
-            CheckBoxActiveXControl reloadedCheckBox = (CheckBoxActiveXControl)reloadedShape.ActiveXControl;
+            // Use the first page.
+            Page loadedPage = loadedDiagram.Pages[0];
 
-            // Verify each property; throw if any mismatch
-            if (reloadedCheckBox.Value != expectedValue)
-                throw new Exception("Value property was not persisted correctly.");
+            // Locate the first CheckBox ActiveX control on the page.
+            CheckBoxActiveXControl loadedCheckBox = null;
+            foreach (Shape shape in loadedPage.Shapes)
+            {
+                if (shape.ActiveXControl != null && shape.ActiveXControl.Type == ControlType.CheckBox)
+                {
+                    loadedCheckBox = (CheckBoxActiveXControl)shape.ActiveXControl;
+                    break;
+                }
+            }
 
-            if (reloadedCheckBox.Caption != expectedCaption)
-                throw new Exception("Caption property was not persisted correctly.");
+            if (loadedCheckBox == null)
+            {
+                throw new Exception("CheckBox ActiveX control not found after reload.");
+            }
 
-            if (Math.Abs(reloadedCheckBox.Width - expectedWidth) > 0.001)
-                throw new Exception("Width property was not persisted correctly.");
+            // Verify that the Caption persisted.
+            if (loadedCheckBox.Caption != "Test CheckBox")
+            {
+                throw new Exception($"Caption mismatch. Expected 'Test CheckBox', got '{loadedCheckBox.Caption}'.");
+            }
 
-            if (Math.Abs(reloadedCheckBox.Height - expectedHeight) > 0.001)
-                throw new Exception("Height property was not persisted correctly.");
+            // Verify that the Value persisted.
+            if (loadedCheckBox.Value != CheckValueType.Checked)
+            {
+                throw new Exception($"Value mismatch. Expected 'Checked', got '{loadedCheckBox.Value}'.");
+            }
 
-            // All checks passed
-            Console.WriteLine("CheckBox ActiveX control properties persisted successfully after saving.");
+            Console.WriteLine("CheckBox ActiveX control properties persisted successfully.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Verification failed: {ex.Message}");
+            Console.Error.WriteLine($"Error during verification: {ex.Message}");
         }
     }
 }

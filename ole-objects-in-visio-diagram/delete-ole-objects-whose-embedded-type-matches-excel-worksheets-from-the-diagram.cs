@@ -1,22 +1,18 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file containing OLE objects.
+        string inputPath = "input.vsdx";
+        // Output Visio file after removing Excel OLE objects.
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,52 +21,67 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block.
+            // Load the diagram from the input file.
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate through each page in the diagram.
                 foreach (Aspose.Diagram.Page page in diagram.Pages)
                 {
-                    // Iterate backwards over the shapes collection to allow safe removal.
-                    for (int i = page.Shapes.Count - 1; i >= 0; i--)
+                    // Collect IDs of shapes that should be removed.
+                    List<long> shapesToRemove = new List<long>();
+
+                    // Examine each shape on the current page.
+                    foreach (Aspose.Diagram.Shape shape in page.Shapes)
                     {
-                        // Retrieve the shape at the current index.
-                        Aspose.Diagram.Shape shape = page.Shapes[i];
+                        // Skip deleted shapes.
+                        if (shape.Del != BOOL.False)
+                            continue;
 
-                        // Verify the shape is a foreign (OLE) shape and contains object data.
-                        if (shape.Type == TypeValue.Foreign &&
-                            shape.ForeignData != null &&
-                            shape.ForeignData.ForeignType == ForeignType.Object &&
-                            shape.ForeignData.ObjectData != null &&
-                            shape.ForeignData.ObjectData.Length > 0)
+                        // Ensure the shape has foreign (OLE) data.
+                        if (shape.ForeignData == null)
+                            continue;
+
+                        // Ensure there is embedded object data.
+                        if (shape.ForeignData.ObjectData == null || shape.ForeignData.ObjectData.Length == 0)
+                            continue;
+
+                        // Get the source name of the embedded object (e.g., file name or application name).
+                        string sourceName = shape.ForeignData.ObjectSourceFullName;
+                        if (string.IsNullOrEmpty(sourceName))
+                            continue;
+
+                        // Determine if the OLE object is an Excel worksheet based on its file extension.
+                        string lowerSource = sourceName.ToLowerInvariant();
+                        bool isExcel = lowerSource.EndsWith(".xls") ||
+                                       lowerSource.EndsWith(".xlsx") ||
+                                       lowerSource.EndsWith(".xlsm");
+
+                        if (isExcel)
                         {
-                            // Detect the embedded object's file format using Aspose.Diagram utilities.
-                            // NOTE: DetectFileFormat expects a Stream, so wrap the byte[] in a MemoryStream.
-                            Aspose.Diagram.FileFormatInfo formatInfo =
-                                Aspose.Diagram.FileFormatUtil.DetectFileFormat(new MemoryStream(shape.ForeignData.ObjectData));
+                            // Mark this shape for removal.
+                            shapesToRemove.Add(shape.ID);
+                        }
+                    }
 
-                            // Determine if the OLE object is an Excel worksheet.
-                            bool isExcel = formatInfo.FileFormatType == Aspose.Diagram.FileFormatType.Xlsx ||
-                                           formatInfo.FileFormatType == Aspose.Diagram.FileFormatType.Excel97To2003 ||
-                                           formatInfo.FileFormatType == Aspose.Diagram.FileFormatType.Xlsm;
-
-                            // If it is an Excel OLE object, remove the shape from the page.
-                            if (isExcel)
-                            {
-                                page.Shapes.Remove(shape);
-                            }
+                    // Remove the identified shapes from the page.
+                    foreach (long shapeId in shapesToRemove)
+                    {
+                        Aspose.Diagram.Shape shape = page.Shapes.GetShape(shapeId);
+                        if (shape != null)
+                        {
+                            page.Shapes.Remove(shape);
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

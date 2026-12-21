@@ -7,51 +7,46 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPdfPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output PDF file
+        string outputPath = "output.pdf";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Rotate each shape on the first page by 45 degrees.
-            // The first page is at index 0.
-            Page firstPage = diagram.Pages[0];
-            foreach (Shape shape in firstPage.Shapes)
+            // Rotate all shapes on each page by 45 degrees
+            foreach (Page page in diagram.Pages)
             {
-                // Rotate the shape. SetAngle takes the angle in degrees.
-                shape.SetAngle(45.0);
+                foreach (Shape shape in page.Shapes)
+                {
+                    // Set rotation angle (degrees)
+                    shape.XForm.Angle.Value = 45.0;
+                }
             }
 
-            // Prepare PDF save options.
+            // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Explicitly set the format tracker as required by the API.
+            // Ensure the options know the target format
             pdfOptions.SaveFormat = SaveFileFormat.Pdf;
-            // Do not export hidden pages (plain bool, not BOOL).
-            pdfOptions.ExportHiddenPage = false;
 
-            // Save the modified diagram as a PDF.
+            // Save the modified diagram as PDF
             diagram.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Diagram saved to PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

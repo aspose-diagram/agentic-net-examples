@@ -7,42 +7,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Ensure a file path argument is provided
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioDiagramPath>");
-            return;
-        }
+        // Input Visio file containing the VBA project.
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-
-        // Guard: verify the diagram file exists
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(diagramPath))
+            // Load the diagram inside a using block to ensure proper disposal.
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // Access the VBA project associated with the diagram
+                // Access the VBA project associated with the diagram.
                 VbaProject vbaProject = diagram.VbaProject;
 
-                // Output the VBA project name
-                Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
-
-                // Determine whether the VBA project is digitally signed
+                // Check whether the VBA project is digitally signed.
                 bool isSigned = vbaProject.IsSigned;
-                Console.WriteLine($"Is VBA Project Signed: {isSigned}");
+
+                // Output the result.
+                Console.WriteLine($"VBA project signed: {isSigned}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors encountered during processing to the error stream
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Write any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

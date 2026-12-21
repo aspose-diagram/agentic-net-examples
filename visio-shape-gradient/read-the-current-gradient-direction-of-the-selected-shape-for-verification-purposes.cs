@@ -6,55 +6,39 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments: expect diagram file path and shape ID
-        if (args.Length < 2)
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: check if the diagram file exists
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse shape ID
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. Must be a numeric value.");
-            return;
-        }
+        // ID of the shape whose gradient direction we want to read
+        long shapeId = 1; // adjust as needed
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Retrieve the active page (or you could select a specific page if needed)
+            // Get the active page (or you can retrieve a specific page by name)
             Page page = diagram.ActivePage;
-            if (page == null)
-            {
-                Console.Error.WriteLine("Error: No active page found in the diagram.");
-                return;
-            }
 
-            // Get the shape by ID
+            // Retrieve the shape by its ID
             Shape shape = page.Shapes.GetShape(shapeId);
             if (shape == null)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found on the active page.");
+                Console.Error.WriteLine($"Shape with ID {shapeId} not found on the active page.");
                 return;
             }
 
             // Ensure the shape has a gradient fill defined
-            if (shape.Fill == null || shape.Fill.GradientFill == null)
+            if (shape.Fill == null || shape.Fill.GradientFill == null || shape.Fill.GradientFill.GradientDir == null)
             {
-                Console.Error.WriteLine("Error: The selected shape does not have a gradient fill.");
+                Console.WriteLine("The selected shape does not have a gradient fill or gradient direction defined.");
                 return;
             }
 
@@ -62,12 +46,12 @@ class Program
             double gradientDirection = shape.Fill.GradientFill.GradientDir.Value;
 
             // Output the gradient direction for verification
-            Console.WriteLine($"Shape ID {shapeId} Gradient Direction: {gradientDirection}");
+            Console.WriteLine($"Gradient direction of shape ID {shapeId}: {gradientDirection}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error console
-            Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

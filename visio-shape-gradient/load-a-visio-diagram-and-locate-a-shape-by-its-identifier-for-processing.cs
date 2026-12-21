@@ -1,105 +1,73 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and shape identifier (long).
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path after processing
+        string outputPath = "output.vsdx";
+        // Identifier of the shape to locate (example value)
+        long targetShapeId = 1L;
 
-        string inputPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: verify the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
-            return;
-        }
-
-        // Parse the shape identifier.
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape identifier '{shapeIdArg}'. Must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // Ensure the diagram has at least one page.
-            if (diagram.Pages.Count == 0)
+            // Load the Visio diagram inside a using block for proper disposal
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
-                return;
-            }
+                bool shapeFound = false;
 
-            // For simplicity, search all pages for the shape with the given ID.
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
-            {
-                // Attempt to retrieve the shape by ID from the current page.
-                // GetShape returns the shape or throws if not found; we catch and continue.
-                try
+                // Iterate through all pages to locate the shape by its ID
+                foreach (Page page in diagram.Pages)
                 {
-                    Shape shape = page.Shapes.GetShape(shapeId);
+                    // Retrieve the shape using the ID; GetShape returns null if not found
+                    Shape shape = page.Shapes.GetShape(targetShapeId);
                     if (shape != null)
                     {
-                        targetShape = shape;
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                        {
+                            continue;
+                        }
+
+                        // Update the shape's text: clear existing content and add new text
+                        shape.Text.Value.Clear();
+                        shape.Text.Value.Add(new Txt("Processed"));
+
+                        // Output information about the processed shape
+                        Console.WriteLine($"Shape ID {targetShapeId} found on page \"{page.NameU}\".");
+                        Console.WriteLine($"Shape NameU: {shape.NameU}");
+                        Console.WriteLine($"New Text: {shape.Text.Value.Text}");
+
+                        shapeFound = true;
+                        // Shape IDs are unique, so we can stop searching
                         break;
                     }
                 }
-                catch
+
+                if (!shapeFound)
                 {
-                    // Shape not found on this page; continue searching.
+                    Console.WriteLine($"Shape with ID {targetShapeId} was not found in the diagram.");
                 }
+
+                // Save the modified diagram in VSDX format
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found in any page.");
-                return;
-            }
-
-            // Check if the shape is logically deleted.
-            if (targetShape.Del == BOOL.True)
-            {
-                Console.Error.WriteLine($"Warning: Shape with ID {shapeId} is marked as deleted.");
-            }
-
-            // Output some basic information about the located shape.
-            Console.WriteLine($"Shape ID: {targetShape.ID}");
-            Console.WriteLine($"NameU: {targetShape.NameU}");
-            Console.WriteLine($"Name: {targetShape.Name}");
-            Console.WriteLine($"Master Name: {targetShape.Master?.Name ?? "N/A"}");
-            Console.WriteLine($"Deleted flag: {targetShape.Del}");
-
-            // Example processing: change the shape's width and height if not deleted.
-            if (targetShape.Del == BOOL.False)
-            {
-                // Set new dimensions (example values).
-                targetShape.XForm.Width.Value = 2.0;
-                targetShape.XForm.Height.Value = 1.0;
-                Console.WriteLine("Shape dimensions updated.");
-            }
-
-            // Optionally, save the modified diagram to a new file.
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
-                                             Path.GetFileNameWithoutExtension(inputPath) + "_modified.vsdx");
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Modified diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose or I/O errors.
+            // Write any errors to the error stream
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

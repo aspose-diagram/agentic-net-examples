@@ -6,41 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Usage: Program <VisioFilePath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string visioPath = args[0];
-
-        // Guard: ensure the Visio file exists
-        if (!File.Exists(visioPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {visioPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(visioPath);
+            // Load the diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram does not contain any pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
             // Get the first page
             Page page = diagram.Pages[0];
 
-            // Ensure the page contains at least one shape
+            // Ensure the page has at least one shape
             if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("Error: The page does not contain any shapes.");
+                Console.Error.WriteLine("The page contains no shapes.");
                 return;
             }
 
@@ -50,10 +44,10 @@ class Program
             // Access the gradient fill of the shape
             GradientFill gradientFill = shape.Fill.GradientFill;
 
-            // Ensure there is at least one gradient stop
-            if (gradientFill.GradientStops.Count == 0)
+            // Verify that gradient stops are present
+            if (gradientFill == null || gradientFill.GradientStops.Count == 0)
             {
-                Console.Error.WriteLine("Error: The shape does not have any gradient stops.");
+                Console.Error.WriteLine("The shape does not have any gradient stops.");
                 return;
             }
 
@@ -64,12 +58,11 @@ class Program
             string colorValue = firstStop.Color.Value;
 
             // Output the color value for analysis
-            Console.WriteLine($"Gradient Stop[0] Color: {colorValue}");
+            Console.WriteLine($"Gradient stop 0 color: {colorValue}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
-            Console.Error.WriteLine($"Exception: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

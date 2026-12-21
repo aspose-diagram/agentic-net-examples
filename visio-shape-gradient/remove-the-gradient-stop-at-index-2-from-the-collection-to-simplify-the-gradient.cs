@@ -2,94 +2,88 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths.
+        // Input and output file paths
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the input file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
+            // Load the diagram
             Diagram diagram = new Diagram(inputPath);
 
-            bool gradientModified = false;
-
-            // Iterate through pages and shapes to find a shape with a gradient fill.
-            foreach (Page page in diagram.Pages)
+            // Ensure there is at least one page
+            if (diagram.Pages.Count == 0)
             {
-                foreach (Shape shape in page.Shapes)
+                Console.Error.WriteLine("The diagram contains no pages.");
+                return;
+            }
+
+            // Get the first page
+            Page page = diagram.Pages[0];
+
+            // Ensure there is at least one shape on the page
+            if (page.Shapes.Count == 0)
+            {
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
+            }
+
+            // Get the first shape (you can adjust selection logic as needed)
+            Shape shape = page.Shapes[0];
+
+            // Access the gradient fill stops collection
+            GradientStopCollection stops = shape.Fill.GradientFill.GradientStops;
+
+            // If there are fewer than 3 stops, nothing to remove at index 2
+            if (stops.Count <= 2)
+            {
+                Console.WriteLine("The shape has fewer than three gradient stops; no removal performed.");
+            }
+            else
+            {
+                // Collect stops to keep (all except the one at index 2)
+                List<GradientStop> keepers = new List<GradientStop>();
+                int index = 0;
+                foreach (GradientStop stop in stops)
                 {
-                    // Skip deleted shapes.
-                    if (shape.Del == BOOL.True)
-                        continue;
-
-                    // Ensure the shape has a gradient fill enabled.
-                    if (shape.Fill != null &&
-                        shape.Fill.GradientFill != null &&
-                        shape.Fill.GradientFill.GradientEnabled != null &&
-                        shape.Fill.GradientFill.GradientEnabled.Value == BOOL.True)
+                    if (index != 2)
                     {
-                        // Access the gradient stops collection.
-                        GradientStopCollection stops = shape.Fill.GradientFill.GradientStops;
-
-                        // Collect stops except the one at index 2.
-                        List<GradientStop> keptStops = new List<GradientStop>();
-                        int currentIndex = 0;
-                        foreach (GradientStop stop in stops)
-                        {
-                            if (currentIndex != 2)
-                            {
-                                keptStops.Add(stop);
-                            }
-                            currentIndex++;
-                        }
-
-                        // Clear existing stops and re-add the kept ones.
-                        stops.Clear();
-                        foreach (GradientStop stop in keptStops)
-                        {
-                            // Re-add using the original position and color.
-                            stops.Add(stop.Position, stop.Color);
-                        }
-
-                        gradientModified = true;
-                        // Assuming only one shape needs modification; break out of loops.
-                        break;
+                        keepers.Add(stop);
                     }
+                    index++;
                 }
-                if (gradientModified)
-                    break;
+
+                // Clear existing stops
+                stops.Clear();
+
+                // Re-add the kept stops
+                foreach (GradientStop stop in keepers)
+                {
+                    // Add using the original position and color values
+                    stops.Add(stop.Position, stop.Color);
+                }
+
+                Console.WriteLine("Removed gradient stop at index 2.");
             }
 
-            if (!gradientModified)
-            {
-                Console.WriteLine("No shape with a gradient fill was found or gradient had fewer than 3 stops.");
-            }
-
-            // Save the modified diagram.
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -6,20 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -35,7 +29,7 @@ class Program
                 return;
             }
 
-            // Work with the first page
+            // Get the first page
             Page page = diagram.Pages[0];
 
             // Ensure the page has at least one shape
@@ -48,18 +42,18 @@ class Program
             // Retrieve the first shape on the page
             Shape shape = page.Shapes[0];
 
-            // Enable gradient fill if not already enabled
+            // Enable gradient fill
+            shape.Fill.FillPattern.Value = 25; // Gradient fill pattern
             shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
 
             // Set the gradient angle to 45 degrees for a diagonal effect
             shape.Fill.GradientFill.GradientAngle.Value = 45.0;
 
-            // Save the modified diagram to the specified output path
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

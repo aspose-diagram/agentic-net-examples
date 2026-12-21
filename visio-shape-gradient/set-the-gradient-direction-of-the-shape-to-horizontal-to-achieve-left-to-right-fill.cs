@@ -6,27 +6,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: input file, output file, optional shape ID
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx> [shapeId]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        int shapeId = 0; // default to first shape if not provided
-
-        if (args.Length >= 3 && !int.TryParse(args[2], out shapeId))
-        {
-            Console.Error.WriteLine("Invalid shapeId argument.");
-            return;
-        }
-
-        // Guard: ensure input file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -35,63 +22,55 @@ class Program
             // Load the Visio diagram
             Diagram diagram = new Diagram(inputPath);
 
-            // Get the first page (index 0)
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
                 Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
+
+            // Work with the first page
             Page page = diagram.Pages[0];
 
-            // Determine which shape to modify
-            Shape shape = null;
-            if (shapeId != 0)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
-                // Retrieve shape by provided ID
-                shape = page.Shapes.GetShape(shapeId);
-                if (shape == null)
-                {
-                    Console.Error.WriteLine($"Shape with ID {shapeId} not found on the first page.");
-                    return;
-                }
-            }
-            else
-            {
-                // Use the first shape on the page if no ID supplied
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The first page contains no shapes.");
-                    return;
-                }
-                // Shapes collection is indexed by long IDs; get the first ID
-                long firstId = page.Shapes[0].ID;
-                shape = page.Shapes.GetShape(firstId);
+                Console.Error.WriteLine("The first page contains no shapes.");
+                return;
             }
 
+            // Retrieve the first shape on the page
+            Shape shape = page.Shapes[0];
+
+            // Set the fill pattern to gradient (value 25)
+            shape.Fill.FillPattern.Value = 25;
+
             // Enable gradient fill
-            shape.Fill.FillPattern.Value = 25; // Gradient fill pattern
             shape.Fill.GradientFill.GradientEnabled.Value = BOOL.True;
 
             // Set gradient direction to horizontal (left‑to‑right)
-            // In Visio, 0 represents horizontal direction
             shape.Fill.GradientFill.GradientDir.Value = 0;
 
-            // Optional: define gradient stops (left color to right color)
+            // Clear any existing gradient stops
             shape.Fill.GradientFill.GradientStops.Clear();
+
+            // Add a start gradient stop (position 0) with a red color
             shape.Fill.GradientFill.GradientStops.Add(
                 new DoubleValue(0, MeasureConst.NUM),
-                new ColorValue("#FF0000", MeasureConst.Undefined)); // Red at start
+                new ColorValue("#FF0000", MeasureConst.Undefined));
+
+            // Add an end gradient stop (position 1) with a green color
             shape.Fill.GradientFill.GradientStops.Add(
                 new DoubleValue(1, MeasureConst.NUM),
-                new ColorValue("#00FF00", MeasureConst.Undefined)); // Green at end
+                new ColorValue("#00FF00", MeasureConst.Undefined));
 
             // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -6,17 +6,11 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output Visio file path.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: verify input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -25,57 +19,34 @@ class Program
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure the diagram has at least one page.
-                if (diagram.Pages.Count == 0)
-                {
-                    Console.Error.WriteLine("The diagram contains no pages.");
-                    return;
-                }
-
-                // Get the first page.
+                // Get the first page of the diagram
                 Page page = diagram.Pages[0];
 
-                // Ensure the page has at least one shape.
-                if (page.Shapes.Count == 0)
-                {
-                    Console.Error.WriteLine("The first page contains no shapes.");
-                    return;
-                }
+                // Add a rectangle shape to the page
+                // Coordinates are in inches; using (1,1) as an example
+                long shapeId = page.AddShape(1.0, 1.0, "Rectangle");
+                Shape shape = page.Shapes.GetShape(shapeId);
 
-                // Retrieve the first shape on the page.
-                Shape targetShape = null;
-                foreach (Shape s in page.Shapes)
-                {
-                    targetShape = s;
-                    break;
-                }
+                // Create a new hyperlink that uses a mailto: address
+                Hyperlink link = new Hyperlink();
+                link.Name = "EmailLink";
+                link.Address.Value = "mailto:someone@example.com";
+                // Open in the same window
+                link.NewWindow.Value = BOOL.False;
 
-                if (targetShape == null)
-                {
-                    Console.Error.WriteLine("Failed to retrieve a shape from the page.");
-                    return;
-                }
+                // Add the hyperlink to the shape's collection
+                shape.Hyperlinks.Add(link);
 
-                // Create a new hyperlink that uses a mailto: address.
-                Hyperlink emailLink = new Hyperlink();
-                emailLink.Name = "EmailLink";
-                emailLink.Address.Value = "mailto:someone@example.com";
-
-                // Add the hyperlink to the shape's Hyperlinks collection.
-                targetShape.Hyperlinks.Add(emailLink);
-
-                // Save the modified diagram to the specified output path in VSDX format.
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-
-            Console.WriteLine("Hyperlink added and diagram saved successfully.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
+            // Write any errors to the error console
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

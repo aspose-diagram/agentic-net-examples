@@ -1,56 +1,41 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Path to the stencil file that contains the master shape.
-        string stencilPath = "Basic_U.vssx";
-        if (!System.IO.File.Exists(stencilPath))
-        {
-            Console.Error.WriteLine($"File not found: {stencilPath}");
-            return;
-        }
-        if (!File.Exists(stencilPath))
-        {
-            Console.Error.WriteLine($"Stencil file not found: {stencilPath}");
-            return;
-        }
-
-        // Name of the master to be used as the default for new shapes.
-        string defaultMasterName = "Rectangle";
+        // Output file for the created diagram
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Create a new empty diagram.
+            // Create a new empty diagram
             Diagram diagram = new Diagram();
 
-            // Import the master from the stencil into the diagram.
-            // This makes the master available for shape creation.
-            diagram.AddMaster(stencilPath, defaultMasterName);
+            // Define the default master name to be used for new shapes
+            string defaultMasterName = "Rectangle";
 
-            // Add a new shape using the default master.
-            // The fourth parameter (isCalculate) must be a bool, not an int.
-            long shapeId = diagram.ActivePage.AddShape(5.0, 5.0, defaultMasterName, false);
+            // Add a shape using the default master name on page index 0
+            long shapeId = diagram.AddShape(2.0, 2.0, defaultMasterName, 0);
 
-            // Retrieve the newly added shape for further customization.
-            Shape shape = diagram.ActivePage.Shapes.GetShape(shapeId);
+            // Retrieve the newly added shape for further customization
+            Shape shape = diagram.Pages[0].Shapes.GetShape(shapeId);
+            shape.Name = "MyRectangle";
 
-            // Example customization: set the shape's fill foreground color.
-            shape.Fill.FillForegnd.Value = "#FFCC00"; // orange fill
+            // Set line weight (in inches)
+            shape.Line.LineWeight.Value = 0.02;
 
-            // Save the diagram to a VSDX file.
-            string outputPath = "output.vsdx";
+            // Set fill foreground color using a hex string
+            shape.Fill.FillForegnd.Value = "#FFCC00";
+
+            // Save the diagram to a VSDX file
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-
-            Console.WriteLine($"Diagram saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Diagram saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose.Diagram errors to the error console.
             Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }

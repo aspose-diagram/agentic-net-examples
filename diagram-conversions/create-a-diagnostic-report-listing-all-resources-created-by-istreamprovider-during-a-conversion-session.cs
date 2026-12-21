@@ -6,30 +6,33 @@ using Aspose.Diagram.Saving;
 
 class MyStreamProvider : IStreamProvider
 {
-    // List to store the paths of resources created during conversion.
-    private readonly List<string> _createdResources = new List<string>();
+    // Collect log entries for each resource stream lifecycle.
+    private readonly List<string> _log = new List<string>();
 
-    // Expose the collected resources as a read‑only collection.
-    public IReadOnlyList<string> CreatedResources => _createdResources.AsReadOnly();
-
-    // Called by Aspose.Diagram when a new resource stream is required.
+    // Called when Aspose needs a stream for a resource (e.g., image, shape).
     public void InitStream(StreamProviderOptions options)
     {
-        // Record the default path where the resource is expected to be saved.
-        _createdResources.Add(options.DefaultPath);
+        // Log the default path Aspose intends to use for the resource.
+        _log.Add($"InitStream: {options.DefaultPath}");
 
-        // Provide a memory stream for the resource data.
+        // Provide a memory stream for the resource.
         options.Stream = new MemoryStream();
     }
 
-    // Called after the resource has been written.
+    // Called when Aspose has finished using the resource stream.
     public void CloseStream(StreamProviderOptions options)
     {
-        // Ensure the stream is properly disposed.
-        if (options.Stream != null)
-        {
-            options.Stream.Dispose();
-        }
+        // Log the default path of the resource being closed.
+        _log.Add($"CloseStream: {options.DefaultPath}");
+
+        // Dispose the stream if it was created.
+        options.Stream?.Dispose();
+    }
+
+    // Expose the collected log entries.
+    public IEnumerable<string> GetLog()
+    {
+        return _log;
     }
 }
 
@@ -37,75 +40,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: DiagramDiagnostic <inputVisioFile> [outputFolder]");
-            return;
-        }
+        // Input Visio file.
+        string inputPath = "input.vsdx";
+        // Output HTML file.
+        string outputPath = "output.html";
+        // Diagnostic report file.
+        string reportPath = "outputReport.txt";
 
-        string inputPath = args[0];
-        string outputFolder = args.Length > 1 ? args[1] : Path.GetDirectoryName(inputPath);
-
-        // Guard: ensure the input Visio file exists.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the output folder exists (create if necessary).
         try
         {
-            if (!Directory.Exists(outputFolder))
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Load the Visio diagram.
+            // Load the diagram from the input file.
             Diagram diagram = new Diagram(inputPath);
 
-            // Prepare the custom stream provider to capture resource creation.
-            MyStreamProvider streamProvider = new MyStreamProvider();
-
-            // Configure HTML save options with the stream provider.
+            // Configure HTML save options with a custom stream provider.
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = streamProvider;
+            MyStreamProvider provider = new MyStreamProvider();
+            htmlOptions.StreamProvider = provider;
 
-            // Define the output HTML file path.
-            string outputHtmlPath = Path.Combine(outputFolder,
-                Path.GetFileNameWithoutExtension(inputPath) + ".html");
+            // Save the diagram to HTML using the custom stream provider.
+            diagram.Save(outputPath, htmlOptions);
 
-            // Save the diagram as HTML using the configured options.
-            diagram.Save(outputHtmlPath, htmlOptions);
+            // Write the diagnostic report containing all logged resource actions.
+            File.WriteAllLines(reportPath, provider.GetLog());
 
-            // After conversion, generate a diagnostic report of created resources.
-            string reportPath = Path.Combine(outputFolder, "diagnostic_report.txt");
-            using (StreamWriter writer = new StreamWriter(reportPath))
-            {
-                writer.WriteLine("Diagnostic Report: Resources Created by IStreamProvider");
-                writer.WriteLine("------------------------------------------------------");
-                foreach (string resourcePath in streamProvider.CreatedResources)
-                {
-                    writer.WriteLine(resourcePath);
-                }
-            }
-
-            Console.WriteLine($"Conversion completed. HTML saved to: {outputHtmlPath}");
-            Console.WriteLine($"Diagnostic report written to: {reportPath}");
+            Console.WriteLine("Conversion completed successfully.");
+            Console.WriteLine($"HTML output: {outputPath}");
+            Console.WriteLine($"Diagnostic report: {reportPath}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram or I/O errors.
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,62 +1,45 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length == 0)
-        {
-            Console.Error.WriteLine("Error: No input diagram file path provided.");
-            return;
-        }
+        // Input diagram file path.
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-
-        // Guard: ensure the input file exists
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // Variable to hold the serialized diagram bytes.
+        byte[] diagramBytes;
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram within a using block to ensure proper disposal.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Example modification: set the first page background to white (optional)
-                if (diagram.Pages.Count > 0)
-                {
-                    Page firstPage = diagram.Pages[0];
-                    // Ensure the page background is visible
-                    firstPage.Background = BOOL.False;
-                }
-
-                // Serialize the diagram to a byte array using a memory stream
+                // Save the diagram to a memory stream in VSDX format.
                 using (MemoryStream ms = new MemoryStream())
                 {
-                    // Save the diagram in VSDX format to the memory stream
                     diagram.Save(ms, SaveFileFormat.Vsdx);
-
-                    // Retrieve the byte array
-                    byte[] diagramBytes = ms.ToArray();
-
-                    // Output information about the serialized data
-                    Console.WriteLine($"Diagram serialized to byte array. Size: {diagramBytes.Length} bytes.");
-
-                    // Example: write the byte array to a file (optional, can be removed)
-                    // File.WriteAllBytes("output.vsdx", diagramBytes);
+                    diagramBytes = ms.ToArray();
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during loading or saving.
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
+
+        // Output the size of the resulting byte array.
+        Console.WriteLine($"Diagram serialized to byte array. Size: {diagramBytes.Length} bytes.");
     }
 }

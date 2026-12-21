@@ -8,79 +8,66 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputDiagramPath> <outputLogPath>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Output log file for sanitized text
+        string outputPath = "output.txt";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input diagram file exists
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
+
+        // StringBuilder to collect extracted text
+        var textBuilder = new StringBuilder();
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                var sb = new StringBuilder();
-
-                // Iterate through all pages
+                // Iterate through each page in the diagram
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page
+                    // Iterate through each shape on the page
                     foreach (Shape shape in page.Shapes)
                     {
                         // Skip logically deleted shapes
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Retrieve plain text from the shape
-                        string rawText = shape.Text?.Value?.Text;
-
-                        if (string.IsNullOrEmpty(rawText))
-                            continue;
-
-                        // Remove punctuation from the text
-                        string sanitized = RemovePunctuation(rawText);
-
-                        // Append sanitized text to the log content
-                        sb.AppendLine(sanitized);
+                        // Extract plain text from the shape
+                        string shapeText = shape.Text.Value.Text;
+                        if (!string.IsNullOrEmpty(shapeText))
+                        {
+                            textBuilder.AppendLine(shapeText);
+                        }
                     }
                 }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Write the collected text to the log file
-                File.WriteAllText(outputPath, sb.ToString());
-                Console.WriteLine($"Sanitized text has been saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
+            return;
         }
-    }
 
-    /// <summary>
-    /// Removes all punctuation characters from the provided text.
-    /// </summary>
-    private static string RemovePunctuation(string text)
-    {
-        // Use a regular expression to strip punctuation and symbols
-        return Regex.Replace(text, @"[\p{P}\p{S}]", string.Empty);
+        // Combine all extracted text
+        string allText = textBuilder.ToString();
+
+        // Remove all punctuation using a regular expression
+        string sanitizedText = Regex.Replace(allText, @"[^\w\s]", "");
+
+        try
+        {
+            // Write the sanitized text to the output log file
+            File.WriteAllText(outputPath, sanitizedText);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error writing log file: {ex.Message}");
+        }
     }
 }

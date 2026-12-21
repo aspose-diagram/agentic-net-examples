@@ -6,69 +6,35 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFilePath> [outputVisioFilePath]");
-            return;
-        }
-
-        string inputPath = args[0];
-        // Guard: ensure the input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Determine output path
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-            Path.GetDirectoryName(inputPath) ?? "",
-            Path.GetFileNameWithoutExtension(inputPath) + "_rotated.vsdx");
+        // Define output file path.
+        string outputPath = "output.vsdx";
 
         try
         {
-            // Load the Visio diagram inside a using block as required
-            using (Diagram diagram = new Diagram(inputPath))
+            // Create a new blank diagram.
+            using (Diagram diagram = new Diagram())
             {
-                bool ovalFound = false;
+                // Access the first (default) page.
+                Page page = diagram.Pages[0];
 
-                // Iterate through all pages and shapes to locate the first oval shape
-                foreach (Page page in diagram.Pages)
-                {
-                    // Shapes collection is indexed; use for loop to avoid LINQ
-                    for (int i = 0; i < page.Shapes.Count; i++)
-                    {
-                        Shape shape = page.Shapes[i];
+                // Draw an oval (ellipse) shape on the page.
+                // Parameters: pinX, pinY, width, height (in inches).
+                long ovalShapeId = page.DrawEllipse(2.0, 2.0, 1.5, 1.0);
 
-                        // Ensure the shape has a master and check its name
-                        if (shape.Master != null && shape.Master.NameU == "Oval")
-                        {
-                            // Set rotation angle to 30 degrees using the SetAngle method
-                            shape.SetAngle(30.0);
-                            ovalFound = true;
-                            break; // Exit inner loop after rotating the first oval
-                        }
-                    }
+                // Retrieve the shape object using its ID.
+                Shape ovalShape = page.Shapes.GetShape(ovalShapeId);
 
-                    if (ovalFound)
-                        break; // Exit outer loop once the oval has been processed
-                }
+                // Set the rotation angle of the oval to 30 degrees.
+                ovalShape.XForm.Angle.Value = 30.0;
 
-                if (!ovalFound)
-                {
-                    Console.Error.WriteLine("No oval shape was found in the diagram.");
-                }
-
-                // Save the modified diagram to the specified output path
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error console
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

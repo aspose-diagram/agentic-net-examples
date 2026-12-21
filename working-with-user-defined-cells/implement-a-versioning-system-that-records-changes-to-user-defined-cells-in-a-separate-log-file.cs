@@ -1,156 +1,115 @@
 using System;
 using System.IO;
-using System.Linq;
+using System.Collections.Generic;
 using Aspose.Diagram;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (first argument or hardcoded)
-        string diagramPath = args.Length > 0 ? args[0] : "input.vsdx";
-        if (!File.Exists(diagramPath))
+        // Input diagram path (must exist)
+        string inputPath = "input.vsdx";
+        // Output diagram path (will be created/overwritten)
+        string outputPath = "output.vsdx";
+        // Log file path for recording changes
+        string logPath = "changes.log";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Log file path for recording cell changes
-        string logPath = "cell_changes.log";
-
-        Diagram diagram;
         try
         {
             // Load the diagram
-            diagram = new Diagram(diagramPath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
-            return;
-        }
+            Diagram diagram = new Diagram(inputPath);
 
-        // Store original values of all user-defined cells for change detection
-        var originalValues = diagram.Pages
-            .Cast<Page>()
-            .SelectMany(page => page.Shapes.Cast<Shape>()
-                .Where(shape => shape.Del == BOOL.False) // ignore deleted shapes
-                .SelectMany(shape => shape.Users.Cast<User>()
-                    .Select(user => new
-                    {
-                        ShapeId = shape.ID,
-                        UserName = user.Name,
-                        OriginalValue = user.Value?.Val ?? string.Empty,
-                        Shape = shape,
-                        User = user
-                    })))
-            .ToDictionary(
-                x => (x.ShapeId, x.UserName),
-                x => x.OriginalValue);
+            // Store original values of user-defined cells
+            var originalValues = new Dictionary<(long shapeId, string userName), string>();
 
-        // Interactive loop for editing user-defined cells
-        while (true)
-        {
-            Console.WriteLine("\n--- User-Defined Cells ---");
+            // Capture initial user-defined cell values
             foreach (Page page in diagram.Pages)
             {
                 foreach (Shape shape in page.Shapes)
                 {
-                    if (shape.Del == BOOL.True) continue; // skip deleted shapes
+                    // Skip deleted shapes
+                    if (shape.Del == BOOL.True) continue;
+
                     foreach (User user in shape.Users)
                     {
-                        Console.WriteLine($"Shape ID: {shape.ID}, Cell: {user.Name}, Value: {user.Value?.Val}");
+                        var key = (shape.ID, user.Name);
+                        originalValues[key] = user.Value.Val;
                     }
                 }
             }
 
-            Console.Write("\nEnter Shape ID to edit (or 'exit' to finish): ");
-            string shapeInput = Console.ReadLine();
-            if (string.Equals(shapeInput, "exit", StringComparison.OrdinalIgnoreCase))
-                break;
-
-            if (!int.TryParse(shapeInput, out int targetShapeId))
-            {
-                Console.WriteLine("Invalid Shape ID.");
-                continue;
-            }
-
-            Console.Write("Enter User-Defined Cell Name: ");
-            string cellName = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(cellName))
-            {
-                Console.WriteLine("Cell name cannot be empty.");
-                continue;
-            }
-
-            // Locate the shape
-            Shape targetShape = null;
+            // ----- Simulate modifications to user-defined cells -----
+            // For demonstration, update a cell named "Version" on each shape if it exists
             foreach (Page page in diagram.Pages)
             {
-                targetShape = page.Shapes.GetShape(targetShapeId);
-                if (targetShape != null && targetShape.Del == BOOL.False)
-                    break;
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (shape.Del == BOOL.True) continue;
+
+                    foreach (User user in shape.Users)
+                    {
+                        if (string.Equals(user.Name, "Version", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Set new version value (e.g., current timestamp)
+                            user.Value.Val = DateTime.UtcNow.ToString("o");
+                        }
+                    }
+                }
             }
 
-            if (targetShape == null)
+            // Prepare a list to hold change log entries
+            var changeLog = new List<string>();
+
+            // Detect changes by comparing current values with the captured originals
+            foreach (Page page in diagram.Pages)
             {
-                Console.WriteLine($"Shape with ID {targetShapeId} not found.");
-                continue;
+                foreach (Shape shape in page.Shapes)
+                {
+                    if (shape.Del == BOOL.True) continue;
+
+                    foreach (User user in shape.Users)
+                    {
+                        var key = (shape.ID, user.Name);
+                        if (originalValues.TryGetValue(key, out string oldValue))
+                        {
+                            string newValue = user.Value.Val;
+                            if (!string.Equals(oldValue, newValue, StringComparison.Ordinal))
+                            {
+                                // Record change: ShapeId, UserCellName, OldValue -> NewValue
+                                string logEntry = $"ShapeId={shape.ID}, UserCell='{user.Name}' changed from '{oldValue}' to '{newValue}'";
+                                changeLog.Add(logEntry);
+                            }
+                        }
+                    }
+                }
             }
 
-            // Locate the user-defined cell
-            User targetUser = targetShape.Users
-                .Cast<User>()
-                .FirstOrDefault(u => string.Equals(u.Name, cellName, StringComparison.OrdinalIgnoreCase) ||
-                                     string.Equals(u.NameU, cellName, StringComparison.OrdinalIgnoreCase));
-
-            if (targetUser == null)
+            // Write changes to the log file if any were detected
+            if (changeLog.Count > 0)
             {
-                Console.WriteLine($"User-defined cell '{cellName}' not found in shape {targetShapeId}.");
-                continue;
+                File.WriteAllLines(logPath, changeLog);
+                Console.WriteLine($"Changes logged to: {logPath}");
             }
-
-            string oldValue = targetUser.Value?.Val ?? string.Empty;
-            Console.Write($"Current Value: '{oldValue}'. Enter New Value: ");
-            string newValue = Console.ReadLine() ?? string.Empty;
-
-            // Update the cell value
-            try
+            else
             {
-                targetUser.Value.Val = newValue;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to set new value: {ex.Message}");
-                continue;
+                Console.WriteLine("No changes detected in user-defined cells.");
             }
 
-            // Log the change
-            string logEntry = $"{DateTime.UtcNow:O}\tShapeID:{targetShapeId}\tCell:{cellName}\tOldValue:{oldValue}\tNewValue:{newValue}{Environment.NewLine}";
-            try
-            {
-                File.AppendAllText(logPath, logEntry);
-                Console.WriteLine("Change logged.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to write log: {ex.Message}");
-            }
-
-            // Update original values dictionary
-            originalValues[(targetShapeId, cellName)] = newValue;
-        }
-
-        // Save the modified diagram
-        string outputPath = Path.Combine(Path.GetDirectoryName(diagramPath) ?? "", "output.vsdx");
-        try
-        {
+            // Save the modified diagram
             diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved to {outputPath}");
+            Console.WriteLine($"Diagram saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Failed to save diagram: {ex.Message}");
+            // Output any errors encountered during processing
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

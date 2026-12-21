@@ -7,103 +7,83 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: ensure the input Visio file exists.
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputFolder))
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
-
+        Diagram diagram;
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(inputPath);
-
-            // ------------------------------------------------------------
-            // Create a dedicated background page with a white rectangle.
-            // ------------------------------------------------------------
-            Page backgroundPage = new Page();
-            backgroundPage.Name = "Background_White";
-            backgroundPage.Background = BOOL.True; // Mark as a background page.
-
-            // Add the background page to the diagram.
-            diagram.Pages.Add(backgroundPage);
-
-            // Retrieve page dimensions (in inches) to size the rectangle.
-            double pageWidth = backgroundPage.PageSheet.PageProps.PageWidth.Value;
-            double pageHeight = backgroundPage.PageSheet.PageProps.PageHeight.Value;
-
-            // Add a rectangle shape that spans the entire page.
-            // AddShape(pinX, pinY, masterName, isCalculate)
-            long rectShapeId = backgroundPage.AddShape(0, 0, "Rectangle", false);
-            Shape rectShape = backgroundPage.Shapes.GetShape(rectShapeId);
-
-            // Set the rectangle fill to solid white.
-            rectShape.Fill.FillPattern.Value = 1;               // Solid fill.
-            rectShape.Fill.FillForegnd.Value = "#FFFFFF";       // White color.
-            // Remove the rectangle border.
-            rectShape.Line.LinePattern.Value = 0;
-
-            // ------------------------------------------------------------
-            // Link each foreground page to the newly created background page.
-            // ------------------------------------------------------------
-            foreach (Aspose.Diagram.Page page in diagram.Pages)
-            {
-                // Skip the background page itself.
-                if (page.Background == BOOL.True)
-                    continue;
-
-                // Assign the background page.
-                page.BackPage = backgroundPage;
-            }
-
-            // ------------------------------------------------------------
-            // Export each page as a separate PDF file.
-            // ------------------------------------------------------------
-            for (int i = 0; i < diagram.Pages.Count; i++)
-            {
-                Aspose.Diagram.Page page = diagram.Pages[i];
-
-                // Skip background pages; we only export foreground pages.
-                if (page.Background == BOOL.True)
-                    continue;
-
-                // Configure PDF save options for a single page.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                pdfOptions.SaveFormat = SaveFileFormat.Pdf;          // Explicit format.
-                pdfOptions.PageIndex = i;                           // Zero‑based page index.
-                pdfOptions.PageCount = 1;                           // Export only this page.
-                pdfOptions.ExportHiddenPage = false;                // Do not export hidden pages.
-                pdfOptions.TextCompression = PdfTextCompression.Flate; // Reduce file size.
-
-                // Build output file name.
-                string outputPath = Path.Combine(outputFolder, $"Page_{i + 1}.pdf");
-
-                // Save the current page as PDF.
-                diagram.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Exported page {i + 1} to {outputPath}");
-            }
+            // Load the Visio diagram
+            diagram = new Diagram(inputPath);
         }
         catch (Exception ex)
         {
-            // Write any Aspose or I/O errors to the error stream.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load diagram: {ex.Message}");
+            return;
+        }
+
+        // Add a white background rectangle to each page
+        for (int i = 0; i < diagram.Pages.Count; i++)
+        {
+            Page page = diagram.Pages[i];
+            try
+            {
+                // Retrieve page dimensions (in inches)
+                double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                // Center position for the rectangle (PinX, PinY)
+                double pinX = pageWidth / 2.0;
+                double pinY = pageHeight / 2.0;
+
+                // Add a rectangle shape using the built‑in "Rectangle" master
+                long shapeId = page.AddShape(pinX, pinY, "Rectangle", false);
+                Shape bgShape = page.Shapes.GetShape(shapeId);
+
+                // Set the rectangle size to cover the whole page
+                bgShape.XForm.Width.Value = pageWidth;
+                bgShape.XForm.Height.Value = pageHeight;
+
+                // Configure solid white fill
+                bgShape.Fill.FillPattern.Value = 1; // Solid fill
+                bgShape.Fill.FillForegnd.Value = "#FFFFFF";
+
+                // Remove outline
+                bgShape.Line.LinePattern.Value = LinePatternValue.None;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to set background on page {i + 1}: {ex.Message}");
+                // Continue processing other pages
+            }
+        }
+
+        // Export each page as a separate PDF
+        for (int i = 0; i < diagram.Pages.Count; i++)
+        {
+            string outputPath = $"page_{i + 1}.pdf";
+            try
+            {
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.SaveFormat = SaveFileFormat.Pdf;
+                pdfOptions.PageIndex = i;
+                pdfOptions.PageCount = 1;
+                pdfOptions.ExportHiddenPage = false;
+
+                diagram.Save(outputPath, pdfOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to export page {i + 1} to PDF: {ex.Message}");
+                // Continue with next page
+            }
         }
     }
 }

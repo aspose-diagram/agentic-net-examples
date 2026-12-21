@@ -6,26 +6,20 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate input arguments
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> [outputVisioPath]");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Resized_" + Path.GetFileName(inputPath));
-
-        // Guard: ensure the input file exists
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the Visio diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Define maximum width in inches (500 pixels at 96 DPI)
@@ -42,37 +36,34 @@ class Program
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Identify picture shapes (foreign data shapes)
+                        // Process only picture (foreign) shapes
                         if (shape.Type == TypeValue.Foreign)
                         {
                             // Current dimensions (in inches)
                             double currentWidth = shape.XForm.Width.Value;
                             double currentHeight = shape.XForm.Height.Value;
 
-                            // If the shape already meets the size constraint, skip
-                            if (currentWidth <= maxWidthInches)
-                                continue;
+                            // If width exceeds the maximum, scale down preserving aspect ratio
+                            if (currentWidth > maxWidthInches && currentWidth > 0)
+                            {
+                                double scale = maxWidthInches / currentWidth;
+                                double newWidth = maxWidthInches;
+                                double newHeight = currentHeight * scale;
 
-                            // Calculate scaling factor to fit within max width while preserving aspect ratio
-                            double scale = maxWidthInches / currentWidth;
-                            double newWidth = maxWidthInches;
-                            double newHeight = currentHeight * scale;
-
-                            // Apply new dimensions
-                            shape.XForm.Width.Value = newWidth;
-                            shape.XForm.Height.Value = newHeight;
+                                // Apply new dimensions
+                                shape.SetWidth(newWidth);
+                                shape.SetHeight(newHeight);
+                            }
                         }
                     }
                 }
 
-                // Save the modified diagram to the output path in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream
             Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }

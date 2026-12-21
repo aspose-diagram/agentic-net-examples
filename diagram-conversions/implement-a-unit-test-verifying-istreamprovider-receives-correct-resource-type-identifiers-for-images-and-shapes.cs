@@ -6,26 +6,20 @@ using Aspose.Diagram.Saving;
 
 class TestStreamProvider : IStreamProvider
 {
-    // Stores the resource type identifier (if available) and the default path for each InitStream call
-    public List<(string ResourceType, string DefaultPath)> Calls = new List<(string, string)>();
+    // Stores the default paths received during InitStream calls
+    public List<string> CapturedPaths { get; } = new List<string>();
 
     public void InitStream(StreamProviderOptions options)
     {
-        // TODO: Retrieve the actual resource type identifier from StreamProviderOptions when the API provides it.
-        // For now, we use a placeholder value.
-        string resourceType = "Unknown";
-
-        // Record the (placeholder) resource type and the default path supplied by Aspose
-        string defaultPath = options.DefaultPath ?? string.Empty;
-        Calls.Add((resourceType, defaultPath));
-
-        // Provide an in‑memory stream where Aspose will write the resource
+        // Record the identifier for the resource being saved
+        CapturedPaths.Add(options.DefaultPath);
+        // Provide a dummy stream for the resource
         options.Stream = new MemoryStream();
     }
 
     public void CloseStream(StreamProviderOptions options)
     {
-        // Dispose the stream after Aspose has finished writing
+        // Dispose the dummy stream after the resource is written
         options.Stream?.Dispose();
     }
 }
@@ -34,60 +28,60 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path (adjust as needed)
-        string inputPath = "sample.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Output HTML file path
+        // Output HTML file (the main HTML page)
         string outputPath = "output.html";
 
         try
         {
-            // Load the diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Create HTML save options and assign the custom stream provider
+                // Create and assign a custom stream provider
+                var provider = new TestStreamProvider();
                 HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-                TestStreamProvider provider = new TestStreamProvider();
                 htmlOptions.StreamProvider = provider;
 
-                // Save the diagram to HTML using the options
+                // Save the diagram to HTML, triggering the stream provider
                 diagram.Save(outputPath, htmlOptions);
 
-                // After saving, verify that the stream provider received calls for images and shapes
-                bool receivedImage = false;
-                bool receivedShape = false;
+                // Verify that the provider received both image and shape resources
+                bool hasImage = false;
+                bool hasShape = false;
 
-                foreach (var call in provider.Calls)
+                foreach (string path in provider.CapturedPaths)
                 {
-                    // TODO: Replace the placeholder check with actual resource type comparison when available.
-                    // Example (when ResourceType is accessible):
-                    // if (call.ResourceType.Contains("Image", StringComparison.OrdinalIgnoreCase)) receivedImage = true;
-                    // if (call.ResourceType.Contains("Shape", StringComparison.OrdinalIgnoreCase)) receivedShape = true;
+                    // Identify image resources by common image extensions
+                    if (path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                        path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                        path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                        path.EndsWith(".gif", StringComparison.OrdinalIgnoreCase) ||
+                        path.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasImage = true;
+                    }
 
-                    // As a fallback, we can attempt to infer from the default path
-                    if (!receivedImage && call.DefaultPath.IndexOf("image", StringComparison.OrdinalIgnoreCase) >= 0)
-                        receivedImage = true;
-                    if (!receivedShape && call.DefaultPath.IndexOf("shape", StringComparison.OrdinalIgnoreCase) >= 0)
-                        receivedShape = true;
+                    // Identify shape resources (typically saved as SVG files)
+                    if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasShape = true;
+                    }
                 }
 
-                // Manual assertions – throw exception if expectations are not met
-                if (!receivedImage)
-                    throw new Exception("IStreamProvider did not receive any calls for image resources.");
-                if (!receivedShape)
-                    throw new Exception("IStreamProvider did not receive any calls for shape resources.");
+                // Throw if any expected resource type was not captured
+                if (!hasImage)
+                    throw new Exception("IStreamProvider did not receive any image resources.");
+                if (!hasShape)
+                    throw new Exception("IStreamProvider did not receive any shape resources.");
 
-                Console.WriteLine("IStreamProvider received resource calls for images and shapes.");
+                Console.WriteLine("IStreamProvider received both image and shape resources successfully.");
             }
         }
         catch (Exception ex)

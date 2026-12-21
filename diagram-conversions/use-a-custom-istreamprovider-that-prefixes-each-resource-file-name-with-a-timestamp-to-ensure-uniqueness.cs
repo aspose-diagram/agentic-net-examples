@@ -3,58 +3,43 @@ using System.IO;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
 
-class CustomStreamProvider : IStreamProvider
+class TimestampStreamProvider : IStreamProvider
 {
-    // This method is called by Aspose.Diagram when it needs to create a stream for a resource (e.g., image) during HTML export.
+    // Called by Aspose.Diagram when a resource stream is needed.
     public void InitStream(StreamProviderOptions options)
     {
-        try
+        // Generate a timestamp prefix.
+        string timestamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+
+        // Extract the original file name.
+        string originalFileName = Path.GetFileName(options.DefaultPath);
+
+        // Create a new file name with the timestamp prefix.
+        string newFileName = $"{timestamp}_{originalFileName}";
+
+        // Determine the directory (if any) from the default path.
+        string directory = Path.GetDirectoryName(options.DefaultPath) ?? string.Empty;
+
+        // Ensure the target directory exists.
+        if (!string.IsNullOrEmpty(directory))
         {
-            // Extract the original file name from the default path.
-            string originalFileName = Path.GetFileName(options.DefaultPath);
-
-            // Create a timestamp prefix to guarantee uniqueness.
-            string timestamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-
-            // Build a new file name with the timestamp.
-            string newFileName = $"{timestamp}_{originalFileName}";
-
-            // Determine the directory where the resource should be saved.
-            string directory = Path.GetDirectoryName(options.DefaultPath);
-            if (string.IsNullOrEmpty(directory))
-            {
-                directory = Directory.GetCurrentDirectory();
-            }
-
-            // Ensure the directory exists.
             Directory.CreateDirectory(directory);
-
-            // Combine directory and new file name.
-            string fullPath = Path.Combine(directory, newFileName);
-
-            // Assign a writable file stream to the options.
-            options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
         }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error initializing stream for resource '{options.DefaultPath}': {ex.Message}");
-            throw;
-        }
+
+        // Full path for the new resource file.
+        string fullPath = Path.Combine(directory, newFileName);
+
+        // Provide the stream that Aspose.Diagram will write the resource to.
+        options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+
+        // Set the custom path so the generated HTML references the new file name.
+        options.CustomPath = newFileName;
     }
 
-    // This method is called after the resource has been written.
+    // Called by Aspose.Diagram after the resource has been written.
     public void CloseStream(StreamProviderOptions options)
     {
-        try
-        {
-            options.Stream?.Close();
-            options.Stream = null;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error closing stream for resource '{options.DefaultPath}': {ex.Message}");
-            throw;
-        }
+        options.Stream?.Close();
     }
 }
 
@@ -62,21 +47,16 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Input Visio file path.
+        // Input Visio diagram file.
         string inputPath = "input.vsdx";
-        if (!System.IO.File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"File not found: {inputPath}");
-            return;
-        }
 
-        // Output HTML file path.
-        string outputHtmlPath = "output.html";
+        // Output HTML file.
+        string outputPath = "output.html";
 
-        // Guard: ensure the input file exists.
+        // Verify the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
@@ -87,16 +67,15 @@ class Program
 
             // Configure HTML save options with the custom stream provider.
             HTMLSaveOptions htmlOptions = new HTMLSaveOptions();
-            htmlOptions.StreamProvider = new CustomStreamProvider();
+            htmlOptions.StreamProvider = new TimestampStreamProvider();
 
-            // Save the diagram as HTML. Resources (images, etc.) will be written using the stream provider.
-            diagram.Save(outputHtmlPath, htmlOptions);
-
-            Console.WriteLine($"Diagram successfully exported to HTML: {outputHtmlPath}");
+            // Save the diagram as HTML; resources will be written with timestamped names.
+            diagram.Save(outputPath, htmlOptions);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

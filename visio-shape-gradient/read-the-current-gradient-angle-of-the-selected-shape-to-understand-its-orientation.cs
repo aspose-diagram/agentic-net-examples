@@ -6,70 +6,44 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramPath> <shapeId>");
-            return;
-        }
+        // Define input Visio file path.
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse shape ID.
-        if (!int.TryParse(shapeIdArg, out int shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. It must be an integer.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
             // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram has at least one page.
-            if (diagram.Pages.Count == 0)
+            // Get the active page.
+            Page page = diagram.ActivePage;
+
+            // Ensure the page contains at least one shape.
+            if (page.Shapes.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram contains no pages.");
+                Console.WriteLine("The diagram contains no shapes on the active page.");
                 return;
             }
 
-            // Use the active page (or first page) to locate the shape.
-            Page page = diagram.ActivePage ?? diagram.Pages[0];
+            // Retrieve the first shape on the page.
+            Shape shape = page.Shapes[0];
 
-            // Retrieve the shape by its ID.
-            Shape shape = page.Shapes.GetShape(shapeId);
-            if (shape == null)
-            {
-                Console.Error.WriteLine($"Error: No shape found with ID {shapeId} on the active page.");
-                return;
-            }
-
-            // Access the gradient fill information.
-            // GradientFill may be null if the shape does not have a gradient; handle gracefully.
-            if (shape.Fill?.GradientFill == null)
-            {
-                Console.WriteLine("The selected shape does not have a gradient fill.");
-                return;
-            }
-
-            // Read the current gradient angle (in degrees).
+            // Access the gradient fill angle of the shape.
+            // GradientAngle is stored in degrees.
             double gradientAngle = shape.Fill.GradientFill.GradientAngle.Value;
 
-            // Output the angle to the console.
-            Console.WriteLine($"Shape ID {shapeId} gradient angle: {gradientAngle} degrees");
+            // Output the gradient angle.
+            Console.WriteLine($"Gradient angle of the selected shape: {gradientAngle} degrees");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or runtime errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

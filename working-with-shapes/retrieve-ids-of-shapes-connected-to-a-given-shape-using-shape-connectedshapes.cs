@@ -6,61 +6,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: expect diagram file path and shape ID.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <diagramFilePath> <shapeId>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
 
-        string diagramPath = args[0];
-        string shapeIdArg = args[1];
-
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Error: File not found - {diagramPath}");
-            return;
-        }
-
-        // Parse the shape ID (expected to be a long integer).
-        if (!long.TryParse(shapeIdArg, out long shapeId))
-        {
-            Console.Error.WriteLine($"Error: Invalid shape ID '{shapeIdArg}'. Must be a numeric value.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the Visio diagram.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the diagram from the input file
+            Diagram diagram = new Diagram(inputPath);
 
-            // Attempt to retrieve the shape from the first page.
-            // Adjust if your diagram uses multiple pages.
-            Page page = diagram.Pages[0];
-            Shape shape = page.Shapes.GetShape(shapeId);
-
-            if (shape == null)
+            // Ensure the diagram has at least one page
+            if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine($"Error: Shape with ID {shapeId} not found on page 0.");
+                Console.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Retrieve IDs of all shapes connected to the specified shape.
-            // Using ConnectedShapesAllNodes flag to get all directly connected nodes.
-            long[] connectedShapeIds = shape.ConnectedShapes(ConnectedShapesFlags.ConnectedShapesAllNodes, null);
+            // Access the first page
+            Page page = diagram.Pages[0];
 
-            // Output the results.
-            Console.WriteLine($"Shape ID {shapeId} is connected to {connectedShapeIds.Length} shape(s):");
-            foreach (long id in connectedShapeIds)
+            // Ensure the page has at least one shape
+            if (page.Shapes.Count == 0)
             {
-                Console.WriteLine($"- Connected Shape ID: {id}");
+                Console.WriteLine("The page contains no shapes.");
+                return;
+            }
+
+            // Retrieve the first shape on the page
+            long firstShapeId = 0;
+            foreach (Shape s in page.Shapes)
+            {
+                firstShapeId = s.ID;
+                break;
+            }
+            Shape shape = page.Shapes.GetShape(firstShapeId);
+
+            // Retrieve IDs of shapes connected to the selected shape
+            long[] connectedIds = shape.ConnectedShapes(ConnectedShapesFlags.ConnectedShapesAllNodes, null);
+
+            // Output the results
+            Console.WriteLine($"Shape ID {shape.ID} (NameU: {shape.NameU}) is connected to {connectedIds.Length} shape(s):");
+            foreach (long id in connectedIds)
+            {
+                // Retrieve each connected shape to display additional info
+                Shape connectedShape = page.Shapes.GetShape(id);
+                Console.WriteLine($" - Connected Shape ID: {connectedShape.ID}, NameU: {connectedShape.NameU}");
             }
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Write any errors to the error stream
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

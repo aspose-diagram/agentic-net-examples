@@ -1,116 +1,78 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
+using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Define input and output file paths.
-        string diagramPath = "input.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
-            return;
-        }
+        // Define file paths
+        string inputPath = "input.vsdx";
         string stencilPath = "custom.vss";
-        if (!System.IO.File.Exists(stencilPath))
-        {
-            Console.Error.WriteLine($"File not found: {stencilPath}");
-            return;
-        }
         string outputPath = "output.vsdx";
 
-        // Guard: ensure the diagram file exists.
-        if (!File.Exists(diagramPath))
+        // Verify input diagram exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Diagram file not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Guard: ensure the stencil file exists.
+        // Verify stencil file exists
         if (!File.Exists(stencilPath))
         {
-            Console.Error.WriteLine($"Stencil file not found: {stencilPath}");
+            Console.Error.WriteLine($"Stencil file does not exist: {stencilPath}");
             return;
         }
 
         try
         {
-            // Load the main Visio diagram.
-            Diagram diagram = new Diagram(diagramPath, LoadFileFormat.Vsdx);
-
-            // Load the custom stencil (.vss) which contains the stylesheet.
-            Diagram stencil = new Diagram(stencilPath, LoadFileFormat.Vss);
-
-            // Locate the stylesheet named "CustomStyle" in the stencil.
-            StyleSheet customStyle = null;
-            foreach (StyleSheet ss in stencil.StyleSheets)
+            // Load the main diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                if (ss.Name == "CustomStyle")
+                // Load the stencil diagram (contains the stylesheet)
+                using (Diagram stencil = new Diagram(stencilPath))
                 {
-                    customStyle = ss;
-                    break;
+                    // Find the stylesheet named "CustomStyle" in the stencil
+                    StyleSheet sourceStyle = null;
+                    foreach (StyleSheet ss in stencil.StyleSheets)
+                    {
+                        if (ss.Name == "CustomStyle")
+                        {
+                            sourceStyle = ss;
+                            break;
+                        }
+                    }
+
+                    if (sourceStyle == null)
+                    {
+                        Console.Error.WriteLine("CustomStyle stylesheet not found in the stencil file.");
+                        return;
+                    }
+
+                    // Adjust the ID to avoid conflicts and add the stylesheet to the main diagram
+                    sourceStyle.ID = diagram.StyleSheets.Count + 1;
+                    diagram.StyleSheets.Add(sourceStyle);
                 }
-            }
 
-            if (customStyle == null)
-            {
-                Console.Error.WriteLine("Stylesheet 'CustomStyle' not found in the stencil.");
-                return;
-            }
+                // Retrieve shape with ID 12 from the first page
+                long targetShapeId = 12;
+                Shape targetShape = diagram.Pages[0].Shapes.GetShape(targetShapeId);
 
-            // Add the stylesheet to the main diagram if it does not already exist.
-            bool styleExists = false;
-            foreach (StyleSheet ss in diagram.StyleSheets)
-            {
-                if (ss.Name == customStyle.Name)
-                {
-                    styleExists = true;
-                    break;
-                }
-            }
-            if (!styleExists)
-            {
-                diagram.StyleSheets.Add(customStyle);
-            }
+                // Apply the custom stylesheet to the shape's text, fill, and line styles
+                // The stylesheet was added as the last item in the collection
+                StyleSheet appliedStyle = diagram.StyleSheets[diagram.StyleSheets.Count - 1];
+                targetShape.TextStyle = appliedStyle;
+                targetShape.FillStyle = appliedStyle;
+                targetShape.LineStyle = appliedStyle;
 
-            // Retrieve the first page (assuming the shape is on page 0).
-            if (diagram.Pages.Count == 0)
-            {
-                Console.Error.WriteLine("The diagram contains no pages.");
-                return;
+                // Save the modified diagram
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
-            Page page = diagram.Pages[0];
-
-            // Retrieve shape with ID 12.
-            long targetShapeId = 12L;
-            Shape shape = page.Shapes.GetShape(targetShapeId);
-            if (shape == null)
-            {
-                Console.Error.WriteLine($"Shape with ID {targetShapeId} not found.");
-                return;
-            }
-
-            // Ensure the shape is not logically deleted.
-            if (shape.Del == BOOL.True)
-            {
-                Console.Error.WriteLine($"Shape with ID {targetShapeId} is marked as deleted.");
-                return;
-            }
-
-            // Apply the custom stylesheet to the shape's text, fill, and line styles.
-            shape.TextStyle = customStyle;
-            shape.FillStyle = customStyle;
-            shape.LineStyle = customStyle;
-
-            // Save the modified diagram.
-            diagram.Save(outputPath, SaveFileFormat.Vsdx);
-            Console.WriteLine($"Diagram saved successfully to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

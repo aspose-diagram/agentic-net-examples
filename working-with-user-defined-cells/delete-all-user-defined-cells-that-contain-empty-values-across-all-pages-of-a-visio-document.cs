@@ -2,75 +2,65 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputVisioPath>");
-            return;
-        }
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+        // Output Visio file path
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard: ensure the input file exists.
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Load the Visio diagram inside a using block as required.
         try
         {
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate over all pages.
+                // Iterate over all pages
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate over all shapes on the current page.
+                    // Iterate over all shapes on the current page
                     foreach (Shape shape in page.Shapes)
                     {
-                        // Collect indices of user‑defined cells that have empty values.
-                        List<int> indicesToRemove = new List<int>();
-                        for (int i = 0; i < shape.Users.Count; i++)
+                        // Skip logically deleted shapes
+                        if (shape.Del == BOOL.True)
+                            continue;
+
+                        // Collect user-defined cells with empty values
+                        List<User> emptyUsers = new List<User>();
+                        foreach (User user in shape.Users)
                         {
-                            User userCell = shape.Users[i];
-                            // Treat null or whitespace as empty.
-                            if (string.IsNullOrWhiteSpace(userCell?.Value?.Val))
+                            // Check if the cell value is null, empty, or whitespace
+                            if (string.IsNullOrWhiteSpace(user.Value?.Val))
                             {
-                                indicesToRemove.Add(i);
+                                emptyUsers.Add(user);
                             }
                         }
 
-                        // Remove the identified cells in reverse order to keep indices valid.
-                        for (int i = indicesToRemove.Count - 1; i >= 0; i--)
+                        // Remove the collected empty user-defined cells
+                        foreach (User user in emptyUsers)
                         {
-                            shape.Users.RemoveAt(indicesToRemove[i]);
+                            shape.Users.Remove(user);
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
-                try
-                {
-                    diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                    Console.WriteLine($"Diagram saved successfully to: {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.Error.WriteLine($"Error saving diagram: {saveEx.Message}");
-                }
+                // Save the modified diagram to the output file
+                diagram.Save(outputPath, SaveFileFormat.Vsdx);
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading or processing diagram: {ex.Message}");
+            // Write any errors to the error console
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

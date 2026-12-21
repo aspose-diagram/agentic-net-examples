@@ -7,17 +7,12 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Expect two arguments: input Visio file path and output PNG thumbnail path
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioPath> <outputPngPath>");
-            return;
-        }
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output thumbnail PNG file
+        string outputPath = "thumbnail.png";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
             Console.Error.WriteLine($"Input file does not exist: {inputPath}");
@@ -26,7 +21,7 @@ class Program
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram inside a using block
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Ensure the diagram has at least one page
@@ -36,41 +31,39 @@ class Program
                     return;
                 }
 
-                // Access the first page
+                // Get the first page
                 Page page = diagram.Pages[0];
 
-                // Retrieve the page width (in inches)
+                // Retrieve page width in inches
                 double pageWidthInches = page.PageSheet.PageProps.PageWidth.Value;
 
+                // Assume default DPI of 96 for Visio rendering
+                const double dpi = 96.0;
+
+                // Calculate original pixel width of the page
+                double originalPixelWidth = pageWidthInches * dpi;
+
                 // Desired thumbnail width in pixels
-                const int targetPixelWidth = 100;
+                const double targetWidthPixels = 100.0;
 
-                // Default DPI for image export (Aspose uses 96 DPI if not set)
-                const float defaultDpi = 96f;
+                // Compute scaling factor
+                float scale = (float)(targetWidthPixels / originalPixelWidth);
 
-                // Calculate scaling factor to achieve the target pixel width
-                // Scale = targetPixels / (pageWidthInches * DPI)
-                float scale = (float)(targetPixelWidth / (pageWidthInches * defaultDpi));
-
-                // Configure image save options for PNG output
-                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                {
-                    // Export only the first page
-                    PageIndex = 0,
-                    PageCount = 1,
-                    // Apply the calculated scaling factor
-                    Scale = scale
-                };
+                // Configure image save options for PNG thumbnail
+                ImageSaveOptions saveOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                saveOptions.Scale = scale;               // Set scaling to achieve target width
+                saveOptions.PageIndex = 0;                // Export only the first page
+                saveOptions.PageCount = 1;                // Single-page export
 
                 // Save the thumbnail PNG
                 diagram.Save(outputPath, saveOptions);
-                Console.WriteLine($"Thumbnail saved to: {outputPath}");
             }
+
+            Console.WriteLine($"Thumbnail saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

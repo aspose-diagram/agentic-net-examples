@@ -6,66 +6,52 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Visio file – replace with your actual file path or pass as an argument.
-        string diagramPath = "input.vsdx";
-        if (!System.IO.File.Exists(diagramPath))
+        // Input Visio file path
+        string inputPath = "input.vsdx";
+
+        // Guard to ensure the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"File not found: {diagramPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Verify that the diagram file exists before attempting to load it.
-        if (!File.Exists(diagramPath))
-        {
-            Console.Error.WriteLine($"Error: The file \"{diagramPath}\" does not exist.");
-            return;
-        }
-
-        // Prompt the user to enter the shape ID they wish to select.
-        Console.Write("Enter the shape ID to retrieve (numeric): ");
-        string input = Console.ReadLine();
-
-        if (!long.TryParse(input, out long shapeId))
-        {
-            Console.Error.WriteLine("Error: Invalid shape ID. Please provide a numeric value.");
-            return;
-        }
+        // ID of the shape to select (example value)
+        long shapeId = 1;
 
         try
         {
-            // Load the Visio diagram from the specified file.
-            Diagram diagram = new Diagram(diagramPath);
+            // Load the Visio diagram
+            Diagram diagram = new Diagram(inputPath);
 
-            // Ensure the diagram contains at least one page.
+            // Ensure the diagram has at least one page
             if (diagram.Pages.Count == 0)
             {
-                Console.Error.WriteLine("Error: The diagram does not contain any pages.");
+                Console.Error.WriteLine("The diagram contains no pages.");
                 return;
             }
 
-            // Access the first page (you can modify this to select a specific page if needed).
+            // Retrieve the first page (you can change the index as needed)
             Page page = diagram.Pages[0];
 
-            // Retrieve the shape by its ID using the GetShape method.
+            // Attempt to get the shape by its structural ID
             Shape shape = page.Shapes.GetShape(shapeId);
 
             if (shape == null)
             {
-                Console.Error.WriteLine($"Error: No shape with ID {shapeId} was found on page \"{page.NameU}\".");
+                Console.Error.WriteLine($"Shape with ID {shapeId} was not found on page 0.");
                 return;
             }
 
-            // Output some basic information about the retrieved shape.
+            // Output some basic information about the selected shape
             Console.WriteLine($"Shape ID: {shape.ID}");
-            // NameU holds the universal name of the shape.
             Console.WriteLine($"Shape NameU: {shape.NameU}");
-            // Optionally, display whether the shape is logically deleted.
-            Console.WriteLine($"Shape Deleted Flag: {(shape.Del == BOOL.True ? "True" : "False")}");
+            Console.WriteLine($"Shape Type: {shape.Type}");
         }
         catch (Exception ex)
         {
-            // Capture any Aspose.Diagram related errors.
-            Console.Error.WriteLine($"An error occurred while processing the diagram: {ex.Message}");
+            // Write any Aspose or runtime errors to the error stream
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,54 +1,35 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Ensure at least the input file path is provided
-        if (args.Length < 1)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsd> [output.html]");
-            return;
-        }
+        // Input Visio file (VSD) and output HTML file paths
+        string inputPath = "input.vsd";
+        string outputPath = "output.html";
 
-        string inputPath = args[0];
-
-        // Guard: verify the input file exists
+        // Ensure the input file exists before proceeding
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
-        }
-
-        // Determine output HTML file path
-        string outputPath;
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            // Replace the input file's extension with .html
-            outputPath = Path.ChangeExtension(inputPath, ".html");
         }
 
         try
         {
-            // Load the Visio diagram inside a using block as required
+            // Load the diagram using a using block to ensure proper disposal
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Export the entire diagram to HTML format
+                // Export the diagram to HTML format
                 diagram.Save(outputPath, SaveFileFormat.Html);
+                Console.WriteLine($"Diagram successfully saved to HTML: {outputPath}");
             }
-
-            Console.WriteLine($"Diagram successfully converted to HTML: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream
+            // Output any errors that occur during loading or saving
             Console.Error.WriteLine($"Error during conversion: {ex.Message}");
         }
     }

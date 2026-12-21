@@ -7,69 +7,51 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputFolder>");
-            return;
-        }
+        // Input Visio diagram file
+        string inputPath = "input.vsdx";
+        // Output folder for PNG pages
+        string outputFolder = "output";
 
-        string inputPath = args[0];
-        string outputFolder = args[1];
-
-        // Guard: check input file existence
+        // Verify input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Ensure output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder: {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output directory exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram using the mandatory using pattern
+            // Load the diagram inside a using block as required
             using (Diagram diagram = new Diagram(inputPath))
             {
                 // Iterate over each page in the diagram
                 for (int i = 0; i < diagram.Pages.Count; i++)
                 {
-                    // Prepare PNG export options
-                    ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png)
-                    {
-                        // Export a single page at a time
-                        PageIndex = i,
-                        PageCount = 1,
-                        // Use a high resolution to preserve detail (300 DPI)
-                        Resolution = 300f
-                        // Note: Aspose.Diagram does not expose a direct 16‑bit color depth setting.
-                        // High‑resolution PNG provides lossless, high‑fidelity output.
-                    };
+                    // Configure PNG export options
+                    ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                    // Export a single page at a time
+                    pngOptions.PageIndex = i;
+                    pngOptions.PageCount = 1;
+                    // Use anti-aliasing for higher visual quality
+                    pngOptions.SmoothingMode = Aspose.Diagram.Saving.SmoothingMode.AntiAlias;
 
-                    // Construct output file name (e.g., Page_1.png)
-                    string outputPath = Path.Combine(outputFolder, $"Page_{i + 1}.png");
+                    // NOTE: Aspose.Diagram does not expose a direct setting for 16‑bit color depth.
+                    // The exported PNG will use the default color depth provided by the library,
+                    // which is suitable for lossless high‑fidelity image preservation.
+
+                    // Build output file path
+                    string outputPath = Path.Combine(outputFolder, $"page_{i + 1}.png");
 
                     // Save the current page as PNG
                     diagram.Save(outputPath, pngOptions);
-                    Console.WriteLine($"Exported page {i + 1} to {outputPath}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
             Console.Error.WriteLine($"Error during export: {ex.Message}");
         }
     }

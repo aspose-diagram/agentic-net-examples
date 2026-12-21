@@ -1,102 +1,61 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Expect three arguments: input diagram path, output diagram path, configuration file path
-        if (args.Length < 3)
-        {
-            Console.Error.WriteLine("Usage: <program> <inputVisioPath> <outputVisioPath> <configPath>");
-            return;
-        }
+        // Input and output file paths
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-        string configPath = args[2];
-
-        // Guard against missing files
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        if (!File.Exists(configPath))
-        {
-            Console.Error.WriteLine($"Configuration file not found: {configPath}");
-            return;
-        }
-
-        // Read rotation angle from configuration (JSON format: { "RotationAngle": 45 })
-        double rotationAngleDeg;
-        try
-        {
-            string json = File.ReadAllText(configPath);
-            using JsonDocument doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("RotationAngle", out JsonElement angleElem) ||
-                !angleElem.TryGetDouble(out rotationAngleDeg))
-            {
-                Console.Error.WriteLine("Configuration file must contain a numeric \"RotationAngle\" property.");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to read configuration: {ex.Message}");
-            return;
-        }
+        // Configuration: watermark rotation angle in degrees (adjust as needed)
+        double watermarkRotationDegrees = 45.0;
 
         try
         {
-            // Load the Visio diagram inside a using block (required by Aspose)
+            // Load the Visio diagram
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Ensure there is at least one page; create a new one if necessary
-                Page page;
-                if (diagram.Pages.Count == 0)
+                // Convert degrees to radians for the TxtAngle cell
+                double angleRadians = (Math.PI / 180.0) * watermarkRotationDegrees;
+
+                // Add a watermark to each page
+                foreach (Page page in diagram.Pages)
                 {
-                    // Determine a new unique page ID
-                    int maxId = 0;
-                    foreach (Page p in diagram.Pages)
-                    {
-                        if (p.ID > maxId) maxId = p.ID;
-                    }
-                    Page newPage = new Page(maxId + 1);
-                    diagram.Pages.Add(newPage);
-                    page = newPage;
+                    // Retrieve page dimensions
+                    double pageWidth = page.PageSheet.PageProps.PageWidth.Value;
+                    double pageHeight = page.PageSheet.PageProps.PageHeight.Value;
+
+                    // Center the watermark on the page and make it cover the whole page
+                    double pinX = pageWidth / 2.0;
+                    double pinY = pageHeight / 2.0;
+                    double width = pageWidth;
+                    double height = pageHeight;
+
+                    // Create a text shape that will serve as the watermark
+                    Shape watermarkShape = page.AddText(pinX, pinY, width, height, "CONFIDENTIAL");
+
+                    // Apply the rotation (in radians)
+                    watermarkShape.TextXForm.TxtAngle.Value = angleRadians;
+
+                    // Set a light gray foreground color (Visio color index 15)
+                    watermarkShape.Fill.FillForegnd.Value = "15"; // color index as string
+
+                    // Make the watermark semi‑transparent (70% transparent)
+                    watermarkShape.Fill.FillForegndTrans.Value = 70;
                 }
-                else
-                {
-                    page = diagram.Pages[0];
-                }
 
-                // Add a rectangle shape that will serve as the watermark
-                // Parameters: pinX, pinY, width, height (in inches)
-                double pinX = 2.0;
-                double pinY = 2.0;
-                double width = 5.0;
-                double height = 5.0;
-                long shapeId = page.DrawRectangle(pinX, pinY, width, height);
-                Shape shape = page.Shapes.GetShape(shapeId);
-
-                // Clear any existing text and set watermark text
-                shape.Text.Value.Clear();
-                shape.Text.Value.Add(new Txt("CONFIDENTIAL"));
-
-                // Apply rotation (degrees) to the shape
-                shape.SetAngle(rotationAngleDeg);
-
-                // Make the shape semi‑transparent (0 = opaque, 1 = fully transparent)
-                shape.Fill.FillForegndTrans.Value = 0.8;
-
-                // Save the modified diagram in VSDX format
+                // Save the modified diagram
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved with watermark rotation {rotationAngleDeg}° to: {outputPath}");
             }
         }
         catch (Exception ex)

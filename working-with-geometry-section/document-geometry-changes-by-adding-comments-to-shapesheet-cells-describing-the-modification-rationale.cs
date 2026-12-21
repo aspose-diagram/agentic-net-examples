@@ -1,78 +1,72 @@
 using System;
 using System.IO;
 using Aspose.Diagram;
-using Aspose.Diagram.Saving;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <input.vsdx> <output.vsdx>");
-            return;
-        }
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.vsdx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
         try
         {
-            // Load the diagram inside a using block as required.
+            // Load the diagram inside a using block.
             using (Diagram diagram = new Diagram(inputPath))
             {
-                // Iterate through all pages.
+                // Iterate through all pages in the diagram.
                 foreach (Page page in diagram.Pages)
                 {
-                    // Iterate through all shapes on the page.
+                    // Iterate through all shapes on the current page.
                     foreach (Shape shape in page.Shapes)
                     {
                         // Skip deleted shapes.
                         if (shape.Del == BOOL.True)
                             continue;
 
-                        // Process each geometry of the shape.
-                        for (int geomIndex = 0; geomIndex < shape.Geoms.Count; geomIndex++)
+                        // ----- Modify geometry -----
+                        // Ensure the shape has at least one geometry section.
+                        if (shape.Geoms != null && shape.Geoms.Count > 0)
                         {
-                            // Retrieve the geometry object.
-                            Geom geom = shape.Geoms[geomIndex];
+                            // Retrieve the first geometry.
+                            Geom geom = shape.Geoms[0] as Geom;
+                            if (geom != null && geom.CoordinateCol != null)
+                            {
+                                // Create a new LineTo segment.
+                                LineTo line = new LineTo();
+                                // Set the X and Y coordinates for the new segment.
+                                line.X.Value = 0.5; // Example offset X.
+                                line.Y.Value = 0.5; // Example offset Y.
 
-                            // ------------------------------------------------------------
-                            // Example modification: add a new vertex (LineTo) to the geometry.
-                            // ------------------------------------------------------------
-                            LineTo newVertex = new LineTo();
-                            // Set coordinates for the new vertex (example values).
-                            newVertex.X.Value = 2.0; // X coordinate
-                            newVertex.Y.Value = 2.0; // Y coordinate
+                                // Add the new segment to the geometry's coordinate collection.
+                                geom.CoordinateCol.Add(line);
 
-                            // Append the new vertex to the geometry's coordinate collection.
-                            geom.CoordinateCol.Add(newVertex);
-
-                            // ------------------------------------------------------------
-                            // Document the change by adding a comment linked to the shape.
-                            // ------------------------------------------------------------
-                            // The comment is stored as a page annotation associated with the shape.
-                            page.AddComment(shape, "Added extra vertex to adjust shape geometry.");
+                                // ----- Document the change with a comment -----
+                                // Store a rationale in the shape's Misc.Comment cell.
+                                if (shape.Misc != null && shape.Misc.Comment != null)
+                                {
+                                    shape.Misc.Comment.Value = "Added LineTo segment to adjust geometry.";
+                                }
+                            }
                         }
                     }
                 }
 
-                // Save the modified diagram to the specified output path.
+                // Save the modified diagram to the output file.
                 diagram.Save(outputPath, SaveFileFormat.Vsdx);
-                Console.WriteLine($"Diagram saved successfully to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Write any errors to the error stream.
+            // Write any errors to the error console.
             Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -7,85 +7,55 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments: input folder and output folder.
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: Program <inputFolder> <outputFolder>");
-            return;
-        }
+        // Input folder containing VDX files
+        string inputFolder = "input";
+        // Output folder for generated PDFs
+        string outputFolder = "output";
 
-        string inputFolder = args[0];
-        string outputFolder = args[1];
-
-        // Guard: input folder must exist.
+        // Verify input folder exists
         if (!Directory.Exists(inputFolder))
         {
             Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        // Ensure output folder exists (create if necessary).
-        if (!Directory.Exists(outputFolder))
-        {
-            try
-            {
-                Directory.CreateDirectory(outputFolder);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
-                return;
-            }
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-        // Get all VDX files in the input folder.
+        // Get all VDX files in the input folder
         string[] vdxFiles = Directory.GetFiles(inputFolder, "*.vdx");
-        if (vdxFiles.Length == 0)
-        {
-            Console.WriteLine("No VDX files found in the specified input folder.");
-            return;
-        }
 
-        // Process each VDX file.
-        foreach (string vdxPath in vdxFiles)
+        // Process each VDX file
+        foreach (string inputPath in vdxFiles)
         {
-            // Guard: ensure the file still exists.
-            if (!File.Exists(vdxPath))
-            {
-                Console.Error.WriteLine($"File not found: {vdxPath}");
-                continue;
-            }
+            // Determine output PDF path
+            string outputFileName = Path.GetFileNameWithoutExtension(inputPath) + ".pdf";
+            string outputPath = Path.Combine(outputFolder, outputFileName);
 
             try
             {
-                // Load the Visio diagram inside a using block.
-                using (Diagram diagram = new Diagram(vdxPath))
+                // Load the Visio diagram inside a using block
+                using (Diagram diagram = new Diagram(inputPath))
                 {
-                    // Configure custom PDF save options.
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions
-                    {
-                        // Use Arial as fallback font.
-                        DefaultFont = "Arial",
-                        // Do not export hidden pages. (BOOL replaced with bool)
-                        ExportHiddenPage = false,
-                        // Do not split multi‑page diagrams into separate PDFs. (BOOL replaced with bool)
-                        SplitMultiPages = false
-                    };
+                    // Configure custom PDF save options
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    pdfOptions.DefaultFont = "Arial";               // Fallback font
+                    pdfOptions.ExportHiddenPage = false;            // Do not export hidden pages
+                    pdfOptions.HorizontalResolution = 300;          // DPI for raster images
+                    pdfOptions.VerticalResolution = 300;            // DPI for raster images
+                    pdfOptions.JpegQuality = 100;                   // Maximum JPEG quality
+                    pdfOptions.SplitMultiPages = false;             // Keep all pages in a single PDF
 
-                    // Build the output PDF file path.
-                    string pdfFileName = Path.GetFileNameWithoutExtension(vdxPath) + ".pdf";
-                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
-
-                    // Save the diagram as PDF using the configured options.
-                    diagram.Save(pdfPath, pdfOptions);
-
-                    Console.WriteLine($"Successfully converted '{vdxPath}' to PDF: '{pdfPath}'");
+                    // Save the diagram as PDF using the configured options
+                    diagram.Save(outputPath, pdfOptions);
                 }
+
+                Console.WriteLine($"Converted '{inputPath}' to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during loading or saving.
-                Console.Error.WriteLine($"Error processing file '{vdxPath}': {ex.Message}");
+                // Report any errors that occur during loading or saving
+                Console.Error.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
             }
         }
     }

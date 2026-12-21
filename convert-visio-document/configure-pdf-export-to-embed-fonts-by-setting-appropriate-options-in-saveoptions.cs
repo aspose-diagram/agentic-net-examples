@@ -1,71 +1,91 @@
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Diagram;
 using Aspose.Diagram.Saving;
+using Aspose.Drawing.Text;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate command‑line arguments.
-        if (args.Length < 2)
+        // Define input and output file paths.
+        string inputPath = "input.vsdx";
+        string outputPath = "output.pdf";
+        string fontFolder = "fonts";
+
+        // Verify that the input diagram file exists.
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Usage: Program <inputVisioFile> <outputPdfFile>");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Guard against missing input file.
-        if (!File.Exists(inputPath))
+        // Verify that the font folder exists.
+        if (!Directory.Exists(fontFolder))
         {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Font folder does not exist: {fontFolder}");
             return;
         }
 
         try
         {
-            // Configure global font settings before loading the diagram.
-            // Set a fallback font name to be used when a required font is missing.
-            FontConfigs.DefaultFontName = "Arial";
+            // Configure Aspose.Diagram to use custom font folder.
+            // FontConfigs.SetFontFolder requires the folder path and a recursive flag.
+            FontConfigs.SetFontFolder(fontFolder, true);
 
-            // Optionally add a custom font folder (e.g., system fonts). Guard against missing folder.
-            string systemFontDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts");
-            if (Directory.Exists(systemFontDir))
+            // Load the Visio diagram.
+            Diagram diagram = new Diagram(inputPath);
+
+            // Optional: Validate that all fonts used in the diagram are installed.
+            // Enumerate installed system fonts using Aspose.Drawing.Text.
+            var installedFonts = new InstalledFontCollection().Families
+                .Select(f => f.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Font font in diagram.Fonts)
             {
-                // The second argument indicates whether to search subfolders recursively.
-                FontConfigs.SetFontFolder(systemFontDir, true);
+                if (!installedFonts.Contains(font.Name))
+                {
+                    Console.WriteLine($"Warning: Font \"{font.Name}\" used in diagram is not installed on the system.");
+                }
             }
 
-            // Load the Visio diagram inside a using block as required.
-            using (Diagram diagram = new Diagram(inputPath))
-            {
-                // Configure PDF save options.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Set up PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Set the default fallback font.
-                pdfOptions.DefaultFont = "Arial";
+            // Set a fallback font in case a required font is missing.
+            pdfOptions.DefaultFont = "Arial";
 
-                // Do not export hidden pages. Use native bool instead of Aspose.Diagram.BOOL.
-                pdfOptions.ExportHiddenPage = false; // Changed from BOOL.False to bool
+            // Set PDF/A compliance (optional but commonly used for font embedding scenarios).
+            pdfOptions.Compliance = PdfCompliance.PdfA1b;
 
-                // Keep all pages in a single PDF file. Use native bool.
-                pdfOptions.SplitMultiPages = false; // Changed from BOOL.False to bool
+            // Increase resolution for raster images embedded in the PDF.
+            pdfOptions.HorizontalResolution = 300;
+            pdfOptions.VerticalResolution = 300;
+            pdfOptions.JpegQuality = 100;
 
-                // Set PDF/A‑1b compliance (optional, but a valid option).
-                pdfOptions.Compliance = PdfCompliance.PdfA1b;
+            // Assign a warning callback to capture font substitution warnings.
+            pdfOptions.WarningCallback = new FontWarningCallback();
 
-                // Save the diagram as PDF using the configured options.
-                diagram.Save(outputPath, pdfOptions);
-            }
-
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
+            // Save the diagram as PDF using the configured options.
+            diagram.Save(outputPath, pdfOptions);
         }
         catch (Exception ex)
         {
-            // Log any errors that occur during processing.
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error during PDF export: {ex.Message}");
+        }
+    }
+
+    // Implementation of IWarningCallback to handle font substitution warnings.
+    private class FontWarningCallback : IWarningCallback
+    {
+        public void Warning(WarningInfo info)
+        {
+            if (info.WarningType == WarningType.FontSubstitution)
+            {
+                Console.WriteLine($"Font substitution warning: {info.Description}");
+            }
         }
     }
 }

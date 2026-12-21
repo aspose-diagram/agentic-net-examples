@@ -7,77 +7,63 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Prompt for the Visio diagram file path
-        Console.Write("Enter the path to the Visio diagram file: ");
-        string diagramPath = Console.ReadLine()?.Trim();
+        // Input Visio file
+        string inputPath = "input.vsdx";
+        // Output folder for exported PNG images
+        string outputFolder = "output";
 
-        // Validate diagram file existence
-        if (string.IsNullOrEmpty(diagramPath) || !File.Exists(diagramPath))
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.Error.WriteLine("Diagram file not found.");
+            Console.Error.WriteLine($"Input file does not exist: {inputPath}");
             return;
         }
 
-        // Prompt for the shape ID to export
-        Console.Write("Enter the ID of the shape to export (numeric): ");
-        string shapeIdInput = Console.ReadLine()?.Trim();
-        if (!long.TryParse(shapeIdInput, out long shapeId))
-        {
-            Console.Error.WriteLine("Invalid shape ID.");
-            return;
-        }
-
-        // Prompt for the output PNG file path
-        Console.Write("Enter the output PNG file path: ");
-        string outputPath = Console.ReadLine()?.Trim();
-
-        // Validate output directory
-        if (string.IsNullOrEmpty(outputPath))
-        {
-            Console.Error.WriteLine("Invalid output path.");
-            return;
-        }
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
         try
         {
-            // Load the Visio diagram
-            Diagram diagram = new Diagram(diagramPath);
-
-            // Locate the shape with the specified ID across all pages
-            Shape targetShape = null;
-            foreach (Page page in diagram.Pages)
+            // Load the Visio diagram inside a using block
+            using (Diagram diagram = new Diagram(inputPath))
             {
-                // GetShape throws if ID not present, so check existence via Shapes collection
-                foreach (Shape shape in page.Shapes)
+                // Get the active page (first page) of the diagram
+                Page page = diagram.ActivePage;
+
+                // If there are no shapes on the page, inform the user and exit
+                if (page == null || page.Shapes.Count == 0)
                 {
-                    if (shape.ID == shapeId)
+                    Console.Error.WriteLine("No shapes are present in the diagram.");
+                    return;
+                }
+
+                // Iterate over each shape on the page and export it as a high‑resolution PNG
+                for (int i = 0; i < page.Shapes.Count; i++)
+                {
+                    Shape shape = page.Shapes[i];
+
+                    // Build output file name using the shape ID to keep it unique
+                    string outputPath = Path.Combine(outputFolder, $"shape_{shape.ID}.png");
+
+                    try
                     {
-                        targetShape = shape;
-                        break;
+                        // Configure high‑resolution PNG export options
+                        ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                        pngOptions.Resolution = 300f; // 300 DPI for high quality
+
+                        // Export the shape to PNG
+                        shape.ToImage(outputPath, pngOptions);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Failed to export shape ID {shape.ID}: {ex.Message}");
                     }
                 }
-                if (targetShape != null) break;
             }
-
-            if (targetShape == null)
-            {
-                Console.Error.WriteLine($"Shape with ID {shapeId} not found in the diagram.");
-                return;
-            }
-
-            // Configure high‑resolution PNG export options
-            ImageSaveOptions pngOptions = new ImageSaveOptions(SaveFileFormat.Png);
-            pngOptions.Resolution = 300f; // DPI for high‑resolution output
-
-            // Export the selected shape to PNG
-            targetShape.ToImage(outputPath, pngOptions);
-
-            Console.WriteLine($"Shape ID {shapeId} exported successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Write any Aspose or IO errors to the error stream
-            Console.Error.WriteLine($"Error during export: {ex.Message}");
+            Console.Error.WriteLine($"Error processing diagram: {ex.Message}");
         }
     }
 }

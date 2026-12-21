@@ -8,92 +8,114 @@ class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments: first argument is output ZIP path, remaining are input Visio files
-        if (args.Length < 2)
+        // Input folder containing Visio files
+        string inputFolder = "input";
+        // Output ZIP archive path
+        string outputPath = "output.zip";
+
+        // Verify input folder exists
+        if (!Directory.Exists(inputFolder))
         {
-            Console.Error.WriteLine("Usage: <output-zip-path> <input-visio-1> [<input-visio-2> ...]");
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
             return;
         }
 
-        string outputZipPath = args[0];
-        string[] inputFiles = new string[args.Length - 1];
-        Array.Copy(args, 1, inputFiles, 0, inputFiles.Length);
+        // Collect Visio files (VSDX format) from the input folder
+        string[] visioFiles = Directory.GetFiles(inputFolder, "*.vsdx");
 
-        // Verify each input file exists
-        foreach (string path in inputFiles)
-        {
-            if (!File.Exists(path))
-            {
-                Console.Error.WriteLine($"Input file not found: {path}");
-                return;
-            }
-        }
+        // Create a temporary directory for intermediate image files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "VisioImages_" + Guid.NewGuid().ToString());
+        Directory.CreateDirectory(tempFolder);
 
-        // Create (or overwrite) the ZIP archive
         try
         {
-            using (FileStream zipToOpen = new FileStream(outputZipPath, FileMode.Create))
-            using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Update))
+            // Create the ZIP archive for output
+            using (FileStream zipStream = new FileStream(outputPath, FileMode.Create))
+            using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
             {
                 // Process each Visio file
-                foreach (string visioPath in inputFiles)
+                foreach (string visioPath in visioFiles)
                 {
+                    // Guard against missing file (should not happen after GetFiles, but added for safety)
+                    if (!File.Exists(visioPath))
+                    {
+                        Console.Error.WriteLine($"Visio file does not exist: {visioPath}");
+                        continue;
+                    }
+
                     try
                     {
-                        // Load the Visio diagram inside a using block as required
+                        // Load the diagram inside a using block
                         using (Diagram diagram = new Diagram(visioPath))
                         {
-                            int pageIndex = 0; // Manual page counter because Page has no Index property
-
-                            // Iterate through all pages
+                            int pageIndex = 0;
+                            // Iterate through pages
                             foreach (Page page in diagram.Pages)
                             {
                                 pageIndex++;
 
-                                // Iterate through all shapes on the page
+                                // Iterate through shapes on the page
                                 foreach (Shape shape in page.Shapes)
                                 {
                                     // Skip deleted shapes
                                     if (shape.Del == BOOL.True)
                                         continue;
 
-                                    // Prepare image save options (PNG format)
-                                    ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                                    // Prepare image file name: <visioFileName>_Page<pageIndex>_Shape<shapeId>.png
+                                    string visioFileName = Path.GetFileNameWithoutExtension(visioPath);
+                                    string imageFileName = $"{visioFileName}_Page{pageIndex}_Shape{shape.ID}.png";
+                                    string imagePath = Path.Combine(tempFolder, imageFileName);
 
-                                    // Export shape to a memory stream
-                                    using (MemoryStream imgStream = new MemoryStream())
+                                    try
                                     {
-                                        // Export the shape image
-                                        shape.ToImage(imgStream, imgOptions);
-                                        imgStream.Position = 0;
+                                        // Export shape to PNG image
+                                        ImageSaveOptions imgOptions = new ImageSaveOptions(SaveFileFormat.Png);
+                                        shape.ToImage(imagePath, imgOptions);
 
-                                        // Build a unique entry name for the ZIP archive
-                                        string entryName = $"{Path.GetFileNameWithoutExtension(visioPath)}_Page{pageIndex}_Shape{shape.ID}.png";
-
-                                        // Add the image to the ZIP archive
-                                        ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                                        // Add the image file to the ZIP archive
+                                        ZipArchiveEntry entry = archive.CreateEntry(imageFileName, CompressionLevel.Optimal);
                                         using (Stream entryStream = entry.Open())
+                                        using (FileStream imgFileStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
                                         {
-                                            imgStream.CopyTo(entryStream);
+                                            imgFileStream.CopyTo(entryStream);
                                         }
+
+                                        // Delete the temporary image file
+                                        File.Delete(imagePath);
+                                    }
+                                    catch (Exception exShape)
+                                    {
+                                        Console.Error.WriteLine($"Error exporting shape ID {shape.ID} from file {visioPath}: {exShape.Message}");
                                     }
                                 }
                             }
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception exDiagram)
                     {
-                        Console.Error.WriteLine($"Error processing file '{visioPath}': {ex.Message}");
-                        // Continue with next file
+                        Console.Error.WriteLine($"Error processing Visio file {visioPath}: {exDiagram.Message}");
                     }
                 }
             }
-
-            Console.WriteLine($"Images extracted and saved to ZIP archive: {outputZipPath}");
         }
-        catch (Exception ex)
+        catch (Exception exZip)
         {
-            Console.Error.WriteLine($"Failed to create ZIP archive: {ex.Message}");
+            Console.Error.WriteLine($"Error creating ZIP archive: {exZip.Message}");
+        }
+        finally
+        {
+            // Clean up temporary folder if it still exists
+            if (Directory.Exists(tempFolder))
+            {
+                try
+                {
+                    Directory.Delete(tempFolder, true);
+                }
+                catch
+                {
+                    // Suppress any cleanup errors
+                }
+            }
         }
     }
 }

@@ -7,7 +7,7 @@ package: Aspose.Diagram
 version: 26.12.0
 examples: 38
 pass_rate: 100.0
-generated: 2026-12-21
+generated: 2026-12-28
 parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md
 ---
 
@@ -23,7 +23,7 @@ parent: https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.
 | Pass Rate | 100.0% |
 | Aspose.Diagram Version | 26.12.0 |
 | Target Framework | net8.0 |
-| Last Updated | 2026-12-21 |
+| Last Updated | 2026-12-28 |
 
 ## Persona
 
@@ -281,4 +281,4 @@ All tasks passed ✅
 
 ---
 
-Updated: 2026-12-21 | Examples: 38 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
+Updated: 2026-12-28 | Examples: 38 | Pass Rate: 100.0% | [↑ Root agents.md](https://github.com/aspose-diagram/agentic-net-examples/blob/main/agents.md) | [Aspose.Diagram for .NET](https://products.aspose.com/diagram/net/)
